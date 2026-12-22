@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   },
   // Allow access to remote image placeholder.
   images: {
+    unoptimized: process.env.GITHUB_PAGES === 'true',
     remotePatterns: [
       {
         protocol: 'https',
@@ -19,6 +20,10 @@ const nextConfig: NextConfig = {
         pathname: '/**', // This allows any path under the hostname
       },
     ],
+  },
+  experimental: {
+    cpus: 1,
+    workerThreads: false,
   },
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {

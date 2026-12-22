@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'lobo-static-v1';
+const CACHE_VERSION = 'lobo-static-v2';
 const BASE_PATH = new URL('.', self.location.href).pathname.replace(/\/$/, '');
 const STATIC_ASSETS = [`${BASE_PATH}/manifest.json`];
 
@@ -36,19 +36,19 @@ function shouldBypass(request) {
   } catch {
     return true;
   }
-  if (url.pathname.startsWith('/api/')) return true;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith(`${BASE_PATH}/api/`)) return true;
+  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith(`${BASE_PATH}/_next/`)) return true;
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return true;
   if (NEVER_CACHE_HOSTS.some((host) => url.hostname.includes(host))) return true;
   return false;
 }
 
 function isCacheFirstPath(pathname) {
   return (
-    pathname.startsWith(`${BASE_PATH}/themes/`) ||
     pathname === `${BASE_PATH}/manifest.json` ||
     pathname === `${BASE_PATH}/icon` ||
     pathname === `${BASE_PATH}/apple-icon` ||
     pathname.endsWith('.png') ||
-    pathname.endsWith('.jpg') ||
     pathname.endsWith('.svg') ||
     pathname.endsWith('.ico')
   );
@@ -61,19 +61,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Always network-first with no-store for HTML navigations so stale CSS/JS hashes never break layout.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
-          return response;
+      fetch(request, { cache: 'no-store' }).catch(() =>
+        new Response('Brak połączenia z siecią. Spróbuj ponownie.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match(`${BASE_PATH}/`))
-        )
+      )
     );
     return;
   }
