@@ -342,7 +342,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       return room.duelQuestions.length > 0
         && room.duelQuestions.every((question) => {
           const value = vote?.answers?.[question.id];
-          return Number.isInteger(value) && value >= 0 && value <= 3;
+          return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3;
         });
     }
     return Boolean(vote?.targetUid && activeUidSet.has(vote.targetUid)
@@ -484,7 +484,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           return !room.duelQuestions.length
             || room.duelQuestions.some((question) => {
               const value = vote?.answers?.[question.id];
-              return !Number.isInteger(value) || value < 0 || value > 3;
+              return typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 3;
             });
         }
         const target = vote?.targetUid;
@@ -540,10 +540,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             hardcoreFailed: false,
             duelAnswers,
           },
-          reports: claimedActions
-            .filter((action) => action.kind === 'report' || action.kind === 'sabotage')
+          reports: Array.from(new Map(
+            [...actions, ...claimedActions]
+              .filter((action) => action.kind === 'report' || action.kind === 'sabotage')
+              .map((action) => [action.id || (action.fromUid + ':' + action.createdAt), action])
+          ).values())
             .map((action) => '[' + (action.kind === 'sabotage' ? 'SABOTAŻ' : 'DONOS') + ' · ' + action.fromNick + '] ' + action.text)
-            .slice(0, 10),
+            .slice(-16),
           players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait, isSpectator: p.isSpectator })),
           votes: votesMap,
           actionNotes: events.map((e) => e.text).slice(0, 10),

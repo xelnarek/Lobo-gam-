@@ -122,7 +122,10 @@ export async function POST(req: NextRequest) {
           `Wynik: ${won ? 'Sprawcę złapano' : 'Sprawca uciekł'}. Sprawca: ${solution.culpritName}. Metoda: ${solution.method}. Motyw: ${solution.motive}.`,
           `Sprzeczność: ${solution.contradiction}. Obalenie fałszywego tropu: ${solution.rebuttal || 'brak'}.`,
           `Oś czasu: ${solution.plan.timeline.join(' | ')}.`,
-          reports ? `Zdarzenia z gry: ${reports}.` : '',
+          reports ? `Donosy i działania uczestników: ${reports}.` : '',
+          input.actionNotes.length > 0
+            ? `Jawne wydarzenia przy stole: ${input.actionNotes.slice(-10).map((note) => wrapPlayerData(note, 140)).join('; ')}.`
+            : '',
           'Stwórz epilogueNarration (maks. 3 krótkie zdania pod głos), truthSummary, timelineBullets (3-4 punkty), falseLeadReveal i chronicleText.',
         ]
           .filter(Boolean)

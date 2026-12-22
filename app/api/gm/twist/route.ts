@@ -94,8 +94,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(resp);
     }
 
-    // 2. Interrogation mode (solo): max 5 custom questions per game, <=140 chars
+    // 2. Interrogation mode (solo): only DYNAMIC may spend extra Gemini calls.
     if (input.type === 'interrogate') {
+      if (input.settings.apiUsage !== 'dynamic') {
+        return NextResponse.json(buildFallbackTwist({
+          settings: input.settings,
+          mode: input.settings.mode,
+          round: input.round,
+          gameId: input.gameId,
+          npcName: input.npcName,
+          question: input.question,
+        }));
+      }
       if (input.previousQuestions.length >= 5) {
         return NextResponse.json(
           { error: 'Wykorzystano limit 5 własnych pytań w tej sprawie.' },
@@ -168,8 +178,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(resp);
     }
 
-    // 3. Round twist: in ultra/eco use prebaked/causal twist with 0 Gemini calls!
-    if ((input.settings.apiUsage === 'ultra' || input.settings.apiUsage === 'eco') && input.existingTwist) {
+    // 3. ULTRA/ECO never spend additional Gemini calls on round twists.
+    if (input.settings.apiUsage !== 'dynamic') {
       const fb = buildFallbackTwist({
         settings: input.settings,
         mode: input.settings.mode,
@@ -183,7 +193,7 @@ export async function POST(req: NextRequest) {
         reportsCount: input.reports.length,
         existingTwist: input.existingTwist,
       });
-      return NextResponse.json({ ...fb, fallbackUsed: false });
+      return NextResponse.json({ ...fb, fallbackUsed: !input.existingTwist });
     }
 
     // 4. Dynamic twist (1 Gemini call) with causal context & server-side effect computation

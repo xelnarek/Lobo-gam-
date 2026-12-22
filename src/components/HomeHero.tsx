@@ -63,7 +63,7 @@ export function HomeHero({
           </h1>
 
           <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-zinc-400 sm:text-sm">
-            Solo z AI lub trybem awaryjnym offline. Albo 1 telefon w kółko (Pass &amp; Play) i pokój QR dla 2–12 osób.
+            Solo z AI lub sprawami rezerwowymi. Pass &amp; Play dla 2–8 osób na jednym telefonie albo pokój QR dla 2–12 graczy.
           </p>
 
           <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/80 pt-3.5 font-mono-dossier lg:grid">
@@ -128,7 +128,7 @@ export function HomeHero({
                 <Smartphone className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 PASS &amp; PLAY
               </span>
-              <span className="font-mono-dossier text-[10px] text-zinc-500">1 telefon · offline</span>
+              <span className="font-mono-dossier text-[10px] text-zinc-500">1 telefon · bez konta</span>
             </button>
             <button
               type="button"
