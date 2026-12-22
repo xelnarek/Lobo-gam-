@@ -16,6 +16,7 @@ import {
   type SolutionPayload,
 } from '@/src/types/game';
 import { CryptoConfigError, sealPlayerSecret, sealSolution } from '@/src/lib/crypto';
+import { verifyFirebaseRoomHost } from '@/src/lib/auth';
 import { validateMystery } from '@/src/lib/deduction-validator';
 import { buildFallbackIntro, pickHotSeatQuestions, pickPenalty } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
@@ -80,6 +81,12 @@ export async function POST(req: NextRequest) {
   }
 
   const { settings, players, pastThemes, roomCode } = parsed.data;
+  if (roomCode) {
+    const hostAuth = await verifyFirebaseRoomHost(req.headers.get('authorization'), roomCode);
+    if (!hostAuth.ok) {
+      return NextResponse.json({ error: hostAuth.error }, { status: hostAuth.status });
+    }
+  }
   const activePlayers = getActivePlayers(players);
   const effectiveApiUsage = recommendedApiUsage(activePlayers.length, settings.apiUsage);
   const effectiveSettings = { ...settings, apiUsage: effectiveApiUsage };
