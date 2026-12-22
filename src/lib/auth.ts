@@ -58,7 +58,7 @@ export interface VerifyTokenResult {
 
 export interface VerifyTokenError {
   ok: false;
-  status: 401 | 403;
+  status: 401 | 403 | 503;
   error: string;
 }
 
@@ -68,7 +68,11 @@ export async function verifyFirebaseBearerToken(
 ): Promise<VerifyTokenResult | VerifyTokenError> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
   if (!projectId) {
-    return { ok: true, uid: expectedUid };
+    return {
+      ok: false,
+      status: 503,
+      error: 'Weryfikacja Firebase jest niedostępna. Skonfiguruj projekt Firebase dla trybu multiplayer.',
+    };
   }
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -76,6 +80,9 @@ export async function verifyFirebaseBearerToken(
   }
 
   const token = authHeader.slice(7).trim();
+  if (!token || token.length > 8192) {
+    return { ok: false, status: 401, error: 'Nieprawidłowa długość tokenu.' };
+  }
   const parts = token.split('.');
   if (parts.length !== 3) {
     return { ok: false, status: 401, error: 'Nieprawidłowy format tokenu.' };
@@ -110,11 +117,21 @@ export async function verifyFirebaseBearerToken(
     return { ok: false, status: 401, error: 'Brak sub w tokenie.' };
   }
 
-  let keys = await fetchGoogleJwks(false);
-  let jwk = keys.find((k) => k.kid === header.kid);
-  if (!jwk) {
-    keys = await fetchGoogleJwks(true);
+  let keys: Array<crypto.JsonWebKey & { kid?: string }>;
+  let jwk: (crypto.JsonWebKey & { kid?: string }) | undefined;
+  try {
+    keys = await fetchGoogleJwks(false);
     jwk = keys.find((k) => k.kid === header.kid);
+    if (!jwk) {
+      keys = await fetchGoogleJwks(true);
+      jwk = keys.find((k) => k.kid === header.kid);
+    }
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Nie można zweryfikować tokenu Firebase. Spróbuj ponownie.',
+    };
   }
   if (!jwk) {
     return { ok: false, status: 401, error: 'Nieznany klucz podpisujący token.' };
