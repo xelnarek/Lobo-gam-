@@ -18,7 +18,7 @@ export function FirebaseSetupModal({ open, onClose, onPlaySolo }: FirebaseSetupM
           <div className="flex items-center gap-2.5">
             <Flame className="h-5 w-5 text-[var(--accent)]" />
             <h2 className="font-display text-2xl font-bold tracking-wide text-[var(--ink)]">
-              Tryb Multi wymaga Firebase Spark
+              Pokoje online nie są skonfigurowane
             </h2>
           </div>
           <button
@@ -32,21 +32,30 @@ export function FirebaseSetupModal({ open, onClose, onPlaySolo }: FirebaseSetupM
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-          Brakuje zmiennych <span className="font-mono-dossier text-[var(--ink)]">NEXT_PUBLIC_FIREBASE_*</span>. Tryb
-          solo (1 gracz) działa od razu w 100% lokalnie bez żadnej bazy. Aby włączyć pokoje 2–12 graczy na darmowym
-          planie Spark:
+          Sama aplikacja działa online. Wyłączony jest tylko tryb pokoi dla 2–12 graczy, ponieważ produkcyjny
+          serwer nie ma konfiguracji Firebase. Solo i Pass &amp; Play nie wymagają Firebase.
         </p>
 
         <ol className="mt-4 space-y-2 border border-[var(--border)] bg-[#0b0b0f] p-4 font-mono-dossier text-xs text-[var(--ink)]">
-          <li>1. Utwórz darmowy projekt Firebase (plan Spark).</li>
-          <li>2. Włącz Authentication → Anonymous.</li>
-          <li>3. Utwórz Firestore i wklej reguły z pliku firestore.rules.</li>
-          <li>4. Uzupełnij NEXT_PUBLIC_FIREBASE_* w .env.local / Vercel.</li>
+          <li>1. Utwórz projekt Firebase na darmowym planie Spark.</li>
+          <li>2. Włącz Authentication → Sign-in method → Anonymous.</li>
+          <li>3. Utwórz Cloud Firestore i opublikuj reguły z pliku firestore.rules.</li>
+          <li>4. W GitHub Repository secrets dodaj konfigurację z Firebase:</li>
         </ol>
 
-        <div className="mt-4 flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-          <KeyRound className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-          Szczegóły znajdziesz w pliku README.md oraz .env.example.
+        <div className="mt-3 rounded border border-[var(--border)] bg-[#0b0b0f] p-3 font-mono-dossier text-[10px] leading-relaxed text-zinc-300">
+          NEXT_PUBLIC_FIREBASE_API_KEY<br />
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN<br />
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID<br />
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET<br />
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID<br />
+          NEXT_PUBLIC_FIREBASE_APP_ID
+        </div>
+
+        <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+          Dodaj też VERCEL_TOKEN. Następnie GitHub → Actions → „Sync app configuration to Vercel & deploy” →
+          Run workflow. Konfiguracja zostanie przekazana do Vercel i wdrożona bez wpisywania jej do kodu.
         </div>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">

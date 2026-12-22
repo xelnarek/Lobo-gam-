@@ -9,6 +9,13 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const REQUIRED_FIREBASE_ENV = [
+  'NEXT_PUBLIC_FIREBASE_API_KEY',
+  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
+  'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
+  'NEXT_PUBLIC_FIREBASE_APP_ID',
+] as const;
+
 export async function GET() {
   const geminiConfigured = hasGeminiKey();
   const openaiConfigured = hasOpenAiKey();
@@ -16,12 +23,10 @@ export async function GET() {
   const encryptionConfigured = Boolean(
     process.env.APP_SECRET?.trim() || aiConfigured
   );
-  const firebaseConfigured = Boolean(
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() &&
-    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() &&
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() &&
-    process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim()
+  const missingFirebaseVariables = REQUIRED_FIREBASE_ENV.filter(
+    (key) => !process.env[key]?.trim()
   );
+  const firebaseConfigured = missingFirebaseVariables.length === 0;
 
   return NextResponse.json(
     {
@@ -33,6 +38,8 @@ export async function GET() {
       openaiConfigured,
       encryptionConfigured,
       firebaseConfigured,
+      multiplayerAvailable: firebaseConfigured,
+      missingFirebaseVariables,
       model: getConfiguredModel(),
     },
     {

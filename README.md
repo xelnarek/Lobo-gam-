@@ -1,25 +1,24 @@
 # Lobo game — Tajne Akta Neo-Noir
 
-Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja używa Next.js App Router, Gemini API i OpenAI API po stronie serwera, szyfrowania AES-256-GCM, Web Audio / Web Speech API, Canvas i opcjonalnego Firebase Firestore.
+Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja używa Next.js App Router, Gemini API i OpenAI API po stronie serwera, szyfrowania AES-256-GCM, Web Audio / Web Speech API, Canvas i Firebase Firestore w trybie pokoi sieciowych.
 
 ## Uruchom aplikację
 
 **[LOBO GAME — otwórz działającą aplikację](https://lobo-gam.vercel.app)**
 
-Aplikacja jest uruchomiona produkcyjnie na Vercel. Repozytorium GitHub przechowuje kod źródłowy; właściwy adres gry to powyższy link Vercel (nie GitHub Pages).
+Aplikacja jest wdrożona produkcyjnie na Vercel. Repozytorium GitHub przechowuje kod źródłowy; właściwy adres gry to powyższy link Vercel (nie GitHub Pages).
 
-## Hosting — ważne
+## Co wymaga konfiguracji online
 
-**Pełna wersja wymaga hostingu uruchamiającego Next.js i endpointy serwerowe. Rekomendowany hosting: Vercel.**
+Strona i serwer Next.js mogą działać bez Firebase. Bez konfiguracji Firebase wyłączone są jednak pokoje sieciowe dla 2–12 graczy. Bez kluczy Gemini/OpenAI aplikacja używa wbudowanych spraw rezerwowych zamiast generowania AI.
 
-GitHub Pages obsługuje wyłącznie statyczne pliki. Nie uruchamia endpointów `POST /api/gm/*`, więc nie może obsłużyć generowania spraw przez AI ani serwerowego odszyfrowywania akt. GitHub pozostaje repozytorium kodu i miejscem kontroli zmian; Vercel buduje i uruchamia aplikację.
+Sprawdź `/api/health`. Endpoint zwraca status AI, Firebase, dostępności multiplayer i nazwy brakujących zmiennych — nigdy wartości kluczy.
 
-### Wdrożenie na Vercel
+## Hosting
 
-1. Połącz konto GitHub z Vercel i zaimportuj repozytorium `xelnarek/Lobo-gam-`.
-2. Pozostaw wykryty framework **Next.js** oraz komendę budowania `npm run build`.
-3. Ustaw wymagane zmienne środowiskowe dla Production (i Preview, jeśli potrzebujesz testowych wdrożeń).
-4. Po wdrożeniu sprawdź adres `/api/health`. Endpoint zwraca wyłącznie stan konfiguracji, nigdy wartości sekretów.
+Pełna wersja wymaga hostingu uruchamiającego Next.js i endpointy serwerowe. Rekomendowany hosting: Vercel.
+
+GitHub Pages obsługuje wyłącznie statyczne pliki. Nie uruchamia endpointów `POST /api/gm/*`, więc nie może obsłużyć generowania spraw przez AI ani serwerowego odszyfrowywania akt.
 
 ## Klucze AI — synchronizacja GitHub → Vercel
 
@@ -27,22 +26,52 @@ Gra obsługuje dwóch dostawców po stronie serwera:
 - `GEMINI_API_KEY` — podstawowy dostawca domyślny.
 - `OPENAI_API_KEY` — drugi dostawca i automatyczny fallback.
 
-Kod nigdy nie odczytuje kluczy z przeglądarki i nie używa prefiksu `NEXT_PUBLIC_`. Przy błędzie lub braku klucza pierwszego dostawcy próbuje drugiego. Zmienna `AI_PROVIDER` może ustawić kolejność: `gemini` albo `openai`. Modele można zmienić przez `GEMINI_MODEL` i `OPENAI_MODEL`.
+Kod nie odczytuje kluczy z przeglądarki i nie używa prefiksu `NEXT_PUBLIC_`. Przy błędzie lub braku klucza pierwszego dostawcy próbuje drugiego. `AI_PROVIDER` może ustawić kolejność: `gemini` albo `openai`. Modele można zmienić przez `GEMINI_MODEL` i `OPENAI_MODEL`.
 
-### Sekrety repozytorium GitHub
+## Włączenie pełnego trybu online
 
-W **Settings → Secrets and variables → Actions → Repository secrets** muszą istnieć dokładnie nazwane sekrety:
+### 1. Skonfiguruj Firebase
+
+1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie Spark.
+2. Włącz **Authentication → Sign-in method → Anonymous**.
+3. Utwórz bazę **Cloud Firestore**.
+4. Opublikuj aktualną zawartość pliku `firestore.rules` w zakładce **Firestore → Rules**.
+5. W ustawieniach projektu Firebase skopiuj konfigurację aplikacji Web.
+
+### 2. Dodaj sekrety w GitHub
+
+W **Settings → Secrets and variables → Actions → Repository secrets** dodaj:
+
+**Wymagane klucze AI i token wdrożenia**
 - `GEMINI_API_KEY`
 - `OPENAI_API_KEY`
-- `VERCEL_TOKEN` — token dostępu Vercel używany wyłącznie przez workflow synchronizacji.
+- `VERCEL_TOKEN` — token Vercel z uprawnieniami do projektu `lobo-gam-`.
 
-Workflow `.github/workflows/sync-vercel-secrets.yml` kopiuje oba klucze jako sekrety do środowisk **Production** i **Preview** projektu Vercel, a następnie wykonuje produkcyjny deploy. Workflow jest uruchamiany ręcznie z zakładki **Actions → Sync AI secrets to Vercel & deploy → Run workflow**. Wartości kluczy nie są wypisywane w logach.
+**Wymagana konfiguracja Firebase dla pokoi sieciowych**
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
 
-Po zmianie któregokolwiek klucza uruchom ten workflow ponownie. Nie umieszczaj kluczy w kodzie, plikach `.env.example`, logach, zrzutach ekranu ani zmiennych z prefiksem `NEXT_PUBLIC_`.
+Wartości `NEXT_PUBLIC_FIREBASE_*` są konfiguracją aplikacji webowej Firebase i będą widoczne w przeglądarce po kompilacji, zgodnie z konwencją Next.js. Nie są kluczami Gemini/OpenAI. Zasady dostępu do danych zabezpiecza Firestore Security Rules.
+
+### 3. Zsynchronizuj i wdroż
+
+Otwórz **Actions → Sync app configuration to Vercel & deploy → Run workflow** na gałęzi `main`.
+
+Workflow:
+- przekazuje klucze Gemini i OpenAI do Vercel jako sekrety;
+- przekazuje komplet 6 zmiennych Firebase do Vercel;
+- odrzuca częściową konfigurację Firebase;
+- uruchamia nowy produkcyjny deploy.
+
+Jeżeli nie dodasz konfiguracji Firebase, aplikacja nadal się wdroży, ale pokoje sieciowe pozostaną wyłączone. Po dodaniu lub zmianie któregokolwiek klucza uruchom workflow ponownie. Nie umieszczaj kluczy w kodzie, plikach `.env.example`, logach ani zrzutach ekranu.
 
 ## Zmienne środowiskowe
 
-Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel możesz ustawić zmienne bezpośrednio w **Project Settings → Environment Variables**.
+Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel możesz też ustawić zmienne bezpośrednio w **Project Settings → Environment Variables**.
 
 - `GEMINI_API_KEY` — klucz Gemini (serwer).
 - `GEMINI_MODEL` — opcjonalny identyfikator modelu Gemini, domyślnie `gemini-helium`.
@@ -50,26 +79,10 @@ Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel możesz
 - `OPENAI_MODEL` — opcjonalny identyfikator modelu OpenAI, domyślnie `gpt-4.1-mini`.
 - `AI_PROVIDER` — preferowany dostawca: `gemini` lub `openai`; domyślnie `gemini`.
 - `APP_SECRET` — wymagany, stały i losowy sekret AES-256-GCM. Zmiana klucza uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
-- `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN` — zalecane w produkcji dla współdzielonego, atomowego limitowania zapytań AI pomiędzy instancjami Vercel.
-- `NEXT_PUBLIC_FIREBASE_*` — opcjonalna konfiguracja Firebase dla trybu Multi (2–12 graczy). Są to dane konfiguracyjne klienta Firebase, nie klucze AI.
+- `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN` — zalecane dla współdzielonego, atomowego limitowania zapytań AI pomiędzy instancjami Vercel.
+- `NEXT_PUBLIC_FIREBASE_*` — konfiguracja Firebase dla trybu Multi (2–12 graczy).
 
-Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Tryb awaryjny Solo jest generowany po stronie serwera i wymaga `APP_SECRET`.
-
-Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Serwer weryfikuje podpis ID tokenu Firebase, a żądania tworzenia spraw, zwrotów akcji i finału dla pokoju dodatkowo sprawdzają, czy token należy do gospodarza wskazanego przez dokument pokoju. Reguły Firestore ograniczają zapis działań i zdarzeń do aktywnych uczestników; prywatne dokumenty `secrets` są czytelne tylko przez właściciela UID. Lista pokoi nie jest dostępna do enumeracji. Głosy trafiają do podkolekcji `votes`: w trybie tajnym widzi je gospodarz i właściciel, a w trybie jawnym uczestnicy pokoju.
-
-## Konfiguracja Firebase (plan Spark)
-
-1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie Spark.
-2. Włącz **Authentication → Sign-in method → Anonymous**.
-3. Utwórz bazę **Cloud Firestore**.
-4. Opublikuj aktualną zawartość pliku `firestore.rules` w zakładce **Firestore → Rules**. Po każdej późniejszej zmianie reguł w repozytorium opublikuj je ponownie w Firebase Console — sam commit nie aktualizuje reguł działającej bazy.
-5. Ustaw w Vercel lub `.env.local`:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`
-   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-   - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
-   - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-   - `NEXT_PUBLIC_FIREBASE_APP_ID`
+Tryby Solo i Pass & Play nie wymagają Firebase. Generowanie spraw przez AI wymaga co najmniej jednego klucza AI; bez niego wykorzystywany jest katalog spraw rezerwowych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
 
 ## Lokalne uruchomienie
 
@@ -88,16 +101,8 @@ npm run typecheck
 npm run build
 ```
 
-Po uruchomieniu sprawdź `http://localhost:3000/api/health`.
-
 ## Automatyczne kontrole
 
-GitHub Actions (`.github/workflows/quality.yml`) uruchamia na każdym pushu i pull requeście:
-
-1. ESLint.
-2. Kontrolę typów TypeScript.
-3. Testy regresji silnika: konfiguracja i podpis Firebase, archiwum lokalne, szyfrowanie AES-GCM/AAD, przejścia faz gry, punktacja, konfrontacje, Pass & Play, katalog spraw awaryjnych i zwroty akcji.
-4. Testy jednostkowe.
-5. Produkcyjny build Next.js.
+GitHub Actions (`.github/workflows/quality.yml`) uruchamia na każdym pushu i pull requeście ESLint, TypeScript, testy regresji silnika, testy jednostkowe i produkcyjny build Next.js.
 
 Zielony pipeline potwierdza testy i kompilację. Nie zastępuje testu na żywo z prawdziwymi kluczami AI, skonfigurowanym projektem Firebase, opublikowanymi regułami Firestore i dwoma urządzeniami.

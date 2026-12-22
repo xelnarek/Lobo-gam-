@@ -11,7 +11,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Lobo game — Tajne Akta Neo-Noir',
   description:
-    'Mroczna gra śledcza i imprezowa neo-noir bez kart dla 1–12 graczy (PL). Tryb solo offline, tajne akta, lektor i multiplayer Firebase.',
+    'Mroczna gra śledcza i imprezowa neo-noir bez kart dla 1–12 graczy (PL). Tryb Solo, Pass & Play i pokoje sieciowe Firebase.',
   manifest: './manifest.json',
   appleWebApp: {
     capable: true,
