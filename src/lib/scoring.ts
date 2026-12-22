@@ -118,12 +118,13 @@ export function scoreSoloGame(
     const base = Math.max(0, verdict.actionScore);
     const composureBonus = Math.max(0, Math.round((100 - verdict.nerves) * 0.6));
     const stealthBonus = Math.max(0, Math.round((100 - verdict.suspicion) * 0.6));
-    const coverBlown = verdict.suspicion >= 100;
+    // The win condition already fails at 95%; keep the finale rank in sync with it.
+    const coverBlown = verdict.suspicion >= 95;
     breakdown.push({ label: 'Decyzje w terenie', points: base });
     breakdown.push({ label: 'Opanowanie (Nerwy)', points: composureBonus });
     breakdown.push({ label: 'Dyskrecja (Podejrzenie)', points: stealthBonus });
     if (coverBlown) {
-      breakdown.push({ label: 'Przykrywka spalona (Podejrzenie 100%)', points: 0 });
+      breakdown.push({ label: 'Przykrywka spalona (Podejrzenie ≥95%)', points: 0 });
     }
     const score = base + composureBonus + stealthBonus;
     const maxScore = 360;

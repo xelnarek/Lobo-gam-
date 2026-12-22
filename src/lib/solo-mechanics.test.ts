@@ -191,6 +191,20 @@ test('scoreSoloGame marks suspicion>=100 as cover-blown and -1 interrogation cho
   assert.equal(blownRes.rankTitle, 'Przyłapany na Gorącym');
   assert.ok(blownRes.breakdown.some((b) => b.label.includes('Przykrywka spalona')));
 
+  const thresholdLoss = scoreSoloGame('solo_action', solution, {
+    ...baseVerdict,
+    suspicion: 95,
+  });
+  assert.equal(thresholdLoss.won, false);
+  assert.equal(thresholdLoss.rankTitle, 'Przyłapany na Gorącym');
+  assert.ok(thresholdLoss.breakdown.some((b) => b.label.includes('≥95%')));
+
+  const belowThreshold = scoreSoloGame('solo_action', solution, {
+    ...baseVerdict,
+    suspicion: 94,
+  });
+  assert.notEqual(belowThreshold.rankTitle, 'Przyłapany na Gorącym');
+
   const interroRes = scoreSoloGame('solo_interrogate', solution, {
     ...baseVerdict,
     suspicion: 10,

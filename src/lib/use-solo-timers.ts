@@ -41,10 +41,11 @@ export function useSoloTimers(
       caseData.narration,
       settings.subtitlesOnly,
       () => setAutoplayBlocked(true),
-      settings.speechRate
+      settings.speechRate,
+      settings.narrator
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caseData.caseId]);
+    // Narrator/rate changes intentionally replay the current case narration.
+  }, [caseData.caseId, settings.narrator, settings.speechRate]);
 
   useEffect(() => {
     audioEngine.updateTensionHeartbeat(tension, settings.sfxEnabled && tension >= 68);
