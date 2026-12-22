@@ -87,11 +87,16 @@ test('case chapter narration interpolates all dossier placeholders', () => {
       { id: 's-2', name: 'Marek', role: 'Portier', alibi: 'Pilnowałem wejścia.', testimony: 'Nikogo nie widziałem.' },
     ],
     evidence: [
-      { id: 'ev-1', title: 'Rejestr kluczy', category: 'notatka', description: 'Kopia rejestru.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
-      { id: 'ev-2', title: 'Zapasowa karta', category: 'badge', description: 'Karta bez numeru.', foundAt: 'Biuro', isRevealed: false, unlockRound: 1 },
+      { id: 'ev-1', title: 'Rejestr kluczy', description: 'Kopia rejestru.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
+      { id: 'ev-2', title: 'Zapasowa karta', description: 'Karta bez numeru.', foundAt: 'Biuro', isRevealed: false, unlockRound: 1 },
     ],
   });
   assert.ok(event.narration.includes('Teczka numer siedem'));
   assert.ok(event.narration.includes('Halina'));
+  assert.equal(event.actLabel, 'AKT I · ZAWIĄZANIE');
+  assert.equal(event.caseTitle, 'Teczka numer siedem');
+  assert.equal(event.settingLabel, 'Archiwum');
+  assert.equal(event.focusSuspectName, 'Halina');
+  assert.ok(event.caseAnchor?.includes('nie przesądza o winie') || event.caseAnchor?.includes('Porównaj'));
   assert.ok(!/\\{(?:case|suspect|other|alibi|evidence|location)\\}/.test(event.narration));
 });

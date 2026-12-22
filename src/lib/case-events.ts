@@ -1,4 +1,4 @@
-import type { CaseEventCard, CaseEventOption, EvidenceCard, NpcSuspect } from '@/src/types/game';
+import type { CaseEventCard, CaseEventOption, EvidenceCard, NpcSuspect, ThemeSlug } from '@/src/types/game';
 
 type EventTemplate = Omit<CaseEventCard, 'id' | 'round'>;
 
@@ -86,6 +86,7 @@ function stableHash(value: string): number {
 
 export interface CaseEventContext {
   caseTitle: string;
+  theme?: ThemeSlug;
   settingLabel?: string;
   suspects?: readonly Pick<NpcSuspect, 'id' | 'name' | 'role' | 'alibi' | 'testimony'>[];
   evidence?: readonly Pick<EvidenceCard, 'id' | 'title' | 'description' | 'foundAt' | 'isRevealed' | 'burned' | 'unlockRound'>[];
@@ -98,6 +99,28 @@ interface StoryBeat {
   title: string;
   narration: string;
   detail: string;
+}
+
+const THEME_EVENT_LABELS: Record<ThemeSlug, string> = {
+  prl: 'PROTOKÓŁ OSIEDLOWY',
+  classic: 'AKTA REZYDENCJI',
+  spy: 'SZYFR / WYWIAD',
+  wesele: 'ZAPIS Z SALI',
+  biuro: 'REJESTR KORPORACYJNY',
+  rod: 'NOTATNIK DZIAŁKOWCA',
+  hotel: 'KSIĘGA HOTELU',
+  horror: 'ZAPIS Z MIEJSCA',
+  occult: 'KRONIKA RYTUAŁU',
+  scifi: 'DZIENNIK STACJI',
+  cyber: 'LOG SYSTEMOWY',
+  fantasy: 'KSIĘGA GILDII',
+  custom: 'AKTA TERENU',
+};
+
+function eventActLabel(sequence: number): string {
+  if (sequence <= 2) return 'AKT I · ZAWIĄZANIE';
+  if (sequence <= 4) return 'AKT II · PĘKNIĘCIE WERSJI';
+  return 'AKT III · DOMKNIĘCIE SPRAWY';
 }
 
 const STORY_BEATS: readonly StoryBeat[] = [
@@ -230,6 +253,15 @@ export function generateCaseEvent(
     location: location.slice(0, 70),
   };
   const beat = STORY_BEATS[(safeSequence - 1) % STORY_BEATS.length];
+  const focusSuspect = suspect;
+  const focusEvidence = knownEvidence.length > 0
+    ? knownEvidence[(seed + safeSequence - 1) % knownEvidence.length]
+    : undefined;
+  const caseAnchor = focusEvidence
+    ? 'Porównaj ślad „' + focusEvidence.title + '” z wersją świadka. Sam trop nie przesądza o winie.'
+    : focusSuspect
+      ? 'Porównaj alibi ' + focusSuspect.name + ' z osią czasu i źródłami w aktach.'
+      : 'Porównaj każdą nową informację z osią czasu. Nie traktuj jej jako dowodu winy bez weryfikacji.';
   const optionA = eventOption(
     'secure',
     'Zabezpiecz ślad i porównaj kopie',
@@ -258,10 +290,18 @@ export function generateCaseEvent(
   return {
     id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
     round: safeSequence,
-    kicker: fillBeat(beat.kicker, values) + (context.settingLabel ? ' / ' + context.settingLabel.slice(0, 48) : ''),
+    kicker: (context.theme ? THEME_EVENT_LABELS[context.theme] + ' / ' : '') +
+      fillBeat(beat.kicker, values) + (context.settingLabel ? ' / ' + context.settingLabel.slice(0, 48) : ''),
     title: fillBeat(beat.title, values),
     narration: fillBeat(beat.narration, values),
     detail: fillBeat(beat.detail, values),
+    actLabel: eventActLabel(safeSequence),
+    caseTitle: context.caseTitle,
+    settingLabel: context.settingLabel,
+    caseAnchor,
+    focusEvidenceId: focusEvidence?.id,
+    focusEvidenceTitle: focusEvidence?.title,
+    focusSuspectName: focusSuspect?.name,
     options: [optionA, optionB, optionC],
   };
 }

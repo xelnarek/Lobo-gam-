@@ -43,24 +43,40 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
       <section className="my-auto w-full max-w-2xl overflow-hidden border border-[var(--accent)]/70 bg-[var(--surface)] shadow-[0_24px_80px_rgba(0,0,0,.7)]">
         <div className="border-b border-[var(--border-strong)] bg-[#0a0a0d] px-4 py-3 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">LOBO / Zdarzenie losowe · Runda {event.round}</span>
+            <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">LOBO / Zdarzenie śledztwa · Runda {event.round}</span>
             <span className="border border-[var(--stamp)]/70 px-2 py-1 font-mono-dossier text-[9px] uppercase text-[var(--stamp)]">Decyzja wymagana</span>
           </div>
           <div className="mt-2 font-mono-dossier text-[9px] uppercase tracking-[0.16em] text-zinc-500">{event.kicker}</div>
           <h2 id="case-event-title" className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-[var(--ink)] sm:text-3xl">{event.title}</h2>
         </div>
         <div className="space-y-4 p-4 sm:p-5">
+          {(event.actLabel || event.caseTitle || event.settingLabel || event.caseAnchor) && (
+            <div className="case-event-docket space-y-2 border border-[var(--border)] bg-[#0b0b0e] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {event.actLabel && <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">{event.actLabel}</span>}
+                {event.caseTitle && <span className="font-display text-xs font-bold uppercase tracking-wide text-[var(--ink)]">{event.caseTitle}</span>}
+              </div>
+              {event.settingLabel && <p className="text-[10px] uppercase tracking-wide text-zinc-500">{event.settingLabel}</p>}
+              {(event.focusSuspectName || event.focusEvidenceTitle) && (
+                <div className="case-event-anchor flex flex-wrap gap-x-3 gap-y-1 bg-[var(--surface-2)] px-3 py-2 text-[10px] text-[var(--ink-muted)]">
+                  {event.focusSuspectName && <span>ŚWIADEK: <strong className="text-[var(--ink)]">{event.focusSuspectName}</strong></span>}
+                  {event.focusEvidenceTitle && <span>TROP: <strong className="text-[var(--ink)]">{event.focusEvidenceTitle}</strong></span>}
+                </div>
+              )}
+              {event.caseAnchor && <p className="text-xs leading-relaxed text-[var(--ink-muted)]">{event.caseAnchor}</p>}
+            </div>
+          )}
           <div className="border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-3.5 py-3">
             <p className="text-sm leading-relaxed text-[var(--ink)]">{event.narration}</p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{event.detail}</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {event.options.map((option, index) => {
               const selected = selectedChoiceId === option.id;
               const count = choiceCounts?.[option.id];
               return (
                 <button key={option.id} type="button" disabled={disabled || !onChoose} aria-pressed={selected} onClick={() => onChoose?.(option.id)}
-                  className={selected ? 'flex min-h-[180px] flex-col border border-[var(--accent)] bg-[var(--accent)]/10 p-3.5 text-left shadow-[inset_0_0_0_1px_var(--accent)] sm:p-4' : 'flex min-h-[180px] flex-col border border-[var(--border-strong)] bg-[#0b0b0e] p-3.5 text-left transition hover:border-[var(--accent)] sm:p-4'}>
+                  className={selected ? 'case-event-choice flex min-h-[180px] flex-col border border-[var(--accent)] bg-[var(--accent)]/10 p-3 text-left shadow-[inset_0_0_0_1px_var(--accent)] sm:p-3.5' : 'case-event-choice flex min-h-[180px] flex-col border border-[var(--border-strong)] bg-[#0b0b0e] p-3 text-left transition hover:border-[var(--accent)] sm:p-3.5'}>
                   <span className="font-mono-dossier text-[9px] uppercase tracking-[0.15em] text-[var(--accent)]">{['A · ostrożny', 'B · bezpośredni', 'C · podstęp'][index] ?? 'Wariant'}</span>
                   <span className="mt-1.5 font-display text-lg font-bold text-[var(--ink)]">{option.label}</span>
                   <span className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{option.description}</span>
