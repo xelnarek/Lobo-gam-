@@ -30,7 +30,7 @@ import { formatPlayerFallback, recommendedApiUsage } from '@/src/lib/rules';
 import { getActivePlayers } from '@/src/lib/scoring';
 
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 45;
 
 const AiIntroRawSchema = z.object({
   _plan: DeductionPlanSchema,
