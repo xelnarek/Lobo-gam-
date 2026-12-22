@@ -130,7 +130,7 @@ export function EvidenceCard({
 
   return (
     <article
-      className={`group relative w-full rounded-xl border p-3.5 text-left transition duration-200 ${tilt} ${
+      className={`evidence-document group relative w-full rounded-xl border p-3.5 text-left transition duration-200 ${tilt} ${
         isBurned
           ? 'border-zinc-800 bg-zinc-950/90 opacity-65'
           : pinned
@@ -161,6 +161,10 @@ export function EvidenceCard({
         className="pointer-events-none absolute right-0 top-0 h-4 w-4 rounded-bl-full bg-zinc-950/90 ring-1 ring-inset ring-red-950/70"
       />
 
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono-dossier text-[9px] uppercase tracking-[0.16em] text-zinc-500">
+        <span>Materiał dowodowy / {String(card.category).replace(/_/g, ' ')}</span>
+        <span className={isBurned ? 'text-red-400' : revealed ? 'text-amber-400' : 'text-zinc-500'}>{isBurned ? 'Zniszczony' : revealed ? 'Odtajniony' : 'Utajniony'}</span>
+      </div>
       <div className="flex items-start gap-3">
         <EvidenceSketch category={card.category} burned={isBurned} />
         <div className="min-w-0 flex-1">
@@ -189,6 +193,10 @@ export function EvidenceCard({
           )}
         </div>
       </div>
+
+      {!revealed && !isBurned && (
+        <div aria-hidden="true" className="pointer-events-none absolute right-3 top-12 -rotate-12 border border-amber-500/55 bg-zinc-950/90 px-2 py-1 font-mono-dossier text-[9px] font-bold tracking-[0.2em] text-amber-400/80 shadow-lg">UTAJNIONE</div>
+      )}
 
       {!isBurned && (onSelect || actionsSlot) && (
         <div

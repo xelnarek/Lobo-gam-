@@ -105,7 +105,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   if (settings.mode === 'solo_action') {
     return (
-      <div className="space-y-3">
+      <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
         <SoloActionView
           active={active}
@@ -122,7 +122,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   if (settings.mode === 'solo_interrogate') {
     return (
-      <div className="space-y-3">
+      <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
         <SoloInterrogateView
           active={active}

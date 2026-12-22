@@ -80,7 +80,7 @@ export function SoloInterrogateView({
   const urgent = interroTimer <= 7;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-16">
+    <div className="noir-investigation-shell interrogation-room mx-auto max-w-3xl space-y-4 pb-16 rounded-xl px-2 py-3 sm:px-3">
       <div className="space-y-2 rounded-xl border border-zinc-800 bg-[var(--surface)] p-4">
         <div className="flex items-center justify-between font-mono-dossier">
           <span className="text-xs font-bold uppercase text-[var(--accent)]">

@@ -41,6 +41,8 @@ interface SoloCaseHeroBannerProps {
   roundSecondsLeft: number;
   lupyLeft: number;
   readinessPct?: number;
+  round: number;
+  maxRounds: number;
 }
 
 export function SoloCaseHeroBanner({
@@ -49,21 +51,30 @@ export function SoloCaseHeroBanner({
   roundSecondsLeft,
   lupyLeft,
   readinessPct,
+  round,
+  maxRounds,
 }: SoloCaseHeroBannerProps) {
   const timerText = `${Math.floor(roundSecondsLeft / 60)}:${String(roundSecondsLeft % 60).padStart(2, '0')}`;
+  const fileCode = (caseData.caseId || caseData.gameId).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
+  const roundPct = Math.max(0, Math.min(100, (round / Math.max(1, maxRounds)) * 100));
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.26, ease: CHROME_EASE }}
-      className="relative flex min-h-[11.5rem] flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 sm:min-h-[12.5rem]"
+      className="case-folio relative flex min-h-[12.5rem] flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 sm:min-h-[14rem]"
     >
       <div className="pointer-events-none absolute inset-0">
         <ThemeArtwork slug={settings.theme} className="h-full w-full" />
       </div>
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(112deg,rgba(0,0,0,.62),transparent_58%),radial-gradient(circle_at_82%_20%,var(--glow),transparent_38%)]" />
       <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3">
-        {caseData.fallbackUsed ? <StampBadge label="OFFLINE" tone="muted" /> : <span />}
+        <div className="flex items-center gap-2">
+          <span className="rounded border border-[var(--accent)]/55 bg-zinc-950/85 px-2 py-1 font-mono-dossier text-[9px] font-bold tracking-[0.18em] text-[var(--accent)]">LOBO / CASE FILE</span>
+          {caseData.fallbackUsed && <StampBadge label="OFFLINE" tone="muted" />}
+        </div>
+        <span className="font-mono-dossier text-[9px] tracking-[0.14em] text-zinc-400">REF. {fileCode}</span>
         <div className="flex flex-wrap items-center justify-end gap-1.5 font-mono-dossier text-[11px] font-bold">
           {settings.roundMinutes > 0 && (
             <span
@@ -81,12 +92,17 @@ export function SoloCaseHeroBanner({
               Trop {readinessPct}%
             </span>
           )}
+          <span className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950/90 px-2 py-0.5 text-zinc-300">Runda {round}/{maxRounds}</span>
           <span className="inline-flex items-center gap-1 rounded border border-[var(--accent)]/70 bg-zinc-950/90 px-2 py-0.5 text-[var(--accent)]">
             <Search className="h-3 w-3" /> {lupyLeft}/3
           </span>
         </div>
       </div>
-      <div className="relative z-10 mt-4 bg-gradient-to-t from-zinc-950/95 via-zinc-950/70 to-transparent p-3.5 pt-6 sm:p-4">
+      <div className="case-folio__stamp pointer-events-none absolute right-4 top-[4.25rem] z-10 hidden -rotate-[11deg] border-2 border-red-500/60 px-3 py-1 font-mono-dossier text-[10px] font-black tracking-[0.2em] text-red-400/80 sm:block">POUFNE</div>
+      <div className="relative z-10 mt-4 bg-gradient-to-t from-zinc-950/95 via-zinc-950/80 to-transparent p-3.5 pt-6 sm:p-4">
+        <div className="mb-1 flex items-center gap-2 font-mono-dossier text-[9px] uppercase tracking-[0.2em] text-zinc-500">
+          <span>Sprawa aktywna</span><span className="h-px w-8 bg-[var(--accent)]/70" /><span>Materiał poufny</span>
+        </div>
         <div className="truncate font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
           {caseData.settingLabel}
         </div>
@@ -94,8 +110,11 @@ export function SoloCaseHeroBanner({
           {caseData.title}
         </h1>
         {caseData.spark && (
-          <p className="mt-1 line-clamp-2 text-xs leading-snug text-zinc-300">{caseData.spark}</p>
+          <p className="mt-1 line-clamp-2 max-w-3xl text-xs leading-snug text-zinc-300">{caseData.spark}</p>
         )}
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-zinc-800/90">
+          <div className="h-full rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--glow)] transition-[width] duration-500" style={{ width: String(roundPct) + '%' }} />
+        </div>
       </div>
     </motion.div>
   );

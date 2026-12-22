@@ -349,13 +349,25 @@ export function SoloNotesPanel({
         placeholder="Notuj godziny i sprzeczności…"
         className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:outline-none"
       />
-      {active.twistHistory.map((tw, i) => (
-        <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs">
-          <div className="font-mono-dossier font-bold text-red-400">
-            {tw.stamp} · {tw.headline}
-          </div>
-          <p className="mt-1 text-zinc-300">{tw.narration}</p>
+      {active.twistHistory.length > 0 && (
+        <div className="flex items-center justify-between border-b border-zinc-800 pb-2 font-mono-dossier text-[9px] uppercase tracking-[0.16em] text-zinc-500">
+          <span>Dziennik zdarzeń / raporty</span>
+          <span>{String(active.twistHistory.length).padStart(2, "0")} wpisów</span>
         </div>
+      )}
+      {active.twistHistory.map((tw, i) => (
+        <article key={i} className="relative pl-6">
+          <span className="absolute bottom-0 left-[7px] top-0 w-px bg-zinc-800" />
+          <span className="absolute left-0 top-3 h-3.5 w-3.5 rounded-full border-2 border-[var(--accent)] bg-zinc-950 shadow-[0_0_10px_var(--glow)]" />
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/95 p-3.5 text-xs shadow-[0_8px_20px_rgba(0,0,0,.18)]">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-dossier text-[9px] uppercase tracking-[0.12em]">
+              <span className="font-bold text-red-400">{tw.stamp || "RAPORT"} · {tw.headline}</span>
+              <span className="text-zinc-600">Zdarzenie {String(active.twistHistory.length - i).padStart(2, "0")}</span>
+            </div>
+            <p className="leading-relaxed text-zinc-300">{tw.narration}</p>
+            {tw.detail && <p className="mt-2 border-t border-zinc-800 pt-2 text-[11px] leading-relaxed text-zinc-500">{tw.detail}</p>}
+          </div>
+        </article>
       ))}
     </div>
   );
