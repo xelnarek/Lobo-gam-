@@ -4,7 +4,6 @@ import { motion } from 'motion/react';
 import { Timer, Zap } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { generateCaseEvent } from '@/src/lib/case-events';
-import { generateCaseEvent } from '@/src/lib/case-events';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { ThemeArtwork } from './ThemeArtwork';

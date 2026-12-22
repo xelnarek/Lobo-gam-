@@ -146,7 +146,7 @@ const STORY_BEATS: readonly StoryBeat[] = [
 ];
 
 function fillBeat(template: string, values: Record<string, string>): string {
-  return template.replace(/\\{(case|suspect|other|alibi|evidence|location)\\}/g, (_match, key: string) => values[key] || 'brak potwierdzenia');
+  return template.replace(/\{(case|suspect|other|alibi|evidence|location)\}/g, (_match, key: string) => values[key] || 'brak potwierdzenia');
 }
 
 function eventOption(

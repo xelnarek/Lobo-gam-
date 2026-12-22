@@ -77,3 +77,21 @@ test('a chosen branch reveals only its named clue and never a burned clue', () =
   assert.deepEqual(getCaseEventRevealIds(evidence, selected!, 1), ['chosen']);
   assert.ok(!getCaseEventRevealIds(evidence, selected!, 1).includes('burned'));
 });
+
+test('case chapter narration interpolates all dossier placeholders', () => {
+  const event = generateCaseEvent('placeholder-test', 1, 'solo', {
+    caseTitle: 'Teczka numer siedem',
+    settingLabel: 'Archiwum',
+    suspects: [
+      { id: 's-1', name: 'Halina', role: 'Księgowa', alibi: 'Byłam w biurze.', testimony: 'Nie wychodziłam.' },
+      { id: 's-2', name: 'Marek', role: 'Portier', alibi: 'Pilnowałem wejścia.', testimony: 'Nikogo nie widziałem.' },
+    ],
+    evidence: [
+      { id: 'ev-1', title: 'Rejestr kluczy', category: 'notatka', description: 'Kopia rejestru.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
+      { id: 'ev-2', title: 'Zapasowa karta', category: 'badge', description: 'Karta bez numeru.', foundAt: 'Biuro', isRevealed: false, unlockRound: 1 },
+    ],
+  });
+  assert.ok(event.narration.includes('Teczka numer siedem'));
+  assert.ok(event.narration.includes('Halina'));
+  assert.ok(!/\\{(?:case|suspect|other|alibi|evidence|location)\\}/.test(event.narration));
+});

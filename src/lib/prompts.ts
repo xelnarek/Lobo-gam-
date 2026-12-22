@@ -100,8 +100,27 @@ export function buildSystemPrompt(settings: GameSettings): string {
     'Każdy podejrzany ma własny interes, konkretny powód zatajenia czegoś i wersję wydarzeń możliwą do sprawdzenia. Niewinny świadek może kłamać z innego powodu niż morderstwo lub kradzież.',
     'Każdy publiczny dowód ma mieć pochodzenie, godzinę lub kontekst oraz sensowny związek z osią czasu. Co najmniej jeden trop ma początkowo sugerować błędną wersję, ale musi dać się uczciwie obalić innym dowodem.',
     'Zwroty akcji mają wynikać z wcześniejszych faktów, błędów lub zachowania postaci. Nie dodawaj postaci, przedmiotów ani zdarzeń, które naprawiają dziurę fabularną w ostatniej chwili.',
+    'Konstrukcja akt: przygotuj 4–6 użytecznych kart. Co najmniej jedna ma wspierać motyw, jedna dostęp lub możliwość, a kolejne niezależnie potwierdzają oś czasu albo metodę. Nie twórz dowodów wyłącznie dekoracyjnych.',
+    'Każdy podejrzany ma mieć odrębny głos, osobisty interes i prawdziwy powód zatajenia czegoś. Sekret niewinnego wyjaśnia jego zachowanie, ale nie unieważnia głównego rozwiązania.',
+    'Rozwiązanie musi być możliwe do odtworzenia z minimum dwóch niezależnych łańcuchów dowodowych. Fałszywy trop ma wyglądać wiarygodnie do chwili znalezienia konkretnego kontrdowodu.',
+    'Prowadź sprawę w trzech aktach: zdarzenie i pierwsze wersje, nacisk i nowe sprzeczności, finał oparty na dowodach. Każdy etap wynika z poprzedniego, zamiast rozpoczynać inną historię.',
   ].join('\n');
 }
+
+const MODE_STORY_GUIDES: Partial<Record<GameMode, string>> = {
+  solo_action: 'Tryb solo_action: przygotuj 3–4 sceny terenowe tworzące jedną akcję. Każda scena ma 3 różne decyzje: zabezpieczenie dowodu, bezpośrednią konfrontację i ryzykowną prowokację. Różnicuj koszty nerwów, napięcia, podejrzenia i punktów. Skutek każdej decyzji wraca w następnym epizodzie lub epilogu; nie dawaj trzech kosmetycznych parafraz.',
+  solo_interrogate: 'Tryb solo_interrogate: przygotuj 3–4 rundy przesłuchań. W każdej są dokładnie 4 wypowiedzi i dokładnie 1 kłamstwo. Kłamstwo zaprzecza konkretnemu, wcześniej ujawnionemu faktowi z dowodu lub osi czasu. Pozostałe wypowiedzi są wiarygodne i różnią się treścią.',
+  solo_noir: 'Tryb solo_noir: zbuduj gęste śledztwo z 4 podejrzanymi o odrębnych rolach. Każdy ma alibi, interes osobisty i sekret. Co najmniej 2 osoby mogą mieć wiarygodny pozorny motyw, ale tylko sprawca ma spójny łańcuch sposobności, metody i dowodu.',
+  duo_coop: 'Tryb duo_coop: dwie tajne paczki informacji są komplementarne. Paczka A i B osobno nie wskazują sprawcy; dopiero zestawienie ich z publicznym dowodem daje uczciwy przełom. Nie powtarzaj tej samej informacji innymi słowami.',
+  duo_duel: 'Tryb duo_duel: przygotuj minimum 3 pytania sprawdzające fakty z osi czasu, pochodzenie dowodów i sprzeczności w zeznaniach. Każde ma jedną obiektywnie poprawną odpowiedź, a dystraktory brzmią wiarygodnie.',
+  duo_blackmail: 'Tryb duo_blackmail: pytania odkrywają, kto posiada kompromitującą informację i kto korzysta na jej ukryciu. To nie jest zwykły quiz pamięciowy; odpowiedzi wynikają z akt i relacji.',
+  party_saboteur: 'Tryb party_saboteur: każdy aktywny gracz otrzymuje osobny sekret i cel. Sabotażysta ma wykonalny sposób mieszania w dochodzeniu, ale jego cel nie może przeczyć głównej osi zdarzeń.',
+  party_liars: 'Tryb party_liars: każdy gracz ma własny powód zatajenia faktu. Tylko część sekretów dotyczy głównego czynu; pozostałe tworzą wiarygodne fałszywe tropy. Nie kopiuj celów i sekretów między graczami.',
+  party_chain: 'Tryb party_chain: każdy gracz zna inny fragment łańcucha zdarzeń. Żaden pojedynczy fragment nie wystarcza do werdyktu. Kolejność informacji składa się w jedną przyczynową historię.',
+  party_coop: 'Tryb party_coop: gracze mają wspólny cel, ale różne informacje i role. Każdy sekret pomaga w inny sposób, a współpraca wymaga rozmowy i porównania faktów.',
+  party_double: 'Tryb party_double: przygotuj napięcie między dwoma powiązanymi interesami. Każdy gracz ma odrębny cel, lecz główna sprawa zachowuje jedną logiczną oś i da się ją rozwiązać.',
+  party_court: 'Tryb party_court: rozdziel role sądu, obrony, oskarżenia i świadków. Każda rola dostaje inny interes oraz sprawdzalny argument. Finał wymaga wskazania konkretnej sprzeczności, nie samego występu.',
+};
 
 export function buildIntroUserPrompt(
   settings: GameSettings,
@@ -113,14 +132,7 @@ export function buildIntroUserPrompt(
     .filter((p) => !p.isSpectator)
     .map((p) => `- id=${p.uid}, nick=${wrapPlayerData(p.nick, 40)}, cecha=${wrapPlayerData(p.trait || 'brak', 60)}`);
 
-  const modeDirection =
-    settings.mode === 'solo_action'
-      ? 'Tryb solo_action: stwórz 3 lub 4 eskalujące sceny terenowe; w każdej 3 wybory (A odważny trop, B ostrożna weryfikacja, C ryzykowna prowokacja) z wyraźnym kosztem nerwów/podejrzenia i konsekwencją.'
-      : settings.mode === 'solo_interrogate'
-      ? 'Tryb solo_interrogate: przygotuj 3 lub 4 ostre rundy konfrontacji słownej; dokładnie 1 z 4 wypowiedzi musi łamać konkretny szczegół z evidenceHint.'
-      : settings.mode === 'solo_noir'
-      ? 'Tryb solo_noir: zbuduj gęste śledztwo z 4 podejrzanymi o odrębnych rolach, z czego każdy ma konkretny drobiazg z godziny i tajemnicę w _plan.npcSecrets.'
-      : '';
+  const modeDirection = MODE_STORY_GUIDES[settings.mode] ?? '';
 
   return [
     `Tryb: ${settings.mode}. Rundy: ${settings.rounds}. Poziom ostrości: ${settings.intensity}/4.`,
@@ -128,7 +140,9 @@ export function buildIntroUserPrompt(
     recentThemes.length > 0 ? `NIE powtarzaj tych ostatnich spraw ani motywów: ${recentThemes.join('; ')}.` : '',
     playerLines.length > 0 ? `Aktywni gracze:\n${playerLines.join('\n')}` : 'Brak żywych graczy (gra z postaciami niezależnymi).',
     'W _plan.timeline podaj minimum 3 rosnące godziny w formacie HH:MM powiązane z alibi i dowodami.',
-    'W _plan.lieMatrix podaj 2 konkretne sprzeczności łączące culpritId z dokładnymi evidenceId z publicEvidence.',
+    'W _plan.lieMatrix podaj co najmniej 2 konkretne sprzeczności łączące culpritId z różnymi evidenceId z publicEvidence. Każda sprzeczność jest możliwa do sprawdzenia.',
+    'Rozdziel dowody na trzy funkcje: motyw, dostęp lub możliwość oraz potwierdzenie czasu albo metody. Nie opieraj całego werdyktu na jednym przedmiocie.',
+    'Wybory w każdej scenie otwierają różne drogi do informacji i różnią się kosztem. Nie zmieniaj wyłącznie opisu tej samej czynności.',
     settings.mechanics.redHerrings
       ? 'Uwzględnij fałszywy trop (_plan.redHerring z suspectId różnym od culpritId) i jasne obalenie (rebuttalEvidenceId).'
       : 'Bez rozbudowanego fałszywego tropu — utrzymaj prostą sprzeczność dowód kontra alibi.',
@@ -137,7 +151,9 @@ export function buildIntroUserPrompt(
       : '',
     'Wypełnij wszystkie wymagane pola schematu po polsku. Narration musi mieć maksymalnie 3 krótkie zdania (<= 15 słów każde), a hook musi intrygować od pierwszego słowa.',
     'Nie zdradzaj rozwiązania w publicznych aktach. Jednocześnie daj graczowi uczciwą drogę do prawdy: zeznanie sprawcy, dwa niezależne punkty sprzeczności i dowód obalający fałszywy trop muszą dać się zestawić bez zgadywania.',
-    'W solo_action każda decyzja ma mieć natychmiastowy koszt i widoczny skutek, który może wrócić w kolejnej scenie lub w epilogu. W solo_interrogate wszystkie cztery wersje muszą różnić się konkretnym faktem, a kłamstwo musi być wykrywalne z podanej wskazówki.',
+    'W solo_action każda decyzja ma mieć natychmiastowy koszt i widoczny skutek, który wraca w kolejnej scenie lub epilogu. W solo_interrogate wszystkie cztery wersje różnią się konkretnym faktem, a kłamstwo musi być wykrywalne z podanej wskazówki.',
+    'W trybach wieloosobowych dopasuj sekrety, cele, pytania i informacje do dokładnej liczby oraz ról graczy. Każdy gracz dostaje inną użyteczną informację; żadna tajna wskazówka nie zdradza samodzielnie całego rozwiązania.',
+    'W finale rozlicz wcześniejsze decyzje i raporty. Nie dopisuj nowego sprawcy, metody ani dowodu, którego nie było w aktach.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -205,7 +221,7 @@ export function buildIntroJsonSchema(mode: GameMode, settings: GameSettings): Re
                 tensionDelta: { type: 'integer' },
                 scoreDelta: { type: 'integer' },
               },
-              required: ['id', 'label', 'consequence', 'nervesDelta', 'suspicionDelta', 'scoreDelta'],
+              required: ['id', 'label', 'consequence', 'nervesDelta', 'suspicionDelta', 'tensionDelta', 'scoreDelta'],
             },
           },
         },
