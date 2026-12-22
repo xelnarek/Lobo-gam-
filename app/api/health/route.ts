@@ -1,13 +1,20 @@
 import { NextResponse } from 'next/server';
-import { hasGeminiKey, getConfiguredModel } from '@/src/lib/gemini';
+import {
+  getConfiguredModel,
+  getConfiguredProvider,
+  hasGeminiKey,
+  hasOpenAiKey,
+} from '@/src/lib/gemini';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const geminiConfigured = hasGeminiKey();
+  const openaiConfigured = hasOpenAiKey();
+  const aiConfigured = geminiConfigured || openaiConfigured;
   const encryptionConfigured = Boolean(
-    process.env.APP_SECRET?.trim() || geminiConfigured
+    process.env.APP_SECRET?.trim() || aiConfigured
   );
   const firebaseConfigured = Boolean(
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() &&
@@ -20,7 +27,10 @@ export async function GET() {
     {
       ok: encryptionConfigured,
       service: 'lobo-api',
+      aiConfigured,
+      aiProvider: getConfiguredProvider(),
       geminiConfigured,
+      openaiConfigured,
       encryptionConfigured,
       firebaseConfigured,
       model: getConfiguredModel(),

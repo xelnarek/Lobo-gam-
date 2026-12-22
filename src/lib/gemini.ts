@@ -3,30 +3,57 @@ import type { z } from 'zod';
 import { extractJson } from './rules';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
+export const DEFAULT_OPENAI_MODEL = 'gpt-4.1-mini';
 
-export function getConfiguredModel(): string {
-  const envModel = process.env.GEMINI_MODEL?.trim();
-  return envModel && envModel.length > 0 ? envModel : DEFAULT_GEMINI_MODEL;
-}
+type AiProvider = 'gemini' | 'openai';
 
 export function hasGeminiKey(): boolean {
   const key = process.env.GEMINI_API_KEY?.trim();
-  return Boolean(key && key !== 'MY_GEMINI_API_KEY');
+  return Boolean(key && key !== 'MY_GEMINI_API_KEY' && key !== 'ci-build-placeholder');
 }
 
-function getClient(): GoogleGenAI | null {
+export function hasOpenAiKey(): boolean {
+  const key = process.env.OPENAI_API_KEY?.trim();
+  return Boolean(key && key !== 'MY_OPENAI_API_KEY' && key !== 'ci-build-placeholder');
+}
+
+export function hasAnyAiKey(): boolean {
+  return hasGeminiKey() || hasOpenAiKey();
+}
+
+function preferredProvider(): AiProvider {
+  return process.env.AI_PROVIDER?.trim().toLowerCase() === 'openai' ? 'openai' : 'gemini';
+}
+
+export function getConfiguredProvider(): AiProvider {
+  const preferred = preferredProvider();
+  if (preferred === 'gemini') {
+    if (hasGeminiKey()) return 'gemini';
+    if (hasOpenAiKey()) return 'openai';
+  } else {
+    if (hasOpenAiKey()) return 'openai';
+    if (hasGeminiKey()) return 'gemini';
+  }
+  return preferred;
+}
+
+export function getConfiguredModel(): string {
+  return getConfiguredProvider() === 'openai'
+    ? process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL
+    : process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+}
+
+function getGeminiClient(): GoogleGenAI | null {
   if (!hasGeminiKey()) return null;
   return new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    httpOptions: { headers: { 'User-Agent': 'lobo-game' } },
   });
 }
 
 function supportsTemperature(model: string): boolean {
   const lower = model.toLowerCase();
-  if (lower.includes('helium') || lower.startsWith('gemini-4')) {
-    return false;
-  }
+  if (lower.includes('helium') || lower.startsWith('gemini-4')) return false;
   return true;
 }
 
@@ -72,7 +99,7 @@ export interface GeminiStructuredError {
   rateLimited?: boolean;
 }
 
-export async function callGeminiStructured<T>(params: {
+type StructuredParams<T> = {
   systemInstruction: string;
   userPrompt: string;
   jsonSchema: Record<string, unknown>;
@@ -80,15 +107,45 @@ export async function callGeminiStructured<T>(params: {
   temperature?: number;
   timeoutMs?: number;
   postValidate?: (data: T) => { valid: boolean; errors: string[] };
-}): Promise<GeminiStructuredResult<T> | GeminiStructuredError> {
-  const client = getClient();
-  if (!client) {
-    return { ok: false, reason: 'Brak klucza GEMINI_API_KEY po stronie serwera.' };
+};
+
+type StructuredResult<T> = GeminiStructuredResult<T> | GeminiStructuredError;
+
+function validateStructuredText<T>(
+  rawText: string,
+  params: StructuredParams<T>
+): { ok: true; data: T } | GeminiStructuredError {
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(extractJson(rawText));
+  } catch {
+    return { ok: false, reason: 'Model zwrócił niepoprawny JSON.' };
   }
 
-  const model = getConfiguredModel();
+  const validated = params.zodSchema.safeParse(parsedJson);
+  if (!validated.success) {
+    return { ok: false, reason: 'Odpowiedź modelu nie przeszła walidacji kontraktu.' };
+  }
+
+  if (params.postValidate) {
+    const logicCheck = params.postValidate(validated.data);
+    if (!logicCheck.valid) {
+      return { ok: false, reason: logicCheck.errors[0] || 'Walidacja dedukcyjna nie powiodła się.' };
+    }
+  }
+
+  return { ok: true, data: validated.data };
+}
+
+async function callGeminiProvider<T>(
+  params: StructuredParams<T>
+): Promise<StructuredResult<T>> {
+  const client = getGeminiClient();
+  if (!client) return { ok: false, reason: 'Brak klucza GEMINI_API_KEY.' };
+
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const timeoutMs = params.timeoutMs ?? 19000;
-  const maxAttempts = 2; // max 1 retry for 500/503, bad JSON, or validator failure; ZERO retry on 429
+  const maxAttempts = 2;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
@@ -116,55 +173,164 @@ export async function callGeminiStructured<T>(params: {
         { signal: controller.signal }
       );
 
-      clearTimeout(timer);
       const rawText = extractInteractionText(interaction);
       if (!rawText) {
         if (attempt < maxAttempts) continue;
-        return { ok: false, reason: 'Pusta odpowiedź modelu.' };
+        return { ok: false, reason: 'Gemini zwróciło pustą odpowiedź.' };
       }
 
-      const cleaned = extractJson(rawText);
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(cleaned);
-      } catch {
-        if (attempt < maxAttempts) continue;
-        return { ok: false, reason: 'Model zwrócił uszkodzony JSON.' };
-      }
-
-      const validated = params.zodSchema.safeParse(parsedJson);
-      if (!validated.success) {
-        if (attempt < maxAttempts) continue;
-        return { ok: false, reason: 'Odpowiedź modelu nie przeszła walidacji kontraktu.' };
-      }
-
-      if (params.postValidate) {
-        const logicCheck = params.postValidate(validated.data);
-        if (!logicCheck.valid) {
-          if (attempt < maxAttempts) continue;
-          return { ok: false, reason: logicCheck.errors[0] || 'Walidacja dedukcyjna nie powiodła się.' };
-        }
-      }
-
-      return { ok: true, data: validated.data, model };
+      const checked = validateStructuredText(rawText, params);
+      if (checked.ok) return { ok: true, data: checked.data, model };
+      if (attempt < maxAttempts) continue;
+      return checked;
     } catch (err) {
-      clearTimeout(timer);
       const status = getErrorStatus(err);
       if (status === 429) {
-        // ZERO retry on 429 — immediate fallback!
-        return { ok: false, reason: 'Limit zapytań API (429).', rateLimited: true };
+        return { ok: false, reason: 'Limit zapytań Gemini API (429).', rateLimited: true };
       }
-      const isRetryable = status === 500 || status === 503 || (err instanceof Error && err.name === 'AbortError');
-      if (isRetryable && attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 350));
+      const retryable = status === 500 || status === 503 || (err instanceof Error && err.name === 'AbortError');
+      if (retryable && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
         continue;
       }
       return {
         ok: false,
-        reason: err instanceof Error ? err.message.slice(0, 120) : 'Błąd połączenia z modelem.',
+        reason: err instanceof Error ? err.message.slice(0, 120) : 'Błąd połączenia z Gemini.',
       };
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  return { ok: false, reason: 'Nie udało się uzyskać poprawnej odpowiedzi.' };
+  return { ok: false, reason: 'Nie udało się uzyskać poprawnej odpowiedzi Gemini.' };
+}
+
+type OpenAiChatResponse = {
+  choices?: Array<{
+    finish_reason?: string | null;
+    message?: { content?: string | null; refusal?: string | null };
+  }>;
+  error?: { message?: string };
+};
+
+async function callOpenAiProvider<T>(
+  params: StructuredParams<T>
+): Promise<StructuredResult<T>> {
+  if (!hasOpenAiKey()) return { ok: false, reason: 'Brak klucza OPENAI_API_KEY.' };
+
+  const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
+  const timeoutMs = params.timeoutMs ?? 19000;
+  const maxAttempts = 2;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: 'system',
+              content: [
+                params.systemInstruction,
+                'Zwróć wyłącznie poprawny obiekt JSON, bez markdown i bez tekstu przed lub po obiekcie.',
+              ].join('\n\n'),
+            },
+            {
+              role: 'user',
+              content: [
+                params.userPrompt,
+                'Wymagany JSON Schema:',
+                JSON.stringify(params.jsonSchema),
+              ].join('\n\n'),
+            },
+          ],
+          response_format: { type: 'json_object' },
+          ...(typeof params.temperature === 'number' ? { temperature: params.temperature } : {}),
+          max_completion_tokens: 6000,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as OpenAiChatResponse;
+      if (!response.ok) {
+        const status = response.status;
+        const message = payload.error?.message?.slice(0, 100) || `HTTP ${status}`;
+        if (status === 429) {
+          return { ok: false, reason: `Limit zapytań OpenAI API (429): ${message}`, rateLimited: true };
+        }
+        if (status >= 500 && attempt < maxAttempts) continue;
+        return { ok: false, reason: `OpenAI API: ${message}` };
+      }
+
+      const choice = payload.choices?.[0];
+      const rawText = choice?.message?.content;
+      if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+        if (attempt < maxAttempts) continue;
+        return {
+          ok: false,
+          reason: choice?.message?.refusal || 'OpenAI zwróciło pustą odpowiedź.',
+        };
+      }
+
+      const checked = validateStructuredText(rawText, params);
+      if (checked.ok) return { ok: true, data: checked.data, model };
+      if (attempt < maxAttempts) continue;
+      return checked;
+    } catch (err) {
+      const retryable = err instanceof Error && (err.name === 'AbortError' || /fetch failed|network/i.test(err.message));
+      if (retryable && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        continue;
+      }
+      return {
+        ok: false,
+        reason: err instanceof Error ? err.message.slice(0, 120) : 'Błąd połączenia z OpenAI.',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, reason: 'Nie udało się uzyskać poprawnej odpowiedzi OpenAI.' };
+}
+
+/**
+ * Keeps the existing call site API so the game routes can use Gemini first
+ * and automatically fail over to OpenAI when Gemini is unavailable or fails.
+ */
+export async function callGeminiStructured<T>(
+  params: StructuredParams<T>
+): Promise<StructuredResult<T>> {
+  const first = getConfiguredProvider();
+  const providers: AiProvider[] = first === 'gemini' ? ['gemini', 'openai'] : ['openai', 'gemini'];
+  const available = providers.filter((provider) =>
+    provider === 'gemini' ? hasGeminiKey() : hasOpenAiKey()
+  );
+
+  if (available.length === 0) {
+    return {
+      ok: false,
+      reason: 'Brak kluczy GEMINI_API_KEY i OPENAI_API_KEY po stronie serwera.',
+    };
+  }
+
+  let lastError: GeminiStructuredError = { ok: false, reason: 'Nie udało się uruchomić dostawcy AI.' };
+  for (const provider of available) {
+    const result =
+      provider === 'gemini'
+        ? await callGeminiProvider(params)
+        : await callOpenAiProvider(params);
+    if (result.ok) return result;
+    lastError = result;
+  }
+
+  return lastError;
 }
