@@ -22,6 +22,24 @@ interface SoloGameViewProps {
   onExit: () => void;
 }
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverMessage =
+      payload &&
+      typeof payload === 'object' &&
+      'error' in payload &&
+      typeof payload.error === 'string'
+        ? payload.error
+        : `Serwer zwrócił błąd HTTP ${response.status}.`;
+    throw new Error(serverMessage);
+  }
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Serwer zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.');
+  }
+  return payload as T;
+}
+
 export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameViewProps) {
   const { caseData, settings } = active;
   const [tab, setTab] = useState<'akta' | 'podejrzani' | 'notatka' | 'werdykt'>('akta');
@@ -29,6 +47,24 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [motive, setMotive] = useState(caseData.motiveOptions[0] ?? '');
   const [method, setMethod] = useState(caseData.methodOptions[0] ?? '');
   const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const errorAlert = errorMsg ? (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="flex items-start justify-between gap-3 rounded-xl border border-red-800/80 bg-red-950/70 px-3.5 py-3 text-sm text-red-100"
+    >
+      <p className="min-w-0 leading-relaxed">{errorMsg}</p>
+      <button
+        type="button"
+        onClick={() => setErrorMsg('')}
+        aria-label="Zamknij komunikat"
+        className="shrink-0 rounded px-2 py-1 font-mono-dossier text-xs text-red-200 hover:bg-red-900/70"
+      >
+        Zamknij
+      </button>
+    </div>
+  );
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [askNpcId, setAskNpcId] = useState(caseData.suspects[0]?.id ?? '');
   const [askText, setAskText] = useState('');
@@ -96,6 +132,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     hardcoreFailed?: boolean;
   }) => {
     if (busy) return;
+    setErrorMsg('');
     setBusy(true);
     try {
       const elapsedSeconds = Math.max(1, Math.round((Date.now() - active.startedAt) / 1000));
@@ -128,8 +165,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           actionNotes: active.actionLog,
         }),
       });
-      if (!res.ok) throw new Error('Błąd finału');
-      onFinished((await res.json()) as FinaleResponse);
+      onFinished(await readApiJson<FinaleResponse>(res));
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć sprawy.');
     } finally {
       setBusy(false);
     }
@@ -137,7 +175,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   if (settings.mode === 'solo_action') {
     return (
-      <SoloActionView
+      <div className="space-y-3">
+        {errorAlert}
+        <SoloActionView
         active={active}
         tension={tension}
         shaking={shaking}
@@ -145,20 +185,24 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         onUpdate={onUpdate}
         onSubmitFinale={(o) => void submitFinale(o)}
         onExit={onExit}
-      />
+        />
+      </div>
     );
   }
 
   if (settings.mode === 'solo_interrogate') {
     return (
-      <SoloInterrogateView
+      <div className="space-y-3">
+        {errorAlert}
+        <SoloInterrogateView
         active={active}
         interroTimer={interroTimer}
         busy={busy}
         onUpdate={onUpdate}
         onSubmitFinale={(o) => void submitFinale(o)}
         onExit={onExit}
-      />
+        />
+      </div>
     );
   }
 
@@ -175,6 +219,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const triggerTwist = async (isAmbush = false) => {
     if (busy) return;
+    setErrorMsg('');
     setBusy(true);
     try {
       const nextRound = Math.min(settings.rounds, active.twistHistory.length + 1);
@@ -199,7 +244,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           existingTwist,
         }),
       });
-      const twist = (await res.json()) as TwistResponse;
+      const twist = await readApiJson<TwistResponse>(res);
       const nextBurned = twist.burnedEvidenceId
         ? Array.from(new Set([...active.burnedEvidenceIds, twist.burnedEvidenceId]))
         : active.burnedEvidenceIds;
@@ -227,6 +272,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         tension: nextTension,
         ambushFired: active.ambushFired || isAmbush,
       });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wygenerować zwrotu akcji.');
     } finally {
       setBusy(false);
     }
@@ -234,6 +281,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const confrontNpc = async () => {
     if (busy || !askNpcId || !confrontEvId) return;
+    setErrorMsg('');
     const npc = caseData.suspects.find((s) => s.id === askNpcId);
     if (!npc) return;
     setBusy(true);
@@ -255,7 +303,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           npcMemory: (active.npcMemory[npc.id] ?? []).slice(-3),
         }),
       });
-      const data = (await res.json()) as TwistResponse;
+      const data = await readApiJson<TwistResponse>(res);
       const isHit = data.confrontOutcome === 'hit';
       const nextMistakes = isHit ? active.confrontMistakes : active.confrontMistakes + 1;
       const nextBonus = active.confrontBonus + (data.bonusPoints ?? 0);
@@ -285,6 +333,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       } else if (!active.ambushFired && shouldArmAmbush(nextTension, settings.intensity, settings.ambushEnabled)) {
         setTimeout(() => void triggerTwist(true), 1200);
       }
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się skonfrontować świadka.');
     } finally {
       setBusy(false);
     }
@@ -292,6 +342,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const askDynamicNpc = async () => {
     if (busy || !askText.trim() || active.customQuestionsUsed >= 5) return;
+    setErrorMsg('');
     const npc = caseData.suspects.find((s) => s.id === askNpcId);
     if (!npc) return;
     setBusy(true);
@@ -313,7 +364,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           previousQuestions: active.dynamicAnswers.map((a) => a.question.slice(0, 140)).slice(0, 5),
         }),
       });
-      const data = (await res.json()) as TwistResponse;
+      const data = await readApiJson<TwistResponse>(res);
       audioEngine.playSfx('leakRadio', settings.sfxEnabled);
       onUpdate({
         ...active,
@@ -325,6 +376,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         ],
       });
       setAskText('');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się uzyskać odpowiedzi świadka.');
     } finally {
       setBusy(false);
     }
@@ -335,6 +388,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   return (
     <div className={`mx-auto max-w-5xl space-y-4 pb-20 ${shaking ? 'screen-shake' : ''}`}>
       <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
+      {errorAlert}
 
       <div className="relative overflow-hidden rounded-xl border border-zinc-800">
         <ThemeArtwork slug={settings.theme} className="h-40 w-full sm:h-48" />
