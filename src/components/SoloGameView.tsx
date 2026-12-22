@@ -64,7 +64,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         Zamknij
       </button>
     </div>
-  );
+  ) : null;
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [askNpcId, setAskNpcId] = useState(caseData.suspects[0]?.id ?? '');
   const [askText, setAskText] = useState('');
