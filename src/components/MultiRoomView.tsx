@@ -99,10 +99,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
   useEffect(() => {
     const clients = getFirebaseClients();
-    if (!clients) {
-      setErrorMsg('Nie można uruchomić połączenia Firebase. Sprawdź konfigurację aplikacji.');
-      return;
-    }
+    if (!clients) return;
 
     let active = true;
     let secretRevision = 0;
