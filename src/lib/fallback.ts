@@ -142,6 +142,33 @@ export function buildFallbackIntro(params: {
       };
       sealedSecrets[p.uid] = sealPlayerSecret(payload, roomOrSolo);
     });
+  } else if (params.settings.mode === 'party_coop' && activePlayers.length >= 3) {
+    const suspects = bp.suspects;
+    activePlayers.forEach((p, idx) => {
+      const suspect = suspects[idx % Math.max(1, suspects.length)];
+      const privateSecret = suspect
+        ? bp.plan.npcSecrets.find((item) => item.npcId === suspect.id)?.secret
+        : undefined;
+      const pack = idx % 2 === 0 ? bp.coopClues.packA : bp.coopClues.packB;
+      const evidence = bp.evidence[(seed + idx) % Math.max(1, bp.evidence.length)];
+      const secret: PlayerSecretPayload = {
+        gameId,
+        uid: p.uid,
+        nick: p.nick,
+        roleTitle: `Współśledczy ${idx + 1}`,
+        isCulprit: false,
+        objective: 'Zbierz własny fragment prawdy, porównaj go z zespołem i nie pozwól, by jedna osoba zamknęła sprawę na skróty.',
+        secret: [pack, privateSecret || '', evidence ? `Sprawdź ślad: ${evidence.title}.` : ''].filter(Boolean).join(' '),
+        item: params.settings.mechanics.evidenceAndItems ? ITEM_POOL[(seed + idx) % ITEM_POOL.length] : '',
+        ability: params.settings.mechanics.specialAbility ? ABILITY_POOL[(seed + idx) % ABILITY_POOL.length] : '',
+        forbiddenWord: params.settings.mechanics.forbiddenWord ? FORBIDDEN_WORD_POOL[(seed + idx) % FORBIDDEN_WORD_POOL.length] : '',
+        targetNick: '',
+        partnerNick: '',
+        courtRole: '',
+        clue: pack,
+      };
+      sealedSecrets[p.uid] = sealPlayerSecret(secret, roomOrSolo);
+    });
   } else if (isParty) {
     const culpritIdx = Math.abs(seed) % activePlayers.length;
     culpritId = activePlayers[culpritIdx].uid;
@@ -152,25 +179,43 @@ export function buildFallbackIntro(params: {
       const target = activePlayers[(idx + 1) % activePlayers.length];
       const partner = activePlayers.length % 2 === 0 ? activePlayers[idx ^ 1] : undefined;
       const courtRoles = ['Oskarżyciel', 'Obrońca', 'Świadek', 'Sędzia'];
+      const suspect = bp.suspects[idx % Math.max(1, bp.suspects.length)];
+      const privateSecret = suspect
+        ? bp.plan.npcSecrets.find((item) => item.npcId === suspect.id)?.secret
+        : undefined;
+      const witnessPack = idx % 2 === 0 ? bp.coopClues.packA : bp.coopClues.packB;
+      const evidence = bp.evidence[(seed + idx) % Math.max(1, bp.evidence.length)];
       const payload: PlayerSecretPayload = {
         gameId,
         uid: p.uid,
         nick: p.nick,
-        roleTitle: isCulprit ? 'Sabotażysta w cieniu' : 'Świadek z tajemnicą',
+        roleTitle: isCulprit
+          ? (params.settings.mode === 'party_liars' ? 'KŁAMCA GŁÓWNY' : 'Sabotażysta w cieniu')
+          : params.settings.mode === 'party_court'
+            ? courtRoles[idx % courtRoles.length]
+            : suspect ? `Świadek · ${suspect.role}` : 'Świadek z tajemnicą',
         isCulprit,
         objective: isCulprit
-          ? `Odwróć podejrzenia i nie daj się wskazać. Kieruj uwagę na ${formatPlayerFallback(target.nick)}.`
-          : 'Wykryjcie winnego i pilnujcie własnego alibi.',
+          ? `Odwróć podejrzenia i nie daj się wskazać. Kieruj uwagę na ${formatPlayerFallback(target.nick)}; nie przyznawaj się do metody ani godziny.`
+          : params.settings.mode === 'party_chain'
+            ? `Masz własny sekret i hak na ${formatPlayerFallback(target.nick)}. Ustal, kto ma informacje o tobie.`
+            : params.settings.mode === 'party_double' && partner
+              ? `Nie zdradzaj układu z ${formatPlayerFallback(partner.nick)}. Ustalcie, kiedy warto działać razem, a kiedy odciąć się od partnera.`
+              : 'Wykryjcie winnego, ale chrońcie własne tajemnice i weryfikujcie cudze alibi.',
         secret: isCulprit
-          ? `To Ty stoisz za sprawą „${bp.title}”. Motyw: ${bp.plan.motive}.`
-          : 'Widziałeś podejrzany ruch tuż przed alarmem, ale nie znasz sprawcy.',
+          ? `To Ty stoisz za sprawą „${bp.title}”. Metoda: ${bp.plan.crimeMethod}. Motyw: ${bp.plan.motive}.`
+          : [
+              suspect ? `Znasz szczegół dotyczący ${suspect.name} (${suspect.role}).` : '',
+              privateSecret || witnessPack,
+              evidence ? `Twój punkt zaczepienia: ${evidence.title}.` : '',
+            ].filter(Boolean).join(' '),
         item: params.settings.mechanics.evidenceAndItems ? ITEM_POOL[(seed + idx) % ITEM_POOL.length] : '',
         ability: params.settings.mechanics.specialAbility ? ABILITY_POOL[(seed + idx) % ABILITY_POOL.length] : '',
         forbiddenWord: params.settings.mechanics.forbiddenWord ? FORBIDDEN_WORD_POOL[(seed + idx) % FORBIDDEN_WORD_POOL.length] : '',
         targetNick: target.nick,
         partnerNick: params.settings.mode === 'party_double' && partner ? partner.nick : '',
         courtRole: params.settings.mode === 'party_court' ? courtRoles[idx % courtRoles.length] : '',
-        clue: isCulprit ? 'Uważaj na pytania o godzinę zdarzenia.' : bp.coopClues.packA,
+        clue: isCulprit ? 'Uważaj na pytania o metodę i okno czasowe.' : witnessPack,
       };
       sealedSecrets[p.uid] = sealPlayerSecret(payload, roomOrSolo);
     });
