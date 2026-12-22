@@ -3,14 +3,9 @@
 import { useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { audioEngine } from '@/src/lib/audio';
-import { computeTension, shouldArmAmbush } from '@/src/lib/escalation';
 import { normalizePinnedIds, pinEvidenceAt, unpinEvidence } from '@/src/lib/evidence-board';
-import {
-  requestSoloConfront,
-  requestSoloFinale,
-  requestSoloInterrogate,
-  requestSoloTwist,
-} from '@/src/lib/solo-api';
+import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
+import { useSoloActions } from '@/src/lib/use-solo-actions';
 import { useSoloTimers } from '@/src/lib/use-solo-timers';
 import {
   SoloActionToolbar,
@@ -21,7 +16,8 @@ import {
 } from './SoloCaseChrome';
 import { SoloDossierBoard } from './SoloDossierBoard';
 import { SoloNotesPanel, SoloSuspectsPanel, SoloVerdictPanel } from './SoloNoirPanels';
-import { SoloActionView, SoloInterrogateView } from './SoloSubModes';
+import { SoloActionView } from './SoloSubModes';
+import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
@@ -40,16 +36,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [culpritId, setCulpritId] = useState(caseData.suspects[0]?.id ?? '');
   const [motive, setMotive] = useState(caseData.motiveOptions[0] ?? '');
   const [method, setMethod] = useState(caseData.methodOptions[0] ?? '');
-  const [busy, setBusy] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const errorAlert = <SoloErrorBanner errorMsg={errorMsg} onDismiss={() => setErrorMsg('')} />;
   const [askNpcId, setAskNpcId] = useState(caseData.suspects[0]?.id ?? '');
   const [askText, setAskText] = useState('');
   const [confrontEvId, setConfrontEvId] = useState(caseData.evidence[0]?.id ?? '');
-  const [stinger, setStinger] = useState<{ label: string; sub?: string } | null>(null);
-  const [shaking, setShaking] = useState(false);
-  const [confrontNote, setConfrontNote] = useState('');
-  const [confrontTone, setConfrontTone] = useState<'hit' | 'miss' | null>(null);
 
   const tension = active.tension ?? settings.intensity * 8;
   const {
@@ -61,43 +50,50 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     roundSecondsLeft,
   } = useSoloTimers(active, tension);
 
-  const fireStinger = (label: string, sub?: string) => {
-    setStinger({ label, sub });
-    setShaking(true);
-    setTimeout(() => setShaking(false), 380);
-    setTimeout(() => setStinger(null), 1150);
-  };
+  const {
+    busy,
+    errorMsg,
+    setErrorMsg,
+    stinger,
+    setStinger,
+    shaking,
+    confrontNote,
+    confrontTone,
+    fireStinger,
+    submitFinale,
+    triggerTwist,
+    confrontNpc,
+    scanNpc,
+    askDynamicNpc,
+  } = useSoloActions({
+    active,
+    culpritId,
+    motive,
+    method,
+    askNpcId,
+    confrontEvId,
+    askText,
+    onUpdate,
+    onFinished,
+    setAskText,
+    setAutoplayBlocked,
+    setHotSeatLeft,
+  });
+  const errorAlert = <SoloErrorBanner errorMsg={errorMsg} onDismiss={() => setErrorMsg('')} />;
 
-  const submitFinale = async (override?: {
-    culpritId?: string;
-    motive?: string;
-    method?: string;
-    actionScore?: number;
-    nerves?: number;
-    suspicion?: number;
-    interrogationChoices?: number[];
-    hardcoreFailed?: boolean;
-  }) => {
+  const selectInterrogationChoice = (idx: number) => {
     if (busy) return;
-    setErrorMsg('');
-    setBusy(true);
-    try {
-      const finale = await requestSoloFinale(active, {
-        culpritId: override?.culpritId ?? culpritId,
-        motive: override?.motive ?? motive,
-        method: override?.method ?? method,
-        actionScore: override?.actionScore,
-        nerves: override?.nerves,
-        suspicion: override?.suspicion,
-        interrogationChoices: override?.interrogationChoices,
-        hardcoreFailed: override?.hardcoreFailed,
-      });
-      onFinished(finale);
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć sprawy.');
-    } finally {
-      setBusy(false);
+    const nextChoices = [...active.interrogationChoices, idx];
+    const nextIndex = active.interrogationIndex + 1;
+    if (nextIndex >= caseData.interrogationRounds.length) {
+      void submitFinale({ interrogationChoices: nextChoices });
+      return;
     }
+    onUpdate({
+      ...active,
+      interrogationIndex: nextIndex,
+      interrogationChoices: nextChoices,
+    });
   };
 
   if (settings.mode === 'solo_action') {
@@ -123,10 +119,11 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         {errorAlert}
         <SoloInterrogateView
           active={active}
+          tension={tension}
           interroTimer={interroTimer}
           busy={busy}
-          onUpdate={onUpdate}
-          onSubmitFinale={(o) => void submitFinale(o)}
+          onSelectChoice={selectInterrogationChoice}
+          onSubmitFinale={() => void submitFinale()}
           onExit={onExit}
         />
       </div>
@@ -157,7 +154,19 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const handleUnpinEvidence = (evId: string) => {
     const nextPinned = unpinEvidence(pinnedIds, evId);
-    onUpdate({ ...active, pinnedEvidenceIds: nextPinned });
+    onUpdate({
+      ...active,
+      pinnedEvidenceIds: nextPinned,
+      protectedEvidenceId: active.protectedEvidenceId === evId ? undefined : active.protectedEvidenceId,
+    });
+  };
+
+  const handleToggleProtectEvidence = (evId: string) => {
+    if (!pinnedIds.includes(evId)) return;
+    onUpdate({
+      ...active,
+      protectedEvidenceId: active.protectedEvidenceId === evId ? undefined : evId,
+    });
   };
 
   const handleReorderPinned = (nextOrder: string[]) => {
@@ -285,6 +294,19 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     }
   };
 
+  const investigationProgress = computeInvestigationProgress({
+    totalEvidence: caseData.evidence.filter(
+      (item) => !active.burnedEvidenceIds.includes(item.id) && !item.burned
+    ).length,
+    revealedCount: caseData.evidence.filter(
+      (item) => active.revealedEvidenceIds.includes(item.id) || item.isRevealed
+    ).length,
+    pinnedCount: pinnedIds.length,
+    testedPairs: active.testedPairs ?? [],
+    abilityUsed: Boolean(active.abilityUsed),
+    abilityAvailable: settings.mechanics.specialAbility,
+  });
+
   const boardEase = [0.16, 1, 0.3, 1] as const;
 
   return (
@@ -304,6 +326,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           caseData={caseData}
           roundSecondsLeft={roundSecondsLeft}
           lupyLeft={active.lupyLeft}
+          readinessPct={investigationProgress.readinessPct}
         />
 
         <motion.div
@@ -364,12 +387,16 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               revealedEvidenceIds={active.revealedEvidenceIds}
               burnedEvidenceIds={active.burnedEvidenceIds}
               pinnedEvidenceIds={pinnedIds}
+              protectedEvidenceId={active.protectedEvidenceId}
+              canProtectEvidence={pinnedIds.length > 0}
+              leaksUnlocked={active.leaksUnlocked ?? []}
               lupyLeft={active.lupyLeft}
               sfxEnabled={settings.sfxEnabled}
               onRevealEvidence={revealEvidence}
               onPinEvidence={handlePinEvidence}
               onUnpinEvidence={handleUnpinEvidence}
               onReorderPinned={handleReorderPinned}
+              onToggleProtect={handleToggleProtectEvidence}
               onConfrontWithEvidence={handleConfrontWithEvidence}
             />
           )}
@@ -386,6 +413,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               onConfrontEvChange={setConfrontEvId}
               onAskTextChange={setAskText}
               onConfront={() => void confrontNpc()}
+              onScanNpc={() => void scanNpc()}
               onAskDynamic={() => void askDynamicNpc()}
             />
           )}
