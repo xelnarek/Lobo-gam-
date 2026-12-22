@@ -721,6 +721,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         finale={room.finale}
         theme={room.settings.theme}
         subtitlesOnly={room.settings.subtitlesOnly}
+        narrator={room.settings.narrator}
         sfxEnabled={room.settings.sfxEnabled}
         fallbackBadge={room.fallbackUsed}
         onNewCase={() => void resetForNewGame()}
