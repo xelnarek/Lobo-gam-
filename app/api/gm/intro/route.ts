@@ -18,6 +18,7 @@ import {
 import { CryptoConfigError, sealPlayerSecret, sealSolution } from '@/src/lib/crypto';
 import { verifyFirebaseRoomHost } from '@/src/lib/auth';
 import { validateMystery } from '@/src/lib/deduction-validator';
+import { ABILITY_POOL, FORBIDDEN_WORD_POOL, ITEM_POOL } from '@/src/lib/fallback-extras';
 import { buildFallbackIntro, pickHotSeatQuestions, pickPenalty } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
@@ -146,24 +147,33 @@ export async function POST(req: NextRequest) {
     const sealedSecrets: Record<string, string> = {};
     const culpritId = ai._plan.culpritId || ai._plan.culpritRef;
 
-    if (effectiveSettings.mode === 'duo_coop' && ai.coopClues && activePlayers.length >= 2) {
+    if (
+      (effectiveSettings.mode === 'duo_coop' || effectiveSettings.mode === 'party_coop') &&
+      ai.coopClues &&
+      activePlayers.length >= 2
+    ) {
       const packs = [ai.coopClues.packA, ai.coopClues.packB];
-      activePlayers.slice(0, 2).forEach((p, idx) => {
+      const recipients = effectiveSettings.mode === 'duo_coop' ? activePlayers.slice(0, 2) : activePlayers;
+      recipients.forEach((p, idx) => {
+        const pack = packs[idx % packs.length];
+        const privateNpcSecret = ai._plan.npcSecrets[idx % Math.max(1, ai._plan.npcSecrets.length)];
         const secret: PlayerSecretPayload = {
           gameId,
           uid: p.uid,
           nick: p.nick,
-          roleTitle: idx === 0 ? 'Śledczy A' : 'Śledczy B',
+          roleTitle: effectiveSettings.mode === 'duo_coop' ? (idx === 0 ? 'Śledczy A' : 'Śledczy B') : `Współśledczy ${idx + 1}`,
           isCulprit: false,
-          objective: 'Połącz swoją tajną poszlakę z partnerem i wskażcie prawdziwego sprawcę.',
-          secret: packs[idx],
-          item: '',
-          ability: '',
-          forbiddenWord: '',
+          objective: effectiveSettings.mode === 'duo_coop'
+            ? 'Połącz swoją tajną poszlakę z partnerem i wskażcie prawdziwego sprawcę.'
+            : 'Zbierz własny fragment prawdy. Porównaj go z ekipą i połączcie ślady przed werdyktem.',
+          secret: [pack, privateNpcSecret?.secret || 'Zwróć uwagę na rozbieżność w osi czasu.'].join(' '),
+          item: effectiveSettings.mechanics.evidenceAndItems ? ITEM_POOL[idx % ITEM_POOL.length] : '',
+          ability: effectiveSettings.mechanics.specialAbility ? ABILITY_POOL[idx % ABILITY_POOL.length] : '',
+          forbiddenWord: effectiveSettings.mechanics.forbiddenWord ? FORBIDDEN_WORD_POOL[idx % FORBIDDEN_WORD_POOL.length] : '',
           targetNick: '',
-          partnerNick: activePlayers[idx === 0 ? 1 : 0].nick,
+          partnerNick: effectiveSettings.mode === 'duo_coop' ? activePlayers[idx === 0 ? 1 : 0].nick : '',
           courtRole: '',
-          clue: packs[idx],
+          clue: pack,
         };
         sealedSecrets[p.uid] = sealPlayerSecret(secret, roomOrSolo);
       });
