@@ -64,7 +64,7 @@ export interface VerifyTokenError {
 
 export async function verifyFirebaseBearerToken(
   authHeader: string | null,
-  expectedUid: string
+  expectedUid?: string
 ): Promise<VerifyTokenResult | VerifyTokenError> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
   if (!projectId) {
@@ -149,9 +149,82 @@ export async function verifyFirebaseBearerToken(
     return { ok: false, status: 401, error: 'Błąd weryfikacji podpisu tokenu.' };
   }
 
-  if (payload.sub !== expectedUid) {
+  if (expectedUid && payload.sub !== expectedUid) {
     return { ok: false, status: 403, error: 'Token nie należy do podanego użytkownika.' };
   }
 
   return { ok: true, uid: payload.sub };
+}
+
+
+/**
+ * Verifies that a Firebase-authenticated caller is the actual host of a room.
+ * Firestore REST requests made with Firebase ID tokens are evaluated against
+ * the project's Firestore Security Rules (no Admin SDK or service account).
+ */
+export async function verifyFirebaseRoomHost(
+  authHeader: string | null,
+  roomCode: string
+): Promise<VerifyTokenResult | VerifyTokenError> {
+  const identity = await verifyFirebaseBearerToken(authHeader);
+  if (!identity.ok) return identity;
+
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+  if (!projectId) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Nie skonfigurowano projektu Firebase dla trybu multiplayer.',
+    };
+  }
+
+  if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/.test(roomCode)) {
+    return { ok: false, status: 403, error: 'Nieprawidłowy kod pokoju.' };
+  }
+
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(roomCode)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Authorization: authHeader as string },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+
+    if (response.status === 404) {
+      return { ok: false, status: 403, error: 'Pokój nie istnieje lub nie jest dostępny.' };
+    }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, status: 403, error: 'Brak dostępu do danych tego pokoju w Firebase.' };
+    }
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Nie udało się potwierdzić gospodarza pokoju w Firebase.',
+      };
+    }
+
+    const document = (await response.json()) as {
+      fields?: { hostUid?: { stringValue?: string } };
+    };
+    const hostUid = document.fields?.hostUid?.stringValue;
+    if (!hostUid || hostUid !== identity.uid) {
+      return { ok: false, status: 403, error: 'Tylko gospodarz pokoju może wykonać tę operację.' };
+    }
+
+    return identity;
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Nie można połączyć się z Firebase w celu weryfikacji gospodarza.',
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
