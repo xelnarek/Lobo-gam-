@@ -45,7 +45,7 @@ Gdy Firebase nie jest skonfigurowany, tryby Solo i Pass & Play działają lokaln
 
 ## Lokalne uruchomienie
 
-Wymagany Node.js 20 lub nowszy.
+Wymagany Node.js 24.x (Vercel i CI są ustawione na tę samą główną wersję).
 
 ```bash
 npm ci
