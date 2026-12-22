@@ -39,7 +39,7 @@ test('case-aware events continue the actual dossier and offer three distinct evi
     { id: 'ev-a', title: 'Rejestr wejść', description: 'Kopia listy wejść.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
     { id: 'ev-b', title: 'Bilet nocny', description: 'Bilet z godziną.', foundAt: 'Kieszeń płaszcza', isRevealed: false, unlockRound: 2 },
     { id: 'ev-c', title: 'Ślad lakieru', description: 'Czerwony osad.', foundAt: 'Korytarz B', isRevealed: false, unlockRound: 1 },
-    { id: 'ev-d', title: 'Druga kopia protokołu', description: 'Korekta godziny.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 3 },
+    { id: 'ev-d', title: 'Druga kopia protokołu', description: 'Korekta godziny.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 2 },
   ];
   const context = {
     caseTitle: 'Zniknięcie z rampy',
@@ -68,7 +68,7 @@ test('a chosen branch reveals only its named clue and never a burned clue', () =
     { id: 'burned', title: 'Spalony ślad', description: 'Zniszczony.', foundAt: '', isRevealed: false, burned: true, unlockRound: 1 },
     { id: 'other', title: 'Inny ślad', description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 1 },
   ];
-  const event = generateCaseEvent('branch-test', 1, 'solo', {
+  const event = generateCaseEvent('branch-test', 5, 'solo', {
     caseTitle: 'Sprawa testowa',
     evidence,
   });
@@ -99,4 +99,18 @@ test('case chapter narration interpolates all dossier placeholders', () => {
   assert.equal(event.focusSuspectName, 'Halina');
   assert.ok(event.caseAnchor?.includes('nie przesądza o winie') || event.caseAnchor?.includes('Porównaj'));
   assert.ok(!/\\{(?:case|suspect|other|alibi|evidence|location)\\}/.test(event.narration));
+});
+
+
+test('future-round evidence cannot be unlocked by an earlier investigation event', () => {
+  const evidence = [
+    { id: 'future', title: 'Zapieczętowany protokół', description: 'Trop z późniejszego etapu.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 4 },
+  ];
+  const event = generateCaseEvent('future-clue', 1, 'solo', {
+    caseTitle: 'Sprawa z zamkniętym rozdziałem',
+    evidence,
+  });
+  assert.ok(event.options.every((option) => !(option.effects.revealEvidenceIds ?? []).includes('future')));
+  assert.ok(event.options.every((option) => getCaseEventRevealIds(evidence, option, 1).length === 0));
+  assert.ok(!event.narration.includes('Zapieczętowany protokół'));
 });

@@ -228,7 +228,7 @@ export function generateCaseEvent(
     ...evidence.filter((item) => item.burned).map((item) => item.id),
   ]);
   const hidden = evidence
-    .filter((item) => !revealed.has(item.id) && !burned.has(item.id))
+    .filter((item) => !revealed.has(item.id) && !burned.has(item.id) && item.unlockRound <= safeSequence)
     .sort((a, b) => a.unlockRound - b.unlockRound || a.id.localeCompare(b.id));
   const suspect = suspects.length > 0
     ? suspects[(seed + safeSequence - 1) % suspects.length]
@@ -239,7 +239,7 @@ export function generateCaseEvent(
   const knownEvidence = evidence.filter((item) => revealed.has(item.id));
   const publicEvidence = knownEvidence.length > 0
     ? knownEvidence[(seed + safeSequence - 1) % knownEvidence.length]
-    : evidence[0];
+    : undefined;
   const clueA = hidden[0];
   const clueB = hidden[1];
   const clueC = hidden[2];
