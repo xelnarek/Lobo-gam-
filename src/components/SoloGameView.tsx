@@ -5,6 +5,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { audioEngine } from '@/src/lib/audio';
 import { normalizePinnedIds, pinEvidenceAt, unpinEvidence } from '@/src/lib/evidence-board';
 import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
+import { generateCaseEvent } from '@/src/lib/case-events';
 import { useSoloActions } from '@/src/lib/use-solo-actions';
 import { useSoloTimers } from '@/src/lib/use-solo-timers';
 import {
@@ -20,6 +21,7 @@ import { SoloVerdictPanel } from './SoloVerdictPanel';
 import { SoloActionView } from './SoloSubModes';
 import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
+import { CaseEventPanel } from './CaseEventPanel';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import type { FinaleResponse, InterrogationApproach, SoloActiveState } from '@/src/types/game';
@@ -88,6 +90,36 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   });
   const errorAlert = <SoloErrorBanner errorMsg={errorMsg} onDismiss={() => setErrorMsg('')} />;
 
+  const resolveSoloEvent = (choiceId: string) => {
+    const event = active.activeEvent;
+    const option = event?.options.find((candidate) => candidate.id === choiceId);
+    if (!event || !option || busy) return;
+    const effects = option.effects;
+    const eligibleEvidence = caseData.evidence.filter((item) =>
+      !item.isRevealed && !item.burned && !active.burnedEvidenceIds.includes(item.id) && item.unlockRound <= event.round
+    );
+    const newlyRevealed = eligibleEvidence.slice(0, effects.revealEvidenceCount).map((item) => item.id);
+    const revealedSet = new Set([...active.revealedEvidenceIds, ...newlyRevealed]);
+    const nextEvidence = caseData.evidence.map((item) => revealedSet.has(item.id) ? { ...item, isRevealed: true } : item);
+    const clamp = (value: number) => Math.max(0, Math.min(100, value));
+    audioEngine.playSfx('stampSlam', settings.sfxEnabled);
+    audioEngine.vibrate(45);
+    onUpdate({
+      ...active,
+      caseData: { ...caseData, evidence: nextEvidence },
+      activeEvent: null,
+      caseEventIndex: event.round,
+      caseEventLog: [event.title + ': ' + option.consequence, ...(active.caseEventLog ?? [])].slice(0, 8),
+      revealedEvidenceIds: Array.from(revealedSet),
+      tension: clamp(tension + effects.tensionDelta),
+      nerves: clamp(active.nerves + effects.nervesDelta),
+      suspicion: clamp(active.suspicion + effects.suspicionDelta),
+      actionScore: Math.max(0, active.actionScore + effects.scoreDelta),
+      startedAt: active.startedAt + effects.timeDeltaSeconds * 1000,
+      actionLog: [event.title + ': ' + option.consequence, ...active.actionLog].slice(0, 12),
+    });
+  };
+
   const selectInterrogationChoice = (idx: number) => {
     if (busy) return;
     const nextChoices = [...active.interrogationChoices, idx];
@@ -96,10 +128,13 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       void submitFinale({ interrogationChoices: nextChoices });
       return;
     }
+    const nextEventIndex = (active.caseEventIndex ?? active.round) + 1;
     onUpdate({
       ...active,
       interrogationIndex: nextIndex,
       interrogationChoices: nextChoices,
+      activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+      caseEventIndex: nextEventIndex,
     });
   };
 
@@ -107,7 +142,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     return (
       <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
+        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
         <SoloActionView
+          interactionLocked={Boolean(active.activeEvent)}
           active={active}
           tension={tension}
           shaking={shaking}
@@ -124,7 +161,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     return (
       <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
+        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
         <SoloInterrogateView
+          interactionLocked={Boolean(active.activeEvent)}
           active={active}
           tension={tension}
           interroTimer={interroTimer}
@@ -217,6 +256,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       >
         <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
         {errorAlert}
+        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
 
         <SoloCaseHeroBanner
           settings={settings}

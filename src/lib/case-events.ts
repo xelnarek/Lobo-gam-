@@ -1,0 +1,117 @@
+import type { CaseEventCard, CaseEventOption } from '@/src/types/game';
+
+type EventTemplate = Omit<CaseEventCard, 'id' | 'round'>;
+
+const DECK: readonly EventTemplate[] = [
+  {
+    kicker: 'POŁĄCZENIE / LINIA NIEUSTALONA',
+    title: 'Telefon z budki przy dworcu',
+    narration: 'Telefon dyżurny odzywa się dwa razy. Nieznany rozmówca twierdzi, że widział coś, czego nie ma w aktach. Nie chce podać nazwiska.',
+    detail: 'Rozmówca zna godzinę zdarzenia, ale może równie dobrze prowadzić śledczych na manowce.',
+    options: [
+      { id: 'secure', label: 'Zabezpiecz rozmowę i sprawdź źródło', description: 'Poproś o szczegół możliwy do zweryfikowania. Nie zdradzaj, co już wiesz.', consequence: 'Anonimowe zgłoszenie trafia do protokołu. Dostajesz czas na sprawdzenie jednego śladu.', effects: { tensionDelta: -4, nervesDelta: -3, suspicionDelta: -2, scoreDelta: 15, revealEvidenceCount: 1, timeDeltaSeconds: 15 } },
+      { id: 'risk', label: 'Zaryzykuj i umów spotkanie', description: 'Jedź na miejsce bez wsparcia. Możesz zdobyć trop, ale ktoś może zastawić pułapkę.', consequence: 'Spotkanie kończy się nerwową wymianą zdań. Zyskujesz inicjatywę, lecz sprawa robi się głośniejsza.', effects: { tensionDelta: 10, nervesDelta: 5, suspicionDelta: 8, scoreDelta: 35, revealEvidenceCount: 0, timeDeltaSeconds: -10 } },
+    ],
+  },
+  {
+    kicker: 'MATERIAŁ WIDEO / USZKODZONY ZAPIS',
+    title: 'Siedem minut z monitoringu',
+    narration: 'Technik odzyskuje fragment nagrania z kamery, która oficjalnie nie działała. W środku zapisu brakuje dokładnie siedmiu minut.',
+    detail: 'Ktoś mógł usunąć materiał. Równie dobrze luka może wynikać z awarii zasilania.',
+    options: [
+      { id: 'secure', label: 'Zleć kopię i analizę techniczną', description: 'Zachowaj oryginał, odnotuj sumę kontrolną i poproś o niezależną kopię.', consequence: 'Oryginał zostaje zabezpieczony. Analiza wskazuje dodatkowy szczegół, który można sprawdzić.', effects: { tensionDelta: 1, nervesDelta: -2, suspicionDelta: -5, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: 10 } },
+      { id: 'risk', label: 'Skonfrontuj technika natychmiast', description: 'Postaw go pod ścianą, zanim zdąży uzgodnić wersję z kimkolwiek.', consequence: 'Technik zaczyna mówić, ale alarmuje ludzi, którzy wiedzą o nagraniu.', effects: { tensionDelta: 12, nervesDelta: 7, suspicionDelta: 11, scoreDelta: 40, revealEvidenceCount: 0, timeDeltaSeconds: -15 } },
+    ],
+  },
+  {
+    kicker: 'ŚWIADEK / PRÓBA ODDALENIA SIĘ',
+    title: 'Świadek znika z korytarza',
+    narration: 'Osoba wezwana do złożenia wyjaśnień wychodzi bocznym wyjściem. Nie wiadomo, czy ucieka, czy próbuje uniknąć kłopotów, które nie mają związku ze sprawą.',
+    detail: 'Każda minuta zwiększa ryzyko utraty kontaktu, ale pościg może spalić dyskrecję.',
+    options: [
+      { id: 'secure', label: 'Zabezpiecz wyjścia i wezwij patrol', description: 'Nie rób widowiska. Utrzymaj kontakt wzrokowy i działaj zgodnie z procedurą.', consequence: 'Świadek zostaje odnaleziony bez eskalacji. Można wrócić do rozmowy.', effects: { tensionDelta: 4, nervesDelta: 1, suspicionDelta: -2, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: -5 } },
+      { id: 'risk', label: 'Ruszasz za nim natychmiast', description: 'Samodzielnie przecinasz mu drogę, zanim zniknie za rogiem.', consequence: 'Udaje się go zatrzymać, ale całe otoczenie wie już, że śledztwo nabrało tempa.', effects: { tensionDelta: 14, nervesDelta: 10, suspicionDelta: 15, scoreDelta: 55, revealEvidenceCount: 1, timeDeltaSeconds: -20 } },
+    ],
+  },
+  {
+    kicker: 'MEDIA / PRZECIEK',
+    title: 'Redakcja zna szczegóły',
+    narration: 'Dziennikarz dzwoni z pytaniem o rzecz, której nie ujawniono publicznie. Ktoś wyniósł fragment akt albo blefuje, licząc na potwierdzenie.',
+    detail: 'Odpowiedź może ochronić śledztwo albo zdradzić, jak dużo naprawdę wie redakcja.',
+    options: [
+      { id: 'secure', label: 'Odmów komentarza i sprawdź obieg akt', description: 'Nie potwierdzaj żadnego faktu. Ustal, kto miał dostęp do dokumentów.', consequence: 'Przeciek zostaje odcięty od oficjalnego stanowiska. Wewnętrzny obieg akt staje się czytelniejszy.', effects: { tensionDelta: 1, nervesDelta: -1, suspicionDelta: 2, scoreDelta: 15, revealEvidenceCount: 0, timeDeltaSeconds: 10 } },
+      { id: 'risk', label: 'Podrzuć kontrolowany fałszywy szczegół', description: 'Sprawdź, czy informacja wróci do ciebie z konkretnego źródła.', consequence: 'Pułapka informacyjna rusza, ale jeżeli ktoś ją rozpozna, twoja wiarygodność ucierpi.', effects: { tensionDelta: 10, nervesDelta: 6, suspicionDelta: 12, scoreDelta: 40, revealEvidenceCount: 1, timeDeltaSeconds: -10 } },
+    ],
+  },
+  {
+    kicker: 'ARCHIWUM / ROZBIEŻNOŚĆ',
+    title: 'Dwa różne protokoły',
+    narration: 'W archiwum są dwie wersje tego samego protokołu. Różnią się jedną godziną i podpisem osoby, która zarzeka się, że nie była wtedy na miejscu.',
+    detail: 'Błąd mógł powstać przy przepisywaniu. Zmiana mogła też być celowa.',
+    options: [
+      { id: 'secure', label: 'Porównaj kopie i ścieżkę zmian', description: 'Zabezpiecz obie wersje. Sprawdź daty, autorów i kolejność wprowadzonych korekt.', consequence: 'Powstaje czytelna historia dokumentu. Sprzeczność można zestawić z innym dowodem.', effects: { tensionDelta: -5, nervesDelta: -2, suspicionDelta: -4, scoreDelta: 25, revealEvidenceCount: 1, timeDeltaSeconds: 15 } },
+      { id: 'risk', label: 'Oskarż autora o fałszowanie dokumentu', description: 'Zażądaj wyjaśnień przy świadkach, zanim dokument zniknie z obiegu.', consequence: 'Autor protokołu traci spokój. Jednocześnie całe archiwum zaczyna pilnować własnych interesów.', effects: { tensionDelta: 8, nervesDelta: 4, suspicionDelta: 9, scoreDelta: 45, revealEvidenceCount: 1, timeDeltaSeconds: -5 } },
+    ],
+  },
+  {
+    kicker: 'PRZESYŁKA / BRAK NADAWCY',
+    title: 'Koperta bez adresu zwrotnego',
+    narration: 'Na biurku ląduje koperta bez znaczka i nazwiska. W środku znajduje się krótka notatka oraz przedmiot owinięty w papier.',
+    detail: 'Przesyłka może być autentycznym tropem, prowokacją lub próbą skażenia materiału dowodowego.',
+    options: [
+      { id: 'secure', label: 'Zabezpiecz przesyłkę według procedury', description: 'Udokumentuj stan koperty i uruchom standardową procedurę przyjęcia materiału.', consequence: 'Materiał trafia do ewidencji bez zbędnego zamieszania. Można go później zweryfikować.', effects: { tensionDelta: 0, nervesDelta: -2, suspicionDelta: -1, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: 5 } },
+      { id: 'risk', label: 'Sprawdź zawartość na miejscu', description: 'Nie czekasz na technika. Otwierasz kopertę, zanim nadawca zmieni zdanie.', consequence: 'W środku jest coś użytecznego, ale naruszona procedura może zostać wykorzystana przeciwko tobie.', effects: { tensionDelta: 11, nervesDelta: 7, suspicionDelta: 6, scoreDelta: 45, revealEvidenceCount: 1, timeDeltaSeconds: -12 } },
+    ],
+  },
+  {
+    kicker: 'DOWODY / PODEJRZENIE SABOTAŻU',
+    title: 'Plomba wygląda inaczej',
+    narration: 'Pracownik magazynu dowodów zauważa, że plomba na jednym z opakowań jest nowsza niż wpis w rejestrze. Nikt nie przyznaje się do wymiany.',
+    detail: 'Nie wiadomo jeszcze, czy doszło do ingerencji, czy do zwykłego błędu ewidencji.',
+    options: [
+      { id: 'secure', label: 'Zamknij dostęp i zinwentaryzuj materiał', description: 'Wstrzymaj wydawanie dowodów. Sprawdź rejestr wejść i numery plomb.', consequence: 'Magazyn zostaje zabezpieczony. Nie ma natychmiastowego przełomu, ale ograniczasz ryzyko utraty materiału.', effects: { tensionDelta: 7, nervesDelta: 2, suspicionDelta: 0, scoreDelta: 10, revealEvidenceCount: 0, timeDeltaSeconds: 5 } },
+      { id: 'risk', label: 'Zastaw pułapkę na osobę z dostępem', description: 'Zostaw kontrolowany ślad i obserwuj, kto spróbuje go ruszyć.', consequence: 'Ktoś reaguje na przynętę. Zdobywasz inicjatywę, ale ryzykujesz kolejną ingerencję.', effects: { tensionDelta: 18, nervesDelta: 10, suspicionDelta: 13, scoreDelta: 45, revealEvidenceCount: 0, timeDeltaSeconds: -20 } },
+    ],
+  },
+];
+
+function stableHash(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+export function generateCaseEvent(gameId: string, sequence: number, mode: 'solo' | 'multiplayer' = 'solo'): CaseEventCard {
+  const safeSequence = Math.max(1, Math.floor(sequence));
+  const seed = stableHash(gameId + ':' + mode);
+  const templateIndex = (seed + safeSequence - 1) % DECK.length;
+  const template = DECK[templateIndex];
+  return {
+    ...template,
+    id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
+    round: safeSequence,
+    options: [
+      { ...template.options[0], effects: { ...template.options[0].effects } },
+      { ...template.options[1], effects: { ...template.options[1].effects } },
+    ],
+  };
+}
+
+export function resolveCaseEventVotes(event: CaseEventCard, votes: Readonly<Record<string, string>>): {
+  option: CaseEventOption;
+  counts: Record<string, number>;
+  voteCount: number;
+} {
+  const counts: Record<string, number> = Object.fromEntries(event.options.map((option) => [option.id, 0]));
+  for (const choiceId of Object.values(votes)) {
+    if (Object.prototype.hasOwnProperty.call(counts, choiceId)) counts[choiceId] += 1;
+  }
+  const voteCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const maxVotes = Math.max(0, ...Object.values(counts));
+  const leaders = event.options.filter((option) => counts[option.id] === maxVotes);
+  const option = leaders.length === 1 && voteCount > 0 ? leaders[0] : event.options[0];
+  return { option, counts, voteCount };
+}

@@ -41,6 +41,8 @@ import { StampBadge } from './DossierSvg';
 import { FinaleView } from './FinaleView';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
+import { CaseEventPanel } from './CaseEventPanel';
+import { generateCaseEvent, resolveCaseEventVotes } from '@/src/lib/case-events';
 import { ThemeArtwork } from './ThemeArtwork';
 import type {
   ActionDoc,
@@ -103,6 +105,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const [qrUrl, setQrUrl] = useState('');
   const [inFlight, setInFlight] = useState(false);
   const [reportText, setReportText] = useState('');
+  const [localEventChoice, setLocalEventChoice] = useState<{ eventId: string; choiceId: string }>({ eventId: '', choiceId: '' });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -351,6 +354,27 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   }).length;
   const allVotesComplete = activePlayers.length > 0 && completedVoteCount === activePlayers.length;
   const timeLeftSec = room.roundEndsAt ? Math.max(0, Math.round((room.roundEndsAt - nowMs) / 1000)) : null;
+  const latestEventVotes = new Map<string, { choiceId: string; createdAt: number }>();
+  if (room.activeEvent) {
+    const prefix = 'LOBO_EVENT:' + room.activeEvent.id + ':';
+    for (const action of actions) {
+      if (action.kind !== 'note' || !action.text.startsWith(prefix)) continue;
+      const choiceId = action.text.slice(prefix.length);
+      if (!room.activeEvent.options.some((option) => option.id === choiceId)) continue;
+      const previous = latestEventVotes.get(action.fromUid);
+      if (!previous || action.createdAt >= previous.createdAt) latestEventVotes.set(action.fromUid, { choiceId, createdAt: action.createdAt });
+    }
+  }
+  const eventVoteMap: Record<string, string> = Object.fromEntries(Array.from(latestEventVotes.entries()).map(([uid, entry]) => [uid, entry.choiceId]));
+  if (room.activeEvent && localEventChoice.eventId === room.activeEvent.id) eventVoteMap[myUid] = localEventChoice.choiceId;
+  const eventVoteCounts: Record<string, number> = {};
+  room.activeEvent?.options.forEach((option) => { eventVoteCounts[option.id] = 0; });
+  Object.values(eventVoteMap).forEach((choiceId) => {
+    if (typeof eventVoteCounts[choiceId] === 'number') eventVoteCounts[choiceId] += 1;
+  });
+  const myEventChoice = room.activeEvent && localEventChoice.eventId === room.activeEvent.id
+    ? localEventChoice.choiceId
+    : eventVoteMap[myUid] ?? '';
 
   const startCase = async () => {
     if (!isHost || inFlight) return;
@@ -397,6 +421,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         voteRound: 1,
         tension: settings.intensity * 8,
         fallbackUsed: intro.fallbackUsed,
+        activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer'),
       });
       audioEngine.playSfx('gong', room.settings.sfxEnabled);
     } catch (e) {
@@ -407,7 +432,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   };
 
   const triggerTwist = async () => {
-    if (!isHost || inFlight || room.phase === 'vote' || room.phase === 'runoff' || room.round >= room.settings.rounds) return;
+    if (!isHost || inFlight || room.activeEvent || room.phase === 'vote' || room.phase === 'runoff' || room.round >= room.settings.rounds) return;
     setInFlight(true);
     setErrorMsg('');
     try {
@@ -445,6 +470,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         phase: 'twist',
         round: nextRound,
         activeTwist: tw,
+        activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer'),
         hotSeatTargetUid: target?.uid ?? null,
         hotSeatQuestion: tw.hotSeatQuestion,
         tension: Math.min(100, (room.tension ?? 20) + (tw.tensionDelta ?? 15)),
@@ -465,7 +491,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   };
 
   const resolveVotesAndFinale = async () => {
-    if (!isHost || inFlight) return;
+    if (!isHost || inFlight || room.activeEvent) return;
     setInFlight(true);
     setErrorMsg('');
     try {
@@ -563,7 +589,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   };
 
   const openVoting = async () => {
-    if (!isHost || inFlight) return;
+    if (!isHost || inFlight || room.activeEvent) return;
     setInFlight(true);
     setErrorMsg('');
     try {
@@ -618,6 +644,56 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       }
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zmienić stanu zegara.');
+    }
+  };
+
+  const chooseActiveEvent = async (choiceId: string) => {
+    const event = room.activeEvent;
+    if (!event || !event.options.some((option) => option.id === choiceId) || me?.isSpectator) return;
+    setErrorMsg('');
+    try {
+      await postActionDoc(roomCode, {
+        fromUid: myUid,
+        fromNick: me?.nick || 'Gracz',
+        kind: 'note',
+        text: 'LOBO_EVENT:' + event.id + ':' + choiceId,
+        round: room.round,
+      });
+      setLocalEventChoice({ eventId: event.id, choiceId });
+      audioEngine.playSfx('click', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać głosu w zdarzeniu.');
+    }
+  };
+
+  const resolveActiveEvent = async () => {
+    if (!isHost || inFlight || !room.activeEvent) return;
+    setInFlight(true);
+    setErrorMsg('');
+    try {
+      const event = room.activeEvent;
+      const result = resolveCaseEventVotes(event, eventVoteMap);
+      const effects = result.option.effects;
+      const eligible = room.evidence.filter((item) => !item.isRevealed && !item.burned && item.unlockRound <= event.round);
+      const revealIds = new Set(eligible.slice(0, effects.revealEvidenceCount).map((item) => item.id));
+      const evidence = room.evidence.map((item) => revealIds.has(item.id) ? { ...item, isRevealed: true } : item);
+      const tension = Math.max(0, Math.min(100, (room.tension ?? 0) + effects.tensionDelta));
+      const roundEndsAt = room.roundEndsAt === null
+        ? null
+        : Math.max(Date.now() + 5000, room.roundEndsAt + effects.timeDeltaSeconds * 1000);
+      await updateRoomFields(roomCode, { activeEvent: null, tension, evidence, roundEndsAt });
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: 'System',
+        kind: 'system',
+        text: ('Zdarzenie: ' + event.title + '. Wybrano: ' + result.option.label + '. ' + result.option.consequence).slice(0, 240),
+      });
+      setLocalEventChoice({ eventId: '', choiceId: '' });
+      audioEngine.playSfx('stampSlam', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się rozstrzygnąć zdarzenia.');
+    } finally {
+      setInFlight(false);
     }
   };
 
@@ -765,6 +841,23 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             onReplay={() =>
               audioEngine.speak(room.activeTwist?.narration || room.narration, room.settings.subtitlesOnly)
             }
+          />
+
+          <CaseEventPanel
+            event={room.activeEvent}
+            selectedChoiceId={myEventChoice}
+            choiceCounts={isHost ? eventVoteCounts : undefined}
+            statusText={isHost
+              ? 'Głosy zapisane: ' + Object.keys(eventVoteMap).length + '/' + activePlayers.length + '. Remis lub brak głosów oznacza wariant ostrożny.'
+              : me?.isSpectator
+                ? 'Widzisz zdarzenie, ale nie bierzesz udziału w głosowaniu.'
+                : myEventChoice
+                  ? 'Twój wybór zapisano. Możesz go zmienić przed rozstrzygnięciem.'
+                  : 'Wybierz wariant. Gospodarz zamknie głosowanie po zebraniu decyzji.'}
+            onChoose={me?.isSpectator ? undefined : (choiceId) => void chooseActiveEvent(choiceId)}
+            disabled={inFlight}
+            onResolve={isHost ? () => void resolveActiveEvent() : undefined}
+            resolving={inFlight}
           />
 
           {room.phase === 'twist' && room.hotSeatQuestion && room.hotSeatTargetUid && (
@@ -958,12 +1051,12 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={inFlight || room.round >= room.settings.rounds || room.phase === 'vote' || room.phase === 'runoff'}
+                disabled={inFlight || Boolean(room.activeEvent) || room.round >= room.settings.rounds || room.phase === 'vote' || room.phase === 'runoff'}
                 onClick={() => void triggerTwist()}
                 className="inline-flex min-h-[48px] items-center gap-2 border border-[var(--accent)] bg-[var(--surface-2)] px-4 text-xs font-bold text-[var(--accent)] disabled:opacity-50"
               >
                 <ShieldAlert className="h-4 w-4" />
-                {room.round >= room.settings.rounds ? 'Wykorzystano wszystkie rundy' : 'Następny zwrot akcji'}
+                {room.activeEvent ? 'Najpierw rozstrzygnij zdarzenie' : room.round >= room.settings.rounds ? 'Wykorzystano wszystkie rundy' : 'Następny zwrot akcji'}
               </button>
               {(room.roundEndsAt !== null || room.pausedRemainingMs !== null) && (
                 <button
@@ -977,19 +1070,19 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
               {room.phase !== 'vote' && room.phase !== 'runoff' ? (
                 <button
                   type="button"
-                  disabled={inFlight}
+                  disabled={inFlight || Boolean(room.activeEvent)}
                   onClick={() => {
                     setErrorMsg('');
                     void openVoting();
                   }}
                   className="min-h-[48px] bg-[var(--accent)] px-5 text-xs font-bold uppercase text-[var(--accent-ink)]"
                 >
-                  Otwórz głosowanie
+                  {room.activeEvent ? 'Najpierw rozstrzygnij zdarzenie' : 'Otwórz głosowanie'}
                 </button>
               ) : (
                 <button
                   type="button"
-                  disabled={inFlight || !allVotesComplete}
+                  disabled={inFlight || Boolean(room.activeEvent) || !allVotesComplete}
                   onClick={() => void resolveVotesAndFinale()}
                   className="min-h-[48px] bg-[var(--stamp)] px-5 text-xs font-bold uppercase text-[var(--stamp-ink)] disabled:opacity-50"
                 >

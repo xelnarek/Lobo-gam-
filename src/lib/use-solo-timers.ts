@@ -52,20 +52,20 @@ export function useSoloTimers(
   }, [tension, settings.sfxEnabled]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate') return;
+    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
     interroFiredForRef.current = null;
     queueMicrotask(() => setInterroTimer(25));
     const id = window.setInterval(() => setInterroTimer((t) => (t <= 1 ? 0 : t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [settings.mode, active.interrogationIndex]);
+  }, [settings.mode, active.interrogationIndex, Boolean(active.activeEvent)]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate') return;
+    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
     if (interroTimer === 0 && interroFiredForRef.current !== active.interrogationIndex) {
       interroFiredForRef.current = active.interrogationIndex;
       onInterroExpiredRef.current?.();
     }
-  }, [settings.mode, interroTimer, active.interrogationIndex]);
+  }, [settings.mode, interroTimer, active.interrogationIndex, Boolean(active.activeEvent)]);
 
   useEffect(() => {
     if (hotSeatLeft <= 0) return;
@@ -74,22 +74,22 @@ export function useSoloTimers(
   }, [hotSeatLeft]);
 
   useEffect(() => {
-    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir') return;
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
     roundFiredForRef.current = null;
     queueMicrotask(() => setRoundSecondsLeft(settings.roundMinutes * 60));
     const id = window.setInterval(() => {
       setRoundSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [settings.roundMinutes, settings.mode, active.round]);
+  }, [settings.roundMinutes, settings.mode, active.round, Boolean(active.activeEvent)]);
 
   useEffect(() => {
-    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir') return;
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
     if (roundSecondsLeft === 0 && roundFiredForRef.current !== active.round) {
       roundFiredForRef.current = active.round;
       onRoundExpiredRef.current?.();
     }
-  }, [settings.roundMinutes, settings.mode, roundSecondsLeft, active.round]);
+  }, [settings.roundMinutes, settings.mode, roundSecondsLeft, active.round, Boolean(active.activeEvent)]);
 
   return {
     autoplayBlocked,

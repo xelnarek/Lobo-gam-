@@ -14,6 +14,7 @@ import {
 } from '@/src/lib/solo-api';
 import type { FinaleResponse, InterrogationApproach, SoloActiveState } from '@/src/types/game';
 import { getConfrontableEvidence } from './solo-mechanics';
+import { generateCaseEvent } from './case-events';
 
 interface UseSoloActionsParams {
   active: SoloActiveState;
@@ -100,7 +101,7 @@ export function useSoloActions({
   };
 
   const triggerTwist = async (isAmbush = false) => {
-    if (busy) return;
+    if (busy || active.activeEvent) return;
     setErrorMsg('');
     setBusy(true);
     try {
@@ -133,9 +134,12 @@ export function useSoloActions({
       audioEngine.speak(twist.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate);
       if (twist.spotlightSeconds > 0) setHotSeatLeft(twist.spotlightSeconds);
 
+      const nextEventIndex = (active.caseEventIndex ?? active.round) + 1;
       onUpdate({
         ...active,
         round: nextRound,
+        activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+        caseEventIndex: nextEventIndex,
         twistHistory: [twist, ...active.twistHistory],
         burnedEvidenceIds: nextBurned,
         pinnedEvidenceIds: normalizePinnedIds(active.pinnedEvidenceIds ?? [], caseData.evidence, nextBurned),

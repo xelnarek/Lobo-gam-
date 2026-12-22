@@ -14,6 +14,7 @@ interface SoloInterrogateViewProps {
   tension: number;
   interroTimer: number;
   busy: boolean;
+  interactionLocked?: boolean;
   portraitBusyId?: string | null;
   portraitError?: string;
   onUpgradePortrait?: (npcId: string) => void;
@@ -28,6 +29,7 @@ export function SoloInterrogateView({
   tension,
   interroTimer,
   busy,
+  interactionLocked = false,
   portraitBusyId = null,
   portraitError,
   onUpgradePortrait,
@@ -44,7 +46,7 @@ export function SoloInterrogateView({
       : null;
 
   useEffect(() => {
-    if (!item || busy) return;
+    if (!item || busy || interactionLocked) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -57,7 +59,7 @@ export function SoloInterrogateView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [item, busy, settings.sfxEnabled, onSelectChoice]);
+  }, [item, busy, interactionLocked, settings.sfxEnabled, onSelectChoice]);
 
   if (!item) {
     return (
@@ -67,7 +69,7 @@ export function SoloInterrogateView({
         </h2>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || interactionLocked}
           onClick={onSubmitFinale}
           className="min-h-[50px] w-full rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-widest text-[var(--accent-ink)]"
         >
@@ -193,7 +195,7 @@ export function SoloInterrogateView({
           <button
             key={idx}
             type="button"
-            disabled={busy}
+            disabled={busy || interactionLocked}
             onClick={() => {
               audioEngine.playSfx('click', settings.sfxEnabled);
               onSelectChoice(idx);

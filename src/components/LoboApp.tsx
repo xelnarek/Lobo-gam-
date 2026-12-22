@@ -16,6 +16,7 @@ import { ThemeGridSection } from './ThemeGridSection';
 import { audioEngine } from '@/src/lib/audio';
 import { createSvgAvatarDataUrl } from '@/src/lib/avatar';
 import { DEFAULT_SETTINGS, THEMES } from '@/src/lib/constants';
+import { generateCaseEvent } from '@/src/lib/case-events';
 import {
   createRoomInFirestore,
   ensureAnonymousUid,
@@ -138,6 +139,9 @@ export function LoboApp() {
         dossierOpened: false,
         dynamicAnswers: [],
         twistHistory: [],
+        activeEvent: generateCaseEvent(intro.gameId, 1, 'solo'),
+        caseEventIndex: 1,
+        caseEventLog: [],
         sceneIndex: 0,
         nerves: 20,
         suspicion: 15,
@@ -202,7 +206,12 @@ export function LoboApp() {
       setTrait(savedProfile.trait);
       setColor(savedProfile.color);
       setAvatar(savedProfile.avatar);
-      if (persistedSolo) setSavedSolo(persistedSolo);
+      if (persistedSolo) {
+        const restoredSolo = persistedSolo.activeEvent === undefined
+          ? { ...persistedSolo, activeEvent: generateCaseEvent(persistedSolo.gameId, persistedSolo.caseEventIndex ?? 1, 'solo'), caseEventIndex: persistedSolo.caseEventIndex ?? 1 }
+          : persistedSolo;
+        setSavedSolo(restoredSolo);
+      }
       if (persistedPp) setSavedPassPlay(persistedPp);
       setSoloHistory(loadSoloHistory());
       setSoloStats(loadSoloStats());

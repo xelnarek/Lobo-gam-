@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import { Timer, Zap } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
+import { generateCaseEvent } from '@/src/lib/case-events';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { ThemeArtwork } from './ThemeArtwork';
@@ -13,6 +14,7 @@ interface SoloActionViewProps {
   tension: number;
   shaking: boolean;
   busy: boolean;
+  interactionLocked?: boolean;
   onUpdate: (next: SoloActiveState) => void;
   onSubmitFinale: (override?: {
     actionScore?: number;
@@ -27,6 +29,7 @@ export function SoloActionView({
   tension,
   shaking,
   busy,
+  interactionLocked = false,
   onUpdate,
   onSubmitFinale,
   onExit,
@@ -42,7 +45,7 @@ export function SoloActionView({
         </h2>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || interactionLocked}
           onClick={() => onSubmitFinale()}
           className="min-h-[50px] w-full rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-widest text-[var(--accent-ink)]"
         >
@@ -111,9 +114,9 @@ export function SoloActionView({
           <button
             key={ch.id}
             type="button"
-            disabled={busy}
+            disabled={busy || interactionLocked}
             onClick={() => {
-              if (busy) return;
+              if (busy || interactionLocked) return;
               audioEngine.playSfx('click', settings.sfxEnabled);
               const nextTension = Math.max(0, Math.min(100, tension + (ch.tensionDelta ?? 8)));
               const nextNerves = Math.max(0, Math.min(100, active.nerves + ch.nervesDelta));
@@ -127,9 +130,12 @@ export function SoloActionView({
                   suspicion: nextSuspicion,
                 });
               } else {
+                const nextEventIndex = (active.caseEventIndex ?? active.sceneIndex + 1) + 1;
                 onUpdate({
                   ...active,
                   sceneIndex: nextIdx,
+                  activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+                  caseEventIndex: nextEventIndex,
                   tension: nextTension,
                   nerves: nextNerves,
                   suspicion: nextSuspicion,

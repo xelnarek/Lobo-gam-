@@ -481,6 +481,30 @@ export const TwistResponseSchema = z.object({
 });
 export type TwistResponse = z.infer<typeof TwistResponseSchema>;
 
+export interface CaseEventEffects {
+  tensionDelta: number;
+  nervesDelta: number;
+  suspicionDelta: number;
+  scoreDelta: number;
+  revealEvidenceCount: number;
+  timeDeltaSeconds: number;
+}
+export interface CaseEventOption {
+  id: string;
+  label: string;
+  description: string;
+  consequence: string;
+  effects: CaseEventEffects;
+}
+export interface CaseEventCard {
+  id: string;
+  round: number;
+  kicker: string;
+  title: string;
+  narration: string;
+  detail: string;
+  options: [CaseEventOption, CaseEventOption];
+}
 export const VerdictInputSchema = z.object({
   culpritId: z.string().max(80).default(''),
   motive: z.string().max(160).default(''),
@@ -581,6 +605,7 @@ export interface RoomDoc {
   duelQuestions: PublicDuelQuestion[];
   twists: TwistBeat[];
   activeTwist: TwistResponse | null;
+  activeEvent?: CaseEventCard | null;
   hotSeatTargetUid: string | null;
   hotSeatQuestion: string;
   tieBreakerCandidates: string[];
@@ -694,6 +719,9 @@ export interface SoloActiveState {
   dossierOpened: boolean;
   dynamicAnswers: Array<{ npcName: string; question: string; answer: string; approach?: InterrogationApproach }>;
   twistHistory: TwistResponse[];
+  activeEvent?: CaseEventCard | null;
+  caseEventIndex?: number;
+  caseEventLog?: string[];
   sceneIndex: number;
   nerves: number;
   suspicion: number;
