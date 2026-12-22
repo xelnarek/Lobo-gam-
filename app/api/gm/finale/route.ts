@@ -13,6 +13,7 @@ import {
   scoreDuoDuel,
   scoreSoloGame,
   tallyMultiVotes,
+  tallyCooperativeVotes,
 } from '@/src/lib/scoring';
 
 export const runtime = 'nodejs';
