@@ -140,6 +140,7 @@ export function useSoloActions({
         round: nextRound,
         activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
           caseTitle: caseData.title,
+          theme: settings.theme,
           settingLabel: caseData.settingLabel,
           suspects: caseData.suspects,
           evidence: caseData.evidence,

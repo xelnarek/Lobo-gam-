@@ -143,6 +143,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       interrogationChoices: nextChoices,
       activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
         caseTitle: caseData.title,
+        theme: settings.theme,
         settingLabel: caseData.settingLabel,
         suspects: caseData.suspects,
         evidence: caseData.evidence,

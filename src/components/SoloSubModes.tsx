@@ -136,6 +136,7 @@ export function SoloActionView({
                   sceneIndex: nextIdx,
                   activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
                     caseTitle: caseData.title,
+                    theme: active.settings.theme,
                     settingLabel: caseData.settingLabel,
                     suspects: caseData.suspects,
                     evidence: caseData.evidence,

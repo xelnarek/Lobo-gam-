@@ -139,7 +139,13 @@ export function LoboApp() {
         dossierOpened: false,
         dynamicAnswers: [],
         twistHistory: [],
-        activeEvent: generateCaseEvent(intro.gameId, 1, 'solo'),
+        activeEvent: generateCaseEvent(intro.gameId, 1, 'solo', {
+          caseTitle: intro.title,
+          theme: cfg.theme,
+          settingLabel: intro.settingLabel,
+          suspects: intro.suspects,
+          evidence: intro.evidence,
+        }),
         caseEventIndex: 1,
         caseEventLog: [],
         sceneIndex: 0,
@@ -208,7 +214,28 @@ export function LoboApp() {
       setAvatar(savedProfile.avatar);
       if (persistedSolo) {
         const restoredSolo = persistedSolo.activeEvent === undefined
-          ? { ...persistedSolo, activeEvent: generateCaseEvent(persistedSolo.gameId, persistedSolo.caseEventIndex ?? 1, 'solo'), caseEventIndex: persistedSolo.caseEventIndex ?? 1 }
+          ? {
+              ...persistedSolo,
+              activeEvent: generateCaseEvent(
+                persistedSolo.gameId,
+                persistedSolo.caseEventIndex ?? 1,
+                'solo',
+                {
+                  caseTitle: persistedSolo.caseData.title,
+                  theme: persistedSolo.settings.theme,
+                  settingLabel: persistedSolo.caseData.settingLabel,
+                  suspects: persistedSolo.caseData.suspects,
+                  evidence: persistedSolo.caseData.evidence.map((item) => ({
+                    ...item,
+                    isRevealed: item.isRevealed || persistedSolo.revealedEvidenceIds.includes(item.id),
+                    burned: Boolean(item.burned) || persistedSolo.burnedEvidenceIds.includes(item.id),
+                  })),
+                  revealedEvidenceIds: persistedSolo.revealedEvidenceIds,
+                  burnedEvidenceIds: persistedSolo.burnedEvidenceIds,
+                }
+              ),
+              caseEventIndex: persistedSolo.caseEventIndex ?? 1,
+            }
           : persistedSolo;
         setSavedSolo(restoredSolo);
       }

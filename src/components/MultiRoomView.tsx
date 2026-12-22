@@ -423,6 +423,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         fallbackUsed: intro.fallbackUsed,
         activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer', {
           caseTitle: intro.title,
+          theme: settings.theme,
           settingLabel: intro.settingLabel,
           suspects: intro.suspects,
           evidence: intro.evidence,
@@ -477,6 +478,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         activeTwist: tw,
         activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer', {
           caseTitle: room.caseTitle,
+          theme: room.settings.theme,
           settingLabel: room.settingLabel,
           suspects: room.suspects,
           evidence: room.evidence,
