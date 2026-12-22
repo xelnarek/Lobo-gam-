@@ -102,23 +102,35 @@ export function SettingsDrawer({
     INTENSITY_META.find((i) => i.level === settings.intensity) ?? INTENSITY_META[2];
 
   const handleExport = () => {
-    const json = exportArchiveJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'lobo-game-archiwum.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    setSysMsg('Wyeksportowano plik JSON.');
+    try {
+      const json = exportArchiveJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lobo-game-archiwum.json';
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setSysMsg('Wyeksportowano plik JSON.');
+    } catch {
+      setSysMsg('Nie udało się przygotować eksportu. Sprawdź dostęp do pamięci przeglądarki.');
+    }
   };
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
-    const text = await file.text();
-    const res = importArchiveJson(text);
-    setSysMsg(res.message);
-    if (res.ok) onArchiveChanged?.();
+    if (file.size > 1_000_000) {
+      setSysMsg('Plik archiwum przekracza limit 1 MB.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const res = importArchiveJson(text);
+      setSysMsg(res.message);
+      if (res.ok) onArchiveChanged?.();
+    } catch {
+      setSysMsg('Nie udało się odczytać pliku. Sprawdź, czy to poprawny plik JSON.');
+    }
   };
 
   return (
@@ -452,7 +464,11 @@ export function SettingsDrawer({
                     type="file"
                     accept="application/json"
                     className="hidden"
-                    onChange={(e) => void handleImport(e.target.files?.[0])}
+                    onChange={(e) => {
+                      const file = e.currentTarget.files?.[0];
+                      e.currentTarget.value = '';
+                      void handleImport(file);
+                    }}
                   />
                 </label>
               </div>
