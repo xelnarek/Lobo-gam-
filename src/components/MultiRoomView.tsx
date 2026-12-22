@@ -340,7 +340,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const isHost = room.hostUid === myUid;
   const activePlayers = players.filter((p) => !p.isSpectator);
   const isDuelMode = room.settings.mode === 'duo_duel' || room.settings.mode === 'duo_blackmail';
-  const isCoopCase = room.settings.mode === 'party_coop';
+  const isCoopCase = room.settings.mode === 'duo_coop' || room.settings.mode === 'party_coop';
   const activeUidSet = new Set(activePlayers.map((player) => player.uid));
   const voteTargetSet = new Set(isCoopCase ? room.suspects.map((suspect) => suspect.id) : activeUidSet);
   const completedVoteCount = activePlayers.filter((player) => {
