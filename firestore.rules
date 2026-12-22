@@ -21,7 +21,7 @@ service cloud.firestore {
 
     function isHost(roomCode) {
       return isSignedIn()
-        && getAfter(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid;
+        && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid;
     }
 
     match /rooms/{code} {
@@ -51,7 +51,8 @@ service cloud.firestore {
             == (getAfter(/databases/$(database)/documents/rooms/$(code)).data.phase != 'lobby')
           && (
             request.resource.data.isHost == false
-            || (request.resource.data.isHost == true && isHost(code))
+            || (request.resource.data.isHost == true
+              && getAfter(/databases/$(database)/documents/rooms/$(code)).data.hostUid == request.auth.uid)
           )
           && request.resource.data.nick is string
           && request.resource.data.nick.size() <= 40;
@@ -94,6 +95,7 @@ service cloud.firestore {
           && request.resource.data.targetUid.size() <= 128
           && request.resource.data.answers is map
           && request.resource.data.answers.size() <= 5
+          && request.resource.data.answers.values().hasOnly([0, 1, 2, 3])
           && request.resource.data.updatedAt is number
           && (request.resource.data.targetUid == ''
             || (exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.resource.data.targetUid))

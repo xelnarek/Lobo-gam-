@@ -468,7 +468,6 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
     setInFlight(true);
     setErrorMsg('');
     try {
-      const claimedActions = await flushPendingActions(roomCode);
       const latestVotes = await getPrivateVotes(roomCode);
       setPrivateVotes(latestVotes);
       setMyVote(latestVotes[myUid] ?? null);
@@ -514,6 +513,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         return;
       }
 
+      const claimedActions = await flushPendingActions(roomCode);
       const headers = await getRoomHostHeaders();
       const res = await fetch('/api/gm/finale', {
         method: 'POST',
@@ -782,7 +782,9 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           {!me?.isSpectator && (
             <div className="grid gap-3 border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="font-mono-dossier text-xs text-[var(--accent)]">Cichy donos / notatka</label>
+                <label className="font-mono-dossier text-xs text-[var(--accent)]">
+                  {room.settings.mechanics.silentReport ? 'Cichy donos / notatka' : 'Opis sabotażu'}
+                </label>
                 <div className="flex gap-2">
                   <input
                     value={reportText}
@@ -790,13 +792,15 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                     placeholder="Kto miesza w alibi?"
                     className="min-h-[48px] flex-1 border border-[var(--border-strong)] bg-[#0c0c10] px-3 text-sm text-[var(--ink)]"
                   />
-                  <button
-                    type="button"
-                    onClick={() => void sendReport('report')}
-                    className="min-h-[48px] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-ink)]"
-                  >
-                    Wyślij
-                  </button>
+                  {room.settings.mechanics.silentReport && (
+                    <button
+                      type="button"
+                      onClick={() => void sendReport('report')}
+                      className="min-h-[48px] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-ink)]"
+                    >
+                      Wyślij
+                    </button>
+                  )}
                 </div>
               </div>
 
