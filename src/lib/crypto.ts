@@ -22,11 +22,12 @@ export class CryptoConfigError extends Error {
 function deriveKey(): Buffer {
   const appSecret = process.env.APP_SECRET?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  const source = appSecret || (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY' ? geminiKey : '');
+  if (process.env.NODE_ENV === 'production' && !appSecret) {
+    throw new CryptoConfigError('W środowisku produkcyjnym wymagany jest stały APP_SECRET.');
+  }
+  const source = appSecret || (process.env.NODE_ENV !== 'production' && geminiKey && geminiKey !== 'MY_GEMINI_API_KEY' ? geminiKey : '');
   if (!source) {
-    throw new CryptoConfigError(
-      'Brak konfiguracji klucza szyfrowania (ustaw APP_SECRET lub GEMINI_API_KEY na serwerze).'
-    );
+    throw new CryptoConfigError('Brak konfiguracji klucza szyfrowania. Ustaw APP_SECRET na serwerze.');
   }
   return crypto.createHash('sha256').update(`${source}${KEY_SUFFIX}`).digest();
 }

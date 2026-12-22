@@ -7,6 +7,7 @@ import { computeTwistEffect, evaluateConfrontation, stingerForArchetype } from '
 import { buildFallbackTwist, sealLeaksForRound } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
+import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import { buildSystemPrompt, TWIST_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
 
 export const runtime = 'nodejs';
@@ -26,6 +27,8 @@ const AiTwistRawSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rateLimitResponse = await enforceAiRateLimit(req);
+  if (rateLimitResponse) return rateLimitResponse;
   const bodyRes = await readBoundedJson(req);
   if (!bodyRes.ok) return bodyRes.response;
 

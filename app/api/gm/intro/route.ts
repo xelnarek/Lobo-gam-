@@ -21,6 +21,7 @@ import { validateMystery } from '@/src/lib/deduction-validator';
 import { buildFallbackIntro, pickHotSeatQuestions, pickPenalty } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
+import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import {
   buildIntroJsonSchema,
   buildIntroUserPrompt,
@@ -69,6 +70,8 @@ const AiIntroRawSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rateLimitResponse = await enforceAiRateLimit(req);
+  if (rateLimitResponse) return rateLimitResponse;
   const bodyRes = await readBoundedJson(req);
   if (!bodyRes.ok) return bodyRes.response;
 
@@ -101,15 +104,21 @@ export async function POST(req: NextRequest) {
       zodSchema: AiIntroRawSchema,
       temperature: temperatureForIntensity(effectiveSettings.intensity, effectiveSettings.mode),
       timeoutMs: 19000,
-      postValidate: (data) =>
-        validateMystery({
+      postValidate: (data) => {
+        const result = validateMystery({
           caseTitle: data.caseTitle,
           narration: data.narration,
           plan: data._plan,
           suspects: data.suspects,
           evidence: data.publicEvidence,
           interrogationRounds: data.interrogation,
-        }),
+        });
+        const duelMode = effectiveSettings.mode === 'duo_duel' || effectiveSettings.mode === 'duo_blackmail';
+        if (duelMode && (!data.voteQuestions || data.voteQuestions.length < 3)) {
+          return { valid: false, errors: ['Tryb pojedynku wymaga co najmniej trzech pytań A/B/C/D.'] };
+        }
+        return result;
+      },
     });
 
     if (!aiResult.ok) {

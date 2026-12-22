@@ -6,6 +6,7 @@ import { verifyFirebaseRoomHost } from '@/src/lib/auth';
 import { pickPenalty } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
+import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import { buildSystemPrompt, FINALE_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
 import {
   rankTitleFromScore,
@@ -26,6 +27,8 @@ const AiFinaleRawSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rateLimitResponse = await enforceAiRateLimit(req);
+  if (rateLimitResponse) return rateLimitResponse;
   const bodyRes = await readBoundedJson(req);
   if (!bodyRes.ok) return bodyRes.response;
 
