@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyFirebaseBearerToken } from '../src/lib/auth';
 import {
   CryptoConfigError,
   leakAad,
@@ -28,9 +29,26 @@ import {
 import { DEFAULT_SETTINGS } from '../src/lib/constants';
 import { IntroResponseSchema, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
 
-function run(): void {
+async function run(): Promise<void> {
   const prevSecret = process.env.APP_SECRET;
   const prevGemini = process.env.GEMINI_API_KEY;
+  const prevFirebaseProject = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
+  // Firebase secret-unseal endpoint must fail closed when no project is configured.
+  delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  const missingFirebase = await verifyFirebaseBearerToken(null, 'test-user');
+  assert.equal(missingFirebase.ok, false);
+  if (!missingFirebase.ok) assert.equal(missingFirebase.status, 503);
+
+  // Reject oversized bearer tokens before any remote JWKS request.
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = 'verify-engine-project';
+  const oversizedToken = await verifyFirebaseBearerToken(
+    `Bearer ${'x'.repeat(8193)}`,
+    'test-user'
+  );
+  assert.equal(oversizedToken.ok, false);
+  if (!oversizedToken.ok) assert.equal(oversizedToken.status, 401);
+  delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
   // 1. Missing env throws CryptoConfigError
   delete process.env.APP_SECRET;
@@ -236,8 +254,10 @@ function run(): void {
   else delete process.env.APP_SECRET;
   if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
   else delete process.env.GEMINI_API_KEY;
+  if (prevFirebaseProject !== undefined) process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = prevFirebaseProject;
+  else delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
-  console.log('verify-engine: OK (crypto AAD, state machine, tension, confrontation, Pass&Play, 13 validated cases, 30 twists/6 archetypes)');
+  console.log('verify-engine: OK (auth fail-closed, crypto AAD, state machine, tension, confrontation, Pass&Play, 13 validated cases, 30 twists/6 archetypes)');
 }
 
 run();
