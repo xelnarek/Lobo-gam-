@@ -28,6 +28,7 @@ import {
 } from '../src/lib/scoring';
 import { DEFAULT_SETTINGS } from '../src/lib/constants';
 import { IntroResponseSchema, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
+import { importArchiveJson, loadProfile, saveProfile } from '../src/lib/storage';
 
 async function run(): Promise<void> {
   const prevSecret = process.env.APP_SECRET;
@@ -250,6 +251,70 @@ async function run(): Promise<void> {
   assert.equal('coopClues' in coopIntro, false);
   assert.ok(coopIntro.sealedSecrets.a && coopIntro.sealedSecrets.b);
 
+
+  // 7. Local profile validation and atomic archive import rollback
+  const previousWindow = (globalThis as typeof globalThis & { window?: unknown }).window;
+  const localValues = new Map<string, string>();
+  let failingStorageKey: string | null = null;
+  const localStorageMock = {
+    getItem(key: string) {
+      return localValues.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      if (key === failingStorageKey) throw new Error('simulated storage quota failure');
+      localValues.set(key, value);
+    },
+    removeItem(key: string) {
+      localValues.delete(key);
+    },
+  } as unknown as Storage;
+  (globalThis as typeof globalThis & { window?: unknown }).window = {
+    localStorage: localStorageMock,
+  };
+
+  localValues.set('lobo_profile_v1', JSON.stringify('invalid-profile'));
+  assert.deepEqual(loadProfile(), {
+    nick: '',
+    trait: 'Trzyma pokerową twarz',
+    color: '#d97706',
+    avatar: '',
+  });
+
+  saveProfile({ nick: 'Poprzedni', trait: 'Test', color: '#123456', avatar: '' });
+  const archive = {
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    history: [],
+    stats: {
+      schemaVersion: SCHEMA_VERSION,
+      played: 2,
+      won: 1,
+      bestScore: 200,
+      totalScore: 240,
+      currentStreak: 1,
+      bestStreak: 1,
+    },
+    pastThemes: ['prl', 'hotel'],
+    profile: { nick: 'Nowy', trait: 'Archiwum', color: '#abcdef', avatar: '' },
+  };
+  failingStorageKey = 'lobo_profile_v1';
+  const failedImport = importArchiveJson(JSON.stringify(archive));
+  assert.equal(failedImport.ok, false);
+  assert.equal(loadProfile().nick, 'Poprzedni');
+  assert.equal(localValues.has('lobo_soloStats_v1'), false);
+  assert.equal(localValues.has('lobo_pastThemes_v1'), false);
+
+  failingStorageKey = null;
+  const successfulImport = importArchiveJson(JSON.stringify(archive));
+  assert.equal(successfulImport.ok, true);
+  assert.equal(loadProfile().nick, 'Nowy');
+
+  if (previousWindow === undefined) {
+    delete (globalThis as typeof globalThis & { window?: unknown }).window;
+  } else {
+    (globalThis as typeof globalThis & { window?: unknown }).window = previousWindow;
+  }
+
   if (prevSecret !== undefined) process.env.APP_SECRET = prevSecret;
   else delete process.env.APP_SECRET;
   if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
@@ -257,7 +322,7 @@ async function run(): Promise<void> {
   if (prevFirebaseProject !== undefined) process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = prevFirebaseProject;
   else delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
-  console.log('verify-engine: OK (auth fail-closed, crypto AAD, state machine, tension, confrontation, Pass&Play, 13 validated cases, 30 twists/6 archetypes)');
+  console.log('verify-engine: OK (auth fail-closed, archive rollback, profile validation, crypto AAD, state machine, tension, confrontation, Pass&Play, 13 cases, 30 twists/6 archetypes)');
 }
 
 run();
