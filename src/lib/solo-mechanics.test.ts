@@ -285,7 +285,7 @@ test('cooperative verdict votes for NPC suspects, excludes spectators and detect
 
   const tied = tallyCooperativeVotes(
     players,
-    { p1: 'suspect-real', p2: 'suspect-false', p3: 'suspect-real' },
+    { p1: 'suspect-real', p2: 'suspect-false', p3: 'unknown-suspect' },
     'suspect-real',
     ['suspect-real', 'suspect-false']
   );
