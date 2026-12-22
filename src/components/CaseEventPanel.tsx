@@ -38,28 +38,54 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
     ) : null;
   }
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/90 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="case-event-title">
-      <section className="my-auto w-full max-w-2xl overflow-hidden border border-[var(--accent)]/70 bg-[var(--surface)] shadow-[0_24px_80px_rgba(0,0,0,.7)]">
+    <div className="case-event-overlay fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/90 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="case-event-title">
+      <section className="case-event-card my-auto w-full max-w-2xl overflow-hidden border border-[var(--accent)]/70 bg-[var(--surface)] shadow-[0_24px_80px_rgba(0,0,0,.7)]">
         <div className="border-b border-[var(--border-strong)] bg-[#0a0a0d] px-4 py-3 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">LOBO / Zdarzenie losowe · Runda {event.round}</span>
+            <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">LOBO / Zdarzenie śledztwa · Runda {event.round}</span>
             <span className="border border-[var(--stamp)]/70 px-2 py-1 font-mono-dossier text-[9px] uppercase text-[var(--stamp)]">Decyzja wymagana</span>
           </div>
           <div className="mt-2 font-mono-dossier text-[9px] uppercase tracking-[0.16em] text-zinc-500">{event.kicker}</div>
           <h2 id="case-event-title" className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-[var(--ink)] sm:text-3xl">{event.title}</h2>
         </div>
         <div className="space-y-4 p-4 sm:p-5">
+          {(event.actLabel || event.settingLabel || event.caseTitle) && (
+            <div className="case-event-docket flex flex-wrap items-center justify-between gap-2 border border-[var(--border)] bg-[#0a0a0d] px-3 py-2">
+              <div>
+                {event.actLabel && <div className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">{event.actLabel}</div>}
+                {event.caseTitle && <div className="mt-1 text-xs font-semibold text-[var(--ink)]">{event.caseTitle}</div>}
+              </div>
+              {event.settingLabel && <span className="font-mono-dossier text-[9px] uppercase text-[var(--ink-muted)]">{event.settingLabel}</span>}
+            </div>
+          )}
           <div className="border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-3.5 py-3">
             <p className="text-sm leading-relaxed text-[var(--ink)]">{event.narration}</p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{event.detail}</p>
           </div>
+          {(event.focusEvidenceTitle || event.focusSuspectName || event.caseAnchor) && (
+            <div className="case-event-anchor grid gap-2 border border-[var(--accent)]/35 bg-[var(--accent)]/[0.05] p-3 sm:grid-cols-2">
+              {event.focusEvidenceTitle && (
+                <div>
+                  <div className="font-mono-dossier text-[9px] uppercase tracking-[0.14em] text-[var(--accent)]">Ślad do sprawdzenia</div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--ink)]">{event.focusEvidenceTitle}</div>
+                </div>
+              )}
+              {event.focusSuspectName && (
+                <div>
+                  <div className="font-mono-dossier text-[9px] uppercase tracking-[0.14em] text-[var(--accent)]">Wątek świadka</div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--ink)]">{event.focusSuspectName}</div>
+                </div>
+              )}
+              {event.caseAnchor && <p className="text-xs leading-relaxed text-[var(--ink-muted)] sm:col-span-2">{event.caseAnchor}</p>}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {event.options.map((option, index) => {
               const selected = selectedChoiceId === option.id;
               const count = choiceCounts?.[option.id];
               return (
                 <button key={option.id} type="button" disabled={disabled || !onChoose} aria-pressed={selected} onClick={() => onChoose?.(option.id)}
-                  className={selected ? 'flex min-h-[180px] flex-col border border-[var(--accent)] bg-[var(--accent)]/10 p-3.5 text-left shadow-[inset_0_0_0_1px_var(--accent)] sm:p-4' : 'flex min-h-[180px] flex-col border border-[var(--border-strong)] bg-[#0b0b0e] p-3.5 text-left transition hover:border-[var(--accent)] sm:p-4'}>
+                  className={selected ? 'case-event-choice flex min-h-[180px] flex-col border border-[var(--accent)] bg-[var(--accent)]/10 p-3.5 text-left shadow-[inset_0_0_0_1px_var(--accent)] sm:p-4' : 'case-event-choice flex min-h-[180px] flex-col border border-[var(--border-strong)] bg-[#0b0b0e] p-3.5 text-left transition hover:border-[var(--accent)] sm:p-4'}>
                   <span className="font-mono-dossier text-[9px] uppercase tracking-[0.15em] text-[var(--accent)]">Wariant {index === 0 ? 'A · ostrożny' : 'B · ryzykowny'}</span>
                   <span className="mt-1.5 font-display text-lg font-bold text-[var(--ink)]">{option.label}</span>
                   <span className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{option.description}</span>
