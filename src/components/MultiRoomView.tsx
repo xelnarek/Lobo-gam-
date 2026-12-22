@@ -7,6 +7,8 @@ import {
   collection,
   doc,
   onSnapshot,
+  query,
+  where,
 } from 'firebase/firestore';
 import {
   appendSealedLeaks,
@@ -103,12 +105,15 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
     let active = true;
     let secretRevision = 0;
+    let actionsUnsubscribe: (() => void) | null = null;
+    let actionsHostState: boolean | null = null;
     const onListenerError = () => {
       if (active) {
         setErrorMsg('Utracono połączenie z pokojem. Sprawdź internet i uprawnienia Firebase.');
       }
     };
 
+    const actionsRef = collection(clients.db, 'rooms', roomCode, 'actions');
     const unsubRoom = onSnapshot(
       doc(clients.db, 'rooms', roomCode),
       (snap) => {
@@ -116,7 +121,28 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           onLeave();
           return;
         }
-        setRoom(snap.data() as RoomDoc);
+        const nextRoom = snap.data() as RoomDoc;
+        setRoom(nextRoom);
+
+        const callerIsHost = nextRoom.hostUid === myUid;
+        if (actionsHostState !== callerIsHost) {
+          actionsUnsubscribe?.();
+          actionsHostState = callerIsHost;
+          const actionsQuery = callerIsHost
+            ? actionsRef
+            : query(actionsRef, where('fromUid', '==', myUid));
+          actionsUnsubscribe = onSnapshot(
+            actionsQuery,
+            (actionSnap) => {
+              if (active) {
+                setActions(
+                  actionSnap.docs.map((d) => ({ id: d.id, ...(d.data() as ActionDoc) }))
+                );
+              }
+            },
+            onListenerError
+          );
+        }
       },
       onListenerError
     );
@@ -137,14 +163,6 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           .sort((a, b) => b.createdAt - a.createdAt)
           .slice(0, 12);
         setEvents(list);
-      },
-      onListenerError
-    );
-
-    const unsubActions = onSnapshot(
-      collection(clients.db, 'rooms', roomCode, 'actions'),
-      (snap) => {
-        setActions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActionDoc) })));
       },
       onListenerError
     );
@@ -235,7 +253,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       unsubRoom();
       unsubPlayers();
       unsubEvents();
-      unsubActions();
+      actionsUnsubscribe?.();
+      actionsUnsubscribe = null;
       unsubSecret();
     };
   }, [roomCode, myUid, onLeave]);
