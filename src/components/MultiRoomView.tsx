@@ -17,6 +17,7 @@ import {
   postActionDoc,
   postPublicEventDoc,
   rematchRoom,
+  revealPlayerItem,
   saveSealedSecrets,
   updatePlayerFields,
   updateRoomFields,
@@ -475,8 +476,11 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const resetForNewGame = async () => {
     if (!isHost || inFlight) return;
     setInFlight(true);
+    setErrorMsg('');
     try {
       await rematchRoom(roomCode);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się przygotować nowej partii.');
     } finally {
       setInFlight(false);
     }
@@ -484,30 +488,40 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
   const togglePauseTimer = async () => {
     if (!isHost) return;
-    if (room.pausedRemainingMs !== null) {
-      await updateRoomFields(roomCode, {
-        roundEndsAt: resumeRoundTimer(room.pausedRemainingMs),
-        pausedRemainingMs: null,
-      });
-    } else if (room.roundEndsAt !== null) {
-      await updateRoomFields(roomCode, {
-        pausedRemainingMs: pauseRoundTimer(room.roundEndsAt),
-        roundEndsAt: null,
-      });
+    setErrorMsg('');
+    try {
+      if (room.pausedRemainingMs !== null) {
+        await updateRoomFields(roomCode, {
+          roundEndsAt: resumeRoundTimer(room.pausedRemainingMs),
+          pausedRemainingMs: null,
+        });
+      } else if (room.roundEndsAt !== null) {
+        await updateRoomFields(roomCode, {
+          pausedRemainingMs: pauseRoundTimer(room.roundEndsAt),
+          roundEndsAt: null,
+        });
+      }
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zmienić stanu zegara.');
     }
   };
 
   const sendReport = async (kind: 'report' | 'sabotage') => {
     if (!reportText.trim()) return;
-    await postActionDoc(roomCode, {
-      fromUid: myUid,
-      fromNick: me?.nick || 'Gracz',
-      kind,
-      text: reportText.trim().slice(0, 200),
-      round: room.round,
-    });
-    setReportText('');
-    audioEngine.playSfx('radio', room.settings.sfxEnabled);
+    setErrorMsg('');
+    try {
+      await postActionDoc(roomCode, {
+        fromUid: myUid,
+        fromNick: me?.nick || 'Gracz',
+        kind,
+        text: reportText.trim().slice(0, 200),
+        round: room.round,
+      });
+      setReportText('');
+      audioEngine.playSfx('radio', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wysłać zgłoszenia.');
+    }
   };
 
   if (room.phase === 'finale' && room.finale) {
@@ -556,8 +570,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             <button
               type="button"
               onClick={async () => {
-                await deleteRoomCompletely(roomCode);
-                onLeave();
+                setErrorMsg('');
+                try {
+                  await deleteRoomCompletely(roomCode);
+                  onLeave();
+                } catch (error) {
+                  setErrorMsg(error instanceof Error ? error.message : 'Nie udało się usunąć pokoju.');
+                }
               }}
               className="inline-flex min-h-[44px] items-center gap-1.5 border border-[#dc2626] bg-[#1a0d0d] px-3 text-xs font-semibold text-[#fca5a5]"
             >
@@ -691,13 +710,12 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                   <button
                     type="button"
                     onClick={async () => {
-                      await updatePlayerFields(roomCode, myUid, { itemUsed: true });
-                      await postPublicEventDoc(roomCode, {
-                        actorUid: myUid,
-                        actorNick: me?.nick || 'Gracz',
-                        kind: 'item_shown',
-                        text: `ujawnia przedmiot: ${mySecret.item}`,
-                      });
+                      setErrorMsg('');
+                      try {
+                        await revealPlayerItem(roomCode, myUid, me?.nick || 'Gracz', mySecret.item);
+                      } catch (error) {
+                        setErrorMsg(error instanceof Error ? error.message : 'Nie udało się ujawnić przedmiotu.');
+                      }
                     }}
                     className="min-h-[48px] border border-[var(--accent)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--accent)]"
                   >
@@ -733,9 +751,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                     <button
                       key={p.uid}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setErrorMsg('');
                         void updatePlayerFields(roomCode, myUid, { voteTarget: p.uid, hasVoted: true })
-                      }
+                          .catch((error: unknown) =>
+                            setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać głosu.')
+                          );
+                      }}
                       className={`min-h-[48px] border px-3 text-sm font-semibold ${
                         me?.voteTarget === p.uid
                           ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
@@ -773,7 +795,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                 <button
                   type="button"
                   disabled={inFlight}
-                  onClick={() => void updateRoomFields(roomCode, { phase: 'vote', voteRound: 1, tieBreakerCandidates: [] })}
+                  onClick={() => {
+                    setErrorMsg('');
+                    void updateRoomFields(roomCode, { phase: 'vote', voteRound: 1, tieBreakerCandidates: [] })
+                      .catch((error: unknown) =>
+                        setErrorMsg(error instanceof Error ? error.message : 'Nie udało się rozpocząć głosowania.')
+                      );
+                  }}
                   className="min-h-[48px] bg-[var(--accent)] px-5 text-xs font-bold uppercase text-[var(--accent-ink)]"
                 >
                   Otwórz głosowanie
