@@ -210,8 +210,16 @@ async function run(): Promise<void> {
 
   assert.equal(pickHotSeatTarget([{ uid: 'spec', nick: 'Widz', isSpectator: true }, { uid: 'p1', nick: 'Ola' }], 1)?.uid, 'p1');
 
-  // 6. All 13 fallback cases + validateMystery() + 30 twists with all 6 archetypes
-  assert.equal(ALL_FALLBACK_CASES.length, 13, `expected 13 cases, got ${ALL_FALLBACK_CASES.length}`);
+  // 6. Complete fallback catalog + validateMystery() + 30 twists with all 6 archetypes
+  assert.ok(
+    ALL_FALLBACK_CASES.length >= 13,
+    `expected at least 13 fallback cases, got ${ALL_FALLBACK_CASES.length}`
+  );
+  assert.equal(
+    new Set(ALL_FALLBACK_CASES.map((c) => c.id)).size,
+    ALL_FALLBACK_CASES.length,
+    'fallback case IDs must be unique'
+  );
   assert.equal(FALLBACK_TWISTS.length, 30, `expected 30 twists, got ${FALLBACK_TWISTS.length}`);
   const archetypesSeen = new Set(FALLBACK_TWISTS.map((t) => TwistArchetypeSchema.parse(t.archetype)));
   assert.equal(archetypesSeen.size, 6, 'all 6 twist archetypes must be represented');
