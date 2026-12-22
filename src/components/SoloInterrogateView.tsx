@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Camera, Timer } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { NpcPortrait } from './NpcPortrait';
+import { ThemeArtwork } from './ThemeArtwork';
 import { TensionMeter } from './TensionMeter';
 import type { SoloActiveState } from '@/src/types/game';
 
@@ -81,25 +82,36 @@ export function SoloInterrogateView({
 
   return (
     <div className="noir-investigation-shell interrogation-room mx-auto max-w-3xl space-y-4 pb-16 rounded-xl px-2 py-3 sm:px-3">
-      <div className="space-y-2 rounded-xl border border-zinc-800 bg-[var(--surface)] p-4">
-        <div className="flex items-center justify-between font-mono-dossier">
-          <span className="text-xs font-bold uppercase text-[var(--accent)]">
-            Seria {active.interrogationIndex + 1}/{caseData.interrogationRounds.length}
-          </span>
-          <span
-            className={`flex items-center gap-1.5 text-sm font-bold ${
-              urgent ? 'text-red-400 tension-pulse' : 'text-[var(--accent)]'
-            }`}
-          >
-            <Timer className="h-4 w-4" />
-            {interroTimer}s
-          </span>
+      <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-[var(--surface)] p-4 shadow-[0_16px_34px_rgba(0,0,0,.3)]">
+        <ThemeArtwork slug={settings.theme} className="absolute inset-0 h-full w-full opacity-55" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/80 to-zinc-950/55" />
+        <div className="relative z-10 mb-3 flex items-center justify-between gap-2 font-mono-dossier text-[9px] uppercase tracking-[0.18em] text-zinc-500">
+          <span>LOBO / Protokół przesłuchania</span>
+          <span>Materiał poufny</span>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
-          <div
-            className={`h-full transition-all duration-700 ${urgent ? 'bg-red-500' : 'bg-[var(--accent)]'}`}
-            style={{ width: `${pct}%` }}
-          />
+        <div className="relative z-10 space-y-2">
+          <div className="flex items-center justify-between font-mono-dossier">
+            <span className="text-xs font-bold uppercase text-[var(--accent)]">
+              Seria {active.interrogationIndex + 1}/{caseData.interrogationRounds.length}
+            </span>
+            <span
+              className={`flex items-center gap-1.5 text-sm font-bold ${
+                urgent ? 'text-red-400 tension-pulse' : 'text-[var(--accent)]'
+              }`}
+            >
+              <Timer className="h-4 w-4" />
+              {interroTimer}s
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-sm bg-zinc-900 ring-1 ring-inset ring-zinc-700/80">
+            <div
+              className={`h-full transition-all duration-700 ${urgent ? 'bg-red-500' : 'bg-[var(--accent)]'}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <div className="flex justify-between font-mono-dossier text-[8px] uppercase tracking-[0.14em] text-zinc-600">
+            <span>Czas na zeznanie</span><span>{urgent ? 'Ostatnie sekundy' : 'Aktywna runda'}</span>
+          </div>
         </div>
       </div>
 
@@ -162,8 +174,12 @@ export function SoloInterrogateView({
         </div>
       )}
 
-      <div className="rounded-xl border border-[var(--accent)]/50 bg-[var(--surface)] p-4 text-sm font-semibold leading-relaxed text-zinc-100">
-        {item.evidenceHint}
+      <div className="evidence-document relative overflow-hidden rounded-xl border border-[var(--accent)]/55 bg-[var(--surface)] p-4">
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-zinc-800 pb-2 font-mono-dossier text-[9px] uppercase tracking-[0.18em] text-[var(--accent)]">
+          <span>Fragment akt / wskazówka</span>
+          <span className="text-zinc-600">Dowód kontekstowy</span>
+        </div>
+        <p className="relative z-10 text-sm font-semibold leading-relaxed text-zinc-100">{item.evidenceHint}</p>
       </div>
 
       <motion.div
@@ -182,10 +198,10 @@ export function SoloInterrogateView({
               audioEngine.playSfx('click', settings.sfxEnabled);
               onSelectChoice(idx);
             }}
-            className="min-h-[54px] rounded-lg border border-zinc-800 bg-[var(--surface)] p-4 text-left text-sm leading-snug text-zinc-100 transition hover:border-[var(--accent)] disabled:opacity-50"
+            className="group flex min-h-[62px] items-start gap-3 rounded-lg border border-zinc-800 bg-[var(--surface)]/95 p-3.5 text-left text-sm leading-snug text-zinc-100 shadow-[0_8px_18px_rgba(0,0,0,.16)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] disabled:translate-y-0 disabled:opacity-50"
           >
-            <span className="mr-2 font-mono-dossier font-bold text-[var(--accent)]">#{idx + 1}</span>
-            {st}
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--accent)]/55 bg-zinc-950 font-mono-dossier text-xs font-bold text-[var(--accent)] transition group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]">{String(idx + 1).padStart(2, '0')}</span>
+            <span className="pt-1">{st}</span>
           </button>
         ))}
       </motion.div>
