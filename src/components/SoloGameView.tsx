@@ -213,7 +213,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: boardEase }}
-        className={`mx-auto max-w-5xl space-y-4 pb-20 ${shaking ? 'screen-shake' : ''}`}
+        className={`noir-investigation-shell mx-auto max-w-5xl space-y-4 pb-20 ${shaking ? 'screen-shake' : ''}`}
       >
         <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
         {errorAlert}
@@ -224,6 +224,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           roundSecondsLeft={roundSecondsLeft}
           lupyLeft={active.lupyLeft}
           readinessPct={investigationProgress.readinessPct}
+          round={active.round}
+          maxRounds={settings.rounds}
         />
 
         <motion.div
