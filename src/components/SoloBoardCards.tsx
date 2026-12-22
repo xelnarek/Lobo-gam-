@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, Reorder, useDragControls, type PanInfo } from 'motion/react';
-import { GripVertical, Pin, PinOff, Swords } from 'lucide-react';
+import { GripVertical, Pin, PinOff, Shield, ShieldCheck, Swords } from 'lucide-react';
 import { EvidenceCard } from './EvidenceCard';
 import type { EvidenceCard as EvidenceCardType } from '@/src/types/game';
 
@@ -112,6 +112,9 @@ interface PinnedBoardCardProps {
   index: number;
   revealed: boolean;
   lupyLeft: number;
+  isProtected?: boolean;
+  canProtect?: boolean;
+  onToggleProtect?: () => void;
   onReveal: () => void;
   onUnpin: () => void;
   onConfront: () => void;
@@ -122,6 +125,9 @@ export function PinnedBoardCard({
   index,
   revealed,
   lupyLeft,
+  isProtected,
+  canProtect,
+  onToggleProtect,
   onReveal,
   onUnpin,
   onConfront,
@@ -157,16 +163,32 @@ export function PinnedBoardCard({
               type="button"
               onClick={onConfront}
               aria-label={`Konfrontuj z dowodem: ${card.title}`}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-800/80 bg-red-950/45 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-red-200 transition hover:bg-red-950/75"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-800/80 bg-red-950/45 px-2.5 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-red-200 transition hover:bg-red-950/75"
             >
               <Swords className="h-3.5 w-3.5" />
               Konfrontuj
             </button>
+            {canProtect && onToggleProtect && (
+              <button
+                type="button"
+                onClick={onToggleProtect}
+                aria-pressed={Boolean(isProtected)}
+                aria-label={isProtected ? `Zdejmij ochronę z tropu: ${card.title}` : `Chroń przed spaleniem: ${card.title}`}
+                className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg border px-2.5 font-mono-dossier text-[11px] transition ${
+                  isProtected
+                    ? 'border-emerald-600/80 bg-emerald-950/55 font-bold text-emerald-300'
+                    : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-emerald-700/70'
+                }`}
+              >
+                {isProtected ? <ShieldCheck className="h-3.5 w-3.5" /> : <Shield className="h-3.5 w-3.5" />}
+                {isProtected ? 'Chroniony' : 'Chroń'}
+              </button>
+            )}
             <button
               type="button"
               onClick={onUnpin}
               aria-label={`Odepnij trop: ${card.title}`}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 font-mono-dossier text-[11px] text-zinc-300 transition hover:border-zinc-500 hover:text-zinc-100"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 font-mono-dossier text-[11px] text-zinc-300 transition hover:border-zinc-500 hover:text-zinc-100"
             >
               <PinOff className="h-3.5 w-3.5" />
               Odepnij

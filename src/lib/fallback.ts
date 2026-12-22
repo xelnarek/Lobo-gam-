@@ -18,6 +18,7 @@ import { computeTwistEffect, pickCausalTwist } from './escalation';
 import { FALLBACK_CASES_A } from './fallback-cases-a';
 import { FALLBACK_CASES_B } from './fallback-cases-b';
 import { FALLBACK_CASES_C } from './fallback-cases-c';
+import { FALLBACK_CASES_EXTRA } from './fallback-cases-extra';
 import {
   ABILITY_POOL,
   FALLBACK_TWISTS,
@@ -30,17 +31,17 @@ import {
 } from './fallback-extras';
 import { formatPlayerFallback } from './rules';
 import { getActivePlayers } from './scoring';
+import { pickContextualFallbackInterrogation, selectNextFallbackCase } from './solo-mechanics';
 
 export const ALL_FALLBACK_CASES: FallbackCaseBlueprint[] = [
   ...FALLBACK_CASES_A,
   ...FALLBACK_CASES_B,
   ...FALLBACK_CASES_C,
+  ...FALLBACK_CASES_EXTRA,
 ];
 
-function pickCase(theme: ThemeSlug, seed: number): FallbackCaseBlueprint {
-  const exact = ALL_FALLBACK_CASES.find((c) => c.theme === theme);
-  if (exact) return exact;
-  return ALL_FALLBACK_CASES[Math.abs(seed) % ALL_FALLBACK_CASES.length];
+function pickCase(theme: ThemeSlug, pastThemes: readonly string[] = [], seed: number): FallbackCaseBlueprint {
+  return selectNextFallbackCase(ALL_FALLBACK_CASES, theme, pastThemes, seed);
 }
 
 export function pickPenalty(settings: GameSettings, seed: number = 0): string {
@@ -51,17 +52,12 @@ export function pickPenalty(settings: GameSettings, seed: number = 0): string {
 }
 
 export function pickFallbackTwists(mode: GameMode, count: number, seed: number = 0): TwistBeat[] {
-  const tag: '1p' | '2p' | '3+' = mode.startsWith('solo_')
-    ? '1p'
-    : mode.startsWith('duo_')
-    ? '2p'
-    : '3+';
+  const tag: '1p' | '2p' | '3+' = mode.startsWith('solo_') ? '1p' : mode.startsWith('duo_') ? '2p' : '3+';
   const filtered = FALLBACK_TWISTS.filter((t) => t.tag === 'all' || t.tag === tag);
   const pool = filtered.length >= count ? filtered : FALLBACK_TWISTS;
-  const result: TwistBeat[] = [];
-  for (let i = 0; i < count; i++) {
+  return Array.from({ length: count }, (_, i) => {
     const item = pool[(Math.abs(seed) + i) % pool.length];
-    result.push({
+    return {
       round: Math.min(5, i + 1),
       archetype: item.archetype,
       headline: item.headline,
@@ -72,17 +68,12 @@ export function pickFallbackTwists(mode: GameMode, count: number, seed: number =
       leakHint: item.leakHint,
       tensionDelta: item.tensionDelta,
       timePenaltySeconds: item.timePenaltySeconds,
-    });
-  }
-  return result;
+    };
+  });
 }
 
 export function pickHotSeatQuestions(count: number, seed: number = 0): string[] {
-  const res: string[] = [];
-  for (let i = 0; i < count; i++) {
-    res.push(HOT_SEAT_QUESTIONS[(Math.abs(seed) + i) % HOT_SEAT_QUESTIONS.length]);
-  }
-  return res;
+  return Array.from({ length: count }, (_, i) => HOT_SEAT_QUESTIONS[(Math.abs(seed) + i) % HOT_SEAT_QUESTIONS.length]);
 }
 
 export function sealLeaksForRound(params: {
@@ -96,32 +87,20 @@ export function sealLeaksForRound(params: {
   const active = getActivePlayers(params.players);
   if (active.length === 0) return [];
   return active.map((p, idx) => {
+    const id = `leak-${params.round}-${p.uid.slice(0, 6)}`;
     const text =
       idx === 0 && params.culpritName
         ? `Poufny trop: patrz uważnie na ruchy osoby ${params.culpritName}. ${params.baseHint}`
         : `Poufny trop rundy ${params.round} dla ${formatPlayerFallback(p.nick)}: ${params.baseHint}`;
-    const blob = sealLeak(
-      {
-        id: `leak-${params.round}-${p.uid.slice(0, 6)}`,
-        gameId: params.gameId,
-        uid: p.uid,
-        round: params.round,
-        text: text.slice(0, 250),
-      },
-      params.roomCode
-    );
-    return {
-      id: `leak-${params.round}-${p.uid.slice(0, 6)}`,
-      round: params.round,
-      targetUid: p.uid,
-      blob,
-    };
+    const blob = sealLeak({ id, gameId: params.gameId, uid: p.uid, round: params.round, text: text.slice(0, 250) }, params.roomCode);
+    return { id, round: params.round, targetUid: p.uid, blob };
   });
 }
 
 export function buildFallbackIntro(params: {
   settings: GameSettings;
   players: PlayerSummaryInput[];
+  pastThemes?: string[];
   roomCode?: string;
   gameId?: string;
   reason?: string;
@@ -130,7 +109,7 @@ export function buildFallbackIntro(params: {
   const gameId = params.gameId ?? crypto.randomUUID();
   const roomOrSolo = params.roomCode || 'solo';
   const seed = params.seed ?? Math.floor(Date.now() / 1000);
-  const bp = pickCase(params.settings.theme, seed);
+  const bp = pickCase(params.settings.theme, params.pastThemes ?? [], seed);
   const activePlayers = getActivePlayers(params.players);
   const isParty =
     !params.settings.mode.startsWith('solo_') &&
@@ -249,11 +228,7 @@ export function buildFallbackIntro(params: {
     actionScenes: params.settings.mode === 'solo_action' ? bp.actionScenes : [],
     interrogationRounds:
       params.settings.mode === 'solo_interrogate'
-        ? bp.interrogationRounds.map((r) => ({
-            round: r.round,
-            evidenceHint: r.evidenceHint,
-            statements: r.statements,
-          }))
+        ? bp.interrogationRounds.map((r) => ({ round: r.round, evidenceHint: r.evidenceHint, statements: r.statements }))
         : [],
     duelQuestions:
       params.settings.mode === 'duo_duel' || params.settings.mode === 'duo_blackmail'
@@ -279,19 +254,26 @@ export function buildFallbackTwist(params: {
   reportsCount?: number;
   npcName?: string;
   question?: string;
+  caseTitle?: string;
   existingTwist?: TwistBeat;
 }): TwistResponse {
   if (params.npcName && params.question) {
+    const reply = pickContextualFallbackInterrogation({
+      npcName: params.npcName,
+      question: params.question,
+      round: params.round,
+      caseTitle: params.caseTitle || 'Akta sprawy',
+    });
     return {
       archetype: 'dirty_leak',
-      headline: `Odpowiedź: ${params.npcName}`,
-      narration: `${params.npcName} ucina temat. Sprawdź jeszcze raz czas wpisów i ślad przy drzwiach.`,
-      detail: 'Świadek wyraźnie omija wątek godziny.',
+      headline: `Przesłuchanie: ${params.npcName}`,
+      narration: reply.narration,
+      detail: reply.detail,
       stamp: 'KŁAMSTWO!',
       hotSeatQuestion: '',
       leakHint: '',
       sealedLeaks: [],
-      npcAnswer: '„Nie pamiętam tej minuty. Zapytaj lepiej o przedmiot ze stołu.”',
+      npcAnswer: reply.npcAnswer,
       timePenaltySeconds: 0,
       tensionDelta: 8,
       spotlightSeconds: 0,
@@ -313,12 +295,7 @@ export function buildFallbackTwist(params: {
     }) ??
     allModeTwists[0];
 
-  const effect = computeTwistEffect(
-    beat.archetype,
-    params.evidenceIds ?? [],
-    params.settings.intensity
-  );
-
+  const effect = computeTwistEffect(beat.archetype, params.evidenceIds ?? [], params.settings.intensity);
   const sealedLeaks =
     params.settings.mechanics.secretLeaks && params.roomCode && (params.players?.length ?? 0) > 0
       ? sealLeaksForRound({
@@ -357,7 +334,7 @@ export function buildPassPlaySession(
   seed: number = Math.floor(Date.now() / 1000)
 ): PassPlayActiveState {
   const cleanNicks = nicks.map((n) => n.trim()).filter(Boolean).slice(0, 8);
-  const bp = pickCase(settings.theme, seed);
+  const bp = pickCase(settings.theme, [], seed);
   const culpritIdx = Math.abs(seed) % cleanNicks.length;
   const culpritId = `pp-${culpritIdx}`;
   const culpritName = cleanNicks[culpritIdx];

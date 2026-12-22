@@ -424,7 +424,7 @@ export const IntroResponseSchema = z.object({
 export type IntroResponse = z.infer<typeof IntroResponseSchema>;
 
 export const TwistRequestSchema = z.object({
-  type: z.enum(['twist', 'interrogate', 'confront']).default('twist'),
+  type: z.enum(['twist', 'interrogate', 'confront', 'scan']).default('twist'),
   gameId: z.string().min(1).max(80),
   roomCode: z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/).optional(),
   settings: GameSettingsSchema,
@@ -469,6 +469,7 @@ export const TwistResponseSchema = z.object({
   bonusPoints: z.number().int().min(0).max(150).default(0),
   hardcoreFail: z.boolean().default(false),
   suspicionShift: z.number().int().min(-2).max(2).default(0),
+  scanSecret: z.string().max(220).optional(),
   fallbackUsed: z.boolean().default(false),
 });
 export type TwistResponse = z.infer<typeof TwistResponseSchema>;
@@ -484,7 +485,7 @@ export const VerdictInputSchema = z.object({
   actionScore: z.number().int().min(0).max(1000).default(0),
   confrontBonus: z.number().int().min(0).max(500).default(0),
   hardcoreFailed: z.boolean().default(false),
-  interrogationChoices: z.array(z.number().int().min(0).max(3)).max(5).default([]),
+  interrogationChoices: z.array(z.number().int().min(-1).max(3)).max(5).default([]),
   interrogationHits: z.number().int().min(0).max(10).default(0),
   maxStreak: z.number().int().min(0).max(10).default(0),
   duelAnswers: z.record(z.string(), z.record(z.string(), z.number().int().min(0).max(3))).default({}),
@@ -669,6 +670,10 @@ export interface SoloActiveState {
   revealedEvidenceIds: string[];
   burnedEvidenceIds: string[];
   pinnedEvidenceIds?: string[];
+  protectedEvidenceId?: string;
+  abilityUsed?: boolean;
+  testedPairs?: Array<{ npcId: string; evidenceId: string; outcome: 'hit' | 'miss'; note: string }>;
+  leaksUnlocked?: string[];
   revealedNpcIds: string[];
   npcStates: Record<string, NpcState>;
   npcMemory: Record<string, string[]>;

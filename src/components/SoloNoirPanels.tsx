@@ -1,6 +1,7 @@
 'use client';
 
-import { Send, Swords } from 'lucide-react';
+import { CheckCircle2, ScanSearch, Send, Swords } from 'lucide-react';
+import { computeInvestigationProgress, getTestedForNpc, isPairTested } from '@/src/lib/solo-mechanics';
 import { NpcPortrait } from './NpcPortrait';
 import type { SoloActiveState } from '@/src/types/game';
 
@@ -16,6 +17,7 @@ interface SuspectsPanelProps {
   onConfrontEvChange: (id: string) => void;
   onAskTextChange: (val: string) => void;
   onConfront: () => void;
+  onScanNpc: () => void;
   onAskDynamic: () => void;
 }
 
@@ -31,27 +33,55 @@ export function SoloSuspectsPanel({
   onConfrontEvChange,
   onAskTextChange,
   onConfront,
+  onScanNpc,
   onAskDynamic,
 }: SuspectsPanelProps) {
   const { caseData, settings } = active;
   const availableEv = caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id));
+  const testedPairs = active.testedPairs ?? [];
+  const alreadyTested = isPairTested(testedPairs, askNpcId, confrontEvId);
+  const canUseScan = settings.mechanics.specialAbility && !active.abilityUsed;
+  const activeNpc = caseData.suspects.find((s) => s.id === askNpcId);
 
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         {caseData.suspects.map((npc) => {
           const memory = active.npcMemory[npc.id] ?? [];
+          const selected = npc.id === askNpcId;
+          const npcTests = getTestedForNpc(testedPairs, npc.id);
           return (
             <div
               key={npc.id}
-              className="flex flex-col gap-2.5 rounded-xl border border-zinc-800 bg-[var(--surface)]/95 p-3.5"
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected}
+              onClick={() => onAskNpcChange(npc.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onAskNpcChange(npc.id);
+                }
+              }}
+              className={`flex cursor-pointer flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
+                selected
+                  ? 'border-[var(--accent)] bg-[var(--surface)] ring-1 ring-[var(--accent)]/60'
+                  : 'border-zinc-800 bg-[var(--surface)]/95 hover:border-zinc-600'
+              }`}
             >
               <div className="flex gap-3">
                 <NpcPortrait suspect={npc} state={active.npcStates[npc.id] ?? 'calm'} />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <h3 className="font-display text-lg font-bold uppercase tracking-wide text-zinc-100">
-                    {npc.name}
-                  </h3>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <h3 className="truncate font-display text-lg font-bold uppercase tracking-wide text-zinc-100">
+                      {npc.name}
+                    </h3>
+                    {selected && (
+                      <span className="shrink-0 rounded border border-[var(--accent)]/70 bg-zinc-950 px-1.5 py-0.5 font-mono-dossier text-[9px] uppercase text-[var(--accent)]">
+                        Wybrany
+                      </span>
+                    )}
+                  </div>
                   <p className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">
                     {npc.role}
                   </p>
@@ -61,10 +91,30 @@ export function SoloSuspectsPanel({
                   <p className="text-xs italic leading-snug text-zinc-400">„{npc.testimony}”</p>
                 </div>
               </div>
+              {npcTests.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {npcTests.map((t) => (
+                    <span
+                      key={`${t.npcId}-${t.evidenceId}`}
+                      className={`rounded border px-2 py-0.5 font-mono-dossier text-[9px] uppercase ${
+                        t.outcome === 'hit'
+                          ? 'border-amber-600/80 bg-amber-950/50 text-amber-200'
+                          : 'border-zinc-700 bg-zinc-950 text-zinc-400'
+                      }`}
+                    >
+                      {t.outcome === 'hit' ? 'Złamane alibi' : 'Brak sprzeczności'}
+                    </span>
+                  ))}
+                </div>
+              )}
               {memory.length > 0 && (
-                <div className="border-t border-zinc-800/80 pt-2 font-mono-dossier text-[10px] text-amber-300/90">
-                  <span className="text-zinc-500">Pamięć śledztwa: </span>
-                  {memory[memory.length - 1]}
+                <div className="space-y-1 border-t border-zinc-800/80 pt-2 font-mono-dossier text-[10px] text-amber-300/90">
+                  {memory.slice(-2).map((line, i) => (
+                    <div key={i}>
+                      <span className="text-zinc-500">Pamięć: </span>
+                      {line}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -72,7 +122,7 @@ export function SoloSuspectsPanel({
         })}
       </div>
 
-      {/* Confrontation panel */}
+      {/* Confrontation & Ability panel */}
       <div className="space-y-2.5 rounded-xl border border-red-800/70 bg-red-950/20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 font-mono-dossier text-xs font-bold uppercase text-red-400">
@@ -86,6 +136,7 @@ export function SoloSuspectsPanel({
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <select
+            aria-label="Wybierz podejrzanego"
             value={askNpcId}
             onChange={(e) => onAskNpcChange(e.target.value)}
             className="min-h-[44px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-red-500 focus:outline-none"
@@ -97,6 +148,7 @@ export function SoloSuspectsPanel({
             ))}
           </select>
           <select
+            aria-label="Wybierz dowód do konfrontacji"
             value={confrontEvId}
             onChange={(e) => onConfrontEvChange(e.target.value)}
             className="min-h-[44px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-red-500 focus:outline-none"
@@ -108,14 +160,31 @@ export function SoloSuspectsPanel({
             ))}
           </select>
         </div>
-        <button
-          type="button"
-          disabled={busy || availableEv.length === 0}
-          onClick={onConfront}
-          className="min-h-[46px] w-full rounded-lg bg-red-700 font-display text-base font-bold uppercase tracking-widest text-zinc-100 transition hover:bg-red-600 disabled:opacity-50"
-        >
-          {busy ? 'Analiza sprzeczności…' : 'Uderz dowodem w alibi'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || availableEv.length === 0 || alreadyTested}
+            onClick={onConfront}
+            className="min-h-[46px] flex-1 rounded-lg bg-red-700 px-3 font-display text-base font-bold uppercase tracking-widest text-zinc-100 transition hover:bg-red-600 disabled:opacity-50"
+          >
+            {busy
+              ? 'Analiza sprzeczności…'
+              : alreadyTested
+              ? 'Para już sprawdzona'
+              : 'Uderz dowodem w alibi'}
+          </button>
+          {settings.mechanics.specialAbility && (
+            <button
+              type="button"
+              disabled={busy || !canUseScan || !activeNpc}
+              onClick={onScanNpc}
+              className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--accent)]/70 bg-zinc-950 px-3 font-mono-dossier text-[11px] font-bold uppercase text-[var(--accent)] transition hover:bg-zinc-900 disabled:opacity-45"
+            >
+              <ScanSearch className="h-4 w-4" />
+              {active.abilityUsed ? 'Prześwietlono (0/1)' : 'Prześwietl alibi (1/1)'}
+            </button>
+          )}
+        </div>
         {confrontNote && (
           <div
             className={`rounded-lg border p-3 text-xs leading-relaxed ${
@@ -164,12 +233,13 @@ export function SoloSuspectsPanel({
   );
 }
 
-interface SoloNotesPanelProps {
+export function SoloNotesPanel({
+  active,
+  onUpdateNotes,
+}: {
   active: SoloActiveState;
   onUpdateNotes: (notes: string) => void;
-}
-
-export function SoloNotesPanel({ active, onUpdateNotes }: SoloNotesPanelProps) {
+}) {
   return (
     <div className="space-y-3 rounded-xl border border-zinc-800 bg-[var(--surface)] p-4">
       <textarea
@@ -193,6 +263,7 @@ export function SoloNotesPanel({ active, onUpdateNotes }: SoloNotesPanelProps) {
 
 interface SoloVerdictPanelProps {
   active: SoloActiveState;
+  pinnedIds?: string[];
   culpritId: string;
   motive: string;
   method: string;
@@ -205,6 +276,7 @@ interface SoloVerdictPanelProps {
 
 export function SoloVerdictPanel({
   active,
+  pinnedIds = [],
   culpritId,
   motive,
   method,
@@ -214,9 +286,58 @@ export function SoloVerdictPanel({
   onMethodChange,
   onSubmit,
 }: SoloVerdictPanelProps) {
-  const { caseData } = active;
+  const { caseData, settings } = active;
+  const testedPairs = active.testedPairs ?? [];
+  const crackedHits = testedPairs.filter((p) => p.outcome === 'hit');
+  const pinnedCards = caseData.evidence.filter((e) => pinnedIds.includes(e.id));
+  const progress = computeInvestigationProgress({
+    totalEvidence: caseData.evidence.length,
+    revealedCount: active.revealedEvidenceIds.length,
+    pinnedCount: pinnedCards.length,
+    testedPairs,
+    abilityUsed: Boolean(active.abilityUsed),
+    abilityAvailable: settings.mechanics.specialAbility,
+  });
+
   return (
     <div className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">
+      <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/90 p-3">
+        <div className="flex items-center justify-between font-mono-dossier text-[10px] uppercase">
+          <span className="text-zinc-400">Gotowość materiału dowodowego</span>
+          <span className="font-bold text-[var(--accent)]">{progress.readinessPct}%</span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
+          <div
+            className="h-full bg-[var(--accent)] transition-all duration-300"
+            style={{ width: `${progress.readinessPct}%` }}
+          />
+        </div>
+        <p className="text-xs text-zinc-300">{progress.coachingTip}</p>
+        {(pinnedCards.length > 0 || crackedHits.length > 0) && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {pinnedCards.map((ev) => (
+              <span
+                key={ev.id}
+                className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono-dossier text-[10px] text-zinc-200"
+              >
+                Trop: {ev.title}
+              </span>
+            ))}
+            {crackedHits.map((hit) => {
+              const who = caseData.suspects.find((s) => s.id === hit.npcId)?.name ?? hit.npcId;
+              return (
+                <span
+                  key={`${hit.npcId}-${hit.evidenceId}`}
+                  className="inline-flex items-center gap-1 rounded border border-amber-600/80 bg-amber-950/50 px-2 py-0.5 font-mono-dossier text-[10px] text-amber-200"
+                >
+                  <CheckCircle2 className="h-3 w-3" /> {who}: {hit.note}
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       <h2 className="font-display text-2xl font-bold uppercase text-[var(--ink)]">Wydaj werdykt</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <select
@@ -267,4 +388,3 @@ export function SoloVerdictPanel({
     </div>
   );
 }
-

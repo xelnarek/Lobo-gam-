@@ -9,6 +9,7 @@ import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
 import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import { buildSystemPrompt, TWIST_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
+import { evaluateSuspectScan } from '@/src/lib/solo-mechanics';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -94,6 +95,44 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(resp);
     }
 
+    // 1b. Detective Special Ability ("PRZEŚWIETL ALIBI"): deterministic server scan
+    if (input.type === 'scan') {
+      if (!input.solutionBlob || !input.npcId) {
+        return NextResponse.json(
+          { error: 'Wybierz świadka do prześwietlenia alibi.' },
+          { status: 400 }
+        );
+      }
+      const sol = unsealSolution(input.solutionBlob, roomOrSolo, input.gameId);
+      const scanRes = evaluateSuspectScan({
+        solution: sol,
+        npcId: input.npcId,
+        npcName: input.npcName || 'Świadek',
+      });
+      const resp: TwistResponse = {
+        archetype: 'dirty_leak',
+        headline: scanRes.headline,
+        narration: scanRes.narration,
+        detail: scanRes.detail,
+        stamp: 'PRZEŚWIETLENIE',
+        hotSeatQuestion: '',
+        leakHint: '',
+        sealedLeaks: [],
+        npcAnswer: scanRes.narration,
+        npcNewState: scanRes.npcNewState,
+        npcMemoryNote: scanRes.npcMemoryNote,
+        scanSecret: scanRes.scanSecret,
+        timePenaltySeconds: 0,
+        tensionDelta: scanRes.tensionDelta,
+        spotlightSeconds: 0,
+        bonusPoints: 0,
+        hardcoreFail: false,
+        suspicionShift: 0,
+        fallbackUsed: false,
+      };
+      return NextResponse.json(resp);
+    }
+
     // 2. Interrogation mode (solo): only DYNAMIC may spend extra Gemini calls.
     if (input.type === 'interrogate') {
       if (input.settings.apiUsage !== 'dynamic') {
@@ -104,6 +143,7 @@ export async function POST(req: NextRequest) {
           gameId: input.gameId,
           npcName: input.npcName,
           question: input.question,
+          caseTitle: input.caseTitle,
         }));
       }
       if (input.previousQuestions.length >= 5) {
@@ -152,6 +192,7 @@ export async function POST(req: NextRequest) {
             gameId: input.gameId,
             npcName: input.npcName,
             question: input.question,
+            caseTitle: input.caseTitle,
           })
         );
       }

@@ -120,6 +120,9 @@ export function LoboApp() {
       }
       const intro = payload as IntroResponse;
       pushPastTheme(intro.themeKey);
+      if (intro.caseId && intro.caseId !== intro.themeKey) {
+        pushPastTheme(intro.caseId);
+      }
       const nextState: SoloActiveState = {
         schemaVersion: SCHEMA_VERSION,
         gameId: intro.gameId,
@@ -151,6 +154,10 @@ export function LoboApp() {
         npcMemory: {},
         burnedEvidenceIds: [],
         pinnedEvidenceIds: [],
+        protectedEvidenceId: undefined,
+        abilityUsed: false,
+        testedPairs: [],
+        leaksUnlocked: [],
         confrontMistakes: 0,
         confrontBonus: 0,
         customQuestionsUsed: 0,

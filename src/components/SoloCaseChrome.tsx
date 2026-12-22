@@ -40,6 +40,7 @@ interface SoloCaseHeroBannerProps {
   caseData: IntroResponse;
   roundSecondsLeft: number;
   lupyLeft: number;
+  readinessPct?: number;
 }
 
 export function SoloCaseHeroBanner({
@@ -47,6 +48,7 @@ export function SoloCaseHeroBanner({
   caseData,
   roundSecondsLeft,
   lupyLeft,
+  readinessPct,
 }: SoloCaseHeroBannerProps) {
   const timerText = `${Math.floor(roundSecondsLeft / 60)}:${String(roundSecondsLeft % 60).padStart(2, '0')}`;
 
@@ -55,12 +57,14 @@ export function SoloCaseHeroBanner({
       initial={{ opacity: 0, y: 10, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.26, ease: CHROME_EASE }}
-      className="relative overflow-hidden rounded-xl border border-zinc-800"
+      className="relative flex min-h-[11.5rem] flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 sm:min-h-[12.5rem]"
     >
-      <ThemeArtwork slug={settings.theme} className="h-40 w-full sm:h-48" />
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3.5 pt-3">
+      <div className="pointer-events-none absolute inset-0">
+        <ThemeArtwork slug={settings.theme} className="h-full w-full" />
+      </div>
+      <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3">
         {caseData.fallbackUsed ? <StampBadge label="OFFLINE" tone="muted" /> : <span />}
-        <div className="flex items-center gap-1.5 font-mono-dossier text-[11px] font-bold">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 font-mono-dossier text-[11px] font-bold">
           {settings.roundMinutes > 0 && (
             <span
               className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
@@ -72,18 +76,26 @@ export function SoloCaseHeroBanner({
               <Clock className="h-3 w-3" /> {timerText}
             </span>
           )}
+          {typeof readinessPct === 'number' && (
+            <span className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950/90 px-2 py-0.5 text-zinc-200">
+              Trop {readinessPct}%
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 rounded border border-[var(--accent)]/70 bg-zinc-950/90 px-2 py-0.5 text-[var(--accent)]">
             <Search className="h-3 w-3" /> {lupyLeft}/3
           </span>
         </div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
+      <div className="relative z-10 mt-4 bg-gradient-to-t from-zinc-950/95 via-zinc-950/70 to-transparent p-3.5 pt-6 sm:p-4">
         <div className="truncate font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
           {caseData.settingLabel}
         </div>
         <h1 className="mt-0.5 font-display text-2xl font-bold uppercase leading-tight tracking-wide text-zinc-100 sm:text-3xl">
           {caseData.title}
         </h1>
+        {caseData.spark && (
+          <p className="mt-1 line-clamp-2 text-xs leading-snug text-zinc-300">{caseData.spark}</p>
+        )}
       </div>
     </motion.div>
   );

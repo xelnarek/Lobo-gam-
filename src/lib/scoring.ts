@@ -118,17 +118,21 @@ export function scoreSoloGame(
     const base = Math.max(0, verdict.actionScore);
     const composureBonus = Math.max(0, Math.round((100 - verdict.nerves) * 0.6));
     const stealthBonus = Math.max(0, Math.round((100 - verdict.suspicion) * 0.6));
+    const coverBlown = verdict.suspicion >= 100;
     breakdown.push({ label: 'Decyzje w terenie', points: base });
     breakdown.push({ label: 'Opanowanie (Nerwy)', points: composureBonus });
     breakdown.push({ label: 'Dyskrecja (Podejrzenie)', points: stealthBonus });
+    if (coverBlown) {
+      breakdown.push({ label: 'Przykrywka spalona (Podejrzenie 100%)', points: 0 });
+    }
     const score = base + composureBonus + stealthBonus;
     const maxScore = 360;
-    const won = verdict.suspicion < 95 && score >= 120;
+    const won = !coverBlown && verdict.suspicion < 95 && score >= 120;
     return {
       won,
       score,
       maxScore,
-      rankTitle: rankTitleFromScore(score, maxScore),
+      rankTitle: coverBlown ? 'Przyłapany na Gorącym' : rankTitleFromScore(score, maxScore),
       breakdown,
       interrogationFeedback: [],
     };
@@ -144,7 +148,9 @@ export function scoreSoloGame(
     if (keys.length > 0 && verdict.interrogationChoices.length > 0) {
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
-        const correct = verdict.interrogationChoices[i] === key.lieIndex;
+        const choice = verdict.interrogationChoices[i];
+        const timedOut = choice === -1;
+        const correct = choice === key.lieIndex;
         if (correct) {
           hits += 1;
           streak += 1;
@@ -152,7 +158,11 @@ export function scoreSoloGame(
         } else {
           streak = 0;
         }
-        interrogationFeedback.push({ round: key.round, correct, reason: key.reason });
+        interrogationFeedback.push({
+          round: key.round,
+          correct,
+          reason: timedOut ? `Czas minął — ${key.reason}` : key.reason,
+        });
       }
     } else {
       hits = Math.min(keys.length || 3, Math.max(0, verdict.interrogationHits));

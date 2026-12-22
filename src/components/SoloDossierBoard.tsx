@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, Reorder } from 'motion/react';
-import { Crosshair, Pin, Search } from 'lucide-react';
+import { Crosshair, Pin, Radio, Search } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import {
   isPointInsideRect,
@@ -18,12 +18,16 @@ interface SoloDossierBoardProps {
   revealedEvidenceIds: string[];
   burnedEvidenceIds: string[];
   pinnedEvidenceIds: string[];
+  protectedEvidenceId?: string;
+  canProtectEvidence?: boolean;
+  leaksUnlocked?: string[];
   lupyLeft: number;
   sfxEnabled: boolean;
   onRevealEvidence: (evId: string) => void;
   onPinEvidence: (evId: string) => void;
   onUnpinEvidence: (evId: string) => void;
   onReorderPinned: (nextIds: string[]) => void;
+  onToggleProtect?: (evId: string) => void;
   onConfrontWithEvidence: (evId: string) => void;
 }
 
@@ -32,12 +36,16 @@ export function SoloDossierBoard({
   revealedEvidenceIds,
   burnedEvidenceIds,
   pinnedEvidenceIds,
+  protectedEvidenceId,
+  canProtectEvidence,
+  leaksUnlocked = [],
   lupyLeft,
   sfxEnabled,
   onRevealEvidence,
   onPinEvidence,
   onUnpinEvidence,
   onReorderPinned,
+  onToggleProtect,
   onConfrontWithEvidence,
 }: SoloDossierBoardProps) {
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -150,6 +158,12 @@ export function SoloDossierBoard({
                     index={index}
                     revealed={revealed}
                     lupyLeft={lupyLeft}
+                    isProtected={protectedEvidenceId === card.id}
+                    canProtect={canProtectEvidence}
+                    onToggleProtect={() => {
+                      audioEngine.playSfx('click', sfxEnabled);
+                      onToggleProtect?.(card.id);
+                    }}
                     onReveal={() => onRevealEvidence(card.id)}
                     onUnpin={() => {
                       audioEngine.playSfx('click', sfxEnabled);
@@ -161,6 +175,21 @@ export function SoloDossierBoard({
               })}
             </AnimatePresence>
           </Reorder.Group>
+        )}
+
+        {leaksUnlocked.length > 0 && (
+          <div className="mt-3 space-y-1.5 rounded-lg border border-amber-800/60 bg-amber-950/20 p-3">
+            <div className="flex items-center gap-1.5 font-mono-dossier text-[10px] font-bold uppercase text-[var(--accent)]">
+              <Radio className="h-3.5 w-3.5" /> Przecieki z centrali ({leaksUnlocked.length})
+            </div>
+            <ul className="space-y-1 text-xs leading-snug text-zinc-200">
+              {leaksUnlocked.map((leak, idx) => (
+                <li key={idx} className="border-t border-zinc-800/60 pt-1 first:border-t-0 first:pt-0">
+                  {leak}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </motion.div>
 

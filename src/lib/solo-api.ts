@@ -67,6 +67,7 @@ export async function requestSoloFinale(
 export async function requestSoloTwist(active: SoloActiveState): Promise<{
   nextRound: number;
   twist: TwistResponse;
+  elapsedSeconds: number;
 }> {
   const { caseData, settings } = active;
   if (active.twistHistory.length >= settings.rounds) {
@@ -74,9 +75,11 @@ export async function requestSoloTwist(active: SoloActiveState): Promise<{
   }
   const nextRound = active.twistHistory.length + 1;
   const existingTwist = caseData.twists[nextRound - 1];
-  const availableEvIds = caseData.evidence
+  const nonBurnedIds = caseData.evidence
     .map((e) => e.id)
     .filter((id) => !active.burnedEvidenceIds.includes(id));
+  const unprotectedIds = nonBurnedIds.filter((id) => id !== active.protectedEvidenceId);
+  const availableEvIds = unprotectedIds.length > 0 ? unprotectedIds : nonBurnedIds;
 
   const res = await fetch('/api/gm/twist', {
     method: 'POST',
@@ -95,7 +98,11 @@ export async function requestSoloTwist(active: SoloActiveState): Promise<{
       existingTwist,
     }),
   });
-  return { nextRound, twist: await readApiJson<TwistResponse>(res) };
+  return {
+    nextRound,
+    twist: await readApiJson<TwistResponse>(res),
+    elapsedSeconds: Math.round((Date.now() - active.startedAt) / 1000),
+  };
 }
 
 export async function requestSoloConfront(
@@ -145,6 +152,28 @@ export async function requestSoloInterrogate(
       npcMemory: (active.npcMemory[npcId] ?? []).slice(-3),
       question: question.trim().slice(0, 140),
       previousQuestions: active.dynamicAnswers.map((a) => a.question.slice(0, 140)).slice(0, 5),
+    }),
+  });
+  return readApiJson<TwistResponse>(res);
+}
+
+export async function requestSoloScan(
+  active: SoloActiveState,
+  npcId: string,
+  npcName: string
+): Promise<TwistResponse> {
+  const res = await fetch('/api/gm/twist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'scan',
+      gameId: active.gameId,
+      settings: active.settings,
+      caseTitle: active.caseData.title,
+      round: active.round,
+      solutionBlob: active.caseData.solutionBlob,
+      npcId,
+      npcName,
     }),
   });
   return readApiJson<TwistResponse>(res);

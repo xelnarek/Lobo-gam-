@@ -120,7 +120,7 @@ export function loadSoloActive(): SoloActiveState | null {
     revealedEvidenceIds: asStringArray(data.revealedEvidenceIds),
     revealedNpcIds: asStringArray(data.revealedNpcIds),
     interrogationChoices: Array.isArray(data.interrogationChoices)
-      ? data.interrogationChoices.filter((n): n is number => Number.isSafeInteger(n) && n >= 0 && n <= 3).slice(0, 5)
+      ? data.interrogationChoices.filter((n): n is number => Number.isSafeInteger(n) && n >= -1 && n <= 3).slice(0, 5)
       : [],
     tension: typeof data.tension === 'number' && Number.isFinite(data.tension)
       ? Math.max(0, Math.min(100, data.tension))
@@ -128,6 +128,23 @@ export function loadSoloActive(): SoloActiveState | null {
     npcStates: objectRecord(data.npcStates),
     npcMemory: objectRecord(data.npcMemory),
     burnedEvidenceIds: asStringArray(data.burnedEvidenceIds),
+    pinnedEvidenceIds: asStringArray(data.pinnedEvidenceIds),
+    protectedEvidenceId: typeof data.protectedEvidenceId === 'string' ? data.protectedEvidenceId : undefined,
+    abilityUsed: Boolean(data.abilityUsed),
+    leaksUnlocked: asStringArray(data.leaksUnlocked),
+    testedPairs: Array.isArray(data.testedPairs)
+      ? data.testedPairs
+          .filter(
+            (item): item is { npcId: string; evidenceId: string; outcome: 'hit' | 'miss'; note: string } =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              typeof item.npcId === 'string' &&
+              typeof item.evidenceId === 'string' &&
+              (item.outcome === 'hit' || item.outcome === 'miss') &&
+              typeof item.note === 'string'
+          )
+          .slice(0, 32)
+      : [],
     confrontMistakes: asCount(data.confrontMistakes, 0, 0, 20),
     confrontBonus: asCount(data.confrontBonus, 0, 0, 1000),
     customQuestionsUsed: asCount(data.customQuestionsUsed, 0, 0, 5),

@@ -117,6 +117,15 @@ export async function POST(req: NextRequest) {
         if (duelMode && (!data.voteQuestions || data.voteQuestions.length < 3)) {
           return { valid: false, errors: ['Tryb pojedynku wymaga co najmniej trzech pytań A/B/C/D.'] };
         }
+        if (effectiveSettings.mode === 'solo_action' && (!data.scenes || data.scenes.length < 2)) {
+          return { valid: false, errors: ['Tryb akcji wymaga co najmniej dwóch scen decyzyjnych.'] };
+        }
+        if (
+          effectiveSettings.mode === 'solo_interrogate' &&
+          (!data.interrogation || data.interrogation.length < 2)
+        ) {
+          return { valid: false, errors: ['Tryb przesłuchania wymaga co najmniej dwóch rund pytań.'] };
+        }
         return result;
       },
     });
@@ -125,6 +134,7 @@ export async function POST(req: NextRequest) {
       const fb = buildFallbackIntro({
         settings: effectiveSettings,
         players,
+        pastThemes,
         roomCode,
         gameId,
         reason: aiResult.reason,
@@ -266,6 +276,7 @@ export async function POST(req: NextRequest) {
     const fb = buildFallbackIntro({
       settings: effectiveSettings,
       players,
+      pastThemes,
       roomCode,
       gameId,
       reason: 'Awaria generowania — użyto rezerwowych akt.',
