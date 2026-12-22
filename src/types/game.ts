@@ -394,7 +394,7 @@ export const IntroRequestSchema = z.object({
   settings: GameSettingsSchema,
   players: z.array(PlayerSummaryInputSchema).max(12).default([]),
   pastThemes: z.array(z.string().max(100)).max(20).default([]),
-  roomCode: z.string().max(10).optional(),
+  roomCode: z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/).optional(),
 });
 export type IntroRequest = z.infer<typeof IntroRequestSchema>;
 
@@ -426,7 +426,7 @@ export type IntroResponse = z.infer<typeof IntroResponseSchema>;
 export const TwistRequestSchema = z.object({
   type: z.enum(['twist', 'interrogate', 'confront']).default('twist'),
   gameId: z.string().min(1).max(80),
-  roomCode: z.string().max(10).optional(),
+  roomCode: z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/).optional(),
   settings: GameSettingsSchema,
   caseTitle: z.string().max(120),
   round: z.number().int().min(1).max(6).default(1),
@@ -503,7 +503,7 @@ export type VoteTallyItem = z.infer<typeof VoteTallyItemSchema>;
 
 export const FinaleRequestSchema = z.object({
   gameId: z.string().min(1).max(80),
-  roomCode: z.string().max(10).optional(),
+  roomCode: z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/).optional(),
   settings: GameSettingsSchema,
   caseTitle: z.string().max(120),
   solutionBlob: z.string().min(10),
