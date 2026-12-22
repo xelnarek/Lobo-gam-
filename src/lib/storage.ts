@@ -1,5 +1,10 @@
 import {
+  FinaleResponseSchema,
+  GamePhaseSchema,
+  GameSettingsSchema,
+  IntroResponseSchema,
   SCHEMA_VERSION,
+  TwistBeatSchema,
   type PassPlayActiveState,
   type SoloActiveState,
   type SoloHistoryEntry,
@@ -76,19 +81,56 @@ function safeRemove(key: string): void {
 
 export function loadSoloActive(): SoloActiveState | null {
   const data = safeRead<Partial<SoloActiveState> | null>(KEYS.active, null);
-  if (!data || data.schemaVersion !== SCHEMA_VERSION || !data.gameId || !data.settings || !data.caseData) {
+  if (
+    !data ||
+    data.schemaVersion !== SCHEMA_VERSION ||
+    typeof data.gameId !== 'string' ||
+    !data.gameId ||
+    !Number.isFinite(data.startedAt)
+  ) {
     return null;
   }
+
+  const settings = GameSettingsSchema.safeParse(data.settings);
+  const caseData = IntroResponseSchema.safeParse(data.caseData);
+  const phase = GamePhaseSchema.safeParse(data.phase);
+  if (!settings.success || !caseData.success || !phase.success) return null;
+
+  const finale =
+    data.finale === null || data.finale === undefined
+      ? null
+      : FinaleResponseSchema.safeParse(data.finale);
+  if (finale && finale !== null && !finale.success) return null;
+
+  const asStringArray = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').slice(0, 100) : [];
+  const asCount = (value: unknown, fallback: number, min: number, max: number): number =>
+    Number.isSafeInteger(value) && Number(value) >= min && Number(value) <= max ? Number(value) : fallback;
+  const objectRecord = <T>(value: unknown): Record<string, T> =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, T>) : {};
+
   return {
     ...(data as SoloActiveState),
-    interrogationChoices: Array.isArray(data.interrogationChoices) ? data.interrogationChoices : [],
-    tension: typeof data.tension === 'number' ? data.tension : data.settings.intensity * 8,
-    npcStates: data.npcStates && typeof data.npcStates === 'object' ? data.npcStates : {},
-    npcMemory: data.npcMemory && typeof data.npcMemory === 'object' ? data.npcMemory : {},
-    burnedEvidenceIds: Array.isArray(data.burnedEvidenceIds) ? data.burnedEvidenceIds : [],
-    confrontMistakes: typeof data.confrontMistakes === 'number' ? data.confrontMistakes : 0,
-    confrontBonus: typeof data.confrontBonus === 'number' ? data.confrontBonus : 0,
-    customQuestionsUsed: typeof data.customQuestionsUsed === 'number' ? data.customQuestionsUsed : 0,
+    settings: settings.data,
+    caseData: caseData.data,
+    phase: phase.data,
+    finale: finale && finale !== null ? finale.data : null,
+    round: asCount(data.round, 1, 1, 5),
+    lupyLeft: asCount(data.lupyLeft, 3, 0, 3),
+    revealedEvidenceIds: asStringArray(data.revealedEvidenceIds),
+    revealedNpcIds: asStringArray(data.revealedNpcIds),
+    interrogationChoices: Array.isArray(data.interrogationChoices)
+      ? data.interrogationChoices.filter((n): n is number => Number.isSafeInteger(n) && n >= 0 && n <= 3).slice(0, 5)
+      : [],
+    tension: typeof data.tension === 'number' && Number.isFinite(data.tension)
+      ? Math.max(0, Math.min(100, data.tension))
+      : settings.data.intensity * 8,
+    npcStates: objectRecord(data.npcStates),
+    npcMemory: objectRecord(data.npcMemory),
+    burnedEvidenceIds: asStringArray(data.burnedEvidenceIds),
+    confrontMistakes: asCount(data.confrontMistakes, 0, 0, 20),
+    confrontBonus: asCount(data.confrontBonus, 0, 0, 1000),
+    customQuestionsUsed: asCount(data.customQuestionsUsed, 0, 0, 5),
     ambushFired: Boolean(data.ambushFired),
   };
 }
@@ -102,11 +144,69 @@ export function saveSoloActive(state: SoloActiveState | null): { ok: boolean; qu
 }
 
 export function loadPassPlay(): PassPlayActiveState | null {
-  const data = safeRead<PassPlayActiveState | null>(KEYS.passPlay, null);
-  if (!data || data.schemaVersion !== SCHEMA_VERSION || !data.gameId || !Array.isArray(data.players)) {
+  const data = safeRead<Partial<PassPlayActiveState> | null>(KEYS.passPlay, null);
+  if (
+    !data ||
+    data.schemaVersion !== SCHEMA_VERSION ||
+    typeof data.gameId !== 'string' ||
+    !data.gameId ||
+    !Array.isArray(data.players) ||
+    data.players.length < 2 ||
+    data.players.length > 8 ||
+    !Array.isArray(data.twists)
+  ) {
     return null;
   }
-  return data;
+
+  const settings = GameSettingsSchema.safeParse(data.settings);
+  if (!settings.success) return null;
+  const stage = ['setup', 'deal', 'play', 'vote', 'finale'].includes(String(data.stage));
+  const playersValid = data.players.every((player) => {
+    if (!player || typeof player !== 'object' || Array.isArray(player)) return false;
+    const p = player as Record<string, unknown>;
+    return (
+      typeof p.id === 'string' &&
+      typeof p.nick === 'string' &&
+      typeof p.roleTitle === 'string' &&
+      typeof p.isCulprit === 'boolean' &&
+      typeof p.secret === 'string' &&
+      typeof p.objective === 'string' &&
+      typeof p.item === 'string' &&
+      typeof p.forbiddenWord === 'string' &&
+      typeof p.voteTarget === 'string'
+    );
+  });
+  const twists = data.twists.map((twist) => TwistBeatSchema.safeParse(twist));
+  const finale =
+    data.finale === null || data.finale === undefined
+      ? null
+      : FinaleResponseSchema.safeParse(data.finale);
+
+  if (
+    !stage ||
+    !playersValid ||
+    twists.some((result) => !result.success) ||
+    !Number.isSafeInteger(data.currentIndex) ||
+    Number(data.currentIndex) < 0 ||
+    Number(data.currentIndex) >= data.players.length ||
+    !Number.isSafeInteger(data.activeTwistIndex) ||
+    Number(data.activeTwistIndex) < -1 ||
+    Number(data.activeTwistIndex) >= data.twists.length ||
+    typeof data.tension !== 'number' ||
+    !Number.isFinite(data.tension) ||
+    data.tension < 0 ||
+    data.tension > 100 ||
+    (finale !== null && !finale.success)
+  ) {
+    return null;
+  }
+
+  return {
+    ...(data as PassPlayActiveState),
+    settings: settings.data,
+    twists: twists.map((result) => result.success ? result.data : data.twists[0]) as PassPlayActiveState['twists'],
+    finale: finale && finale !== null ? finale.data : null,
+  };
 }
 
 export function savePassPlay(state: PassPlayActiveState | null): { ok: boolean; quotaExceeded?: boolean } {
@@ -120,7 +220,7 @@ export function savePassPlay(state: PassPlayActiveState | null): { ok: boolean; 
 export function loadSoloHistory(): SoloHistoryEntry[] {
   const raw = safeRead<SoloHistoryEntry[]>(KEYS.history, []);
   if (!Array.isArray(raw)) return [];
-  return raw.filter((e) => e && e.schemaVersion === SCHEMA_VERSION);
+  return raw.filter(isValidHistoryEntry).slice(0, 25);
 }
 
 export function pushSoloHistory(entry: SoloHistoryEntry): SoloHistoryEntry[] {
@@ -136,14 +236,20 @@ export function loadSoloStats(): SoloStats {
   if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
     return { ...DEFAULT_STATS };
   }
+  const asSafeCount = (value: unknown) =>
+    Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : 0;
+  const played = asSafeCount(raw.played);
   return {
     schemaVersion: SCHEMA_VERSION,
-    played: typeof raw.played === 'number' ? raw.played : 0,
-    won: typeof raw.won === 'number' ? raw.won : 0,
-    bestScore: typeof raw.bestScore === 'number' ? raw.bestScore : 0,
-    totalScore: typeof raw.totalScore === 'number' ? raw.totalScore : 0,
-    currentStreak: typeof raw.currentStreak === 'number' ? raw.currentStreak : 0,
-    bestStreak: typeof raw.bestStreak === 'number' ? raw.bestStreak : 0,
+    played,
+    won: Math.min(played, asSafeCount(raw.won)),
+    bestScore: asSafeCount(raw.bestScore),
+    totalScore: asSafeCount(raw.totalScore),
+    currentStreak: Math.min(played, asSafeCount(raw.currentStreak)),
+    bestStreak: Math.max(
+      Math.min(played, asSafeCount(raw.currentStreak)),
+      asSafeCount(raw.bestStreak)
+    ),
   };
 }
 
