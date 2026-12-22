@@ -28,7 +28,7 @@ import {
 } from '../src/lib/scoring';
 import { DEFAULT_SETTINGS } from '../src/lib/constants';
 import { IntroResponseSchema, SCHEMA_VERSION, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
-import { importArchiveJson, loadProfile, saveProfile } from '../src/lib/storage';
+import { importArchiveJson, loadPassPlay, loadProfile, loadSoloActive, saveProfile } from '../src/lib/storage';
 
 async function run(): Promise<void> {
   const prevSecret = process.env.APP_SECRET;
@@ -285,6 +285,31 @@ async function run(): Promise<void> {
   });
 
   saveProfile({ nick: 'Poprzedni', trait: 'Test', color: '#123456', avatar: '' });
+
+  localValues.set(
+    'lobo_soloActive_v1',
+    JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      gameId: 'damaged',
+      startedAt: Date.now(),
+      settings: 'not-settings',
+      caseData: {},
+      phase: 'round',
+    })
+  );
+  assert.equal(loadSoloActive(), null);
+
+  localValues.set(
+    'lobo_passPlay_v1',
+    JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      gameId: 'damaged',
+      players: [{}],
+      twists: [],
+    })
+  );
+  assert.equal(loadPassPlay(), null);
+
   const archive = {
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
