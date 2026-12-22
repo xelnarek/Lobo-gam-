@@ -668,6 +668,7 @@ export interface SoloActiveState {
   lupyLeft: number;
   revealedEvidenceIds: string[];
   burnedEvidenceIds: string[];
+  pinnedEvidenceIds?: string[];
   revealedNpcIds: string[];
   npcStates: Record<string, NpcState>;
   npcMemory: Record<string, string[]>;

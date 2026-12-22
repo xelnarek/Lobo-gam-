@@ -163,3 +163,108 @@ export function SoloSuspectsPanel({
     </div>
   );
 }
+
+interface SoloNotesPanelProps {
+  active: SoloActiveState;
+  onUpdateNotes: (notes: string) => void;
+}
+
+export function SoloNotesPanel({ active, onUpdateNotes }: SoloNotesPanelProps) {
+  return (
+    <div className="space-y-3 rounded-xl border border-zinc-800 bg-[var(--surface)] p-4">
+      <textarea
+        value={active.notes}
+        onChange={(e) => onUpdateNotes(e.target.value)}
+        rows={5}
+        placeholder="Notuj godziny i sprzeczności…"
+        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:outline-none"
+      />
+      {active.twistHistory.map((tw, i) => (
+        <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs">
+          <div className="font-mono-dossier font-bold text-red-400">
+            {tw.stamp} · {tw.headline}
+          </div>
+          <p className="mt-1 text-zinc-300">{tw.narration}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface SoloVerdictPanelProps {
+  active: SoloActiveState;
+  culpritId: string;
+  motive: string;
+  method: string;
+  busy: boolean;
+  onCulpritChange: (id: string) => void;
+  onMotiveChange: (val: string) => void;
+  onMethodChange: (val: string) => void;
+  onSubmit: () => void;
+}
+
+export function SoloVerdictPanel({
+  active,
+  culpritId,
+  motive,
+  method,
+  busy,
+  onCulpritChange,
+  onMotiveChange,
+  onMethodChange,
+  onSubmit,
+}: SoloVerdictPanelProps) {
+  const { caseData } = active;
+  return (
+    <div className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">
+      <h2 className="font-display text-2xl font-bold uppercase text-[var(--ink)]">Wydaj werdykt</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <select
+          aria-label="Sprawca"
+          value={culpritId}
+          onChange={(e) => onCulpritChange(e.target.value)}
+          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
+        >
+          {caseData.suspects.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Motyw"
+          value={motive}
+          onChange={(e) => onMotiveChange(e.target.value)}
+          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
+        >
+          {caseData.motiveOptions.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Metoda"
+          value={method}
+          onChange={(e) => onMethodChange(e.target.value)}
+          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
+        >
+          {caseData.methodOptions.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onSubmit}
+        className="min-h-[52px] w-full rounded-lg bg-red-700 font-display text-lg font-bold uppercase tracking-widest text-zinc-100 transition hover:bg-red-600 disabled:opacity-50"
+      >
+        {busy ? 'Pieczętowanie akt…' : 'Zamknij sprawę'}
+      </button>
+    </div>
+  );
+}
+

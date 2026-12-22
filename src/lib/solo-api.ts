@@ -1,0 +1,148 @@
+import type { FinaleResponse, SoloActiveState, TwistResponse } from '@/src/types/game';
+
+async function readApiJson<T>(response: Response): Promise<T> {
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverMessage =
+      payload &&
+      typeof payload === 'object' &&
+      'error' in payload &&
+      typeof payload.error === 'string'
+        ? payload.error
+        : `Serwer zwrócił błąd HTTP ${response.status}.`;
+    throw new Error(serverMessage);
+  }
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Serwer zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.');
+  }
+  return payload as T;
+}
+
+export async function requestSoloFinale(
+  active: SoloActiveState,
+  verdict: {
+    culpritId: string;
+    motive: string;
+    method: string;
+    actionScore?: number;
+    nerves?: number;
+    suspicion?: number;
+    interrogationChoices?: number[];
+    hardcoreFailed?: boolean;
+  }
+): Promise<FinaleResponse> {
+  const elapsedSeconds = Math.max(1, Math.round((Date.now() - active.startedAt) / 1000));
+  const res = await fetch('/api/gm/finale', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      gameId: active.gameId,
+      settings: active.settings,
+      caseTitle: active.caseData.title,
+      solutionBlob: active.caseData.solutionBlob,
+      verdict: {
+        culpritId: verdict.culpritId,
+        motive: verdict.motive,
+        method: verdict.method,
+        cluesUsed: 3 - active.lupyLeft,
+        elapsedSeconds,
+        nerves: verdict.nerves ?? active.nerves,
+        suspicion: verdict.suspicion ?? active.suspicion,
+        actionScore: verdict.actionScore ?? active.actionScore,
+        interrogationChoices: verdict.interrogationChoices ?? active.interrogationChoices,
+        interrogationHits: active.interrogationHits,
+        maxStreak: active.maxStreak,
+        confrontBonus: active.confrontBonus,
+        hardcoreFailed: Boolean(verdict.hardcoreFailed),
+      },
+      reports: active.notes ? [active.notes.slice(0, 200)] : [],
+      players: [],
+      votes: {},
+      actionNotes: active.actionLog,
+    }),
+  });
+  return readApiJson<FinaleResponse>(res);
+}
+
+export async function requestSoloTwist(active: SoloActiveState): Promise<{
+  nextRound: number;
+  twist: TwistResponse;
+}> {
+  const { caseData, settings } = active;
+  const nextRound = Math.min(settings.rounds, active.twistHistory.length + 1);
+  const existingTwist = caseData.twists[nextRound - 1];
+  const availableEvIds = caseData.evidence
+    .map((e) => e.id)
+    .filter((id) => !active.burnedEvidenceIds.includes(id));
+
+  const res = await fetch('/api/gm/twist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'twist',
+      gameId: active.gameId,
+      settings,
+      caseTitle: caseData.title,
+      round: nextRound,
+      solutionBlob: caseData.solutionBlob,
+      reports: active.notes ? [active.notes.slice(0, 200)] : [],
+      evidenceIds: availableEvIds,
+      mistakes: active.confrontMistakes,
+      burnedCount: active.burnedEvidenceIds.length,
+      existingTwist,
+    }),
+  });
+  return { nextRound, twist: await readApiJson<TwistResponse>(res) };
+}
+
+export async function requestSoloConfront(
+  active: SoloActiveState,
+  npcId: string,
+  npcName: string,
+  evidenceId: string
+): Promise<TwistResponse> {
+  const res = await fetch('/api/gm/twist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'confront',
+      gameId: active.gameId,
+      settings: active.settings,
+      caseTitle: active.caseData.title,
+      round: active.round,
+      solutionBlob: active.caseData.solutionBlob,
+      npcId,
+      npcName,
+      evidenceId,
+      mistakes: active.confrontMistakes,
+      npcMemory: (active.npcMemory[npcId] ?? []).slice(-3),
+    }),
+  });
+  return readApiJson<TwistResponse>(res);
+}
+
+export async function requestSoloInterrogate(
+  active: SoloActiveState,
+  npcId: string,
+  npcName: string,
+  question: string
+): Promise<TwistResponse> {
+  const res = await fetch('/api/gm/twist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'interrogate',
+      gameId: active.gameId,
+      settings: active.settings,
+      caseTitle: active.caseData.title,
+      round: active.round,
+      solutionBlob: active.caseData.solutionBlob,
+      npcId,
+      npcName,
+      npcMemory: (active.npcMemory[npcId] ?? []).slice(-3),
+      question: question.trim().slice(0, 140),
+      previousQuestions: active.dynamicAnswers.map((a) => a.question.slice(0, 140)).slice(0, 5),
+    }),
+  });
+  return readApiJson<TwistResponse>(res);
+}

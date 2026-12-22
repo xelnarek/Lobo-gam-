@@ -1,5 +1,7 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+import { MotionConfig, motion } from 'motion/react';
 import { Dice5, Fingerprint, Search, Zap } from 'lucide-react';
 import {
   CUSTOM_MOOD_CHIPS,
@@ -145,45 +147,88 @@ export function ThemeGridSection({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-          {filteredThemes.map((t) => {
-            const active = settings.theme === t.slug;
-            return (
-              <button
-                key={t.slug}
-                type="button"
-                onClick={() =>
-                  onSettingsChange({ ...settings, theme: t.slug, intensity: t.intensityDefault })
-                }
-                className={`group relative aspect-[4/5] overflow-hidden rounded-xl border text-left transition active:scale-[0.985] ${
-                  active
-                    ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60'
-                    : 'border-zinc-800/90 hover:border-zinc-600'
-                }`}
-              >
-                <ThemeArtwork slug={t.slug} className="h-full w-full" />
+        <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {filteredThemes.map((t) => {
+              const active = settings.theme === t.slug;
+              const cardStyle = {
+                '--card-glow': `${t.accentHex}59`,
+                borderColor: active ? t.accentHex : undefined,
+              } as CSSProperties;
 
-                <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3.5 pt-3">
-                  <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-wider text-zinc-200/95">
-                    {active ? 'WYBRANO' : ''}
-                  </span>
-                  <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                    {t.intensityBadge}
-                  </span>
-                </div>
+              return (
+                <motion.button
+                  key={t.slug}
+                  type="button"
+                  layout="position"
+                  data-testid={`theme-card-${t.slug}`}
+                  data-reduced={settings.reducedMotion ? 'true' : 'false'}
+                  aria-pressed={active}
+                  onClick={() =>
+                    onSettingsChange({ ...settings, theme: t.slug, intensity: t.intensityDefault })
+                  }
+                  whileHover={{ scale: 1.022, y: -2 }}
+                  whileTap={{ scale: 0.985, y: 0 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  style={cardStyle}
+                  className={`group relative aspect-[4/5] overflow-hidden rounded-xl border text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                    active
+                      ? 'shadow-[0_14px_32px_-12px_var(--card-glow)] ring-1 ring-[var(--accent)]/60'
+                      : 'border-zinc-800/90 hover:border-zinc-500/80 hover:shadow-[0_14px_34px_-10px_var(--card-glow)] focus-visible:shadow-[0_14px_34px_-10px_var(--card-glow)]'
+                  }`}
+                >
+                  <ThemeArtwork slug={t.slug} className="h-full w-full" />
 
-                <div className="absolute inset-x-0 bottom-0 p-3">
-                  <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide text-zinc-100">
-                    {t.label}
+                  {/* Ambient per-theme spotlight & inner edge glow (compositor opacity only) */}
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      background: `radial-gradient(circle at 76% 18%, ${t.accentHex}38, transparent 62%)`,
+                      boxShadow: `inset 0 0 0 1px ${t.accentHex}70, inset 0 0 26px ${t.accentHex}24`,
+                    }}
+                    className={`pointer-events-none absolute inset-0 rounded-xl transition-opacity duration-200 ease-out ${
+                      active
+                        ? 'opacity-100'
+                        : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                    }`}
+                  />
+
+                  <div className="absolute inset-0 z-10 flex flex-col justify-between p-3 sm:p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-dossier text-[9px] font-bold uppercase tracking-wider text-zinc-200/95">
+                        {active ? 'WYBRANO' : ''}
+                      </span>
+                      <span
+                        style={{ color: t.accentHex }}
+                        className="font-mono-dossier text-[9px] font-bold uppercase tracking-wider transition-transform duration-200 group-hover:translate-x-0.5"
+                      >
+                        {t.intensityBadge}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide text-zinc-100 transition-colors duration-200 group-hover:text-white">
+                        {t.label}
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: t.accentHex }}
+                        className={`mt-1 block h-[2px] w-10 origin-left transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          active
+                            ? 'scale-x-100'
+                            : 'scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100'
+                        }`}
+                      />
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-300/90">
+                        {t.slogan}
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-300/90">
-                    {t.slogan}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        </MotionConfig>
 
         {settings.theme === 'custom' && (
           <div className="space-y-2.5 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">

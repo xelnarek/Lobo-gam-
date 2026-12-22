@@ -1,12 +1,18 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { EvidenceCard as EvidenceCardType, EvidenceCategory } from '@/src/types/game';
 
 interface EvidenceCardProps {
   card: EvidenceCardType;
   burned?: boolean;
   selected?: boolean;
+  pinned?: boolean;
+  revealed?: boolean;
+  badgeIndex?: string;
   onSelect?: () => void;
+  revealLabel?: string;
+  actionsSlot?: ReactNode;
   compact?: boolean;
 }
 
@@ -107,30 +113,48 @@ export function EvidenceCard({
   card,
   burned = false,
   selected = false,
+  pinned = false,
+  revealed = true,
+  badgeIndex,
   onSelect,
+  revealLabel = 'Użyj lupy',
+  actionsSlot,
   compact = false,
 }: EvidenceCardProps) {
   const isBurned = burned || Boolean(card.burned);
-  const tilt = card.id.charCodeAt(card.id.length - 1) % 2 === 0 ? '-rotate-1' : 'rotate-1';
+  const tilt = pinned
+    ? 'rotate-0'
+    : card.id.charCodeAt(card.id.length - 1) % 2 === 0
+    ? '-rotate-[0.6deg]'
+    : 'rotate-[0.6deg]';
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      disabled={!onSelect || isBurned}
+    <article
       className={`group relative w-full rounded-xl border p-3.5 text-left transition duration-200 ${tilt} ${
         isBurned
-          ? 'cursor-not-allowed border-zinc-800 bg-zinc-950/90 opacity-65'
+          ? 'border-zinc-800 bg-zinc-950/90 opacity-65'
+          : pinned
+          ? 'border-[var(--accent)]/75 bg-zinc-900/95 shadow-[0_10px_28px_rgba(0,0,0,0.45)]'
           : selected
           ? 'border-[var(--accent)] bg-zinc-900 shadow-[0_0_24px_rgba(245,158,11,0.22)]'
-          : 'border-zinc-800 bg-[var(--surface)]/95 hover:-translate-y-0.5 hover:border-[var(--accent)]/60'
+          : 'border-zinc-800 bg-[var(--surface)]/95 hover:border-[var(--accent)]/60'
       }`}
     >
-      {/* Masking tape SVG */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 -rotate-2 border border-amber-200/15 bg-amber-100/10"
-      />
+      {/* Masking tape or push-pin top detail */}
+      {pinned ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-2 left-1/2 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full border border-amber-300/70 bg-amber-600 shadow-md"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 -rotate-2 border border-amber-200/15 bg-amber-100/10"
+        />
+      )}
+
       {/* Burnt corner notch */}
       <span
         aria-hidden="true"
@@ -141,28 +165,57 @@ export function EvidenceCard({
         <EvidenceSketch category={card.category} burned={isBurned} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h4 className={`truncate font-mono text-xs font-bold uppercase tracking-wider ${isBurned ? 'text-zinc-500 line-through' : 'text-amber-400'}`}>
+            <h4
+              className={`truncate font-mono-dossier text-xs font-bold uppercase tracking-wider ${
+                isBurned ? 'text-zinc-500 line-through' : 'text-amber-400'
+              }`}
+            >
+              {badgeIndex ? `${badgeIndex}. ` : ''}
               {card.title}
             </h4>
+            {!isBurned && (
+              <span className="shrink-0 font-mono-dossier text-[10px] text-zinc-500">
+                {revealed ? 'Jawny' : 'Tajny'}
+              </span>
+            )}
           </div>
           {!compact && (
             <>
               <p className="mt-1 text-xs leading-snug text-zinc-300">{card.description}</p>
-              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                Miejsce: {card.foundAt}
+              <p className="mt-1.5 font-mono-dossier text-[10px] uppercase tracking-wider text-zinc-500">
+                Miejsce: {card.foundAt || 'Brak danych'}
               </p>
             </>
           )}
         </div>
       </div>
 
+      {!isBurned && (onSelect || actionsSlot) && (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-800/80 pt-2.5"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {onSelect && !revealed && (
+            <button
+              type="button"
+              onClick={onSelect}
+              aria-label={`Odtajnij trop lupą: ${card.title}`}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--accent)]/60 bg-amber-950/35 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] transition hover:bg-amber-950/60"
+            >
+              {revealLabel}
+            </button>
+          )}
+          {actionsSlot}
+        </div>
+      )}
+
       {isBurned && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-black/55">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-black/55">
           <span className="-rotate-12 border-2 border-red-600 px-3 py-1 font-display text-lg font-bold tracking-[0.2em] text-red-500">
             SPALONE
           </span>
         </div>
       )}
-    </button>
+    </article>
   );
 }

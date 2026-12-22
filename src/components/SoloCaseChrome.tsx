@@ -1,0 +1,213 @@
+'use client';
+
+import { motion } from 'motion/react';
+import { Clock, Flame, Search, ShieldAlert } from 'lucide-react';
+import { StampBadge } from './DossierSvg';
+import { ThemeArtwork } from './ThemeArtwork';
+import type { IntroResponse, GameSettings } from '@/src/types/game';
+
+const CHROME_EASE = [0.16, 1, 0.3, 1] as const;
+
+export function SoloErrorBanner({
+  errorMsg,
+  onDismiss,
+}: {
+  errorMsg: string;
+  onDismiss: () => void;
+}) {
+  if (!errorMsg) return null;
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="flex items-start justify-between gap-3 rounded-xl border border-red-800/80 bg-red-950/70 px-3.5 py-3 text-sm text-red-100"
+    >
+      <p className="min-w-0 leading-relaxed">{errorMsg}</p>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Zamknij komunikat"
+        className="shrink-0 rounded px-2 py-1 font-mono-dossier text-xs text-red-200 hover:bg-red-900/70"
+      >
+        Zamknij
+      </button>
+    </div>
+  );
+}
+
+interface SoloCaseHeroBannerProps {
+  settings: GameSettings;
+  caseData: IntroResponse;
+  roundSecondsLeft: number;
+  lupyLeft: number;
+}
+
+export function SoloCaseHeroBanner({
+  settings,
+  caseData,
+  roundSecondsLeft,
+  lupyLeft,
+}: SoloCaseHeroBannerProps) {
+  const timerText = `${Math.floor(roundSecondsLeft / 60)}:${String(roundSecondsLeft % 60).padStart(2, '0')}`;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.26, ease: CHROME_EASE }}
+      className="relative overflow-hidden rounded-xl border border-zinc-800"
+    >
+      <ThemeArtwork slug={settings.theme} className="h-40 w-full sm:h-48" />
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3.5 pt-3">
+        {caseData.fallbackUsed ? <StampBadge label="OFFLINE" tone="muted" /> : <span />}
+        <div className="flex items-center gap-1.5 font-mono-dossier text-[11px] font-bold">
+          {settings.roundMinutes > 0 && (
+            <span
+              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
+                roundSecondsLeft <= 20
+                  ? 'border-red-600 bg-red-950/85 text-red-300 tension-pulse'
+                  : 'border-zinc-700 bg-zinc-950/90 text-zinc-200'
+              }`}
+            >
+              <Clock className="h-3 w-3" /> {timerText}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1 rounded border border-[var(--accent)]/70 bg-zinc-950/90 px-2 py-0.5 text-[var(--accent)]">
+            <Search className="h-3 w-3" /> {lupyLeft}/3
+          </span>
+        </div>
+      </div>
+      <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
+        <div className="truncate font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
+          {caseData.settingLabel}
+        </div>
+        <h1 className="mt-0.5 font-display text-2xl font-bold uppercase leading-tight tracking-wide text-zinc-100 sm:text-3xl">
+          {caseData.title}
+        </h1>
+      </div>
+    </motion.div>
+  );
+}
+
+interface SoloActionToolbarProps {
+  busy: boolean;
+  twistCount: number;
+  maxRounds: number;
+  showHotSeat: boolean;
+  hotSeatLeft: number;
+  hotSeatQuestion?: string;
+  onTriggerTwist: () => void;
+  onTriggerHotSeat: () => void;
+  onExit: () => void;
+}
+
+export function SoloActionToolbar({
+  busy,
+  twistCount,
+  maxRounds,
+  showHotSeat,
+  hotSeatLeft,
+  hotSeatQuestion,
+  onTriggerTwist,
+  onTriggerHotSeat,
+  onExit,
+}: SoloActionToolbarProps) {
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, delay: 0.1, ease: CHROME_EASE }}
+        className="flex items-center gap-1.5 sm:gap-2"
+      >
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onTriggerTwist}
+          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-700/70 bg-red-950/40 px-2.5 font-mono-dossier text-[11px] font-bold uppercase text-red-300 transition hover:bg-red-950/70 disabled:opacity-50 sm:px-3"
+        >
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Zwrot ({twistCount}/{maxRounds})
+        </button>
+        {showHotSeat && (
+          <button
+            type="button"
+            onClick={onTriggerHotSeat}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 font-mono-dossier text-[11px] text-[var(--accent)] transition hover:border-[var(--accent)] sm:px-3"
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">{hotSeatLeft > 0 ? `${hotSeatLeft}s` : 'Krzesło'}</span>
+            <span className="hidden sm:inline">{hotSeatLeft > 0 ? `${hotSeatLeft}s` : 'Gorące krzesło'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onExit}
+          className="ml-auto min-h-[42px] shrink-0 whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-950 px-3 font-mono-dossier text-[11px] text-zinc-400 hover:border-zinc-600"
+        >
+          Menu
+        </button>
+      </motion.div>
+
+      {hotSeatLeft > 0 && hotSeatQuestion && (
+        <div className="rounded-xl border border-[var(--accent)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">Reflektor · {hotSeatLeft}s</p>
+          <p className="mt-1 font-display text-lg text-zinc-100">{hotSeatQuestion}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+export type SoloTabId = 'akta' | 'podejrzani' | 'notatka' | 'werdykt';
+
+export function SoloPhaseTabs({
+  tab,
+  evidenceCount,
+  onSelect,
+}: {
+  tab: SoloTabId;
+  evidenceCount: number;
+  onSelect: (id: SoloTabId) => void;
+}) {
+  const tabs: ReadonlyArray<readonly [SoloTabId, string]> = [
+    ['akta', `Dowody (${evidenceCount})`],
+    ['podejrzani', 'Świadkowie'],
+    ['notatka', 'Notatki'],
+    ['werdykt', 'Werdykt'],
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Zakładki śledztwa"
+      className="grid grid-cols-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-[9.5px] font-bold uppercase tracking-wider sm:text-[10px]"
+    >
+      {tabs.map(([id, label]) => {
+        const active = tab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onSelect(id)}
+            className={`relative min-h-[46px] px-1 font-mono-dossier transition ${
+              active ? 'text-[var(--accent-ink)]' : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {active && (
+              <motion.span
+                layoutId="solo-active-tab"
+                transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                className="absolute inset-0 bg-[var(--accent)]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+

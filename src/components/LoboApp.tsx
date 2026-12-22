@@ -150,6 +150,7 @@ export function LoboApp() {
         npcStates: {},
         npcMemory: {},
         burnedEvidenceIds: [],
+        pinnedEvidenceIds: [],
         confrontMistakes: 0,
         confrontBonus: 0,
         customQuestionsUsed: 0,
