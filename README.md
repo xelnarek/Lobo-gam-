@@ -12,9 +12,8 @@ GitHub Pages obsługuje wyłącznie statyczne pliki. Nie uruchamia endpointów `
 
 1. Połącz konto GitHub z Vercel i zaimportuj repozytorium `xelnarek/Lobo-gam-`.
 2. Pozostaw wykryty framework **Next.js** oraz domyślną komendę budowania `npm run build`.
-3. Nie ustawiaj zmiennej `GITHUB_PAGES`. Jest przeznaczona wyłącznie do statycznego eksportu testowego.
-4. Dodaj zmienne środowiskowe opisane niżej dla Production (i Preview, jeśli potrzebujesz testowych wdrożeń).
-5. Wykonaj deploy. Po wdrożeniu sprawdź adres `/api/health`. Endpoint zwraca wyłącznie informacje o stanie konfiguracji, nigdy wartości sekretów.
+3. Dodaj zmienne środowiskowe opisane niżej dla Production (i Preview, jeśli potrzebujesz testowych wdrożeń).
+4. Wykonaj deploy. Po wdrożeniu sprawdź adres `/api/health`. Endpoint zwraca wyłącznie informacje o stanie konfiguracji, nigdy wartości sekretów.
 
 ## Zmienne środowiskowe
 
@@ -27,7 +26,7 @@ Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel dodaj j
 
 Nie umieszczaj `GEMINI_API_KEY` ani `APP_SECRET` w kodzie, repozytorium, zrzutach ekranu ani zmiennych z prefiksem `NEXT_PUBLIC_`.
 
-Gdy Firebase nie jest skonfigurowany, tryby Solo i Pass & Play działają lokalnie w przeglądarce. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
+Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Generowanie akt w trybie Solo nadal korzysta z endpointu serwerowego: ustaw `GEMINI_API_KEY` dla generowania przez AI albo `APP_SECRET` dla bezpiecznego trybu awaryjnego opartego na sprawach wbudowanych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
 
 ## Konfiguracja Firebase (plan Spark)
 
