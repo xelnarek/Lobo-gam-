@@ -138,7 +138,13 @@ export function useSoloActions({
       onUpdate({
         ...active,
         round: nextRound,
-        activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+        activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
+          caseTitle: caseData.title,
+          theme: settings.theme,
+          settingLabel: caseData.settingLabel,
+          suspects: caseData.suspects,
+          evidence: caseData.evidence,
+        }),
         caseEventIndex: nextEventIndex,
         twistHistory: [twist, ...active.twistHistory],
         burnedEvidenceIds: nextBurned,
