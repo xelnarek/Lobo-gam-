@@ -5,7 +5,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { audioEngine } from '@/src/lib/audio';
 import { normalizePinnedIds, pinEvidenceAt, unpinEvidence } from '@/src/lib/evidence-board';
 import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
-import { generateCaseEvent } from '@/src/lib/case-events';
+import { generateCaseEvent, selectEventEvidenceToReveal } from '@/src/lib/case-events';
 import { useSoloActions } from '@/src/lib/use-solo-actions';
 import { useSoloTimers } from '@/src/lib/use-solo-timers';
 import {
@@ -95,10 +95,11 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     const option = event?.options.find((candidate) => candidate.id === choiceId);
     if (!event || !option || busy) return;
     const effects = option.effects;
-    const eligibleEvidence = caseData.evidence.filter((item) =>
-      !item.isRevealed && !item.burned && !active.burnedEvidenceIds.includes(item.id) && item.unlockRound <= event.round
+    const newlyRevealed = selectEventEvidenceToReveal(
+      event,
+      caseData.evidence.filter((item) => !active.burnedEvidenceIds.includes(item.id)),
+      effects.revealEvidenceCount
     );
-    const newlyRevealed = eligibleEvidence.slice(0, effects.revealEvidenceCount).map((item) => item.id);
     const revealedSet = new Set([...active.revealedEvidenceIds, ...newlyRevealed]);
     const nextEvidence = caseData.evidence.map((item) => revealedSet.has(item.id) ? { ...item, isRevealed: true } : item);
     const clamp = (value: number) => Math.max(0, Math.min(100, value));
@@ -133,7 +134,13 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       ...active,
       interrogationIndex: nextIndex,
       interrogationChoices: nextChoices,
-      activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+      activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
+        caseTitle: caseData.title,
+        theme: settings.theme,
+        settingLabel: caseData.settingLabel,
+        suspects: caseData.suspects,
+        evidence: caseData.evidence,
+      }),
       caseEventIndex: nextEventIndex,
     });
   };
