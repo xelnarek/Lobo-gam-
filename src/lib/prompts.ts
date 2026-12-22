@@ -188,7 +188,7 @@ export function buildIntroJsonSchema(mode: GameMode, settings: GameSettings): Re
   if (mode === 'solo_noir' || mode === 'duo_coop' || mode === 'party_coop') {
     properties.suspects = { type: 'array', items: SUSPECT_ITEM_SCHEMA };
     required.push('suspects');
-    if (mode === 'duo_coop') {
+    if (mode === 'duo_coop' || mode === 'party_coop') {
       properties.coopClues = {
         type: 'object',
         properties: {
