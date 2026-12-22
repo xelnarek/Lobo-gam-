@@ -23,7 +23,7 @@ test('cooperative verdict counts NPC suspect IDs, not player IDs', () => {
 test('cooperative ties return only the leading NPC suspects', () => {
   const result = tallyCooperativeVotes(
     players,
-    { p1: 'npc-a', p2: 'npc-b', p3: 'npc-a' },
+    { p1: 'npc-a', p2: 'npc-b', p3: 'not-an-npc' },
     '',
     ['npc-a', 'npc-b', 'npc-c']
   );
