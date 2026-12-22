@@ -158,12 +158,13 @@ export function loadPassPlay(): PassPlayActiveState | null {
     return null;
   }
 
+  const rawTwists = data.twists as PassPlayActiveState['twists'];
   const settings = GameSettingsSchema.safeParse(data.settings);
   if (!settings.success) return null;
   const stage = ['setup', 'deal', 'play', 'vote', 'finale'].includes(String(data.stage));
   const playersValid = data.players.every((player) => {
     if (!player || typeof player !== 'object' || Array.isArray(player)) return false;
-    const p = player as Record<string, unknown>;
+    const p = player as unknown as Record<string, unknown>;
     return (
       typeof p.id === 'string' &&
       typeof p.nick === 'string' &&
@@ -176,7 +177,12 @@ export function loadPassPlay(): PassPlayActiveState | null {
       typeof p.voteTarget === 'string'
     );
   });
-  const twists = data.twists.map((twist) => TwistBeatSchema.safeParse(twist));
+  const parsedTwists: PassPlayActiveState['twists'] = [];
+  for (const twist of rawTwists) {
+    const parsedTwist = TwistBeatSchema.safeParse(twist);
+    if (!parsedTwist.success) return null;
+    parsedTwists.push(parsedTwist.data);
+  }
   const finale =
     data.finale === null || data.finale === undefined
       ? null
@@ -185,13 +191,12 @@ export function loadPassPlay(): PassPlayActiveState | null {
   if (
     !stage ||
     !playersValid ||
-    twists.some((result) => !result.success) ||
     !Number.isSafeInteger(data.currentIndex) ||
     Number(data.currentIndex) < 0 ||
     Number(data.currentIndex) >= data.players.length ||
     !Number.isSafeInteger(data.activeTwistIndex) ||
     Number(data.activeTwistIndex) < -1 ||
-    Number(data.activeTwistIndex) >= data.twists.length ||
+    Number(data.activeTwistIndex) >= rawTwists.length ||
     typeof data.tension !== 'number' ||
     !Number.isFinite(data.tension) ||
     data.tension < 0 ||
@@ -204,7 +209,7 @@ export function loadPassPlay(): PassPlayActiveState | null {
   return {
     ...(data as PassPlayActiveState),
     settings: settings.data,
-    twists: twists.map((result) => result.success ? result.data : data.twists[0]) as PassPlayActiveState['twists'],
+    twists: parsedTwists,
     finale: finale && finale !== null ? finale.data : null,
   };
 }
