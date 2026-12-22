@@ -18,7 +18,7 @@ export function PwaControls() {
     if (typeof window === 'undefined') return;
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      navigator.serviceWorker.register(new URL('./sw.js', window.location.href).toString()).catch(() => undefined);
     }
 
     const standalone =

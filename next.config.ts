@@ -1,6 +1,9 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
+  basePath: process.env.GITHUB_PAGES === 'true' ? '/Lobo-gam-' : undefined,
+  assetPrefix: process.env.GITHUB_PAGES === 'true' ? '/Lobo-gam-' : undefined,
+  output: process.env.GITHUB_PAGES === 'true' ? 'export' : 'standalone',
   reactStrictMode: true,
   devIndicators: false,
   eslint: {
@@ -20,7 +23,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  output: 'standalone',
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.

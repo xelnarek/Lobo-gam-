@@ -1,5 +1,6 @@
 const CACHE_VERSION = 'lobo-static-v1';
-const STATIC_ASSETS = ['/manifest.json'];
+const BASE_PATH = new URL('.', self.location.href).pathname.replace(/\/$/, '');
+const STATIC_ASSETS = [`${BASE_PATH}/manifest.json`];
 
 const NEVER_CACHE_HOSTS = [
   'firestore.googleapis.com',
@@ -42,10 +43,10 @@ function shouldBypass(request) {
 
 function isCacheFirstPath(pathname) {
   return (
-    pathname.startsWith('/themes/') ||
-    pathname === '/manifest.json' ||
-    pathname === '/icon' ||
-    pathname === '/apple-icon' ||
+    pathname.startsWith(`${BASE_PATH}/themes/`) ||
+    pathname === `${BASE_PATH}/manifest.json` ||
+    pathname === `${BASE_PATH}/icon` ||
+    pathname === `${BASE_PATH}/apple-icon` ||
     pathname.endsWith('.png') ||
     pathname.endsWith('.jpg') ||
     pathname.endsWith('.svg') ||
@@ -70,7 +71,9 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match(`${BASE_PATH}/`))
+        )
     );
     return;
   }
