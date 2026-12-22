@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Timer, Zap } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { generateCaseEvent } from '@/src/lib/case-events';
+import { generateCaseEvent } from '@/src/lib/case-events';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { ThemeArtwork } from './ThemeArtwork';
@@ -130,11 +131,18 @@ export function SoloActionView({
                   suspicion: nextSuspicion,
                 });
               } else {
-                const nextEventIndex = (active.caseEventIndex ?? active.sceneIndex + 1) + 1;
+                const nextEventIndex = (active.caseEventIndex ?? active.sceneIndex) + 1;
                 onUpdate({
                   ...active,
                   sceneIndex: nextIdx,
-                  activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+                  activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
+                    caseTitle: caseData.title,
+                    settingLabel: caseData.settingLabel,
+                    suspects: caseData.suspects,
+                    evidence: caseData.evidence,
+                    revealedEvidenceIds: active.revealedEvidenceIds,
+                    burnedEvidenceIds: active.burnedEvidenceIds,
+                  }),
                   caseEventIndex: nextEventIndex,
                   tension: nextTension,
                   nerves: nextNerves,

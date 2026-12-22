@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generateCaseEvent, resolveCaseEventVotes } from './case-events';
+import { generateCaseEvent, getCaseEventRevealIds, resolveCaseEventVotes } from './case-events';
 
 test('events are deterministic for the same case and sequence', () => {
   assert.deepEqual(generateCaseEvent('game-123', 3), generateCaseEvent('game-123', 3));
@@ -32,4 +32,48 @@ test('ties or empty ballots choose the cautious first option', () => {
   const empty = resolveCaseEventVotes(event, {});
   assert.equal(empty.option.id, event.options[0].id);
   assert.equal(empty.voteCount, 0);
+});
+
+test('case-aware events continue the actual dossier and offer three distinct evidence paths', () => {
+  const evidence = [
+    { id: 'ev-a', title: 'Rejestr wejść', category: 'notatka' as const, description: 'Kopia listy wejść.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
+    { id: 'ev-b', title: 'Bilet nocny', category: 'ticket' as const, description: 'Bilet z godziną.', foundAt: 'Kieszeń płaszcza', isRevealed: false, unlockRound: 2 },
+    { id: 'ev-c', title: 'Ślad lakieru', category: 'zdjecie' as const, description: 'Czerwony osad.', foundAt: 'Korytarz B', isRevealed: false, unlockRound: 1 },
+    { id: 'ev-d', title: 'Druga kopia protokołu', category: 'notatka' as const, description: 'Korekta godziny.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 3 },
+  ];
+  const context = {
+    caseTitle: 'Zniknięcie z rampy',
+    settingLabel: 'Magazyn, nocna zmiana',
+    suspects: [
+      { id: 's-1', name: 'Marta Lis', role: 'Dyspozytorka', alibi: 'Byłam w biurze.', testimony: 'Nie wychodziłam na rampę.' },
+      { id: 's-2', name: 'Jan Kurek', role: 'Ochroniarz', alibi: 'Sprawdzałem bramę.', testimony: 'Nie widziałem nikogo.' },
+    ],
+    evidence,
+  };
+  const event = generateCaseEvent('case-story', 2, 'multiplayer', context);
+  assert.equal(event.options.length, 3);
+  assert.ok(event.narration.includes(context.caseTitle));
+  assert.ok(context.suspects.some((suspect) => event.narration.includes(suspect.name)));
+  const revealPaths = event.options.map((option) =>
+    getCaseEventRevealIds(evidence, option, event.round)
+  );
+  assert.equal(revealPaths.filter((ids) => ids.length === 1).length, 3);
+  assert.equal(new Set(revealPaths.flat()).size, 3);
+});
+
+test('a chosen branch reveals only its named clue and never a burned clue', () => {
+  const evidence = [
+    { id: 'shown', title: 'Już jawny', category: 'notatka' as const, description: 'Jawny.', foundAt: '', isRevealed: true, unlockRound: 1 },
+    { id: 'chosen', title: 'Wybrany ślad', category: 'ticket' as const, description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 5 },
+    { id: 'burned', title: 'Spalony ślad', category: 'zdjecie' as const, description: 'Zniszczony.', foundAt: '', isRevealed: false, burned: true, unlockRound: 1 },
+    { id: 'other', title: 'Inny ślad', category: 'notatka' as const, description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 1 },
+  ];
+  const event = generateCaseEvent('branch-test', 1, 'solo', {
+    caseTitle: 'Sprawa testowa',
+    evidence,
+  });
+  const selected = event.options.find((option) => option.effects.revealEvidenceIds?.includes('chosen'));
+  assert.ok(selected);
+  assert.deepEqual(getCaseEventRevealIds(evidence, selected!, 1), ['chosen']);
+  assert.ok(!getCaseEventRevealIds(evidence, selected!, 1).includes('burned'));
 });

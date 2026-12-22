@@ -134,11 +134,18 @@ export function useSoloActions({
       audioEngine.speak(twist.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate, settings.narrator);
       if (twist.spotlightSeconds > 0) setHotSeatLeft(twist.spotlightSeconds);
 
-      const nextEventIndex = (active.caseEventIndex ?? active.round) + 1;
+      const nextEventIndex = (active.caseEventIndex ?? 0) + 1;
       onUpdate({
         ...active,
         round: nextRound,
-        activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo'),
+        activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
+          caseTitle: caseData.title,
+          settingLabel: caseData.settingLabel,
+          suspects: caseData.suspects,
+          evidence: caseData.evidence,
+          revealedEvidenceIds: active.revealedEvidenceIds,
+          burnedEvidenceIds: active.burnedEvidenceIds,
+        }),
         caseEventIndex: nextEventIndex,
         twistHistory: [twist, ...active.twistHistory],
         burnedEvidenceIds: nextBurned,

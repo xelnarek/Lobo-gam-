@@ -42,7 +42,7 @@ import { FinaleView } from './FinaleView';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { CaseEventPanel } from './CaseEventPanel';
-import { generateCaseEvent, resolveCaseEventVotes } from '@/src/lib/case-events';
+import { generateCaseEvent, getCaseEventRevealIds, resolveCaseEventVotes } from '@/src/lib/case-events';
 import { ThemeArtwork } from './ThemeArtwork';
 import type {
   ActionDoc,
@@ -421,7 +421,12 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         voteRound: 1,
         tension: settings.intensity * 8,
         fallbackUsed: intro.fallbackUsed,
-        activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer'),
+        activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer', {
+          caseTitle: intro.title,
+          settingLabel: intro.settingLabel,
+          suspects: intro.suspects,
+          evidence: intro.evidence,
+        }),
       });
       audioEngine.playSfx('gong', room.settings.sfxEnabled);
     } catch (e) {
@@ -470,7 +475,12 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         phase: 'twist',
         round: nextRound,
         activeTwist: tw,
-        activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer'),
+        activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer', {
+          caseTitle: room.caseTitle,
+          settingLabel: room.settingLabel,
+          suspects: room.suspects,
+          evidence: room.evidence,
+        }),
         hotSeatTargetUid: target?.uid ?? null,
         hotSeatQuestion: tw.hotSeatQuestion,
         tension: Math.min(100, (room.tension ?? 20) + (tw.tensionDelta ?? 15)),
@@ -674,8 +684,9 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       const event = room.activeEvent;
       const result = resolveCaseEventVotes(event, eventVoteMap);
       const effects = result.option.effects;
-      const eligible = room.evidence.filter((item) => !item.isRevealed && !item.burned && item.unlockRound <= event.round);
-      const revealIds = new Set(eligible.slice(0, effects.revealEvidenceCount).map((item) => item.id));
+      const newlyRevealedIds = getCaseEventRevealIds(room.evidence, result.option, event.round);
+      const revealIds = new Set(newlyRevealedIds);
+      const revealedTitles = room.evidence.filter((item) => revealIds.has(item.id)).map((item) => item.title);
       const evidence = room.evidence.map((item) => revealIds.has(item.id) ? { ...item, isRevealed: true } : item);
       const tension = Math.max(0, Math.min(100, (room.tension ?? 0) + effects.tensionDelta));
       const roundEndsAt = room.roundEndsAt === null
@@ -686,7 +697,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         actorUid: myUid,
         actorNick: 'System',
         kind: 'system',
-        text: ('Zdarzenie: ' + event.title + '. Wybrano: ' + result.option.label + '. ' + result.option.consequence).slice(0, 240),
+        text: ('Zdarzenie: ' + event.title + '. Wybrano: ' + result.option.label + '. ' + result.option.consequence
+          + (revealedTitles.length ? ' Odtajniono: ' + revealedTitles.join(', ') + '.' : '')).slice(0, 240),
       });
       setLocalEventChoice({ eventId: '', choiceId: '' });
       audioEngine.playSfx('stampSlam', room.settings.sfxEnabled);

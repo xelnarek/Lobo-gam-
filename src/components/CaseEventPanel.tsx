@@ -23,7 +23,8 @@ function effectLine(option: CaseEventOption, mode: 'solo' | 'multiplayer', hasTi
   if (mode === 'solo' && e.nervesDelta !== 0) parts.push('Nerwy ' + (e.nervesDelta > 0 ? '+' : '') + e.nervesDelta);
   if (mode === 'solo' && e.suspicionDelta !== 0) parts.push('Podejrzenie ' + (e.suspicionDelta > 0 ? '+' : '') + e.suspicionDelta);
   if (mode === 'solo' && e.scoreDelta !== 0) parts.push('Punkty +' + e.scoreDelta);
-  if (e.revealEvidenceCount > 0) parts.push('Trop +' + e.revealEvidenceCount);
+  if (e.revealEvidenceIds?.length) parts.push('Odtajnienie wybranego tropu');
+  else if (e.revealEvidenceCount > 0) parts.push('Trop +' + e.revealEvidenceCount);
   if (hasTimer && e.timeDeltaSeconds !== 0) parts.push('Czas ' + (e.timeDeltaSeconds > 0 ? '+' : '') + e.timeDeltaSeconds + 's');
   return parts.join(' · ') || 'Bez natychmiastowych zmian';
 }
@@ -60,7 +61,7 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
               return (
                 <button key={option.id} type="button" disabled={disabled || !onChoose} aria-pressed={selected} onClick={() => onChoose?.(option.id)}
                   className={selected ? 'flex min-h-[180px] flex-col border border-[var(--accent)] bg-[var(--accent)]/10 p-3.5 text-left shadow-[inset_0_0_0_1px_var(--accent)] sm:p-4' : 'flex min-h-[180px] flex-col border border-[var(--border-strong)] bg-[#0b0b0e] p-3.5 text-left transition hover:border-[var(--accent)] sm:p-4'}>
-                  <span className="font-mono-dossier text-[9px] uppercase tracking-[0.15em] text-[var(--accent)]">Wariant {index === 0 ? 'A · ostrożny' : 'B · ryzykowny'}</span>
+                  <span className="font-mono-dossier text-[9px] uppercase tracking-[0.15em] text-[var(--accent)]">{['A · ostrożny', 'B · bezpośredni', 'C · podstęp'][index] ?? 'Wariant'}</span>
                   <span className="mt-1.5 font-display text-lg font-bold text-[var(--ink)]">{option.label}</span>
                   <span className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{option.description}</span>
                   <span className="mt-3 border-t border-[var(--border)] pt-2 text-xs leading-relaxed text-[var(--ink)]">{option.consequence}</span>

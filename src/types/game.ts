@@ -487,6 +487,7 @@ export interface CaseEventEffects {
   suspicionDelta: number;
   scoreDelta: number;
   revealEvidenceCount: number;
+  revealEvidenceIds?: string[];
   timeDeltaSeconds: number;
 }
 export interface CaseEventOption {
@@ -503,7 +504,7 @@ export interface CaseEventCard {
   title: string;
   narration: string;
   detail: string;
-  options: [CaseEventOption, CaseEventOption];
+  options: CaseEventOption[];
 }
 export const VerdictInputSchema = z.object({
   culpritId: z.string().max(80).default(''),

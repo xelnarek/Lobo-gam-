@@ -1,4 +1,4 @@
-import type { CaseEventCard, CaseEventOption } from '@/src/types/game';
+import type { CaseEventCard, CaseEventOption, EvidenceCard, NpcSuspect } from '@/src/types/game';
 
 type EventTemplate = Omit<CaseEventCard, 'id' | 'round'>;
 
@@ -84,20 +84,208 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
-export function generateCaseEvent(gameId: string, sequence: number, mode: 'solo' | 'multiplayer' = 'solo'): CaseEventCard {
+export interface CaseEventContext {
+  caseTitle: string;
+  settingLabel?: string;
+  suspects?: readonly Pick<NpcSuspect, 'id' | 'name' | 'role' | 'alibi' | 'testimony'>[];
+  evidence?: readonly Pick<EvidenceCard, 'id' | 'title' | 'description' | 'foundAt' | 'isRevealed' | 'burned' | 'unlockRound'>[];
+  revealedEvidenceIds?: readonly string[];
+  burnedEvidenceIds?: readonly string[];
+}
+
+interface StoryBeat {
+  kicker: string;
+  title: string;
+  narration: string;
+  detail: string;
+}
+
+const STORY_BEATS: readonly StoryBeat[] = [
+  {
+    kicker: 'ETAP 1 / ZEZNANIE',
+    title: 'Pierwsza wersja zaczyna pękać',
+    narration: 'W sprawie „{case}” wraca zeznanie {suspect}. Jego wersja brzmi: „{alibi}”. Nie wiadomo jeszcze, czy to pomyłka, czy celowe zatajenie.',
+    detail: 'Nie oskarżaj na wyczucie. Zabezpiecz ślad, sprawdź wersję świadka albo zastaw kontrolowaną przynętę.',
+  },
+  {
+    kicker: 'ETAP 2 / ŁAŃCUCH DOWODOWY',
+    title: 'Przedmiot zmienia znaczenie',
+    narration: 'Na stół wraca {evidence}. Jego pochodzenie prowadzi do miejsca: {location}. {suspect} twierdzi, że nie miał z nim nic wspólnego.',
+    detail: 'Sprawdź drogę przedmiotu. Możesz zachować oryginał, przycisnąć świadka albo wywołać kontrolowaną reakcję.',
+  },
+  {
+    kicker: 'ETAP 3 / OŚ CZASU',
+    title: 'Godzina bez potwierdzenia',
+    narration: '{suspect} utrzymuje swoją wersję: „{alibi}”. Drugi ślad nie potwierdza jeszcze tej opowieści. W aktach zostaje luka, której nie wolno wypełniać zgadywaniem.',
+    detail: 'Porównaj źródła, sprawdź świadka albo podsuń mu kontrolowaną informację i obserwuj, co wróci.',
+  },
+  {
+    kicker: 'ETAP 4 / FAŁSZYWY TROP',
+    title: 'Podejrzenie wraca do niewłaściwej osoby',
+    narration: '{suspect} ponownie trafia na pierwszy plan. {other} wskazuje jednak na szczegół, którego nie ma w pierwszej wersji wydarzeń. Obie relacje wymagają sprawdzenia.',
+    detail: 'Najłatwiejsze oskarżenie nie musi być trafne. Zabezpiecz kontrdowód albo sprawdź, kto korzysta na pomyłce.',
+  },
+  {
+    kicker: 'ETAP 5 / DRUGIE DNO',
+    title: 'Sekret nie jest jeszcze dowodem winy',
+    narration: 'W sprawie „{case}” wychodzi na jaw przemilczany interes {suspect}. To wyjaśnia nerwowość, ale samo w sobie nie dowodzi udziału w przestępstwie.',
+    detail: 'Oddziel wstydliwy sekret od motywu czynu. Możesz porównać relacje, nacisnąć świadka albo zastawić pułapkę informacyjną.',
+  },
+  {
+    kicker: 'ETAP 6 / INGERENCJA',
+    title: 'Ktoś próbował zmienić akta',
+    narration: 'Ślad {evidence} nie wygląda już jak zwykły bałagan. {suspect} utrzymuje, że materiał był nienaruszony. Trzeba ustalić, kto miał do niego dostęp.',
+    detail: 'Zabezpieczenie chroni materiał. Konfrontacja może dać szybszą odpowiedź, a kontrolowana przynęta może ujawnić kolejny ruch.',
+  },
+  {
+    kicker: 'ETAP 7 / OSTATNIE OKNO',
+    title: 'Ostatnia szansa na sprawdzenie wersji',
+    narration: 'W sprawie „{case}” zostaje ostatnie okno na weryfikację. {suspect} nie chce już wracać do swojej wersji. Teraz liczy się dowód, nie pewność siebie.',
+    detail: 'Wybierz ślad, który ma największą wartość. Możesz zamknąć go procedurą, postawić świadka pod ścianą albo zaryzykować przynętę.',
+  },
+];
+
+function fillBeat(template: string, values: Record<string, string>): string {
+  return template.replace(/\\{(case|suspect|other|alibi|evidence|location)\\}/g, (_match, key: string) => values[key] || 'brak potwierdzenia');
+}
+
+function eventOption(
+  id: string,
+  label: string,
+  description: string,
+  consequence: string,
+  revealId: string | undefined,
+  effects: Omit<CaseEventOption['effects'], 'revealEvidenceCount' | 'revealEvidenceIds'>
+): CaseEventOption {
+  return {
+    id,
+    label,
+    description,
+    consequence,
+    effects: {
+      ...effects,
+      revealEvidenceCount: 0,
+      revealEvidenceIds: revealId ? [revealId] : [],
+    },
+  };
+}
+
+export function generateCaseEvent(
+  gameId: string,
+  sequence: number,
+  mode: 'solo' | 'multiplayer' = 'solo',
+  context?: CaseEventContext
+): CaseEventCard {
   const safeSequence = Math.max(1, Math.floor(sequence));
   const seed = stableHash(gameId + ':' + mode);
   const templateIndex = (seed + safeSequence - 1) % DECK.length;
-  const template = DECK[templateIndex];
+
+  // Without a dossier context retain the stable generic event deck for old saved rooms.
+  if (!context) {
+    const template = DECK[templateIndex];
+    return {
+      ...template,
+      id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
+      round: safeSequence,
+      options: template.options.map((option) => ({
+        ...option,
+        effects: { ...option.effects },
+      })),
+    };
+  }
+
+  const suspects = context.suspects ?? [];
+  const evidence = context.evidence ?? [];
+  const revealed = new Set([
+    ...(context.revealedEvidenceIds ?? []),
+    ...evidence.filter((item) => item.isRevealed).map((item) => item.id),
+  ]);
+  const burned = new Set([
+    ...(context.burnedEvidenceIds ?? []),
+    ...evidence.filter((item) => item.burned).map((item) => item.id),
+  ]);
+  const hidden = evidence
+    .filter((item) => !revealed.has(item.id) && !burned.has(item.id))
+    .sort((a, b) => a.unlockRound - b.unlockRound || a.id.localeCompare(b.id));
+  const suspect = suspects.length > 0
+    ? suspects[(seed + safeSequence - 1) % suspects.length]
+    : undefined;
+  const otherSuspect = suspects.length > 1
+    ? suspects[(seed + safeSequence) % suspects.length]
+    : suspects[0];
+  const knownEvidence = evidence.filter((item) => revealed.has(item.id));
+  const publicEvidence = knownEvidence.length > 0
+    ? knownEvidence[(seed + safeSequence - 1) % knownEvidence.length]
+    : evidence[0];
+  const clueA = hidden[0];
+  const clueB = hidden[1];
+  const clueC = hidden[2];
+  const location = publicEvidence?.foundAt || context.settingLabel || 'miejsca zdarzenia';
+  const values = {
+    case: context.caseTitle.slice(0, 80),
+    suspect: suspect?.name || 'świadek z protokołu',
+    other: otherSuspect?.name || 'drugi świadek',
+    alibi: suspect?.alibi || suspect?.testimony || 'nie pamiętam dokładnej godziny',
+    evidence: publicEvidence?.title || 'pierwszy zabezpieczony ślad',
+    location: location.slice(0, 70),
+  };
+  const beat = STORY_BEATS[(safeSequence - 1) % STORY_BEATS.length];
+  const optionA = eventOption(
+    'secure',
+    'Zabezpiecz ślad i porównaj kopie',
+    'Działasz spokojnie. Zachowujesz oryginał i sprawdzasz drogę dowodu.',
+    clueA ? 'Odtajniony zostanie ślad: ' + clueA.title + (clueA.foundAt ? ' · ' + clueA.foundAt : '') + '.' : 'Zabezpieczasz materiał bez ujawnienia nowego dowodu.',
+    clueA?.id,
+    { tensionDelta: -5, nervesDelta: -3, suspicionDelta: -3, scoreDelta: 18, timeDeltaSeconds: 8 }
+  );
+  const optionB = eventOption(
+    'confront',
+    'Przyciśnij ' + (suspect?.name || 'świadka'),
+    'Stawiasz konkretną wersję wydarzeń na stole. Możesz dostać odpowiedź, ale świadek zapamięta nacisk.',
+    clueB ? 'Konfrontacja otwiera ślad: ' + clueB.title + (clueB.foundAt ? ' · ' + clueB.foundAt : '') + '.' : 'Świadek reaguje, ale nie pojawia się nowy materiał dowodowy.',
+    clueB?.id,
+    { tensionDelta: 8, nervesDelta: 5, suspicionDelta: 7, scoreDelta: 30, timeDeltaSeconds: -4 }
+  );
+  const optionC = eventOption(
+    'bait',
+    'Zastaw kontrolowaną przynętę',
+    'Podajesz niepełną informację i obserwujesz, kto spróbuje ją skorygować. Największa szansa, ale też największy koszt.',
+    clueC ? 'Przynęta naprowadza na ślad: ' + clueC.title + (clueC.foundAt ? ' · ' + clueC.foundAt : '') + '.' : 'Przynęta wywołuje reakcję, lecz nie ujawnia nowego materiału.',
+    clueC?.id,
+    { tensionDelta: 14, nervesDelta: 8, suspicionDelta: 10, scoreDelta: 42, timeDeltaSeconds: -12 }
+  );
+
   return {
-    ...template,
     id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
     round: safeSequence,
-    options: [
-      { ...template.options[0], effects: { ...template.options[0].effects } },
-      { ...template.options[1], effects: { ...template.options[1].effects } },
-    ],
+    kicker: fillBeat(beat.kicker, values) + (context.settingLabel ? ' / ' + context.settingLabel.slice(0, 48) : ''),
+    title: fillBeat(beat.title, values),
+    narration: fillBeat(beat.narration, values),
+    detail: fillBeat(beat.detail, values),
+    options: [optionA, optionB, optionC],
   };
+}
+
+export function getCaseEventRevealIds(
+  evidence: readonly EvidenceCard[],
+  option: CaseEventOption,
+  round: number,
+  revealedEvidenceIds: readonly string[] = [],
+  burnedEvidenceIds: readonly string[] = []
+): string[] {
+  const revealed = new Set(revealedEvidenceIds);
+  const burned = new Set(burnedEvidenceIds);
+  const available = evidence.filter((item) =>
+    !item.isRevealed && !revealed.has(item.id) && !item.burned && !burned.has(item.id)
+  );
+  if (option.effects.revealEvidenceIds !== undefined) {
+    const requested = new Set(option.effects.revealEvidenceIds);
+    return available.filter((item) => requested.has(item.id)).map((item) => item.id);
+  }
+  return available
+    .filter((item) => item.unlockRound <= round)
+    .slice(0, Math.max(0, option.effects.revealEvidenceCount))
+    .map((item) => item.id);
 }
 
 export function resolveCaseEventVotes(event: CaseEventCard, votes: Readonly<Record<string, string>>): {
