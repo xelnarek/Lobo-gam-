@@ -66,6 +66,7 @@ export function LoboApp() {
   const [savedPassPlay, setSavedPassPlay] = useState<PassPlayActiveState | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [storageWarning, setStorageWarning] = useState('');
 
   const [soloActive, setSoloActive] = useState<SoloActiveState | null>(null);
   const [soloHistory, setSoloHistory] = useState<SoloHistoryEntry[]>([]);
@@ -157,7 +158,14 @@ export function LoboApp() {
       };
       setSoloActive(nextState);
       setSavedSolo(nextState);
-      saveSoloActive(nextState);
+      const saved = saveSoloActive(nextState);
+      setStorageWarning(
+        saved.ok
+          ? ''
+          : saved.quotaExceeded
+            ? 'Pamięć przeglądarki jest pełna — bieżąca sprawa nie została zapisana. Zwolnij miejsce lub eksportuj archiwum.'
+            : 'Przeglądarka zablokowała zapis bieżącej sprawy. Nie zamykaj karty, jeśli chcesz kontynuować.'
+      );
       void audioEngine.requestWakeLock();
       audioEngine.playSfx('stampSlam', cfg.sfxEnabled);
     } catch (e) {
@@ -237,6 +245,7 @@ export function LoboApp() {
     setSoloActive({ ...soloActive, phase: 'finale', finale });
     setSavedSolo(null);
     saveSoloActive(null);
+    setStorageWarning('');
     setSoloHistory(
       pushSoloHistory({
         schemaVersion: SCHEMA_VERSION,
@@ -345,6 +354,15 @@ export function LoboApp() {
       <AtmosphereCanvas theme={settings.theme} tension={currentTension} reducedMotion={settings.reducedMotion} />
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5">
+        {storageWarning && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-3 rounded-lg border border-amber-700/70 bg-amber-950/60 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200"
+          >
+            {storageWarning}
+          </div>
+        )}
         {loading && (
           <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#09090b] p-6 text-center">
             <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" animate />
@@ -375,12 +393,26 @@ export function LoboApp() {
             onUpdate={(next) => {
               setSoloActive(next);
               setSavedSolo(next);
-              saveSoloActive(next);
+              const saved = saveSoloActive(next);
+              setStorageWarning(
+                saved.ok
+                  ? ''
+                  : saved.quotaExceeded
+                    ? 'Pamięć przeglądarki jest pełna — postęp tej sprawy nie został zapisany. Zwolnij miejsce lub eksportuj archiwum.'
+                    : 'Przeglądarka zablokowała zapis postępu tej sprawy.'
+              );
             }}
             onFinished={handleSoloFinished}
             onExit={() => {
               setSavedSolo(soloActive);
-              saveSoloActive(soloActive);
+              const saved = saveSoloActive(soloActive);
+              setStorageWarning(
+                saved.ok
+                  ? ''
+                  : saved.quotaExceeded
+                    ? 'Pamięć przeglądarki jest pełna — postęp tej sprawy nie został zapisany.'
+                    : 'Przeglądarka zablokowała zapis postępu tej sprawy.'
+              );
               setSoloActive(null);
             }}
           />
