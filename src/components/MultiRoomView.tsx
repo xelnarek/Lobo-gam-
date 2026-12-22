@@ -308,7 +308,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         hotSeatQuestion: tw.hotSeatQuestion,
         tension: Math.min(100, (room.tension ?? 20) + (tw.tensionDelta ?? 15)),
         pausedRemainingMs: null,
-        roundEndsAt: room.settings.roundMinutes > 0 ? Date.now() + room.settings.roundMinutes * 60_000 : null,
+        roundEndsAt: room.settings.roundMinutes > 0 ? nowMs + room.settings.roundMinutes * 60_000 : null,
       });
       await postPublicEventDoc(roomCode, {
         actorUid: myUid,
