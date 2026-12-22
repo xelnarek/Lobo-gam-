@@ -52,12 +52,16 @@ export function useSoloTimers(
   }, [tension, settings.sfxEnabled]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
+    if (settings.mode !== 'solo_interrogate') return;
     interroFiredForRef.current = null;
     queueMicrotask(() => setInterroTimer(25));
+  }, [settings.mode, active.interrogationIndex]);
+
+  useEffect(() => {
+    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
     const id = window.setInterval(() => setInterroTimer((t) => (t <= 1 ? 0 : t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [settings.mode, active.interrogationIndex, Boolean(active.activeEvent)]);
+  }, [settings.mode, Boolean(active.activeEvent)]);
 
   useEffect(() => {
     if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
@@ -74,14 +78,18 @@ export function useSoloTimers(
   }, [hotSeatLeft]);
 
   useEffect(() => {
-    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir') return;
     roundFiredForRef.current = null;
     queueMicrotask(() => setRoundSecondsLeft(settings.roundMinutes * 60));
+  }, [settings.roundMinutes, settings.mode, active.round]);
+
+  useEffect(() => {
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
     const id = window.setInterval(() => {
       setRoundSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [settings.roundMinutes, settings.mode, active.round, Boolean(active.activeEvent)]);
+  }, [settings.roundMinutes, settings.mode, Boolean(active.activeEvent)]);
 
   useEffect(() => {
     if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
