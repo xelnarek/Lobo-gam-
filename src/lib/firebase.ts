@@ -111,45 +111,6 @@ export async function createRoomInFirestore(
   }
   if (!code) throw new Error('Nie udało się wygenerować wolnego kodu pokoju.');
 
-  const now = Date.now();
-  const roomData: RoomDoc = {
-    code,
-    gameId: '',
-    hostUid,
-    phase: 'lobby',
-    round: 1,
-    roundEndsAt: null,
-    pausedRemainingMs: null,
-    settings,
-    caseId: null,
-    caseTitle: '',
-    spark: '',
-    narration: '',
-    settingLabel: '',
-    solutionBlob: '',
-    suspects: [],
-    evidence: [],
-    duelQuestions: [],
-    twists: [],
-    activeTwist: null,
-    hotSeatTargetUid: null,
-    hotSeatQuestion: '',
-    tieBreakerCandidates: [],
-    voteRound: 1,
-    tension: settings.intensity * 8,
-    finale: null,
-    fallbackUsed: false,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await setDoc(doc(clients.db, 'rooms', code), roomData);
-  await setDoc(doc(clients.db, 'rooms', code, 'players', hostUid), {
-    ...hostPlayer,
-    uid: hostUid,
-    isHost: true,
-    joinedAt: now,
-  });
   return code;
 }
 
@@ -405,6 +366,9 @@ export async function rematchRoom(code: string): Promise<void> {
     for (const pDoc of docs.slice(i, i + BATCH_DELETE_CHUNK)) {
       batch.update(pDoc.ref, {
         isSpectator: false,
+        voteTarget: '',
+        voteAnswers: {},
+        hasVoted: false,
         itemUsed: false,
         abilityUsed: false,
       });

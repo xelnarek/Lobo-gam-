@@ -95,7 +95,7 @@ service cloud.firestore {
           && request.resource.data.targetUid.size() <= 128
           && request.resource.data.answers is map
           && request.resource.data.answers.size() <= 5
-          && request.resource.data.answers.values().hasOnly([0, 1, 2, 3])
+          && request.resource.data.answers.values().toSet().hasOnly([0, 1, 2, 3])
           && request.resource.data.updatedAt is number
           && (request.resource.data.targetUid == ''
             || (exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.resource.data.targetUid))

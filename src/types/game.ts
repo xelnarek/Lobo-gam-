@@ -590,6 +590,10 @@ export interface PlayerDoc {
   isHost: boolean;
   isSpectator: boolean;
   score: number;
+  /** @deprecated Legacy ballot fields cleared when older rooms enter voting. */
+  voteTarget?: string;
+  voteAnswers?: Record<string, number>;
+  hasVoted?: boolean;
   itemUsed: boolean;
   abilityUsed: boolean;
   joinedAt: number;

@@ -25,6 +25,7 @@ import {
   revealPlayerItem,
   savePrivateVote,
   saveSealedSecrets,
+  updatePlayerFields,
   updateRoomFields,
 } from '@/src/lib/firebase';
 import {
@@ -561,6 +562,32 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
     }
   };
 
+  const openVoting = async () => {
+    if (!isHost || inFlight) return;
+    setInFlight(true);
+    setErrorMsg('');
+    try {
+      await clearPrivateVotes(roomCode);
+      // Remove legacy vote fields from rooms created by older app versions.
+      await Promise.all(activePlayers.map((player) =>
+        updatePlayerFields(roomCode, player.uid, {
+          voteTarget: '',
+          voteAnswers: {},
+          hasVoted: false,
+        })
+      ));
+      await updateRoomFields(roomCode, {
+        phase: 'vote',
+        voteRound: 1,
+        tieBreakerCandidates: [],
+      });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się rozpocząć głosowania.');
+    } finally {
+      setInFlight(false);
+    }
+  };
+
   const resetForNewGame = async () => {
     if (!isHost || inFlight) return;
     setInFlight(true);
@@ -953,10 +980,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                   disabled={inFlight}
                   onClick={() => {
                     setErrorMsg('');
-                    void updateRoomFields(roomCode, { phase: 'vote', voteRound: 1, tieBreakerCandidates: [] })
-                      .catch((error: unknown) =>
-                        setErrorMsg(error instanceof Error ? error.message : 'Nie udało się rozpocząć głosowania.')
-                      );
+                    void openVoting();
                   }}
                   className="min-h-[48px] bg-[var(--accent)] px-5 text-xs font-bold uppercase text-[var(--accent-ink)]"
                 >
