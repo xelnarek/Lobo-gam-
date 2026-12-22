@@ -100,6 +100,11 @@ export function buildSystemPrompt(settings: GameSettings): string {
     'Każdy podejrzany ma własny interes, konkretny powód zatajenia czegoś i wersję wydarzeń możliwą do sprawdzenia. Niewinny świadek może kłamać z innego powodu niż morderstwo lub kradzież.',
     'Każdy publiczny dowód ma mieć pochodzenie, godzinę lub kontekst oraz sensowny związek z osią czasu. Co najmniej jeden trop ma początkowo sugerować błędną wersję, ale musi dać się uczciwie obalić innym dowodem.',
     'Zwroty akcji mają wynikać z wcześniejszych faktów, błędów lub zachowania postaci. Nie dodawaj postaci, przedmiotów ani zdarzeń, które naprawiają dziurę fabularną w ostatniej chwili.',
+    'Prowadź sprawę w trzech aktach: zawiązanie z konkretnym incydentem, środkowa eskalacja z pękającymi wersjami, finał wynikający z wcześniej pokazanych dowodów. Każdy akt musi zmienić stawkę lub wiedzę graczy.',
+    'Każda ważna postać ma rozpoznawalny sposób mówienia, własny interes i sekret. Niech niewinni kłamią z powodów osobistych, zawodowych albo wstydliwych, ale ich kłamstwa muszą dać się logicznie odróżnić od kłamstwa sprawcy.',
+    'Nie powtarzaj tej samej funkcji dowodu pod inną nazwą. Każdy przedmiot musi wnosić odmienny fakt: czas, dostęp, pochodzenie, relację albo motyw. Niech wskazówki łączą się w łańcuch, a nie w luźną listę.',
+    'Każda konsekwencja wyboru ma wpływać na późniejszą scenę, dostęp do dowodu, napięcie albo relację postaci. Nigdy nie zmieniaj po fakcie sprawcy, metody ani osi czasu.',
+    'W trybach kooperacyjnych rozdziel informacje tak, by każda osoba miała niepełny, inny fragment; dopiero ich porównanie daje pełny obraz. W trybach rywalizacyjnych cele i sekrety muszą być sprzeczne, lecz możliwe do odegrania.'
   ].join('\n');
 }
 
@@ -115,12 +120,28 @@ export function buildIntroUserPrompt(
 
   const modeDirection =
     settings.mode === 'solo_action'
-      ? 'Tryb solo_action: stwórz 3 lub 4 eskalujące sceny terenowe; w każdej 3 wybory (A odważny trop, B ostrożna weryfikacja, C ryzykowna prowokacja) z wyraźnym kosztem nerwów/podejrzenia i konsekwencją.'
+      ? 'Tryb solo_action: zbuduj 4 sceny terenowe w rosnącej stawce. Każda scena ma 3 różne wybory: ostrożna weryfikacja, zdecydowany ruch i ryzykowna prowokacja. Co najmniej jedna decyzja ma wrócić w kolejnej scenie lub w epilogu.'
       : settings.mode === 'solo_interrogate'
-      ? 'Tryb solo_interrogate: przygotuj 3 lub 4 ostre rundy konfrontacji słownej; dokładnie 1 z 4 wypowiedzi musi łamać konkretny szczegół z evidenceHint.'
-      : settings.mode === 'solo_noir'
-      ? 'Tryb solo_noir: zbuduj gęste śledztwo z 4 podejrzanymi o odrębnych rolach, z czego każdy ma konkretny drobiazg z godziny i tajemnicę w _plan.npcSecrets.'
-      : '';
+        ? 'Tryb solo_interrogate: przygotuj 3–4 rundy przesłuchań. W każdej dokładnie jedno z czterech zeznań łamie konkretny fakt z evidenceHint; wyjaśnienie musi wskazać sprawdzalną sprzeczność, nie ton głosu.'
+        : settings.mode === 'solo_noir'
+          ? 'Tryb solo_noir: zbuduj gęste śledztwo z czterema podejrzanymi o odrębnych rolach, alibi i osobnych tajemnicach. Daj co najmniej dwa niezależne dowody łączące sprawcę z metodą i godziną.'
+          : settings.mode === 'duo_coop'
+            ? 'Tryb duo_coop: dwie osoby dostają komplementarne, niepowtarzające się fragmenty wiedzy. Pack A i Pack B nie mogą zdradzać sprawcy osobno; razem mają wskazać sprawdzalny punkt osi czasu.'
+            : settings.mode === 'party_coop'
+              ? 'Tryb party_coop: drużyna gra przeciw czterem podejrzanym NPC. Przygotuj suspects, coopClues i dwa różne fragmenty wiedzy, które host rozdzieli między graczy; każdy gracz ma znać inny fakt, nie rolę sprawcy.'
+              : settings.mode === 'duo_duel' || settings.mode === 'duo_blackmail'
+                ? 'Tryb pojedynku 1v1: przygotuj minimum trzy pytania o konkretne fakty w sprawie. Każda odpowiedź musi wynikać z osi czasu lub dowodu; poprawna opcja nie może być zgadywalna przez długość tekstu.'
+                : settings.mode === 'party_saboteur'
+                  ? 'Tryb party_saboteur: jeden gracz jest sprawcą, pozostali mają osobne obserwacje i powody, by nie mówić wszystkiego. Sprawca ma wiarygodną linię obrony, a świadkowie mogą ją rozbić przez wymianę informacji.'
+                  : settings.mode === 'party_liars'
+                    ? 'Tryb party_liars: każdy gracz ma własny brudny sekret, ale tylko jeden jest głównym sprawcą. Sekrety mają być różne i nie mogą automatycznie oznaczać winy.'
+                    : settings.mode === 'party_chain'
+                      ? 'Tryb party_chain: każdy gracz ma jeden konkretny hak na następną osobę. Ułóż łańcuch zależności, w którym ujawnienie jednego sekretu zmienia pozycję kolejnego gracza.'
+                      : settings.mode === 'party_double'
+                        ? 'Tryb party_double: utwórz tajne pary z częściowo wspólnym interesem i osobnymi celami. Partnerzy nie powinni mieć identycznych sekretów ani pełnego obrazu sprawy.'
+                        : settings.mode === 'party_court'
+                          ? 'Tryb party_court: role oskarżyciela, obrońcy, świadka i sędziego muszą mieć odrębne zadania i informacje; werdykt ma wynikać z przedstawionych faktów, a nie popularności gracza.'
+                          : '';
 
   return [
     `Tryb: ${settings.mode}. Rundy: ${settings.rounds}. Poziom ostrości: ${settings.intensity}/4.`,
@@ -138,6 +159,12 @@ export function buildIntroUserPrompt(
     'Wypełnij wszystkie wymagane pola schematu po polsku. Narration musi mieć maksymalnie 3 krótkie zdania (<= 15 słów każde), a hook musi intrygować od pierwszego słowa.',
     'Nie zdradzaj rozwiązania w publicznych aktach. Jednocześnie daj graczowi uczciwą drogę do prawdy: zeznanie sprawcy, dwa niezależne punkty sprzeczności i dowód obalający fałszywy trop muszą dać się zestawić bez zgadywania.',
     'W solo_action każda decyzja ma mieć natychmiastowy koszt i widoczny skutek, który może wrócić w kolejnej scenie lub w epilogu. W solo_interrogate wszystkie cztery wersje muszą różnić się konkretnym faktem, a kłamstwo musi być wykrywalne z podanej wskazówki.',
+    settings.mode === 'duo_coop' || settings.mode === 'party_coop'
+      ? 'coopClues muszą być komplementarne: packA i packB zawierają różne, konkretne fakty. Żaden z nich samodzielnie nie może zdradzać sprawcy; połączenie obu pozwala wskazać dowód do sprawdzenia.'
+      : '',
+    settings.mode === 'party_liars' || settings.mode === 'party_chain' || settings.mode === 'party_double' || settings.mode === 'party_court'
+      ? 'Dane graczy i ich sekrety muszą być indywidualne. Nie kopiuj tego samego sekretu ani celu między osobami; każda informacja musi mieć konsekwencję w rozmowie i głosowaniu.'
+      : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -172,7 +199,7 @@ export function buildIntroJsonSchema(mode: GameMode, settings: GameSettings): Re
   if (mode === 'solo_noir' || mode === 'duo_coop' || mode === 'party_coop') {
     properties.suspects = { type: 'array', items: SUSPECT_ITEM_SCHEMA };
     required.push('suspects');
-    if (mode === 'duo_coop') {
+    if (mode === 'duo_coop' || mode === 'party_coop') {
       properties.coopClues = {
         type: 'object',
         properties: {
