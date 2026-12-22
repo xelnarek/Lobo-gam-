@@ -296,6 +296,46 @@ export function tallyMultiVotes(
   return { awards, topVotedUids, isTie, culpritCaught };
 }
 
+export function tallyCooperativeVotes(
+  players: ActivePlayerRef[],
+  votes: Record<string, string>,
+  culpritId: string = '',
+  candidateIds?: readonly string[]
+): MultiTallyResult {
+  const active = getActivePlayers(players);
+  const activeSet = new Set(active.map((player) => player.uid));
+  const candidateSet = candidateIds ? new Set(candidateIds) : null;
+  const counts = new Map<string, number>();
+  const validVotes: Record<string, string> = {};
+
+  for (const [voterUid, targetId] of Object.entries(votes)) {
+    if (!activeSet.has(voterUid) || !targetId || (candidateSet && !candidateSet.has(targetId))) continue;
+    validVotes[voterUid] = targetId;
+    counts.set(targetId, (counts.get(targetId) ?? 0) + 1);
+  }
+
+  const maxVotes = Math.max(0, ...counts.values());
+  const topVotedUids = maxVotes > 0
+    ? [...counts.entries()].filter(([, count]) => count === maxVotes).map(([candidateId]) => candidateId)
+    : [];
+  const isTie = topVotedUids.length > 1;
+  const culpritCaught = Boolean(culpritId) && !isTie && topVotedUids.length === 1 && topVotedUids[0] === culpritId;
+
+  const awards: VoteTallyItem[] = active.map((player) => {
+    const correct = Boolean(culpritId) && validVotes[player.uid] === culpritId;
+    return {
+      uid: player.uid,
+      nick: player.nick,
+      votes: validVotes[player.uid] ? 1 : 0,
+      correct,
+      points: culpritId ? (correct ? 100 : 25) : 0,
+      titleAward: culpritId ? (correct ? 'Łącznik Dowodów' : 'Świadek Zespołu') : 'Współśledczy',
+    };
+  });
+
+  return { awards, topVotedUids, isTie, culpritCaught };
+}
+
 export function scorePassPlayVotes(players: PassPlayPlayer[], culpritId: string): MultiTallyResult {
   const refs: ActivePlayerRef[] = players.map((p) => ({ uid: p.id, nick: p.nick }));
   const votes: Record<string, string> = {};
