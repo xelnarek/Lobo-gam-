@@ -325,7 +325,7 @@ export function importArchiveJson(rawJson: string): { ok: boolean; message: stri
         !parsed.profile ||
         typeof parsed.profile !== 'object' ||
         Array.isArray(parsed.profile) ||
-        typeof (parsed.profile as Record<string, unknown>).nick !== 'string'
+        typeof (parsed.profile as unknown as Record<string, unknown>).nick !== 'string'
       ) {
         return { ok: false, message: 'Archiwum zawiera nieprawidłowy profil.' };
       }
