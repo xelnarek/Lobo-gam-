@@ -312,7 +312,7 @@ export function generateCaseEvent(
 }
 
 export function getCaseEventRevealIds(
-  evidence: readonly EvidenceCard[],
+  evidence: readonly Pick<EvidenceCard, 'id' | 'isRevealed' | 'burned' | 'unlockRound'>[],
   option: CaseEventOption,
   round: number,
   revealedEvidenceIds: readonly string[] = [],
