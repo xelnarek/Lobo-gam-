@@ -7,12 +7,13 @@ import { StampBadge } from './DossierSvg';
 import { NpcPortrait } from './NpcPortrait';
 import { Teleprompter } from './Teleprompter';
 import { audioEngine } from '@/src/lib/audio';
-import type { FinaleResponse, NpcSuspect, ThemeSlug } from '@/src/types/game';
+import type { FinaleResponse, NarratorStyle, NpcSuspect, ThemeSlug } from '@/src/types/game';
 
 interface FinaleViewProps {
   finale: FinaleResponse;
   theme: ThemeSlug;
   subtitlesOnly: boolean;
+  narrator: NarratorStyle;
   sfxEnabled: boolean;
   fallbackBadge?: boolean;
   onNewCase: () => void;
@@ -23,6 +24,7 @@ export function FinaleView({
   finale,
   theme,
   subtitlesOnly,
+  narrator,
   sfxEnabled,
   fallbackBadge = false,
   onNewCase,
@@ -133,7 +135,7 @@ export function FinaleView({
             text={finale.epilogueNarration}
             subtitlesOnly={subtitlesOnly}
             sfxEnabled={sfxEnabled}
-            onReplay={() => audioEngine.speak(finale.epilogueNarration, subtitlesOnly)}
+            onReplay={() => audioEngine.speak(finale.epilogueNarration, subtitlesOnly, undefined, undefined, narrator)}
           />
         </div>
       </div>

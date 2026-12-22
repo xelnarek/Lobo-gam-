@@ -839,7 +839,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             sfxEnabled={room.settings.sfxEnabled}
             allowFullscreen={isHost}
             onReplay={() =>
-              audioEngine.speak(room.activeTwist?.narration || room.narration, room.settings.subtitlesOnly)
+              audioEngine.speak(room.activeTwist?.narration || room.narration, room.settings.subtitlesOnly, undefined, room.settings.speechRate, room.settings.narrator)
             }
           />
 

@@ -399,6 +399,7 @@ export function LoboApp() {
             finale={soloActive.finale}
             theme={soloActive.settings.theme}
             subtitlesOnly={soloActive.settings.subtitlesOnly}
+            narrator={soloActive.settings.narrator}
             sfxEnabled={soloActive.settings.sfxEnabled}
             fallbackBadge={soloActive.caseData.fallbackUsed}
             onNewCase={() => void startSoloCase(soloActive.settings)}
@@ -460,7 +461,7 @@ export function LoboApp() {
                     const nextMuted = !settings.subtitlesOnly;
                     setSettings((p) => ({ ...p, subtitlesOnly: nextMuted }));
                     if (nextMuted) audioEngine.stopSpeech();
-                    else audioEngine.unlockAndTest(settings.ambientEnabled, false);
+                    else audioEngine.unlockAndTest(settings.ambientEnabled, false, 'crime', settings.narrator, settings.speechRate);
                   }}
                   aria-label="Audio"
                   className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600"

@@ -131,7 +131,7 @@ export function useSoloActions({
 
       audioEngine.playSfx(twist.burnedEvidenceId ? 'sabotageGlitch' : 'twistDrop', settings.sfxEnabled);
       fireStinger(twist.burnedEvidenceId ? 'SPALONE' : twist.stamp || 'AMBUSH', twist.headline);
-      audioEngine.speak(twist.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate);
+      audioEngine.speak(twist.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate, settings.narrator);
       if (twist.spotlightSeconds > 0) setHotSeatLeft(twist.spotlightSeconds);
 
       const nextEventIndex = (active.caseEventIndex ?? active.round) + 1;

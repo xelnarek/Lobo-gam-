@@ -1,5 +1,7 @@
 'use client';
 
+import type { NarratorStyle } from '@/src/types/game';
+
 export type AudioBank = 'crime' | 'horror' | 'scifi' | 'party';
 
 export type SfxName =
@@ -36,7 +38,11 @@ class LoboAudioEngine {
   private speaking = false;
   private queue: string[] = [];
   private activeRate = 1.0;
-  private activePitch = 0.92;
+  private activePitch = 1.0;
+  private speechRequestId = 0;
+  private ttsAbortController: AbortController | null = null;
+  private speechSource: AudioBufferSourceNode | null = null;
+  private generatedSpeechCache = new Map<string, ArrayBuffer>();
   private wakeLock: WakeLockSentinel | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -98,14 +104,20 @@ class LoboAudioEngine {
     return this.unlocked;
   }
 
-  public unlockAndTest(enableAmbient: boolean, subtitlesOnly: boolean, bank: AudioBank = 'crime'): void {
+  public unlockAndTest(
+    enableAmbient: boolean,
+    subtitlesOnly: boolean,
+    bank: AudioBank = 'crime',
+    narrator: NarratorStyle = 'noir',
+    rate = 1.0
+  ): void {
     this.ensureContext();
     this.playSfx('stampSlam', true);
     if (enableAmbient) {
       this.startAmbient(bank);
     }
     if (!subtitlesOnly) {
-      this.speak('Głośnik odblokowany. Akta gotowe do odczytu.', false, () => undefined);
+      this.speak('Głośnik odblokowany. Akta gotowe do odczytu.', false, () => undefined, rate, narrator);
     }
   }
 
@@ -353,47 +365,160 @@ class LoboAudioEngine {
   }
 
   public stopSpeech(): void {
+    this.speechRequestId += 1;
+    this.ttsAbortController?.abort();
+    this.ttsAbortController = null;
     this.queue = [];
     this.speaking = false;
+    if (this.speechSource) {
+      try {
+        this.speechSource.stop();
+      } catch {
+        // The source may have already finished.
+      }
+      this.speechSource.disconnect();
+      this.speechSource = null;
+    }
     this.setDucking(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
       } catch {
-        // Ignore
+        // Ignore browser-specific cancellation errors.
       }
     }
   }
 
-  public previewSample(text: string, rate = 1.0, pitch = 0.92): void {
+  private cacheGeneratedSpeech(key: string, audio: ArrayBuffer): void {
+    this.generatedSpeechCache.delete(key);
+    this.generatedSpeechCache.set(key, audio.slice(0));
+    while (this.generatedSpeechCache.size > 14) {
+      const oldest = this.generatedSpeechCache.keys().next().value;
+      if (typeof oldest !== 'string') break;
+      this.generatedSpeechCache.delete(oldest);
+    }
+  }
+
+  private async playGeneratedSpeech(
+    text: string,
+    narrator: NarratorStyle,
+    rate: number,
+    requestId: number
+  ): Promise<boolean> {
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+
+    const cacheKey = narrator + '|' + rate.toFixed(2) + '|' + text;
+    let audioData = this.generatedSpeechCache.get(cacheKey);
+
+    if (!audioData) {
+      const controller = new AbortController();
+      this.ttsAbortController = controller;
+      try {
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+          body: JSON.stringify({ text, narrator, rate }),
+        });
+        if (!response.ok) return false;
+        audioData = await response.arrayBuffer();
+        if (requestId !== this.speechRequestId) return true;
+        if (audioData.byteLength < 1000) return false;
+        this.cacheGeneratedSpeech(cacheKey, audioData);
+      } catch {
+        return false;
+      } finally {
+        if (this.ttsAbortController === controller) this.ttsAbortController = null;
+      }
+    }
+
+    if (requestId !== this.speechRequestId) return true;
+    try {
+      if (ctx.state === 'suspended') await ctx.resume();
+      if (ctx.state !== 'running') return false;
+      const decoded = await ctx.decodeAudioData(audioData.slice(0));
+      if (requestId !== this.speechRequestId) return true;
+
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = decoded;
+      gain.gain.value = 1;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      this.speechSource = source;
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        if (this.speechSource === source) this.speechSource = null;
+        if (requestId === this.speechRequestId) {
+          this.speaking = false;
+          this.setDucking(false);
+        }
+      };
+      source.start(0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private startBrowserFallback(text: string, onBlocked?: () => void): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.speaking = false;
+      this.setDucking(false);
+      onBlocked?.();
+      return;
+    }
+    this.queue = text
+      .split(/(?<=[.!?…])\s+/)
+      .map((sentence) => sentence.trim())
+      .filter(Boolean);
+    if (this.queue.length === 0) {
+      this.speaking = false;
+      this.setDucking(false);
+      return;
+    }
+    this.pumpQueue(onBlocked);
+  }
+
+  public previewSample(text: string, rate = 1.0, narrator: NarratorStyle = 'noir'): void {
+    this.ensureContext();
     this.activeRate = Math.max(0.75, Math.min(1.4, rate));
-    this.activePitch = Math.max(0.7, Math.min(1.3, pitch));
-    this.speak(text, false, () => undefined);
+    this.speak(text, false, () => undefined, rate, narrator);
   }
 
   public speak(
     text: string,
     subtitlesOnly: boolean,
     onBlocked?: () => void,
-    rate?: number
+    rate?: number,
+    narrator: NarratorStyle = 'noir'
   ): void {
     if (typeof rate === 'number') {
       this.activeRate = Math.max(0.75, Math.min(1.4, rate));
     }
-    if (subtitlesOnly || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    const cleanText = text.trim();
+    if (subtitlesOnly || typeof window === 'undefined' || !cleanText) {
+      this.stopSpeech();
       return;
     }
-    this.stopSpeech();
-    const sentences = text
-      .split(/(?<=[.!?])\s+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (sentences.length === 0) return;
 
-    this.queue = sentences;
+    this.stopSpeech();
+    const requestId = this.speechRequestId;
+    this.ensureContext();
     this.speaking = true;
     this.setDucking(true);
-    this.pumpQueue(onBlocked);
+
+    void this.playGeneratedSpeech(cleanText, narrator, this.activeRate, requestId)
+      .then((played) => {
+        if (requestId !== this.speechRequestId) return;
+        if (!played) this.startBrowserFallback(cleanText, onBlocked);
+      })
+      .catch(() => {
+        if (requestId === this.speechRequestId) this.startBrowserFallback(cleanText, onBlocked);
+      });
   }
 
   private pumpQueue(onBlocked?: () => void): void {
@@ -402,25 +527,45 @@ class LoboAudioEngine {
       this.setDucking(false);
       return;
     }
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.speaking = false;
+      this.setDucking(false);
+      onBlocked?.();
+      return;
+    }
+
     const sentence = this.queue.shift()!;
     const utter = new SpeechSynthesisUtterance(sentence);
     utter.lang = 'pl-PL';
     utter.rate = this.activeRate;
     utter.pitch = this.activePitch;
+    utter.volume = 1;
 
     const voices = this.voices.length > 0 ? this.voices : this.loadVoices();
-    const plVoice = voices.find((v) => v.lang.toLowerCase().startsWith('pl'));
-    if (plVoice) utter.voice = plVoice;
+    const polishVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith('pl'));
+    const ranked = polishVoices
+      .map((voice) => {
+        const name = voice.name.toLowerCase();
+        let score = 100;
+        if (/neural|natural|premium|enhanced/.test(name)) score += 35;
+        if (/google|microsoft/.test(name)) score += 22;
+        if (/online/.test(name) || !voice.localService) score += 10;
+        if (/samsung/.test(name)) score += 5;
+        if (/compact|espeak|robot/.test(name)) score -= 45;
+        return { voice, score };
+      })
+      .sort((a, b) => b.score - a.score);
+    if (ranked[0]) utter.voice = ranked[0].voice;
 
     utter.onend = () => {
       if (this.speaking) this.pumpQueue(onBlocked);
     };
     utter.onerror = (event) => {
+      if (!this.speaking) return;
       this.speaking = false;
+      this.queue = [];
       this.setDucking(false);
-      if (event.error === 'not-allowed' || event.error === 'interrupted') {
-        onBlocked?.();
-      }
+      if (event.error === 'not-allowed') onBlocked?.();
     };
 
     try {

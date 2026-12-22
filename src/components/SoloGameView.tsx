@@ -284,7 +284,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             autoplayBlocked={autoplayBlocked}
             onReplay={() => {
               setAutoplayBlocked(false);
-              audioEngine.speak(active.twistHistory[0]?.narration || caseData.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate);
+              audioEngine.speak(active.twistHistory[0]?.narration || caseData.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate, settings.narrator);
             }}
           />
         </motion.div>

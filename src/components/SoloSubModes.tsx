@@ -100,7 +100,7 @@ export function SoloActionView({
         text={scene.narration}
         subtitlesOnly={settings.subtitlesOnly}
         sfxEnabled={settings.sfxEnabled}
-        onReplay={() => audioEngine.speak(scene.narration, settings.subtitlesOnly)}
+        onReplay={() => audioEngine.speak(scene.narration, settings.subtitlesOnly, undefined, settings.speechRate, settings.narrator)}
       />
 
       <motion.div

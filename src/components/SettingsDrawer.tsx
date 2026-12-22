@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Cpu,
@@ -80,6 +80,21 @@ export function SettingsDrawer({
 }: SettingsDrawerProps) {
   const [tab, setTab] = useState<SettingsTab>('intensity');
   const [sysMsg, setSysMsg] = useState('');
+  const [ttsMode, setTtsMode] = useState<'checking' | 'gemini' | 'device'>('checking');
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetch('/api/tts', { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() as Promise<{ available?: boolean }> : null)
+      .then((status) => {
+        if (active) setTtsMode(status?.available ? 'gemini' : 'device');
+      })
+      .catch(() => {
+        if (active) setTtsMode('device');
+      });
+    return () => { active = false; };
+  }, [open]);
 
   if (!open) return null;
 
@@ -265,6 +280,16 @@ export function SettingsDrawer({
 
           {tab === 'audio' && (
             <>
+              <div className="border border-zinc-800 bg-[#0c0c10] p-3 text-xs">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">Silnik polskiego TTS</div>
+                {ttsMode === 'checking' ? (
+                  <p className="mt-1 text-zinc-400">Sprawdzanie dostępności lektora AI…</p>
+                ) : ttsMode === 'gemini' ? (
+                  <p className="mt-1 text-emerald-300">Gemini 3.8 Flash TTS aktywny — naturalna synteza po polsku, niezależna od głosu telefonu.</p>
+                ) : (
+                  <p className="mt-1 text-amber-300">Brak GEMINI_API_KEY po stronie serwera. Gra użyje najlepszego polskiego głosu dostępnego na urządzeniu.</p>
+                )}
+              </div>
               <div className="space-y-2">
                 <h3 className="font-mono text-xs uppercase text-[var(--accent)]">5 lektorów MG</h3>
                 {NARRATORS.map((n) => (
@@ -295,7 +320,7 @@ export function SettingsDrawer({
                       </button>
                       <button
                         type="button"
-                        onClick={() => audioEngine.previewSample(n.sample, settings.speechRate)}
+                        onClick={() => audioEngine.previewSample(n.sample, settings.speechRate, n.id)}
                         className="flex shrink-0 items-center gap-1 rounded border border-amber-500/50 bg-amber-950/30 px-2.5 py-1.5 font-mono text-[10px] font-bold text-amber-400"
                       >
                         <Play className="h-3 w-3" /> Odsłuchaj
