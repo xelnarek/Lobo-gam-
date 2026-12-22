@@ -1,11 +1,6 @@
 import type {NextConfig} from 'next';
 
-const isGithubPages = process.env.GITHUB_PAGES === 'true';
-
 const nextConfig: NextConfig = {
-  basePath: isGithubPages ? '/Lobo-gam-' : undefined,
-  assetPrefix: isGithubPages ? '/Lobo-gam-' : undefined,
-  ...(isGithubPages ? { output: 'export' as const } : {}),
   reactStrictMode: true,
   devIndicators: false,
   eslint: {
