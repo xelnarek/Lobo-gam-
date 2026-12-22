@@ -70,7 +70,21 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   }, [session]);
 
   useEffect(() => {
-    savePassPlay(session);
+    let cancelled = false;
+    const result = savePassPlay(session);
+    if (session && !result.ok) {
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setNotice(
+          result.quotaExceeded
+            ? 'Pamięć przeglądarki jest pełna — bieżący postęp nie został zapisany. Zwolnij miejsce lub wyeksportuj archiwum.'
+            : 'Przeglądarka zablokowała zapis postępu tej partii.'
+        );
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [session]);
 
   useEffect(() => {
