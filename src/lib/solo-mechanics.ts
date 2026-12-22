@@ -1,4 +1,6 @@
 import type {
+  EvidenceCard,
+  InterrogationApproach,
   NpcState,
   SolutionPayload,
   ThemeSlug,
@@ -10,6 +12,48 @@ export interface TestedPair {
   evidenceId: string;
   outcome: 'hit' | 'miss';
   note: string;
+}
+
+export const INTERROGATION_APPROACHES: Record<InterrogationApproach, {
+  label: string;
+  tensionDelta: number;
+  description: string;
+  instruction: string;
+  opening: string;
+}> = {
+  calm: {
+    label: 'Spokojnie',
+    tensionDelta: 3,
+    description: 'Mniejsze ryzyko. Daj świadkowi mówić i wyłapuj szczegóły.',
+    instruction: 'Odpowiadaj ostrożnie, z pozorną gotowością do współpracy. Dodaj jeden konkretny szczegół, jeśli wynika z alibi.',
+    opening: 'Świadek odpowiada po chwili namysłu.',
+  },
+  pressure: {
+    label: 'Presja',
+    tensionDelta: 10,
+    description: 'Mocny nacisk. Odpowiedź może być bardziej nerwowa, ale rośnie napięcie.',
+    instruction: 'Świadek czuje presję. Reaguje defensywnie, może zdradzić drobną niekonsekwencję, ale nie przyznaje się wprost.',
+    opening: 'Podniesiony ton wyraźnie zmienia zachowanie świadka.',
+  },
+  bluff: {
+    label: 'Blef',
+    tensionDelta: 7,
+    description: 'Zasugeruj, że znasz brakujący fakt. Świadek może próbować Cię sprawdzić.',
+    instruction: 'Gracz blefuje, sugerując że zna pominięty fakt. Świadek reaguje na blef i może go podważyć; nie wymyślaj nowego dowodu ani faktu.',
+    opening: 'Blef pada na stół. Świadek najpierw sprawdza Twoją reakcję.',
+  },
+};
+
+export function getConfrontableEvidence(
+  evidence: readonly EvidenceCard[],
+  revealedEvidenceIds: readonly string[],
+  burnedEvidenceIds: readonly string[]
+): EvidenceCard[] {
+  const revealed = new Set(revealedEvidenceIds);
+  const burned = new Set(burnedEvidenceIds);
+  return evidence.filter((item) =>
+    !item.burned && !burned.has(item.id) && (item.isRevealed || revealed.has(item.id))
+  );
 }
 
 export interface InvestigationProgress {

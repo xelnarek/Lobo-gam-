@@ -1,7 +1,13 @@
 'use client';
 
 import { Camera, ScanSearch, Send, Swords } from 'lucide-react';
-import { getTestedForNpc, isPairTested } from '@/src/lib/solo-mechanics';
+import {
+  getConfrontableEvidence,
+  getTestedForNpc,
+  INTERROGATION_APPROACHES,
+  isPairTested,
+} from '@/src/lib/solo-mechanics';
+import type { InterrogationApproach } from '@/src/types/game';
 import { NpcPortrait } from './NpcPortrait';
 import type { SoloActiveState } from '@/src/types/game';
 
@@ -10,6 +16,7 @@ interface SuspectsPanelProps {
   askNpcId: string;
   confrontEvId: string;
   askText: string;
+  askApproach: InterrogationApproach;
   confrontNote: string;
   confrontTone: 'hit' | 'miss' | null;
   busy: boolean;
@@ -18,6 +25,7 @@ interface SuspectsPanelProps {
   onAskNpcChange: (id: string) => void;
   onConfrontEvChange: (id: string) => void;
   onAskTextChange: (val: string) => void;
+  onAskApproachChange: (val: InterrogationApproach) => void;
   onConfront: () => void;
   onScanNpc: () => void;
   onAskDynamic: () => void;
@@ -31,6 +39,7 @@ export function SoloSuspectsPanel({
   askNpcId,
   confrontEvId,
   askText,
+  askApproach,
   confrontNote,
   confrontTone,
   busy,
@@ -39,6 +48,7 @@ export function SoloSuspectsPanel({
   onAskNpcChange,
   onConfrontEvChange,
   onAskTextChange,
+  onAskApproachChange,
   onConfront,
   onScanNpc,
   onAskDynamic,
@@ -47,7 +57,11 @@ export function SoloSuspectsPanel({
   onDismissPortraitError,
 }: SuspectsPanelProps) {
   const { caseData, settings } = active;
-  const availableEv = caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id));
+  const availableEv = getConfrontableEvidence(
+    caseData.evidence,
+    active.revealedEvidenceIds,
+    active.burnedEvidenceIds
+  );
   const testedPairs = active.testedPairs ?? [];
   const alreadyTested = isPairTested(testedPairs, askNpcId, confrontEvId);
   const canUseScan = settings.mechanics.specialAbility && !active.abilityUsed;
@@ -270,6 +284,23 @@ export function SoloSuspectsPanel({
           <span>Własne pytanie do świadka</span>
           <span>{active.customQuestionsUsed}/5</span>
         </div>
+        <div className="space-y-1.5">
+          <label htmlFor="interrogation-approach" className="font-mono-dossier text-[10px] uppercase text-zinc-400">
+            Taktyka przesłuchania
+          </label>
+          <select
+            id="interrogation-approach"
+            aria-label="Taktyka przesłuchania"
+            value={askApproach}
+            onChange={(e) => onAskApproachChange(e.target.value as InterrogationApproach)}
+            className="min-h-[42px] w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-[var(--accent)] focus:outline-none"
+          >
+            {Object.entries(INTERROGATION_APPROACHES).map(([id, approach]) => (
+              <option key={id} value={id}>{approach.label} · +{approach.tensionDelta} napięcia</option>
+            ))}
+          </select>
+          <p className="text-[11px] leading-relaxed text-zinc-400">{INTERROGATION_APPROACHES[askApproach].description}</p>
+        </div>
         <div className="flex gap-2">
           <input
             value={askText}
@@ -290,6 +321,9 @@ export function SoloSuspectsPanel({
         </div>
         {active.dynamicAnswers.map((qa, i) => (
           <div key={i} className="border-t border-zinc-800 pt-2 text-xs leading-relaxed">
+            <div className="mb-1 font-mono-dossier text-[9px] uppercase text-zinc-500">
+              {INTERROGATION_APPROACHES[qa.approach ?? 'calm'].label} · „{qa.question}”
+            </div>
             <span className="font-mono-dossier font-bold text-[var(--accent)]">{qa.npcName}: </span>
             <span className="text-zinc-200">{qa.answer}</span>
           </div>

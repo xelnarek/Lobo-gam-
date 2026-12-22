@@ -1,4 +1,4 @@
-import type { FinaleResponse, SoloActiveState, TwistResponse } from '@/src/types/game';
+import type { FinaleResponse, InterrogationApproach, SoloActiveState, TwistResponse } from '@/src/types/game';
 
 async function readApiJson<T>(response: Response): Promise<T> {
   const payload: unknown = await response.json().catch(() => null);
@@ -135,8 +135,18 @@ export async function requestSoloInterrogate(
   active: SoloActiveState,
   npcId: string,
   npcName: string,
-  question: string
+  question: string,
+  approach: InterrogationApproach = 'calm'
 ): Promise<TwistResponse> {
+  const suspect = active.caseData.suspects.find((item) => item.id === npcId);
+  const npcContext = suspect
+    ? `Rola: ${suspect.role}. Alibi: ${suspect.alibi}. Pierwotne zeznanie: ${suspect.testimony}`.slice(0, 600)
+    : '';
+  const evidenceContext = active.caseData.evidence
+    .filter((item) => !item.burned && !active.burnedEvidenceIds.includes(item.id))
+    .filter((item) => item.isRevealed || active.revealedEvidenceIds.includes(item.id))
+    .slice(0, 4)
+    .map((item) => `${item.title}: ${item.description}`.slice(0, 200));
   const res = await fetch('/api/gm/twist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -151,6 +161,9 @@ export async function requestSoloInterrogate(
       npcName,
       npcMemory: (active.npcMemory[npcId] ?? []).slice(-3),
       question: question.trim().slice(0, 140),
+      interrogationApproach: approach,
+      npcContext,
+      evidenceContext,
       previousQuestions: active.dynamicAnswers.map((a) => a.question.slice(0, 140)).slice(0, 5),
     }),
   });

@@ -22,7 +22,7 @@ import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
-import type { FinaleResponse, SoloActiveState } from '@/src/types/game';
+import type { FinaleResponse, InterrogationApproach, SoloActiveState } from '@/src/types/game';
 
 interface SoloGameViewProps {
   active: SoloActiveState;
@@ -39,7 +39,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [method, setMethod] = useState(caseData.methodOptions[0] ?? '');
   const [askNpcId, setAskNpcId] = useState(caseData.suspects[0]?.id ?? '');
   const [askText, setAskText] = useState('');
-  const [confrontEvId, setConfrontEvId] = useState(caseData.evidence[0]?.id ?? '');
+  const [askApproach, setAskApproach] = useState<InterrogationApproach>('calm');
+  const [confrontEvId, setConfrontEvId] = useState(caseData.evidence.find((item) => item.isRevealed)?.id ?? '');
 
   const tension = active.tension ?? settings.intensity * 8;
   const {
@@ -78,6 +79,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     askNpcId,
     confrontEvId,
     askText,
+    askApproach,
     onUpdate,
     onFinished,
     setAskText,
@@ -143,6 +145,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     if (active.lupyLeft <= 0 || active.revealedEvidenceIds.includes(evId)) return;
     audioEngine.playSfx('click', settings.sfxEnabled);
     audioEngine.vibrate(25);
+    setConfrontEvId(evId);
     onUpdate({
       ...active,
       lupyLeft: active.lupyLeft - 1,
@@ -300,6 +303,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               askNpcId={askNpcId}
               confrontEvId={confrontEvId}
               askText={askText}
+              askApproach={askApproach}
               confrontNote={confrontNote}
               confrontTone={confrontTone}
               busy={busy}
@@ -308,6 +312,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               onAskNpcChange={setAskNpcId}
               onConfrontEvChange={setConfrontEvId}
               onAskTextChange={setAskText}
+              onAskApproachChange={setAskApproach}
               onConfront={() => void confrontNpc()}
               onScanNpc={() => void scanNpc()}
               onAskDynamic={() => void askDynamicNpc()}

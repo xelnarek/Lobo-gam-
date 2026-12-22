@@ -83,6 +83,15 @@ export function SoloActionView({
 
       <TensionMeter value={tension} />
 
+      {active.actionLog[0] && (
+        <div className="rounded-lg border border-[var(--accent)]/45 bg-[var(--surface)] px-3.5 py-3">
+          <div className="mb-1 font-mono-dossier text-[9px] font-bold uppercase tracking-wider text-[var(--accent)]">
+            Skutek poprzedniej decyzji
+          </div>
+          <p className="text-xs leading-relaxed text-zinc-200">{active.actionLog[0]}</p>
+        </div>
+      )}
+
       <Teleprompter
         headline={`Scena ${active.sceneIndex + 1}/${caseData.actionScenes.length}`}
         text={scene.narration}

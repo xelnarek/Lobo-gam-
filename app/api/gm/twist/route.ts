@@ -9,7 +9,11 @@ import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
 import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import { buildSystemPrompt, TWIST_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
-import { evaluateSuspectScan } from '@/src/lib/solo-mechanics';
+import {
+  evaluateSuspectScan,
+  INTERROGATION_APPROACHES,
+  pickContextualFallbackInterrogation,
+} from '@/src/lib/solo-mechanics';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -135,16 +139,33 @@ export async function POST(req: NextRequest) {
 
     // 2. Interrogation mode (solo): only DYNAMIC may spend extra Gemini calls.
     if (input.type === 'interrogate') {
+      const approach = INTERROGATION_APPROACHES[input.interrogationApproach];
       if (input.settings.apiUsage !== 'dynamic') {
-        return NextResponse.json(buildFallbackTwist({
-          settings: input.settings,
-          mode: input.settings.mode,
+        const base = pickContextualFallbackInterrogation({
+          npcName: input.npcName || 'Świadek',
+          question: input.question || '',
           round: input.round,
-          gameId: input.gameId,
-          npcName: input.npcName,
-          question: input.question,
           caseTitle: input.caseTitle,
-        }));
+        });
+        const resp: TwistResponse = {
+          archetype: 'dirty_leak',
+          headline: `${approach.label}: odpowiedź świadka`,
+          narration: `${approach.opening} ${base.narration}`.slice(0, 360),
+          detail: `${approach.description} ${base.detail}`.slice(0, 220),
+          stamp: 'PRZESŁUCHANIE',
+          hotSeatQuestion: '',
+          leakHint: '',
+          sealedLeaks: [],
+          npcAnswer: `${approach.opening} ${base.npcAnswer}`.slice(0, 320),
+          timePenaltySeconds: 0,
+          tensionDelta: approach.tensionDelta,
+          spotlightSeconds: 0,
+          bonusPoints: 0,
+          hardcoreFail: false,
+          suspicionShift: 0,
+          fallbackUsed: true,
+        };
+        return NextResponse.json(resp);
       }
       if (input.previousQuestions.length >= 5) {
         return NextResponse.json(
@@ -171,9 +192,14 @@ export async function POST(req: NextRequest) {
         userPrompt: [
           `Przesłuchujesz świadka: ${wrapPlayerData(input.npcName || 'Świadek', 60)}. Sprawa: ${wrapPlayerData(input.caseTitle, 100)}.`,
           solutionHint,
+          input.npcContext ? `Kartoteka wybranego świadka: ${wrapPlayerData(input.npcContext, 560)}.` : '',
+          input.evidenceContext.length > 0
+            ? `Dowody już ujawnione graczowi: ${input.evidenceContext.map((item) => wrapPlayerData(item, 190)).join(' | ')}.`
+            : 'Gracz nie ujawnił jeszcze żadnego dowodu. Nie udawaj, że widział materiały, których nie zna.',
+          `Wybrana taktyka: ${approach.label}. ${approach.instruction}`,
           prev ? `Poprzednie pytania:\n${prev}` : '',
           `Nowe pytanie gracza: ${wrapPlayerData(input.question || '', 140)}.`,
-          'Odpowiedz ostro w roli świadka (pole npcAnswer, maks. 2 zdania). NIGDY nie przyznawaj się wprost do winy ani nie podawaj pełnego rozwiązania.',
+          'Odpowiedź musi odnosić się do alibi, roli świadka lub ujawnionego dowodu. Nie dodawaj nowych faktów sprzecznych z aktami. Maksymalnie 2 zdania. NIGDY nie przyznawaj się wprost do winy ani nie podawaj pełnego rozwiązania.',
         ]
           .filter(Boolean)
           .join('\n'),
@@ -209,7 +235,7 @@ export async function POST(req: NextRequest) {
         sealedLeaks: [],
         npcAnswer: d.npcAnswer || d.narration,
         timePenaltySeconds: 0,
-        tensionDelta: 6,
+        tensionDelta: approach.tensionDelta,
         spotlightSeconds: 0,
         bonusPoints: 0,
         hardcoreFail: false,

@@ -12,7 +12,8 @@ import {
   requestSoloTwist,
   requestSuspectPortrait,
 } from '@/src/lib/solo-api';
-import type { FinaleResponse, SoloActiveState } from '@/src/types/game';
+import type { FinaleResponse, InterrogationApproach, SoloActiveState } from '@/src/types/game';
+import { getConfrontableEvidence } from './solo-mechanics';
 
 interface UseSoloActionsParams {
   active: SoloActiveState;
@@ -22,6 +23,7 @@ interface UseSoloActionsParams {
   askNpcId: string;
   confrontEvId: string;
   askText: string;
+  askApproach: InterrogationApproach;
   onUpdate: (next: SoloActiveState) => void;
   onFinished: (finale: FinaleResponse) => void;
   setAskText: (val: string) => void;
@@ -37,6 +39,7 @@ export function useSoloActions({
   askNpcId,
   confrontEvId,
   askText,
+  askApproach,
   onUpdate,
   onFinished,
   setAskText,
@@ -150,6 +153,12 @@ export function useSoloActions({
 
   const confrontNpc = async () => {
     if (busy || !askNpcId || !confrontEvId) return;
+    const confrontable = getConfrontableEvidence(
+      caseData.evidence,
+      active.revealedEvidenceIds,
+      active.burnedEvidenceIds
+    );
+    if (!confrontable.some((item) => item.id === confrontEvId)) return;
     setErrorMsg('');
     const npc = caseData.suspects.find((s) => s.id === askNpcId);
     if (!npc) return;
@@ -241,14 +250,14 @@ export function useSoloActions({
     if (!npc) return;
     setBusy(true);
     try {
-      const data = await requestSoloInterrogate(active, npc.id, npc.name, askText);
+      const data = await requestSoloInterrogate(active, npc.id, npc.name, askText, askApproach);
       audioEngine.playSfx('leakRadio', settings.sfxEnabled);
       onUpdate({
         ...active,
         customQuestionsUsed: active.customQuestionsUsed + 1,
-        tension: Math.min(100, tension + 6),
+        tension: Math.min(100, tension + (data.tensionDelta ?? 6)),
         dynamicAnswers: [
-          { npcName: npc.name, question: askText.trim(), answer: data.npcAnswer || data.narration },
+          { npcName: npc.name, question: askText.trim(), answer: data.npcAnswer || data.narration, approach: askApproach },
           ...active.dynamicAnswers,
         ],
       });

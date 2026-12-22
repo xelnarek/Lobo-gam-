@@ -60,6 +60,9 @@ export type VoteStyle = z.infer<typeof VoteStyleSchema>;
 export const NpcStateSchema = z.enum(['calm', 'defensive', 'hostile', 'breaking', 'cornered']);
 export type NpcState = z.infer<typeof NpcStateSchema>;
 
+export const InterrogationApproachSchema = z.enum(['calm', 'pressure', 'bluff']);
+export type InterrogationApproach = z.infer<typeof InterrogationApproachSchema>;
+
 export const TwistArchetypeSchema = z.enum([
   'betrayal',
   'burned_alibi',
@@ -440,6 +443,9 @@ export const TwistRequestSchema = z.object({
   tension: z.number().min(0).max(100).default(25),
   mistakes: z.number().int().min(0).max(20).default(0),
   question: z.string().max(140).optional(),
+  interrogationApproach: InterrogationApproachSchema.default('calm'),
+  npcContext: z.string().max(600).optional(),
+  evidenceContext: z.array(z.string().max(200)).max(4).default([]),
   previousQuestions: z.array(z.string().max(140)).max(5).default([]),
   npcMemory: z.array(z.string().max(180)).max(5).default([]),
   reports: z.array(z.string().max(220)).max(12).default([]),
@@ -686,7 +692,7 @@ export interface SoloActiveState {
   ambushFired: boolean;
   notes: string;
   dossierOpened: boolean;
-  dynamicAnswers: Array<{ npcName: string; question: string; answer: string }>;
+  dynamicAnswers: Array<{ npcName: string; question: string; answer: string; approach?: InterrogationApproach }>;
   twistHistory: TwistResponse[];
   sceneIndex: number;
   nerves: number;

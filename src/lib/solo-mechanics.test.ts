@@ -6,6 +6,8 @@ import { scoreSoloGame } from './scoring';
 import {
   computeInvestigationProgress,
   evaluateSuspectScan,
+  getConfrontableEvidence,
+  INTERROGATION_APPROACHES,
   getTestedForNpc,
   isPairTested,
   pickContextualFallbackInterrogation,
@@ -200,4 +202,21 @@ test('scoreSoloGame marks suspicion>=100 as cover-blown and -1 interrogation cho
   assert.equal(interroRes.won, true);
   assert.ok(interroRes.interrogationFeedback[1].reason.startsWith('Czas minął'));
   assert.equal(interroRes.interrogationFeedback[1].correct, false);
+});
+
+
+test('confrontation only exposes revealed, unburned evidence', () => {
+  const bp = ALL_FALLBACK_CASES[0];
+  const revealedId = bp.evidence[1].id;
+  const burnedId = bp.evidence[2]?.id ?? 'burned-test-id';
+  const evidence = bp.evidence.map((item) => ({ ...item, isRevealed: item.id === revealedId }));
+  const available = getConfrontableEvidence(evidence, [revealedId, burnedId], [burnedId]);
+  assert.deepEqual(available.map((item) => item.id), [revealedId]);
+});
+
+test('interrogation approaches have distinct, deliberate pressure costs', () => {
+  assert.equal(INTERROGATION_APPROACHES.calm.tensionDelta, 3);
+  assert.equal(INTERROGATION_APPROACHES.pressure.tensionDelta, 10);
+  assert.equal(INTERROGATION_APPROACHES.bluff.tensionDelta, 7);
+  assert.equal(new Set(Object.values(INTERROGATION_APPROACHES).map((item) => item.label)).size, 3);
 });
