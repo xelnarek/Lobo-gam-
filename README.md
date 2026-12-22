@@ -21,14 +21,15 @@ Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel dodaj j
 
 - `GEMINI_API_KEY` — klucz Gemini, wymagany do generowania nowych spraw przez AI. Tylko po stronie serwera; nigdy jako `NEXT_PUBLIC_*`.
 - `GEMINI_MODEL` — opcjonalny identyfikator modelu tekstowego (domyślnie `gemini-helium`).
-- `APP_SECRET` — ustaw własny, losowy sekret dla AES-256-GCM. W środowisku produkcyjnym zalecany i powinien pozostać stały; jego zmiana uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
+- `APP_SECRET` — wymagany, stały i losowy sekret AES-256-GCM. Zmiana klucza uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
+- `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN` — zalecane w produkcji dla współdzielonego, atomowego limitowania zapytań Gemini pomiędzy instancjami Vercel. Bez nich działa tylko ograniczenie pamięciowe pojedynczej instancji.
 - `NEXT_PUBLIC_FIREBASE_*` — opcjonalna konfiguracja Firebase dla trybu Multi (2–12 graczy). Są to dane konfiguracyjne klienta Firebase, nie klucz Gemini.
 
 Nie umieszczaj `GEMINI_API_KEY` ani `APP_SECRET` w kodzie, repozytorium, zrzutach ekranu ani zmiennych z prefiksem `NEXT_PUBLIC_`.
 
-Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Generowanie akt w trybie Solo nadal korzysta z endpointu serwerowego: ustaw `GEMINI_API_KEY` dla generowania przez AI albo `APP_SECRET` dla bezpiecznego trybu awaryjnego opartego na sprawach wbudowanych.
+Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Tryb awaryjny Solo jest generowany po stronie serwera i nie działa bez połączenia z aplikacją. Generowanie akt w trybie Solo nadal korzysta z endpointu serwerowego: ustaw `GEMINI_API_KEY` dla generowania przez AI albo `APP_SECRET` dla bezpiecznego trybu awaryjnego opartego na sprawach wbudowanych.
 
-Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Serwer weryfikuje podpis ID tokenu Firebase, a żądania tworzenia spraw, zwrotów akcji i finału dla pokoju dodatkowo sprawdzają, czy token należy do gospodarza wskazanego przez dokument pokoju. Reguły Firestore ograniczają zapis działań i zdarzeń do aktywnych uczestników; prywatne dokumenty `secrets` są czytelne tylko przez właściciela UID.
+Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Serwer weryfikuje podpis ID tokenu Firebase, a żądania tworzenia spraw, zwrotów akcji i finału dla pokoju dodatkowo sprawdzają, czy token należy do gospodarza wskazanego przez dokument pokoju. Reguły Firestore ograniczają zapis działań i zdarzeń do aktywnych uczestników; prywatne dokumenty `secrets` są czytelne tylko przez właściciela UID. Lista pokoi nie jest dostępna do enumeracji. Głosy trafiają do podkolekcji `votes`: w trybie tajnym widzi je gospodarz i właściciel, a w trybie jawnym uczestnicy pokoju.
 
 ## Konfiguracja Firebase (plan Spark)
 
@@ -36,7 +37,7 @@ Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Serwer 
 2. Włącz **Authentication → Sign-in method → Anonymous**.
 3. Utwórz bazę **Cloud Firestore**.
 4. Opublikuj aktualną zawartość pliku `firestore.rules` w zakładce **Firestore → Rules**. Po każdej późniejszej zmianie reguł w repozytorium opublikuj je ponownie w Firebase Console — sam commit nie aktualizuje reguł działającej bazy.
-5. Ustaw w Vercel lub `.env.local`:
+5. Ustaw w Vercel lub `.env.local`. Dla produkcji dodaj także stały `APP_SECRET` i (zalecane) zmienne Upstash Redis:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
    - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
