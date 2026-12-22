@@ -97,7 +97,11 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     const effects = option.effects;
     const newlyRevealed = selectEventEvidenceToReveal(
       event,
-      caseData.evidence.filter((item) => !active.burnedEvidenceIds.includes(item.id)),
+      caseData.evidence.map((item) => ({
+        ...item,
+        isRevealed: item.isRevealed || active.revealedEvidenceIds.includes(item.id),
+        burned: Boolean(item.burned) || active.burnedEvidenceIds.includes(item.id),
+      })),
       effects.revealEvidenceCount
     );
     const revealedSet = new Set([...active.revealedEvidenceIds, ...newlyRevealed]);
@@ -139,7 +143,11 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         theme: settings.theme,
         settingLabel: caseData.settingLabel,
         suspects: caseData.suspects,
-        evidence: caseData.evidence,
+        evidence: caseData.evidence.map((item) => ({
+          ...item,
+          isRevealed: item.isRevealed || active.revealedEvidenceIds.includes(item.id),
+          burned: Boolean(item.burned) || active.burnedEvidenceIds.includes(item.id),
+        })),
       }),
       caseEventIndex: nextEventIndex,
     });
