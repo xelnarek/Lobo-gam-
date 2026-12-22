@@ -275,6 +275,38 @@ export async function updatePlayerFields(
   await updateDoc(doc(clients.db, 'rooms', code, 'players', uid), patch);
 }
 
+export async function revealPlayerItem(
+  code: string,
+  uid: string,
+  actorNick: string,
+  item: string
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) throw new Error('Firebase nie jest skonfigurowany.');
+
+  const playerRef = doc(clients.db, 'rooms', code, 'players', uid);
+  const eventRef = doc(collection(clients.db, 'rooms', code, 'publicEvents'));
+  const now = Date.now();
+
+  await runTransaction(clients.db, async (transaction) => {
+    const playerSnap = await transaction.get(playerRef);
+    if (!playerSnap.exists()) throw new Error('Nie znaleziono profilu gracza w tym pokoju.');
+
+    const player = playerSnap.data() as PlayerDoc;
+    if (player.isSpectator) throw new Error('Widz nie może ujawniać przedmiotów.');
+    if (player.itemUsed) throw new Error('Ten przedmiot został już wykorzystany.');
+
+    transaction.update(playerRef, { itemUsed: true });
+    transaction.set(eventRef, {
+      actorUid: uid,
+      actorNick: actorNick.slice(0, 40),
+      kind: 'item_shown',
+      text: `ujawnia przedmiot: ${item.slice(0, 180)}`,
+      createdAt: now,
+    });
+  });
+}
+
 async function deleteSubcollectionChunked(code: string, sub: string): Promise<void> {
   const clients = getFirebaseClients();
   if (!clients) return;
