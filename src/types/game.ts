@@ -503,6 +503,14 @@ export interface CaseEventCard {
   title: string;
   narration: string;
   detail: string;
+  /** Optional links to the active case; omitted for legacy callers. */
+  actLabel?: string;
+  caseTitle?: string;
+  settingLabel?: string;
+  caseAnchor?: string;
+  focusEvidenceId?: string;
+  focusEvidenceTitle?: string;
+  focusSuspectName?: string;
   options: [CaseEventOption, CaseEventOption];
 }
 export const VerdictInputSchema = z.object({
