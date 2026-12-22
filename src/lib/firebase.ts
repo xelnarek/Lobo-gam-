@@ -351,6 +351,31 @@ export async function revealPlayerItem(
   });
 }
 
+export async function activatePlayerAbility(
+  code: string, uid: string, actorNick: string, ability: string
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) throw new Error('Firebase nie jest skonfigurowany.');
+  const playerRef = doc(clients.db, 'rooms', code, 'players', uid);
+  const eventRef = doc(collection(clients.db, 'rooms', code, 'publicEvents'));
+  const now = Date.now();
+  await runTransaction(clients.db, async (transaction) => {
+    const playerSnap = await transaction.get(playerRef);
+    if (!playerSnap.exists()) throw new Error('Nie znaleziono profilu gracza w tym pokoju.');
+    const player = playerSnap.data() as PlayerDoc;
+    if (player.isSpectator) throw new Error('Widz nie może aktywować zdolności.');
+    if (player.abilityUsed) throw new Error('Ta zdolność została już wykorzystana.');
+    transaction.update(playerRef, { abilityUsed: true });
+    transaction.set(eventRef, {
+      actorUid: uid,
+      actorNick: actorNick.slice(0, 40),
+      kind: 'ability',
+      text: 'aktywuje zdolność: ' + ability.slice(0, 160),
+      createdAt: now,
+    });
+  });
+}
+
 async function deleteSubcollectionChunked(code: string, sub: string): Promise<void> {
   const clients = getFirebaseClients();
   if (!clients) return;

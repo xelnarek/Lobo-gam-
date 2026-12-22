@@ -6,7 +6,7 @@ service cloud.firestore {
     }
 
     function roomExists(roomCode) {
-      return exists(/databases/$(database)/documents/rooms/$(roomCode));
+      return existsAfter(/databases/$(database)/documents/rooms/$(roomCode));
     }
 
     function isRoomMember(roomCode) {
@@ -21,7 +21,7 @@ service cloud.firestore {
 
     function isHost(roomCode) {
       return isSignedIn()
-        && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid;
+        && getAfter(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid;
     }
 
     match /rooms/{code} {
@@ -48,7 +48,7 @@ service cloud.firestore {
           && request.resource.data.isHost is bool
           && request.resource.data.isSpectator is bool
           && request.resource.data.isSpectator
-            == (get(/databases/$(database)/documents/rooms/$(code)).data.phase != 'lobby')
+            == (getAfter(/databases/$(database)/documents/rooms/$(code)).data.phase != 'lobby')
           && (
             request.resource.data.isHost == false
             || (request.resource.data.isHost == true && isHost(code))
