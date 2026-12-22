@@ -1,9 +1,11 @@
 import type {NextConfig} from 'next';
 
+const isGithubPages = process.env.GITHUB_PAGES === 'true';
+
 const nextConfig: NextConfig = {
-  basePath: process.env.GITHUB_PAGES === 'true' ? '/Lobo-gam-' : undefined,
-  assetPrefix: process.env.GITHUB_PAGES === 'true' ? '/Lobo-gam-' : undefined,
-  output: process.env.GITHUB_PAGES === 'true' ? 'export' : 'standalone',
+  basePath: isGithubPages ? '/Lobo-gam-' : undefined,
+  assetPrefix: isGithubPages ? '/Lobo-gam-' : undefined,
+  ...(isGithubPages ? { output: 'export' as const } : {}),
   reactStrictMode: true,
   devIndicators: false,
   eslint: {
