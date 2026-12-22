@@ -11,17 +11,20 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  activatePlayerAbility,
   appendSealedLeaks,
+  clearPrivateVotes,
   deleteRoomCompletely,
   flushPendingActions,
   getAuthIdToken,
   getFirebaseClients,
+  getPrivateVotes,
   postActionDoc,
   postPublicEventDoc,
   rematchRoom,
   revealPlayerItem,
+  savePrivateVote,
   saveSealedSecrets,
-  updatePlayerFields,
   updateRoomFields,
 } from '@/src/lib/firebase';
 import {
@@ -45,6 +48,7 @@ import type {
   IntroResponse,
   PlayerDoc,
   PlayerSecretPayload,
+  PrivateVoteDoc,
   PublicEventDoc,
   RoomDoc,
   SecretDoc,
@@ -91,6 +95,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const [players, setPlayers] = useState<PlayerDoc[]>([]);
   const [events, setEvents] = useState<PublicEventDoc[]>([]);
   const [actions, setActions] = useState<ActionDoc[]>([]);
+  const [privateVotes, setPrivateVotes] = useState<Record<string, PrivateVoteDoc>>({});
+  const [myVote, setMyVote] = useState<PrivateVoteDoc | null>(null);
   const [mySecret, setMySecret] = useState<PlayerSecretPayload | null>(null);
   const [myLeaks, setMyLeaks] = useState<DecryptedLeakPayload[]>([]);
   const [qrUrl, setQrUrl] = useState('');
@@ -260,6 +266,35 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   }, [roomCode, myUid, onLeave]);
 
   useEffect(() => {
+    const clients = getFirebaseClients();
+    if (!clients || !room || (room.phase !== 'vote' && room.phase !== 'runoff')) return;
+    const canReadAllVotes = room.hostUid === myUid || room.settings.voteStyle === 'jawne';
+    const onVoteError = () => setErrorMsg('Nie udało się zsynchronizować głosów. Sprawdź uprawnienia Firebase.');
+    if (canReadAllVotes) {
+      return onSnapshot(
+        collection(clients.db, 'rooms', roomCode, 'votes'),
+        (snap) => {
+          const next = Object.fromEntries(
+            snap.docs.map((entry) => [entry.id, entry.data() as PrivateVoteDoc])
+          );
+          setPrivateVotes(next);
+          setMyVote(next[myUid] ?? null);
+        },
+        onVoteError
+      );
+    }
+    return onSnapshot(
+      doc(clients.db, 'rooms', roomCode, 'votes', myUid),
+      (snap) => {
+        const mine = snap.exists() ? (snap.data() as PrivateVoteDoc) : null;
+        setMyVote(mine);
+        setPrivateVotes(mine ? { [myUid]: mine } : {});
+      },
+      onVoteError
+    );
+  }, [room?.phase, room?.hostUid, room?.settings.voteStyle, room?.voteRound, roomCode, myUid]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const joinUrl = `${window.location.origin}/?room=${roomCode}`;
     QRCode.toDataURL(joinUrl, {
@@ -299,6 +334,21 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const me = players.find((p) => p.uid === myUid);
   const isHost = room.hostUid === myUid;
   const activePlayers = players.filter((p) => !p.isSpectator);
+  const isDuelMode = room.settings.mode === 'duo_duel' || room.settings.mode === 'duo_blackmail';
+  const activeUidSet = new Set(activePlayers.map((player) => player.uid));
+  const completedVoteCount = activePlayers.filter((player) => {
+    const vote = privateVotes[player.uid];
+    if (isDuelMode) {
+      return room.duelQuestions.length > 0
+        && room.duelQuestions.every((question) => {
+          const value = vote?.answers?.[question.id];
+          return Number.isInteger(value) && value >= 0 && value <= 3;
+        });
+    }
+    return Boolean(vote?.targetUid && activeUidSet.has(vote.targetUid)
+      && (room.phase !== 'runoff' || room.tieBreakerCandidates.includes(vote.targetUid)));
+  }).length;
+  const allVotesComplete = activePlayers.length > 0 && completedVoteCount === activePlayers.length;
   const timeLeftSec = room.roundEndsAt ? Math.max(0, Math.round((room.roundEndsAt - nowMs) / 1000)) : null;
 
   const startCase = async () => {
@@ -338,6 +388,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         solutionBlob: intro.solutionBlob,
         suspects: intro.suspects,
         evidence: intro.evidence,
+        duelQuestions: intro.duelQuestions,
         twists: intro.twists,
         activeTwist: null,
         finale: null,
@@ -355,16 +406,16 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   };
 
   const triggerTwist = async () => {
-    if (!isHost || inFlight) return;
+    if (!isHost || inFlight || room.phase === 'vote' || room.phase === 'runoff' || room.round >= room.settings.rounds) return;
     setInFlight(true);
     setErrorMsg('');
     try {
       const freshlyClaimed = await flushPendingActions(roomCode);
-      const reportTexts = [...freshlyClaimed, ...actions]
-        .filter((a) => a.kind === 'report')
-        .map((a) => a.text)
+      const reportTexts = freshlyClaimed
+        .filter((action) => action.kind === 'report' || action.kind === 'sabotage')
+        .map((action) => '[' + (action.kind === 'sabotage' ? 'SABOTAŻ' : 'DONOS') + ' · ' + action.fromNick + '] ' + action.text)
         .slice(0, 8);
-      const nextRound = Math.min(room.settings.rounds, room.round + 1);
+      const nextRound = room.round + 1;
       const headers = await getRoomHostHeaders();
       const res = await fetch('/api/gm/twist', {
         method: 'POST',
@@ -417,16 +468,38 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
     setInFlight(true);
     setErrorMsg('');
     try {
-      await flushPendingActions(roomCode);
+      const claimedActions = await flushPendingActions(roomCode);
+      const latestVotes = await getPrivateVotes(roomCode);
+      setPrivateVotes(latestVotes);
+      setMyVote(latestVotes[myUid] ?? null);
       const votesMap: Record<string, string> = {};
-      for (const p of activePlayers) {
-        if (p.voteTarget) votesMap[p.uid] = p.voteTarget;
+      const duelAnswers: Record<string, Record<string, number>> = {};
+      for (const player of activePlayers) {
+        const vote = latestVotes[player.uid];
+        if (vote?.targetUid) votesMap[player.uid] = vote.targetUid;
+        if (vote?.answers && Object.keys(vote.answers).length > 0) duelAnswers[player.uid] = vote.answers;
+      }
+      const missingVotes = activePlayers.filter((player) => {
+        const vote = latestVotes[player.uid];
+        if (isDuelMode) {
+          return !room.duelQuestions.length
+            || room.duelQuestions.some((question) => {
+              const value = vote?.answers?.[question.id];
+              return !Number.isInteger(value) || value < 0 || value > 3;
+            });
+        }
+        const target = vote?.targetUid;
+        return !target || !activeUidSet.has(target)
+          || (room.phase === 'runoff' && !room.tieBreakerCandidates.includes(target));
+      });
+      if (missingVotes.length > 0) {
+        throw new Error('Brakuje głosów lub odpowiedzi od ' + missingVotes.length + ' graczy. Finał jest zablokowany do czasu kompletu.');
       }
       const tallyCheck = tallyMultiVotes(activePlayers, votesMap, '');
-      if (tallyCheck.isTie && room.phase === 'vote') {
-        await Promise.all(
-          activePlayers.map((p) => updatePlayerFields(roomCode, p.uid, { hasVoted: false, voteTarget: '' }))
-        );
+      if (!isDuelMode && tallyCheck.isTie && room.phase === 'vote') {
+        await clearPrivateVotes(roomCode);
+        setPrivateVotes({});
+        setMyVote(null);
         await updateRoomFields(roomCode, {
           phase: 'runoff',
           voteRound: 2,
@@ -439,13 +512,6 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           text: 'Remis! Dogrywka wyłącznie między liderami głosowania.',
         });
         return;
-      }
-
-      const duelAnswers: Record<string, Record<string, number>> = {};
-      for (const p of activePlayers) {
-        if (p.voteAnswers && Object.keys(p.voteAnswers).length > 0) {
-          duelAnswers[p.uid] = p.voteAnswers;
-        }
       }
 
       const headers = await getRoomHostHeaders();
@@ -474,7 +540,10 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             hardcoreFailed: false,
             duelAnswers,
           },
-          reports: actions.filter((a) => a.kind === 'report').map((a) => a.text).slice(0, 10),
+          reports: claimedActions
+            .filter((action) => action.kind === 'report' || action.kind === 'sabotage')
+            .map((action) => '[' + (action.kind === 'sabotage' ? 'SABOTAŻ' : 'DONOS') + ' · ' + action.fromNick + '] ' + action.text)
+            .slice(0, 10),
           players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait, isSpectator: p.isSpectator })),
           votes: votesMap,
           actionNotes: events.map((e) => e.text).slice(0, 10),
@@ -668,6 +737,16 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             }
           />
 
+          {room.phase === 'twist' && room.hotSeatQuestion && room.hotSeatTargetUid && (
+            <div className="border border-[var(--accent)] bg-[var(--surface)] p-4">
+              <div className="font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">Gorące krzesło</div>
+              <div className="mt-1 font-display text-lg font-bold text-[var(--ink)]">
+                {activePlayers.find((player) => player.uid === room.hotSeatTargetUid)?.nick || 'Wybrany gracz'}
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">{room.hotSeatQuestion}</p>
+            </div>
+          )}
+
           {!me?.isSpectator && mySecret && (
             <AntiPeekEnvelope title="Twoje tajne akta" holdMode>
               <div className="space-y-2 text-sm">
@@ -722,6 +801,22 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
               </div>
 
               <div className="flex flex-wrap items-end gap-2">
+                {room.settings.mechanics.specialAbility && mySecret?.ability && !me?.abilityUsed && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setErrorMsg('');
+                      try {
+                        await activatePlayerAbility(roomCode, myUid, me?.nick || 'Gracz', mySecret.ability);
+                      } catch (error) {
+                        setErrorMsg(error instanceof Error ? error.message : 'Nie udało się aktywować zdolności.');
+                      }
+                    }}
+                    className="min-h-[48px] border border-[var(--accent)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--accent)]"
+                  >
+                    Aktywuj zdolność
+                  </button>
+                )}
                 {room.settings.mechanics.evidenceAndItems && mySecret?.item && !me?.itemUsed && (
                   <button
                     type="button"
@@ -754,36 +849,74 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           {(room.phase === 'vote' || room.phase === 'runoff') && !me?.isSpectator && (
             <div className="border border-[var(--accent)] bg-[var(--surface)] p-4 space-y-3">
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                Głosowanie ({room.phase === 'runoff' ? 'Dogrywka' : room.settings.voteStyle})
+                Głosowanie ({room.phase === 'runoff' ? 'Dogrywka' : room.settings.voteStyle === 'tajne' ? 'Tajne' : 'Jawne'})
               </h2>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {activePlayers
-                  .filter((p) =>
-                    room.tieBreakerCandidates.length > 0
-                      ? room.tieBreakerCandidates.includes(p.uid)
-                      : true
-                  )
-                  .map((p) => (
-                    <button
-                      key={p.uid}
-                      type="button"
-                      onClick={() => {
-                        setErrorMsg('');
-                        void updatePlayerFields(roomCode, myUid, { voteTarget: p.uid, hasVoted: true })
-                          .catch((error: unknown) =>
+              {isDuelMode ? (
+                <div className="space-y-4">
+                  {room.duelQuestions.map((question, questionIndex) => (
+                    <div key={question.id} className="space-y-2 border-t border-[var(--border)] pt-3 first:border-t-0 first:pt-0">
+                      <p className="text-sm font-semibold text-[var(--ink)]">{questionIndex + 1}. {question.question}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {question.options.map((option, optionIndex) => (
+                          <button
+                            key={optionIndex}
+                            type="button"
+                            onClick={() => {
+                              const answers = { ...(myVote?.answers ?? {}), [question.id]: optionIndex };
+                              setMyVote({ targetUid: '', answers, updatedAt: Date.now() });
+                              setErrorMsg('');
+                              void savePrivateVote(roomCode, myUid, { targetUid: '', answers }).catch((error: unknown) =>
+                                setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać odpowiedzi.')
+                              );
+                            }}
+                            className={`min-h-[46px] border px-3 py-2 text-left text-xs font-semibold ${
+                              myVote?.answers?.[question.id] === optionIndex
+                                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                                : 'border-[var(--border-strong)] bg-[#0c0c10] text-[var(--ink)]'
+                            }`}
+                          >
+                            {String.fromCharCode(65 + optionIndex)}. {option}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {room.duelQuestions.length === 0 && <p className="text-sm text-red-300">Brak pytań do pojedynku. Gospodarz powinien ponownie wygenerować sprawę.</p>}
+                </div>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {activePlayers
+                    .filter((player) => room.tieBreakerCandidates.length === 0 || room.tieBreakerCandidates.includes(player.uid))
+                    .map((player) => (
+                      <button
+                        key={player.uid}
+                        type="button"
+                        onClick={() => {
+                          const answers = myVote?.answers ?? {};
+                          setMyVote({ targetUid: player.uid, answers, updatedAt: Date.now() });
+                          setErrorMsg('');
+                          void savePrivateVote(roomCode, myUid, { targetUid: player.uid, answers }).catch((error: unknown) =>
                             setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać głosu.')
                           );
-                      }}
-                      className={`min-h-[48px] border px-3 text-sm font-semibold ${
-                        me?.voteTarget === p.uid
-                          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                          : 'border-[var(--border-strong)] bg-[#0c0c10] text-[var(--ink)]'
-                      }`}
-                    >
-                      {p.nick}
-                    </button>
-                  ))}
-              </div>
+                        }}
+                        className={`min-h-[48px] border px-3 text-sm font-semibold ${
+                          myVote?.targetUid === player.uid
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                            : 'border-[var(--border-strong)] bg-[#0c0c10] text-[var(--ink)]'
+                        }`}
+                      >
+                        {player.nick}
+                      </button>
+                    ))}
+                </div>
+              )}
+              <p className="text-xs text-[var(--ink-muted)]">
+                {isHost
+                  ? `Komplet oddanych głosów: ${completedVoteCount}/${activePlayers.length}`
+                  : myVote
+                    ? 'Twój głos został zapisany.'
+                    : 'Twój głos nie został jeszcze zapisany.'}
+              </p>
             </div>
           )}
 
@@ -791,12 +924,12 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={inFlight}
+                disabled={inFlight || room.round >= room.settings.rounds || room.phase === 'vote' || room.phase === 'runoff'}
                 onClick={() => void triggerTwist()}
                 className="inline-flex min-h-[48px] items-center gap-2 border border-[var(--accent)] bg-[var(--surface-2)] px-4 text-xs font-bold text-[var(--accent)] disabled:opacity-50"
               >
                 <ShieldAlert className="h-4 w-4" />
-                Następny zwrot akcji
+                {room.round >= room.settings.rounds ? 'Wykorzystano wszystkie rundy' : 'Następny zwrot akcji'}
               </button>
               {(room.roundEndsAt !== null || room.pausedRemainingMs !== null) && (
                 <button
@@ -827,7 +960,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                   type="button"
                   disabled={inFlight}
                   onClick={() => void resolveVotesAndFinale()}
-                  className="min-h-[48px] bg-[var(--stamp)] px-5 text-xs font-bold uppercase text-[var(--stamp-ink)]"
+                  disabled={inFlight || !allVotesComplete}
+                  className="min-h-[48px] bg-[var(--stamp)] px-5 text-xs font-bold uppercase text-[var(--stamp-ink)] disabled:opacity-50"
                 >
                   Zamknij głosowanie i finał
                 </button>
