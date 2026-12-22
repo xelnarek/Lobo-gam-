@@ -1,37 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  Crosshair,
-  Dice5,
-  History,
-  Play,
-  QrCode,
-  Settings,
-  Smartphone,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import { Crosshair, History, Settings, Volume2, VolumeX } from 'lucide-react';
 import { AtmosphereCanvas } from './AtmosphereCanvas';
-import { AvatarStudio } from './AvatarStudio';
 import { StampBadge } from './DossierSvg';
 import { FinaleView } from './FinaleView';
 import { FirebaseSetupModal } from './FirebaseSetupModal';
+import { HomeHero } from './HomeHero';
 import { MultiRoomView } from './MultiRoomView';
 import { PassPlayView } from './PassPlayView';
+import { HistoryModal, ProfileModal } from './ProfileHistoryModals';
 import { SettingsDrawer } from './SettingsDrawer';
 import { SoloGameView } from './SoloGameView';
-import { ThemeArtwork } from './ThemeArtwork';
+import { ThemeGridSection } from './ThemeGridSection';
 import { audioEngine } from '@/src/lib/audio';
 import { createSvgAvatarDataUrl } from '@/src/lib/avatar';
-import {
-  CUSTOM_MOOD_CHIPS,
-  DEFAULT_SETTINGS,
-  GAME_MODES,
-  QUICK_SCENARIOS,
-  THEMES,
-} from '@/src/lib/constants';
+import { DEFAULT_SETTINGS, THEMES } from '@/src/lib/constants';
 import {
   createRoomInFirestore,
   ensureAnonymousUid,
@@ -64,14 +48,6 @@ import {
   type ThemeCategory,
 } from '@/src/types/game';
 
-const FILTER_CATS: Array<{ id: 'all' | ThemeCategory; label: string }> = [
-  { id: 'all', label: 'Wszystkie' },
-  { id: 'crime', label: 'Kryminał' },
-  { id: 'unhinged', label: 'Bez hamulców' },
-  { id: 'horror', label: 'Groza' },
-  { id: 'scifi', label: 'Sci-Fi' },
-];
-
 export function LoboApp() {
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
@@ -86,6 +62,7 @@ export function LoboApp() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [firebaseModalOpen, setFirebaseModalOpen] = useState(false);
   const [passPlayOpen, setPassPlayOpen] = useState(false);
+  const [savedSolo, setSavedSolo] = useState<SoloActiveState | null>(null);
   const [savedPassPlay, setSavedPassPlay] = useState<PassPlayActiveState | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -106,7 +83,7 @@ export function LoboApp() {
   const syncArchive = () => {
     setSoloHistory(loadSoloHistory());
     setSoloStats(loadSoloStats());
-    setSoloActive(loadSoloActive());
+    setSavedSolo(loadSoloActive());
     setSavedPassPlay(loadPassPlay());
   };
 
@@ -161,6 +138,7 @@ export function LoboApp() {
         finale: null,
       };
       setSoloActive(nextState);
+      setSavedSolo(nextState);
       saveSoloActive(nextState);
       void audioEngine.requestWakeLock();
       audioEngine.playSfx('stampSlam', cfg.sfxEnabled);
@@ -173,11 +151,11 @@ export function LoboApp() {
 
   useEffect(() => {
     const savedProfile = loadProfile();
-    const savedActive = loadSoloActive();
-    const savedPp = loadPassPlay();
+    const persistedSolo = loadSoloActive();
+    const persistedPp = loadPassPlay();
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
-    const shouldAutoStart = params.get('autostart') === '1' && !savedActive;
+    const shouldAutoStart = params.get('autostart') === '1' && !persistedSolo;
 
     queueMicrotask(() => {
       setMounted(true);
@@ -185,8 +163,8 @@ export function LoboApp() {
       setTrait(savedProfile.trait);
       setColor(savedProfile.color);
       setAvatar(savedProfile.avatar);
-      if (savedActive) setSoloActive(savedActive);
-      if (savedPp) setSavedPassPlay(savedPp);
+      if (persistedSolo) setSavedSolo(persistedSolo);
+      if (persistedPp) setSavedPassPlay(persistedPp);
       setSoloHistory(loadSoloHistory());
       setSoloStats(loadSoloStats());
       if (roomParam) setJoinCode(roomParam.toUpperCase().slice(0, 5));
@@ -234,6 +212,7 @@ export function LoboApp() {
   const handleSoloFinished = (finale: FinaleResponse) => {
     if (!soloActive) return;
     setSoloActive({ ...soloActive, phase: 'finale', finale });
+    setSavedSolo(null);
     saveSoloActive(null);
     setSoloHistory(
       pushSoloHistory({
@@ -317,10 +296,6 @@ export function LoboApp() {
     void startSoloCase(nextSettings);
   };
 
-  const isSelectedMulti = !settings.mode.startsWith('solo');
-  const filteredThemes =
-    categoryFilter === 'all' ? THEMES : THEMES.filter((t) => t.category === categoryFilter || t.slug === 'custom');
-  const soloModes = GAME_MODES.filter((m) => m.group === 'solo');
   const displayAvatar = avatar || createSvgAvatarDataUrl(nick || 'Lobo', color);
   const currentTension = soloActive?.tension ?? settings.intensity * 8;
 
@@ -346,12 +321,16 @@ export function LoboApp() {
     <div className="relative min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
       <AtmosphereCanvas theme={settings.theme} tension={currentTension} reducedMotion={settings.reducedMotion} />
 
-      <main className="relative z-10 mx-auto w-full max-w-5xl px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5">
+      <main className="relative z-10 mx-auto w-full max-w-6xl px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5">
         {loading && (
           <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#09090b] p-6 text-center">
             <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" animate />
-            <h2 className="font-display text-3xl font-bold tracking-widest text-[var(--ink)]">DRUKOWANIE AKT…</h2>
-            <p className="font-mono text-xs text-[var(--accent)]">Szyfrowanie AES-256-GCM · przygotowanie poszlak</p>
+            <h2 className="font-display text-3xl font-bold uppercase tracking-widest text-[var(--ink)]">
+              Drukowanie akt…
+            </h2>
+            <p className="max-w-xs text-balance font-mono-dossier text-xs text-[var(--accent)]">
+              Szyfrowanie AES-256-GCM · przygotowanie poszlak
+            </p>
           </div>
         )}
 
@@ -372,33 +351,36 @@ export function LoboApp() {
             active={soloActive}
             onUpdate={(next) => {
               setSoloActive(next);
+              setSavedSolo(next);
               saveSoloActive(next);
             }}
             onFinished={handleSoloFinished}
             onExit={() => {
+              setSavedSolo(soloActive);
               saveSoloActive(soloActive);
               setSoloActive(null);
             }}
           />
         ) : (
-          <div className="space-y-5">
-            {/* Compact 1-line Mobile Header (fits 360x780 easily) */}
+          <div className="space-y-6">
+            {/* Single-line header engineered so LOBO GAME never truncates at 360px */}
             <header className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <Crosshair className="h-5 w-5 shrink-0 text-[var(--accent)]" />
-                <span className="truncate font-display text-lg font-bold tracking-wider uppercase text-[var(--ink)]">
+                <span className="whitespace-nowrap font-display text-base font-bold uppercase tracking-[0.08em] text-[var(--ink)] sm:text-xl sm:tracking-[0.12em]">
                   LOBO GAME
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setProfileOpen(true)}
-                  className="flex h-9 items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 pl-1 pr-2.5 text-[11px] font-medium text-zinc-200"
+                  aria-label="Profil gracza"
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 p-1 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-600 sm:pl-1 sm:pr-2.5"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={displayAvatar} alt="Profil" className="h-6 w-6 rounded-full object-cover" />
-                  <span className="max-w-[68px] truncate">{nick || 'Gracz'}</span>
+                  <img src={displayAvatar} alt="Profil" className="h-7 w-7 rounded-full object-cover" />
+                  <span className="hidden max-w-[76px] truncate sm:inline">{nick || 'Gracz'}</span>
                 </button>
                 <button
                   type="button"
@@ -409,23 +391,24 @@ export function LoboApp() {
                     else audioEngine.unlockAndTest(settings.ambientEnabled, false);
                   }}
                   aria-label="Audio"
-                  className="flex h-9 w-9 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-300"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600"
                 >
-                  {settings.subtitlesOnly ? <VolumeX className="h-4 w-4 text-zinc-500" /> : <Volume2 className="h-4 w-4 text-amber-400" />}
+                  {settings.subtitlesOnly ? <VolumeX className="h-4 w-4 text-zinc-500" /> : <Volume2 className="h-4 w-4 text-[var(--accent)]" />}
                 </button>
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(true)}
-                  className="flex h-9 items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 font-mono text-[11px] text-zinc-200"
+                  aria-label="Archiwum spraw"
+                  className="flex h-10 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 font-mono-dossier text-xs text-zinc-200 transition hover:border-zinc-600"
                 >
-                  <History className="h-3.5 w-3.5 text-amber-400" />
+                  <History className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {soloStats.played}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   aria-label="Ustawienia"
-                  className="flex h-9 w-9 items-center justify-center rounded border border-amber-500/40 bg-zinc-900 text-amber-400"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--accent)]/50 bg-zinc-900 text-[var(--accent)] transition hover:border-[var(--accent)]"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
@@ -433,215 +416,44 @@ export function LoboApp() {
             </header>
 
             {errorMsg && (
-              <div className="rounded border border-red-700 bg-red-950/50 px-3 py-2 text-xs text-red-200">{errorMsg}</div>
+              <div className="rounded-lg border border-red-700 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-200">
+                {errorMsg}
+              </div>
             )}
 
-            {/* Compact Hero Card (all CTAs fit above fold on 360x780!) */}
-            <section className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)]/95 p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-2">
-                <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" />
-                <span className="font-mono text-[10px] uppercase tracking-wider text-amber-400">
-                  POZIOM {settings.intensity}/4
-                </span>
-              </div>
-              <h1 className="mt-2.5 font-display text-3xl font-bold leading-[1.06] tracking-wide text-[var(--ink)] sm:text-5xl">
-                Rozpracuj spisek, zanim spłoną dowody
-              </h1>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-400 sm:text-sm">
-                Solo z AI lub trybem awaryjnym offline. Albo 1 telefon w kółko (Pass & Play) i pokój 2–12 osób.
-              </p>
+            <HomeHero
+              settings={settings}
+              mounted={mounted}
+              savedSolo={savedSolo}
+              savedPassPlay={savedPassPlay}
+              joinCode={joinCode}
+              onJoinCodeChange={setJoinCode}
+              onStartSolo={() =>
+                void startSoloCase({
+                  ...settings,
+                  mode: settings.mode.startsWith('solo') ? settings.mode : 'solo_noir',
+                })
+              }
+              onResumeSolo={() => {
+                if (savedSolo) setSoloActive(savedSolo);
+              }}
+              onOpenPassPlay={() => setPassPlayOpen(true)}
+              onCreateMulti={() => void handleCreateMulti()}
+              onJoinMulti={() => void handleJoinMulti()}
+            />
 
-              {/* CTA Hierarchy */}
-              <div className="mt-4 space-y-2.5">
-                <button
-                  type="button"
-                  data-start="true"
-                  onClick={() => void startSoloCase({ ...settings, mode: settings.mode.startsWith('solo') ? settings.mode : 'solo_noir' })}
-                  className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-amber-600 font-display text-lg font-bold uppercase tracking-widest text-zinc-950 transition hover:bg-amber-500"
-                >
-                  <Play className="h-4 w-4 fill-current" /> GRAJ SOLO
-                </button>
-
-                {mounted && savedPassPlay && !savedPassPlay.finale && (
-                  <button
-                    type="button"
-                    onClick={() => setPassPlayOpen(true)}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-amber-500/70 bg-amber-950/30 font-mono text-xs font-bold uppercase tracking-wider text-amber-300"
-                  >
-                    KONTYNUUJ SPRAWĘ (PASS & PLAY)
-                  </button>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPassPlayOpen(true)}
-                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-xs font-bold uppercase text-zinc-100 hover:border-amber-500"
-                  >
-                    <Smartphone className="h-4 w-4 shrink-0 text-amber-400" />
-                    <span className="truncate">PASS & PLAY (1 tel.)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleCreateMulti()}
-                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-amber-600/60 bg-zinc-900 px-2 text-xs font-bold uppercase text-amber-400 hover:border-amber-400"
-                  >
-                    <QrCode className="h-4 w-4 shrink-0" />
-                    <span className="truncate">POKÓJ QR (2–12)</span>
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    value={joinCode}
-                    onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 5))}
-                    placeholder="KOD (NP. K7M4P)"
-                    aria-label="Kod pokoju"
-                    className="min-h-[44px] flex-1 rounded-lg border border-zinc-800 bg-[#0c0c10] px-3 font-mono text-xs uppercase tracking-widest text-zinc-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleJoinMulti()}
-                    className="min-h-[44px] rounded-lg border border-zinc-700 bg-zinc-900 px-4 font-mono text-xs font-bold uppercase text-zinc-200 hover:border-amber-500"
-                  >
-                    DOŁĄCZ
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* Quick Scenarios + Losuj Piekło */}
-            <section className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                  GOTOWE SCENARIUSZE
-                </h2>
-                <button
-                  type="button"
-                  onClick={rollHell}
-                  className="flex items-center gap-1 rounded border border-red-700/70 bg-red-950/40 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-red-300"
-                >
-                  <Dice5 className="h-3.5 w-3.5" /> LOSUJ PIEKŁO
-                </button>
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {QUICK_SCENARIOS.map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    onClick={() => {
-                      const next: GameSettings = {
-                        ...settings,
-                        theme: sc.theme,
-                        mode: sc.mode,
-                        intensity: sc.intensity,
-                        ambushEnabled: sc.intensity >= 3,
-                      };
-                      setSettings(next);
-                      if (sc.mode === 'pass_play') setPassPlayOpen(true);
-                      else void startSoloCase(next);
-                    }}
-                    className="shrink-0 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-left hover:border-amber-500"
-                  >
-                    <div className="font-display text-sm font-bold uppercase text-zinc-100">{sc.label}</div>
-                    <div className="font-mono text-[10px] text-amber-400">POZIOM {sc.intensity}/4</div>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Solo Mode Pills */}
-            <section className="grid grid-cols-3 gap-2">
-              {soloModes.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setSettings((p) => ({ ...p, mode: m.id }))}
-                  className={`rounded-lg border p-2.5 text-left transition ${
-                    settings.mode === m.id
-                      ? 'border-amber-500 bg-zinc-900 text-amber-400'
-                      : 'border-zinc-800 bg-zinc-950/80 text-zinc-400'
-                  }`}
-                >
-                  <div className="font-display text-sm font-bold uppercase leading-tight">{m.label}</div>
-                </button>
-              ))}
-            </section>
-
-            {/* 12+1 Poster Grid with Category Filters */}
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold uppercase tracking-wide text-zinc-100">
-                  Klimat akt ({THEMES.length})
-                </h2>
-                <div className="flex gap-1 overflow-x-auto">
-                  {FILTER_CATS.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategoryFilter(cat.id)}
-                      className={`shrink-0 rounded border px-2 py-1 font-mono text-[10px] font-bold uppercase ${
-                        categoryFilter === cat.id
-                          ? 'border-amber-500 bg-amber-950/40 text-amber-400'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-500'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                {filteredThemes.map((t) => {
-                  const active = settings.theme === t.slug;
-                  return (
-                    <button
-                      key={t.slug}
-                      type="button"
-                      onClick={() => setSettings((p) => ({ ...p, theme: t.slug, intensity: t.intensityDefault }))}
-                      className={`group relative aspect-[4/5] overflow-hidden rounded-lg border text-left transition ${
-                        active ? 'border-amber-500 ring-1 ring-amber-500/60' : 'border-zinc-800 hover:border-zinc-600'
-                      }`}
-                    >
-                      <ThemeArtwork slug={t.slug} className="h-full w-full" />
-                      <span className="absolute right-2 top-2 rounded border border-zinc-700 bg-zinc-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-400">
-                        {t.intensityBadge}
-                      </span>
-                      <div className="absolute inset-x-0 bottom-0 p-2.5">
-                        <div className="font-display text-base font-bold uppercase leading-tight text-zinc-100">
-                          {t.label}
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-zinc-300">{t.slogan}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {settings.theme === 'custom' && (
-                <div className="space-y-2 rounded-lg border border-amber-500/50 bg-zinc-900 p-3">
-                  <input
-                    value={settings.customTheme}
-                    onChange={(e) => setSettings((p) => ({ ...p, customTheme: e.target.value.slice(0, 80) }))}
-                    placeholder="Wpisz własne miejsce akcji..."
-                    className="min-h-[44px] w-full rounded border border-zinc-700 bg-[#0c0c10] px-3 text-sm text-zinc-100"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {CUSTOM_MOOD_CHIPS.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => setSettings((p) => ({ ...p, customTheme: chip }))}
-                        className="rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-mono text-[10px] text-amber-400"
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
+            <ThemeGridSection
+              settings={settings}
+              categoryFilter={categoryFilter}
+              onCategoryChange={setCategoryFilter}
+              onSettingsChange={setSettings}
+              onRollHell={rollHell}
+              onQuickLaunch={(next) => {
+                setSettings(next);
+                if (next.mode === 'pass_play') setPassPlayOpen(true);
+                else void startSoloCase(next);
+              }}
+            />
           </div>
         )}
       </main>
@@ -649,7 +461,7 @@ export function LoboApp() {
       <SettingsDrawer
         open={settingsOpen}
         settings={settings}
-        isMulti={isSelectedMulti}
+        isMulti={!settings.mode.startsWith('solo')}
         onChange={setSettings}
         onArchiveChanged={syncArchive}
         onClose={() => setSettingsOpen(false)}
@@ -661,65 +473,21 @@ export function LoboApp() {
         onPlaySolo={() => void startSoloCase({ ...settings, mode: 'solo_noir' })}
       />
 
-      {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
-          <div className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-700 bg-zinc-950 p-4">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
-              <h2 className="font-display text-xl font-bold uppercase text-zinc-100">Twój profil</h2>
-              <button type="button" onClick={() => setProfileOpen(false)} className="text-zinc-400">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <input
-              value={nick}
-              onChange={(e) => persistProfile({ nick: e.target.value.slice(0, 24) })}
-              placeholder="Pseudonim..."
-              className="min-h-[44px] w-full rounded border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100"
-            />
-            <AvatarStudio nick={nick} color={color} avatar={avatar} onChange={(patch) => persistProfile(patch)} />
-            <button
-              type="button"
-              onClick={() => setProfileOpen(false)}
-              className="min-h-[44px] w-full rounded bg-amber-600 font-display text-base font-bold uppercase text-zinc-950"
-            >
-              Gotowe
-            </button>
-          </div>
-        </div>
-      )}
+      <ProfileModal
+        open={profileOpen}
+        nick={nick}
+        color={color}
+        avatar={avatar}
+        onChange={(patch) => persistProfile(patch)}
+        onClose={() => setProfileOpen(false)}
+      />
 
-      {historyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
-          <div className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-xl border border-[var(--border-strong)] bg-[var(--surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-              <h2 className="font-display text-xl font-bold uppercase text-[var(--ink)]">Archiwum spraw solo</h2>
-              <button type="button" onClick={() => setHistoryOpen(false)} className="text-zinc-400">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-              <div className="grid grid-cols-3 gap-2 rounded border border-zinc-800 bg-[#0c0c10] p-2.5 text-center font-mono">
-                <div><div className="text-[10px] text-zinc-500">Gry</div><div className="text-base font-bold">{soloStats.played}</div></div>
-                <div><div className="text-[10px] text-zinc-500">Wygrane</div><div className="text-base font-bold text-amber-400">{soloStats.won}</div></div>
-                <div><div className="text-[10px] text-zinc-500">Rekord</div><div className="text-base font-bold">{soloStats.bestScore}</div></div>
-              </div>
-              {soloHistory.length === 0 ? (
-                <p className="py-6 text-center text-xs text-zinc-400">Brak zapisanych spraw.</p>
-              ) : (
-                soloHistory.map((h) => (
-                  <div key={h.id} className="rounded border border-zinc-800 bg-[#0c0c10] p-3 text-xs">
-                    <div className="flex justify-between gap-2 font-semibold text-zinc-100">
-                      <span>{h.title}</span>
-                      <span className="font-mono text-amber-400">{h.score} pkt</span>
-                    </div>
-                    <div className="mt-1 text-zinc-400">{h.won ? 'Wygrana' : 'Porażka'} · {h.rankTitle} · {h.culpritName}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <HistoryModal
+        open={historyOpen}
+        stats={soloStats}
+        history={soloHistory}
+        onClose={() => setHistoryOpen(false)}
+      />
     </div>
   );
 }

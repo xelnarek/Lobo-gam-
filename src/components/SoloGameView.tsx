@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Flame, Search, Send, ShieldAlert, Swords, Timer } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Clock, Flame, Search, ShieldAlert } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { computeTension, shouldArmAmbush } from '@/src/lib/escalation';
 import { EvidenceCard } from './EvidenceCard';
-import { NpcPortrait } from './NpcPortrait';
 import { StampBadge } from './DossierSvg';
+import { SoloSuspectsPanel } from './SoloNoirPanels';
+import { SoloActionView, SoloInterrogateView } from './SoloSubModes';
 import { StingerOverlay } from './StingerOverlay';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
@@ -36,9 +38,11 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [interroTimer, setInterroTimer] = useState(25);
   const [hotSeatLeft, setHotSeatLeft] = useState(0);
   const [confrontNote, setConfrontNote] = useState('');
+  const [confrontTone, setConfrontTone] = useState<'hit' | 'miss' | null>(null);
+  const [roundSecondsLeft, setRoundSecondsLeft] = useState<number>(
+    settings.roundMinutes > 0 ? settings.roundMinutes * 60 : 0
+  );
 
-  const isAction = settings.mode === 'solo_action';
-  const isInterrogate = settings.mode === 'solo_interrogate';
   const tension = active.tension ?? settings.intensity * 8;
 
   const fireStinger = (label: string, sub?: string) => {
@@ -60,19 +64,26 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   }, [tension, settings.sfxEnabled]);
 
   useEffect(() => {
-    if (!isInterrogate) return;
+    if (settings.mode !== 'solo_interrogate') return;
     queueMicrotask(() => setInterroTimer(25));
-    const id = window.setInterval(() => {
-      setInterroTimer((t) => (t <= 1 ? 0 : t - 1));
-    }, 1000);
+    const id = window.setInterval(() => setInterroTimer((t) => (t <= 1 ? 0 : t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [isInterrogate, active.interrogationIndex]);
+  }, [settings.mode, active.interrogationIndex]);
 
   useEffect(() => {
     if (hotSeatLeft <= 0) return;
     const id = window.setInterval(() => setHotSeatLeft((s) => (s <= 1 ? 0 : s - 1)), 1000);
     return () => window.clearInterval(id);
   }, [hotSeatLeft]);
+
+  useEffect(() => {
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir') return;
+    queueMicrotask(() => setRoundSecondsLeft(settings.roundMinutes * 60));
+    const id = window.setInterval(() => {
+      setRoundSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [settings.roundMinutes, settings.mode, active.round]);
 
   const submitFinale = async (override?: {
     culpritId?: string;
@@ -123,6 +134,33 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       setBusy(false);
     }
   };
+
+  if (settings.mode === 'solo_action') {
+    return (
+      <SoloActionView
+        active={active}
+        tension={tension}
+        shaking={shaking}
+        busy={busy}
+        onUpdate={onUpdate}
+        onSubmitFinale={(o) => void submitFinale(o)}
+        onExit={onExit}
+      />
+    );
+  }
+
+  if (settings.mode === 'solo_interrogate') {
+    return (
+      <SoloInterrogateView
+        active={active}
+        interroTimer={interroTimer}
+        busy={busy}
+        onUpdate={onUpdate}
+        onSubmitFinale={(o) => void submitFinale(o)}
+        onExit={onExit}
+      />
+    );
+  }
 
   const revealEvidence = (evId: string) => {
     if (active.lupyLeft <= 0 || active.revealedEvidenceIds.includes(evId)) return;
@@ -224,23 +262,23 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       const nextTension = Math.max(0, Math.min(100, tension + (data.tensionDelta ?? 0)));
       const nextStates = data.npcNewState ? { ...active.npcStates, [npc.id]: data.npcNewState } : active.npcStates;
       const prevNotes = active.npcMemory[npc.id] ?? [];
-      const nextMem: Record<string, string[]> = data.npcMemoryNote
+      const nextMem = data.npcMemoryNote
         ? { ...active.npcMemory, [npc.id]: [...prevNotes, data.npcMemoryNote].slice(-4) }
         : active.npcMemory;
 
       audioEngine.playSfx(isHit ? 'stampSlam' : 'sabotageGlitch', settings.sfxEnabled);
       fireStinger(data.stamp || (isHit ? 'KŁAMSTWO!' : 'SPALONE'), data.headline);
+      setConfrontTone(isHit ? 'hit' : 'miss');
       setConfrontNote(`${npc.name}: ${data.npcAnswer || data.narration}`);
 
-      const updated: SoloActiveState = {
+      onUpdate({
         ...active,
         confrontMistakes: nextMistakes,
         confrontBonus: nextBonus,
         tension: nextTension,
         npcStates: nextStates,
         npcMemory: nextMem,
-      };
-      onUpdate(updated);
+      });
 
       if (data.hardcoreFail) {
         setTimeout(() => void submitFinale({ hardcoreFailed: true }), 900);
@@ -292,117 +330,40 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     }
   };
 
-  // --- Mode 2: solo_action ---
-  if (isAction) {
-    const scene = caseData.actionScenes[active.sceneIndex];
-    if (!scene) {
-      return (
-        <div className="mx-auto max-w-2xl space-y-4 rounded-xl border border-amber-500/60 bg-zinc-900 p-6 text-center">
-          <h2 className="font-display text-2xl font-bold uppercase">Koniec scenariusza akcji</h2>
-          <button type="button" disabled={busy} onClick={() => void submitFinale()} className="min-h-[48px] w-full rounded-lg bg-amber-600 font-bold text-zinc-950">
-            {busy ? 'Podliczanie…' : 'Pokaż raport finałowy'}
-          </button>
-        </div>
-      );
-    }
-    return (
-      <div className={`mx-auto max-w-3xl space-y-4 pb-16 ${shaking ? 'animate-[screenShake_0.35s_ease-in-out]' : ''}`}>
-        <div className="overflow-hidden rounded-lg border border-zinc-800"><ThemeArtwork slug={settings.theme} className="h-28 w-full" /></div>
-        <TensionMeter value={tension} />
-        <h1 className="font-display text-2xl font-bold uppercase">{scene.title}</h1>
-        <Teleprompter headline={`SCENA ${active.sceneIndex + 1}/${caseData.actionScenes.length}`} text={scene.narration} subtitlesOnly={settings.subtitlesOnly} sfxEnabled={settings.sfxEnabled} onReplay={() => audioEngine.speak(scene.narration, settings.subtitlesOnly)} />
-        <div className="grid gap-2.5">
-          {scene.choices.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              onClick={() => {
-                const nextTension = Math.max(0, Math.min(100, tension + (ch.tensionDelta ?? 8)));
-                const nextIdx = active.sceneIndex + 1;
-                if (nextIdx >= caseData.actionScenes.length) {
-                  void submitFinale({ actionScore: active.actionScore + ch.scoreDelta, nerves: Math.max(0, Math.min(100, active.nerves + ch.nervesDelta)), suspicion: Math.max(0, Math.min(100, active.suspicion + ch.suspicionDelta)) });
-                } else {
-                  onUpdate({
-                    ...active,
-                    sceneIndex: nextIdx,
-                    tension: nextTension,
-                    nerves: Math.max(0, Math.min(100, active.nerves + ch.nervesDelta)),
-                    suspicion: Math.max(0, Math.min(100, active.suspicion + ch.suspicionDelta)),
-                    actionScore: active.actionScore + ch.scoreDelta,
-                    actionLog: [`${scene.title} [${ch.id}]: ${ch.consequence}`, ...active.actionLog],
-                  });
-                }
-              }}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-left hover:border-amber-500"
-            >
-              <span className="font-mono text-xs font-bold text-amber-400">{ch.id}. </span>
-              <span className="text-sm font-semibold text-zinc-100">{ch.label}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={onExit} className="rounded border border-zinc-800 px-4 py-2 font-mono text-xs text-zinc-400">Wróć</button>
-      </div>
-    );
-  }
+  const timerText = `${Math.floor(roundSecondsLeft / 60)}:${String(roundSecondsLeft % 60).padStart(2, '0')}`;
 
-  // --- Mode 3: solo_interrogate ---
-  if (isInterrogate) {
-    const item = caseData.interrogationRounds[active.interrogationIndex];
-    if (!item) {
-      return (
-        <div className="mx-auto max-w-xl space-y-4 rounded-xl border border-amber-500/60 bg-zinc-900 p-6 text-center">
-          <h2 className="font-display text-2xl font-bold uppercase">Przesłuchanie zamknięte</h2>
-          <button type="button" disabled={busy} onClick={() => void submitFinale()} className="min-h-[48px] w-full rounded-lg bg-amber-600 font-bold text-zinc-950">Pokaż wynik</button>
-        </div>
-      );
-    }
-    return (
-      <div className="mx-auto max-w-3xl space-y-4 pb-16">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs text-amber-400">SERIA {active.interrogationIndex + 1}/{caseData.interrogationRounds.length}</span>
-          <span className="flex items-center gap-1 font-mono text-sm font-bold text-amber-400"><Timer className="h-4 w-4" />{interroTimer}s</span>
-        </div>
-        <div className="rounded-lg border border-amber-500/60 bg-zinc-900 p-4 text-sm font-semibold text-zinc-100">{item.evidenceHint}</div>
-        <div className="grid gap-2.5">
-          {item.statements.map((st, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                const nextChoices = [...active.interrogationChoices, idx];
-                const nextIdx = active.interrogationIndex + 1;
-                if (nextIdx >= caseData.interrogationRounds.length) void submitFinale({ interrogationChoices: nextChoices });
-                else onUpdate({ ...active, interrogationIndex: nextIdx, interrogationChoices: nextChoices });
-              }}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-left text-sm text-zinc-100 hover:border-amber-500"
-            >
-              <span className="mr-2 font-mono text-amber-400">#{idx + 1}</span>{st}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={onExit} className="rounded border border-zinc-800 px-4 py-2 font-mono text-xs text-zinc-400">Wróć</button>
-      </div>
-    );
-  }
-
-  // --- Mode 1: solo_noir ---
   return (
-    <div className={`mx-auto max-w-5xl space-y-4 pb-20 ${shaking ? 'animate-[screenShake_0.35s_ease-in-out]' : ''}`}>
+    <div className={`mx-auto max-w-5xl space-y-4 pb-20 ${shaking ? 'screen-shake' : ''}`}>
       <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
 
       <div className="relative overflow-hidden rounded-xl border border-zinc-800">
-        <ThemeArtwork slug={settings.theme} className="h-36 w-full sm:h-44" />
-        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3.5">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[10px] uppercase text-amber-400">{caseData.settingLabel}</span>
-              {caseData.fallbackUsed && <StampBadge label="OFFLINE" tone="muted" />}
-            </div>
-            <h1 className="font-display text-2xl font-bold uppercase text-zinc-100 sm:text-3xl">{caseData.title}</h1>
+        <ThemeArtwork slug={settings.theme} className="h-40 w-full sm:h-48" />
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3.5 pt-3">
+          {caseData.fallbackUsed ? <StampBadge label="OFFLINE" tone="muted" /> : <span />}
+          <div className="flex items-center gap-1.5 font-mono-dossier text-[11px] font-bold">
+            {settings.roundMinutes > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
+                  roundSecondsLeft <= 20
+                    ? 'border-red-600 bg-red-950/85 text-red-300 tension-pulse'
+                    : 'border-zinc-700 bg-zinc-950/90 text-zinc-200'
+                }`}
+              >
+                <Clock className="h-3 w-3" /> {timerText}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--accent)]/70 bg-zinc-950/90 px-2 py-0.5 text-[var(--accent)]">
+              <Search className="h-3 w-3" /> {active.lupyLeft}/3
+            </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded border border-amber-500/70 bg-zinc-950/90 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-400">
-            <Search className="h-3.5 w-3.5" /> {active.lupyLeft}/3
-          </span>
+        </div>
+        <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
+          <div className="truncate font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
+            {caseData.settingLabel}
+          </div>
+          <h1 className="mt-0.5 font-display text-2xl font-bold uppercase leading-tight tracking-wide text-zinc-100 sm:text-3xl">
+            {caseData.title}
+          </h1>
         </div>
       </div>
 
@@ -420,145 +381,152 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         }}
       />
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => void triggerTwist(false)} className="inline-flex min-h-[42px] items-center gap-1.5 rounded border border-red-700/70 bg-red-950/40 px-3 font-mono text-[11px] font-bold uppercase text-red-300 disabled:opacity-50">
-          <ShieldAlert className="h-4 w-4" /> Zwrot ({active.twistHistory.length}/{settings.rounds})
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void triggerTwist(false)}
+          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-700/70 bg-red-950/40 px-2.5 font-mono-dossier text-[11px] font-bold uppercase text-red-300 transition hover:bg-red-950/70 disabled:opacity-50 sm:px-3"
+        >
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Zwrot ({active.twistHistory.length}/{settings.rounds})
         </button>
         {settings.mechanics.hotSeat && caseData.hotSeatQuestions.length > 0 && (
-          <button type="button" onClick={() => { setHotSeatLeft(20); audioEngine.playSfx('gong', settings.sfxEnabled); }} className="inline-flex min-h-[42px] items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-3 font-mono text-[11px] text-amber-400">
-            <Flame className="h-4 w-4" /> {hotSeatLeft > 0 ? `${hotSeatLeft}s` : 'Gorące krzesło'}
+          <button
+            type="button"
+            onClick={() => {
+              setHotSeatLeft(20);
+              audioEngine.playSfx('gong', settings.sfxEnabled);
+            }}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 font-mono-dossier text-[11px] text-[var(--accent)] transition hover:border-[var(--accent)] sm:px-3"
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">{hotSeatLeft > 0 ? `${hotSeatLeft}s` : 'Krzesło'}</span>
+            <span className="hidden sm:inline">{hotSeatLeft > 0 ? `${hotSeatLeft}s` : 'Gorące krzesło'}</span>
           </button>
         )}
-        <button type="button" onClick={onExit} className="ml-auto rounded border border-zinc-800 px-3 py-2 font-mono text-[11px] text-zinc-400">Menu</button>
+        <button
+          type="button"
+          onClick={onExit}
+          className="ml-auto min-h-[42px] shrink-0 whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-950 px-3 font-mono-dossier text-[11px] text-zinc-400 hover:border-zinc-600"
+        >
+          Menu
+        </button>
       </div>
 
       {hotSeatLeft > 0 && (
-        <div className="rounded-lg border border-amber-500 bg-zinc-900 p-3">
-          <p className="font-mono text-[10px] text-amber-400">REFLEKTOR · {hotSeatLeft}s</p>
-          <p className="mt-1 font-display text-lg text-zinc-100">{caseData.hotSeatQuestions[active.twistHistory.length % caseData.hotSeatQuestions.length]}</p>
+        <div className="rounded-xl border border-[var(--accent)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">Reflektor · {hotSeatLeft}s</p>
+          <p className="mt-1 font-display text-lg text-zinc-100">
+            {caseData.hotSeatQuestions[active.twistHistory.length % caseData.hotSeatQuestions.length]}
+          </p>
         </div>
       )}
 
-      <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-[10px] font-bold uppercase tracking-wider">
-        {([['akta', 'Dowody'], ['podejrzani', 'Świadkowie'], ['notatka', 'Notatki'], ['werdykt', 'Werdykt']] as const).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setTab(id)} className={`min-h-[44px] font-mono ${tab === id ? 'bg-amber-600 text-zinc-950' : 'text-zinc-400'}`}>
+      <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-[9.5px] font-bold uppercase tracking-wider sm:text-[10px]">
+        {([
+          ['akta', `Dowody (${caseData.evidence.length - active.burnedEvidenceIds.length})`],
+          ['podejrzani', 'Świadkowie'],
+          ['notatka', 'Notatki'],
+          ['werdykt', 'Werdykt'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`min-h-[46px] px-1 font-mono-dossier transition ${
+              tab === id ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
             {label}
           </button>
         ))}
       </div>
 
-      {tab === 'akta' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {caseData.evidence.map((card) => {
-            const burned = active.burnedEvidenceIds.includes(card.id);
-            const revealed = active.revealedEvidenceIds.includes(card.id) || card.isRevealed;
-            return (
-              <EvidenceCard
-                key={card.id}
-                card={revealed ? card : { ...card, description: 'Dotknij, aby użyć lupy i odtajnić trop.' }}
-                burned={burned}
-                onSelect={!revealed && !burned && active.lupyLeft > 0 ? () => revealEvidence(card.id) : undefined}
-              />
-            );
-          })}
-        </div>
-      )}
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+      >
+        {tab === 'akta' && (
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {caseData.evidence.map((card) => {
+              const burned = active.burnedEvidenceIds.includes(card.id);
+              const revealed = active.revealedEvidenceIds.includes(card.id) || card.isRevealed;
+              return (
+                <EvidenceCard
+                  key={card.id}
+                  card={revealed ? card : { ...card, description: 'Dotknij, aby użyć lupy i odtajnić trop.' }}
+                  burned={burned}
+                  onSelect={!revealed && !burned && active.lupyLeft > 0 ? () => revealEvidence(card.id) : undefined}
+                />
+              );
+            })}
+          </div>
+        )}
 
-      {tab === 'podejrzani' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {caseData.suspects.map((npc) => (
-              <div key={npc.id} className="flex gap-3 rounded-lg border border-zinc-800 bg-zinc-900/90 p-3.5">
-                <NpcPortrait suspect={npc} state={active.npcStates[npc.id] ?? 'calm'} />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <h3 className="font-display text-lg font-bold uppercase text-zinc-100">{npc.name}</h3>
-                  <p className="font-mono text-[10px] text-amber-400">{npc.role}</p>
-                  <p className="text-xs text-zinc-300"><strong className="text-zinc-100">Alibi:</strong> {npc.alibi}</p>
-                  <p className="text-xs italic text-zinc-400">„{npc.testimony}”</p>
+        {tab === 'podejrzani' && (
+          <SoloSuspectsPanel
+            active={active}
+            askNpcId={askNpcId}
+            confrontEvId={confrontEvId}
+            askText={askText}
+            confrontNote={confrontNote}
+            confrontTone={confrontTone}
+            busy={busy}
+            onAskNpcChange={setAskNpcId}
+            onConfrontEvChange={setConfrontEvId}
+            onAskTextChange={setAskText}
+            onConfront={() => void confrontNpc()}
+            onAskDynamic={() => void askDynamicNpc()}
+          />
+        )}
+
+        {tab === 'notatka' && (
+          <div className="space-y-3 rounded-xl border border-zinc-800 bg-[var(--surface)] p-4">
+            <textarea
+              value={active.notes}
+              onChange={(e) => onUpdate({ ...active, notes: e.target.value })}
+              rows={5}
+              placeholder="Notuj godziny i sprzeczności…"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:outline-none"
+            />
+            {active.twistHistory.map((tw, i) => (
+              <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs">
+                <div className="font-mono-dossier font-bold text-red-400">
+                  {tw.stamp} · {tw.headline}
                 </div>
+                <p className="mt-1 text-zinc-300">{tw.narration}</p>
               </div>
             ))}
           </div>
+        )}
 
-          {/* CONFRONTATION: PRZYCIŚNIJ NPC */}
-          <div className="space-y-2.5 rounded-xl border border-red-800/70 bg-red-950/20 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-red-400">
-                <Swords className="h-4 w-4" /> PRZYCIŚNIJ NPC (Konfrontacja)
-              </h3>
-              <span className="font-mono text-[10px] text-zinc-400">
-                Pudła: {active.confrontMistakes}{settings.hardcoreLimit ? '/2' : ''} · Bonus: +{active.confrontBonus}
-              </span>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <select value={askNpcId} onChange={(e) => setAskNpcId(e.target.value)} className="min-h-[42px] rounded border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100">
+        {tab === 'werdykt' && (
+          <div className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">
+            <h2 className="font-display text-2xl font-bold uppercase text-[var(--ink)]">Wydaj werdykt</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <select value={culpritId} onChange={(e) => setCulpritId(e.target.value)} className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100">
                 {caseData.suspects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
-              <select value={confrontEvId} onChange={(e) => setConfrontEvId(e.target.value)} className="min-h-[42px] rounded border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100">
-                {caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id)).map((e) => (
-                  <option key={e.id} value={e.id}>{e.title}</option>
-                ))}
+              <select value={motive} onChange={(e) => setMotive(e.target.value)} className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100">
+                {caseData.motiveOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select value={method} onChange={(e) => setMethod(e.target.value)} className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100">
+                {caseData.methodOptions.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
-            <button type="button" disabled={busy} onClick={() => void confrontNpc()} className="min-h-[44px] w-full rounded bg-red-700 font-display text-base font-bold uppercase tracking-wider text-zinc-100 hover:bg-red-600 disabled:opacity-50">
-              UDERZ DOWODEM W ALIBI
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void submitFinale()}
+              className="min-h-[52px] w-full rounded-lg bg-red-700 font-display text-lg font-bold uppercase tracking-widest text-zinc-100 transition hover:bg-red-600 disabled:opacity-50"
+            >
+              {busy ? 'Pieczętowanie akt…' : 'Zamknij sprawę'}
             </button>
-            {confrontNote && <p className="rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs text-zinc-200">{confrontNote}</p>}
           </div>
-
-          {/* Max 5 custom questions */}
-          <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase text-amber-400">
-              <span>Własne pytanie do świadka</span>
-              <span>{active.customQuestionsUsed}/5</span>
-            </div>
-            <div className="flex gap-2">
-              <input value={askText} onChange={(e) => setAskText(e.target.value.slice(0, 140))} placeholder="Np. Gdzie byłeś o 21:10?" className="min-h-[42px] flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100" />
-              <button type="button" disabled={busy || !askText.trim() || active.customQuestionsUsed >= 5} onClick={() => void askDynamicNpc()} className="flex items-center gap-1 rounded bg-amber-600 px-3 text-xs font-bold text-zinc-950 disabled:opacity-40">
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            {active.dynamicAnswers.map((qa, i) => (
-              <div key={i} className="border-t border-zinc-800 pt-2 text-xs">
-                <span className="font-mono text-amber-400">{qa.npcName}: </span>
-                <span className="text-zinc-200">{qa.answer}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {tab === 'notatka' && (
-        <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-          <textarea value={active.notes} onChange={(e) => onUpdate({ ...active, notes: e.target.value })} rows={5} placeholder="Notuj godziny i sprzeczności…" className="w-full rounded border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100" />
-          {active.twistHistory.map((tw, i) => (
-            <div key={i} className="rounded border border-zinc-800 bg-zinc-950 p-3 text-xs">
-              <div className="font-mono font-bold text-red-400">{tw.stamp} · {tw.headline}</div>
-              <p className="mt-1 text-zinc-300">{tw.narration}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === 'werdykt' && (
-        <div className="space-y-4 rounded-xl border border-amber-500/60 bg-zinc-900 p-4">
-          <h2 className="font-display text-2xl font-bold uppercase">Wydaj werdykt</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <select value={culpritId} onChange={(e) => setCulpritId(e.target.value)} className="min-h-[44px] rounded border border-zinc-700 bg-zinc-950 px-3 text-xs">
-              {caseData.suspects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select value={motive} onChange={(e) => setMotive(e.target.value)} className="min-h-[44px] rounded border border-zinc-700 bg-zinc-950 px-3 text-xs">
-              {caseData.motiveOptions.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-            <select value={method} onChange={(e) => setMethod(e.target.value)} className="min-h-[44px] rounded border border-zinc-700 bg-zinc-950 px-3 text-xs">
-              {caseData.methodOptions.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </div>
-          <button type="button" disabled={busy} onClick={() => void submitFinale()} className="min-h-[50px] w-full rounded-lg bg-red-700 font-display text-lg font-bold uppercase tracking-widest text-zinc-100 hover:bg-red-600 disabled:opacity-50">
-            {busy ? 'Pieczętowanie akt…' : 'ZAMKNIJ SPRAWĘ'}
-          </button>
-        </div>
-      )}
+        )}
+      </motion.div>
     </div>
   );
 }

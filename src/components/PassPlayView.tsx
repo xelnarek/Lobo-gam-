@@ -29,17 +29,20 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const [nicks, setNicks] = useState<string[]>(['Gracz 1', 'Gracz 2', 'Gracz 3']);
   const [curtainOpen, setCurtainOpen] = useState(true);
   const [holding, setHolding] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [stinger, setStinger] = useState<string | null>(null);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
-  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdRafRef = useRef<number | null>(null);
+  const holdStartRef = useRef<number>(0);
 
   // Instant curtain lock on tab switch / app blur
   useEffect(() => {
     const lock = () => {
-      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+      if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
       setHolding(false);
+      setHoldProgress(0);
       setRevealed(false);
       setCurtainOpen(true);
     };
@@ -73,21 +76,34 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   useEffect(() => {
     return () => {
       if (posterUrl) URL.revokeObjectURL(posterUrl);
+      if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
     };
   }, [posterUrl]);
 
   const startHold = () => {
     setHolding(true);
-    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-    holdTimerRef.current = setTimeout(() => {
-      setRevealed(true);
-      audioEngine.playSfx('click', settings.sfxEnabled);
-    }, 350);
+    setHoldProgress(0);
+    holdStartRef.current = performance.now();
+    if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
+    const tick = (now: number) => {
+      const pct = Math.min(1, (now - holdStartRef.current) / 350);
+      setHoldProgress(pct);
+      if (pct >= 1) {
+        setRevealed(true);
+        audioEngine.playSfx('click', settings.sfxEnabled);
+        holdRafRef.current = null;
+        return;
+      }
+      holdRafRef.current = requestAnimationFrame(tick);
+    };
+    holdRafRef.current = requestAnimationFrame(tick);
   };
 
   const endHold = () => {
-    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
+    holdRafRef.current = null;
     setHolding(false);
+    setHoldProgress(0);
     setRevealed(false);
   };
 
@@ -200,7 +216,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   // Setup screen
   if (!session) {
     return (
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-zinc-950 px-4 pb-8 pt-4 text-zinc-100">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-amber-500" />
@@ -284,7 +300,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const activeTwist = session.activeTwistIndex >= 0 ? session.twists[session.activeTwistIndex] : null;
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-zinc-950 px-4 pb-8 pt-4 text-zinc-100">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
       <StingerOverlay label={stinger} onDismiss={() => setStinger(null)} />
 
       <div className="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2.5">
@@ -345,11 +361,26 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
           >
             {!revealed ? (
               <>
-                <Fingerprint className={`mb-3 h-14 w-14 ${holding ? 'text-amber-400 animate-pulse' : 'text-zinc-500'}`} />
+                <div className="relative mb-3 flex h-24 w-24 items-center justify-center">
+                  <svg viewBox="0 0 88 88" className="absolute inset-0 -rotate-90" aria-hidden="true">
+                    <circle cx="44" cy="44" r="38" fill="none" stroke="#27272a" strokeWidth="4" />
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r="38"
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeWidth="4"
+                      strokeDasharray={2 * Math.PI * 38}
+                      strokeDashoffset={2 * Math.PI * 38 * (1 - holdProgress)}
+                    />
+                  </svg>
+                  <Fingerprint className={`h-11 w-11 transition-colors ${holding ? 'text-amber-400' : 'text-zinc-500'}`} />
+                </div>
                 <p className="font-display text-xl font-bold uppercase tracking-wider text-amber-400">
                   {holding ? 'ODPIECZĘTOWUJĘ…' : 'PRZYTRZYMAJ ABY PODEJRZEĆ'}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                <p className="mt-1 font-mono-dossier text-[11px] text-zinc-500">
                   Puść palec, żeby natychmiast zakryć akta.
                 </p>
               </>

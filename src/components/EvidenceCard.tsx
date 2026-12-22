@@ -118,12 +118,12 @@ export function EvidenceCard({
       type="button"
       onClick={onSelect}
       disabled={!onSelect || isBurned}
-      className={`group relative w-full rounded-lg border p-3 text-left transition ${tilt} ${
+      className={`group relative w-full rounded-xl border p-3.5 text-left transition duration-200 ${tilt} ${
         isBurned
           ? 'cursor-not-allowed border-zinc-800 bg-zinc-950/90 opacity-65'
           : selected
-          ? 'border-amber-500 bg-zinc-900 shadow-[0_0_24px_rgba(245,158,11,0.22)]'
-          : 'border-zinc-800 bg-zinc-900/90 hover:border-amber-500/60'
+          ? 'border-[var(--accent)] bg-zinc-900 shadow-[0_0_24px_rgba(245,158,11,0.22)]'
+          : 'border-zinc-800 bg-[var(--surface)]/95 hover:-translate-y-0.5 hover:border-[var(--accent)]/60'
       }`}
     >
       {/* Masking tape SVG */}

@@ -70,7 +70,10 @@ export function NpcPortrait({ suspect, state = 'calm', size = 'md' }: NpcPortrai
           )}
         </svg>
       </div>
-      <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider ${meta.text}`}>
+      <span
+        className="font-mono-dossier text-[9px] font-bold uppercase tracking-[0.14em]"
+        style={{ color: meta.ring === '#52525b' ? '#a1a1aa' : meta.ring }}
+      >
         {meta.label}
       </span>
     </div>

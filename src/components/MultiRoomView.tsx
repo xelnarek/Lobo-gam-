@@ -478,6 +478,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         <div className="grid gap-5 md:grid-cols-12">
           <div className="space-y-4 border border-[var(--border)] bg-[var(--surface)] p-5 md:col-span-5 text-center">
             {qrUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={qrUrl} alt={`Kod QR pokoju ${room.code}`} className="mx-auto h-48 w-48 border border-[var(--border-strong)]" />
             )}
             <div className="font-mono-dossier text-3xl font-bold tracking-[0.25em] text-[var(--accent)]">
@@ -496,6 +497,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             <div className="grid gap-2.5 sm:grid-cols-2">
               {players.map((p) => (
                 <div key={p.uid} className="flex items-center gap-3 border border-[var(--border)] bg-[#0c0c10] p-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.avatar} alt={p.nick} className="h-11 w-11 border border-[var(--border-strong)] object-cover" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-[var(--ink)]">

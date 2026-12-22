@@ -73,6 +73,7 @@ export function AvatarStudio({ nick, color, avatar, onChange }: AvatarStudioProp
   return (
     <div className="space-y-3 border border-[var(--border)] bg-[var(--surface-2)] p-3.5">
       <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={previewUrl}
           alt={nick || 'Awatar gracza'}

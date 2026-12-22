@@ -160,8 +160,24 @@ export function AtmosphereCanvas({
         ref={canvasRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 opacity-80"
+        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0 }}
       />
-      <svg aria-hidden="true" className="film-grain" width="100%" height="100%">
+      <svg
+        aria-hidden="true"
+        className="film-grain"
+        width="100%"
+        height="100%"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          opacity: 0.04,
+          pointerEvents: 'none',
+          zIndex: 40,
+          mixBlendMode: 'screen',
+        }}
+      >
         <filter id="lobo-noise">
           <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" />
         </filter>

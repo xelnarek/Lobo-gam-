@@ -258,6 +258,7 @@ export function FinaleView({
               )}
             </div>
             {posterUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={posterUrl}
                 alt="Plakat finałowy Lobo game"
