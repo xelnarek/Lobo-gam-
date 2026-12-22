@@ -122,7 +122,9 @@ export function SoloActionToolbar({
       >
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || twistCount >= maxRounds}
+          aria-label={twistCount >= maxRounds ? 'Wykorzystano limit zwrotów akcji' : 'Dodaj zwrot akcji'}
+          title={twistCount >= maxRounds ? 'Wykorzystano limit rund.' : 'Dodaj zwrot akcji.'}
           onClick={onTriggerTwist}
           className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-700/70 bg-red-950/40 px-2.5 font-mono-dossier text-[11px] font-bold uppercase text-red-300 transition hover:bg-red-950/70 disabled:opacity-50 sm:px-3"
         >

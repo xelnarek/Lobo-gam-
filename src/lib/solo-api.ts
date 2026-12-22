@@ -69,7 +69,10 @@ export async function requestSoloTwist(active: SoloActiveState): Promise<{
   twist: TwistResponse;
 }> {
   const { caseData, settings } = active;
-  const nextRound = Math.min(settings.rounds, active.twistHistory.length + 1);
+  if (active.twistHistory.length >= settings.rounds) {
+    throw new Error('Wykorzystano limit zwrotów akcji w tej sprawie.');
+  }
+  const nextRound = active.twistHistory.length + 1;
   const existingTwist = caseData.twists[nextRound - 1];
   const availableEvIds = caseData.evidence
     .map((e) => e.id)

@@ -51,15 +51,11 @@ export function SoloDossierBoard({
     burnedEvidenceIds
   );
 
-  const isPointInDropZone = (pagePoint: { x: number; y: number }): boolean => {
+  const isPointInDropZone = (pointerPoint: { x: number; y: number }): boolean => {
     const el = dropZoneRef.current;
-    if (!el || typeof window === 'undefined') return false;
-    const rect = el.getBoundingClientRect();
-    const clientPoint = {
-      x: pagePoint.x - window.scrollX,
-      y: pagePoint.y - window.scrollY,
-    };
-    return isPointInsideRect(clientPoint, rect, 18);
+    if (!el) return false;
+    // Motion's PanInfo.point and getBoundingClientRect() both use viewport coordinates.
+    return isPointInsideRect(pointerPoint, el.getBoundingClientRect(), 18);
   };
 
   const handleDragMove = (point: { x: number; y: number }) => {

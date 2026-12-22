@@ -172,6 +172,10 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const triggerTwist = async (isAmbush = false) => {
     if (busy) return;
+    if (active.twistHistory.length >= settings.rounds) {
+      setErrorMsg('Wykorzystano limit zwrotów akcji w tej sprawie.');
+      return;
+    }
     setErrorMsg('');
     setBusy(true);
     try {

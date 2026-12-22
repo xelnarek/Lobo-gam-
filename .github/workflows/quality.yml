@@ -40,6 +40,9 @@ jobs:
       - name: Engine regression tests
         run: npx --yes --package=tsx@4.20.6 tsx scripts/verify-engine.ts
 
+      - name: Unit tests
+        run: npx --yes --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
+
       - name: Production build
         run: npm run build
         env:

@@ -102,7 +102,9 @@ export function SoloActionView({
           <button
             key={ch.id}
             type="button"
+            disabled={busy}
             onClick={() => {
+              if (busy) return;
               audioEngine.playSfx('click', settings.sfxEnabled);
               const nextTension = Math.max(0, Math.min(100, tension + (ch.tensionDelta ?? 8)));
               const nextNerves = Math.max(0, Math.min(100, active.nerves + ch.nervesDelta));
@@ -127,7 +129,7 @@ export function SoloActionView({
                 });
               }
             }}
-            className="flex min-h-[54px] items-start gap-2.5 rounded-lg border border-zinc-800 bg-[var(--surface)] p-4 text-left transition hover:border-[var(--accent)]"
+            className="flex min-h-[54px] items-start gap-2.5 rounded-lg border border-zinc-800 bg-[var(--surface)] p-4 text-left transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Zap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
             <span className="text-sm font-semibold text-zinc-100">
@@ -229,7 +231,9 @@ export function SoloInterrogateView({
           <button
             key={idx}
             type="button"
+            disabled={busy}
             onClick={() => {
+              if (busy) return;
               audioEngine.playSfx('click', settings.sfxEnabled);
               const nextChoices = [...active.interrogationChoices, idx];
               const nextIdx = active.interrogationIndex + 1;
@@ -243,7 +247,7 @@ export function SoloInterrogateView({
                 });
               }
             }}
-            className="min-h-[54px] rounded-lg border border-zinc-800 bg-[var(--surface)] p-4 text-left text-sm leading-snug text-zinc-100 transition hover:border-[var(--accent)]"
+            className="min-h-[54px] rounded-lg border border-zinc-800 bg-[var(--surface)] p-4 text-left text-sm leading-snug text-zinc-100 transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="mr-2 font-mono-dossier font-bold text-[var(--accent)]">#{idx + 1}</span>
             {st}
