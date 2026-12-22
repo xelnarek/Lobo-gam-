@@ -42,7 +42,7 @@ import { FinaleView } from './FinaleView';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { CaseEventPanel } from './CaseEventPanel';
-import { generateCaseEvent, resolveCaseEventVotes } from '@/src/lib/case-events';
+import { generateCaseEvent, resolveCaseEventVotes, selectEventEvidenceToReveal } from '@/src/lib/case-events';
 import { ThemeArtwork } from './ThemeArtwork';
 import type {
   ActionDoc,
@@ -421,7 +421,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         voteRound: 1,
         tension: settings.intensity * 8,
         fallbackUsed: intro.fallbackUsed,
-        activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer'),
+        activeEvent: generateCaseEvent(intro.gameId, 1, 'multiplayer', {
+          caseTitle: intro.title,
+          theme: settings.theme,
+          settingLabel: intro.settingLabel,
+          suspects: intro.suspects,
+          evidence: intro.evidence,
+        }),
       });
       audioEngine.playSfx('gong', room.settings.sfxEnabled);
     } catch (e) {
@@ -470,7 +476,13 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         phase: 'twist',
         round: nextRound,
         activeTwist: tw,
-        activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer'),
+        activeEvent: generateCaseEvent(room.gameId, nextRound, 'multiplayer', {
+          caseTitle: room.caseTitle,
+          theme: room.settings.theme,
+          settingLabel: room.settingLabel,
+          suspects: room.suspects,
+          evidence: room.evidence,
+        }),
         hotSeatTargetUid: target?.uid ?? null,
         hotSeatQuestion: tw.hotSeatQuestion,
         tension: Math.min(100, (room.tension ?? 20) + (tw.tensionDelta ?? 15)),
@@ -674,8 +686,9 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       const event = room.activeEvent;
       const result = resolveCaseEventVotes(event, eventVoteMap);
       const effects = result.option.effects;
-      const eligible = room.evidence.filter((item) => !item.isRevealed && !item.burned && item.unlockRound <= event.round);
-      const revealIds = new Set(eligible.slice(0, effects.revealEvidenceCount).map((item) => item.id));
+      const revealIds = new Set(
+        selectEventEvidenceToReveal(event, room.evidence, effects.revealEvidenceCount)
+      );
       const evidence = room.evidence.map((item) => revealIds.has(item.id) ? { ...item, isRevealed: true } : item);
       const tension = Math.max(0, Math.min(100, (room.tension ?? 0) + effects.tensionDelta));
       const roundEndsAt = room.roundEndsAt === null
