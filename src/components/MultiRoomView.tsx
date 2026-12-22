@@ -844,6 +844,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           />
 
           <CaseEventPanel
+            mode="multiplayer"
+            hasTimer={Boolean(room.roundEndsAt)}
             event={room.activeEvent}
             selectedChoiceId={myEventChoice}
             choiceCounts={isHost ? eventVoteCounts : undefined}

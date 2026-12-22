@@ -12,21 +12,23 @@ interface CaseEventPanelProps {
   onChoose?: (choiceId: string) => void;
   onResolve?: () => void;
   resolving?: boolean;
+  mode?: 'solo' | 'multiplayer';
+  hasTimer?: boolean;
 }
 
-function effectLine(option: CaseEventOption): string {
+function effectLine(option: CaseEventOption, mode: 'solo' | 'multiplayer', hasTimer: boolean): string {
   const e = option.effects;
   const parts: string[] = [];
   if (e.tensionDelta !== 0) parts.push('Napięcie ' + (e.tensionDelta > 0 ? '+' : '') + e.tensionDelta);
-  if (e.nervesDelta !== 0) parts.push('Nerwy ' + (e.nervesDelta > 0 ? '+' : '') + e.nervesDelta);
-  if (e.suspicionDelta !== 0) parts.push('Podejrzenie ' + (e.suspicionDelta > 0 ? '+' : '') + e.suspicionDelta);
-  if (e.scoreDelta !== 0) parts.push('Punkty +' + e.scoreDelta);
+  if (mode === 'solo' && e.nervesDelta !== 0) parts.push('Nerwy ' + (e.nervesDelta > 0 ? '+' : '') + e.nervesDelta);
+  if (mode === 'solo' && e.suspicionDelta !== 0) parts.push('Podejrzenie ' + (e.suspicionDelta > 0 ? '+' : '') + e.suspicionDelta);
+  if (mode === 'solo' && e.scoreDelta !== 0) parts.push('Punkty +' + e.scoreDelta);
   if (e.revealEvidenceCount > 0) parts.push('Trop +' + e.revealEvidenceCount);
-  if (e.timeDeltaSeconds !== 0) parts.push('Czas ' + (e.timeDeltaSeconds > 0 ? '+' : '') + e.timeDeltaSeconds + 's');
+  if (hasTimer && e.timeDeltaSeconds !== 0) parts.push('Czas ' + (e.timeDeltaSeconds > 0 ? '+' : '') + e.timeDeltaSeconds + 's');
   return parts.join(' · ') || 'Bez natychmiastowych zmian';
 }
 
-export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCounts, statusText, disabled = false, onChoose, onResolve, resolving = false }: CaseEventPanelProps) {
+export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCounts, statusText, disabled = false, onChoose, onResolve, resolving = false, mode = 'solo', hasTimer = true }: CaseEventPanelProps) {
   if (!event) {
     return lastOutcome ? (
       <div className="border border-[var(--accent)]/50 bg-[var(--surface)] px-3 py-2.5">
@@ -62,7 +64,7 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
                   <span className="mt-1.5 font-display text-lg font-bold text-[var(--ink)]">{option.label}</span>
                   <span className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{option.description}</span>
                   <span className="mt-3 border-t border-[var(--border)] pt-2 text-xs leading-relaxed text-[var(--ink)]">{option.consequence}</span>
-                  <span className="mt-auto pt-3 font-mono-dossier text-[9px] uppercase tracking-wide text-[var(--accent)]">{effectLine(option)}</span>
+                  <span className="mt-auto pt-3 font-mono-dossier text-[9px] uppercase tracking-wide text-[var(--accent)]">{effectLine(option, mode, hasTimer)}</span>
                   {typeof count === 'number' && <span className="mt-1 font-mono-dossier text-[10px] text-zinc-400">Głosy: {count}</span>}
                   {selected && <span className="mt-1 font-mono-dossier text-[10px] font-bold uppercase text-[var(--accent)]">Twój wybór zapisany</span>}
                 </button>
