@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     let interrogationFeedback: Array<{ round: number; correct: boolean; reason: string }> = [];
     let awards = [] as FinaleResponse['awards'];
 
-    if (isSolo || input.settings.mode === 'duo_coop' || input.settings.mode === 'party_coop') {
+    if (isSolo) {
       const res = scoreSoloGame(input.settings.mode, solution, input.verdict);
       won = res.won;
       score = res.score;
@@ -79,6 +79,22 @@ export async function POST(req: NextRequest) {
             titleAward: won ? 'Sokole Oko' : 'Świadek Przypadkowy',
           }));
       }
+    } else if (input.settings.mode === 'duo_coop' || input.settings.mode === 'party_coop') {
+      const res = tallyCooperativeVotes(
+        input.players,
+        input.votes,
+        solution.culpritId,
+        [...new Set([solution.culpritId, ...solution.plan.npcSecrets.map((secret) => secret.npcId)])]
+      );
+      awards = res.awards;
+      won = res.culpritCaught;
+      score = awards.reduce((total, award) => total + award.points, 0);
+      maxScore = Math.max(100, input.players.filter((player) => !player.isSpectator).length * 100);
+      rankTitle = won ? 'Zespół Nieomylnych' : 'Zespół z Luką';
+      breakdown = awards.map((award) => ({
+        label: `${award.nick} · ${award.correct ? 'wskazał sprawcę' : 'nietrafiony trop'}`,
+        points: award.points,
+      }));
     } else if (isDuel) {
       const res = scoreDuoDuel(input.players, solution, input.verdict.duelAnswers);
       awards = res.awards;
