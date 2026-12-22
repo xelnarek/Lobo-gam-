@@ -225,7 +225,11 @@ export function LoboApp() {
                   theme: persistedSolo.settings.theme,
                   settingLabel: persistedSolo.caseData.settingLabel,
                   suspects: persistedSolo.caseData.suspects,
-                  evidence: persistedSolo.caseData.evidence,
+                  evidence: persistedSolo.caseData.evidence.map((item) => ({
+                    ...item,
+                    isRevealed: item.isRevealed || persistedSolo.revealedEvidenceIds.includes(item.id),
+                    burned: Boolean(item.burned) || persistedSolo.burnedEvidenceIds.includes(item.id),
+                  })),
                 }
               ),
               caseEventIndex: persistedSolo.caseEventIndex ?? 1,
