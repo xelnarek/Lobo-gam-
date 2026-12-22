@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validateMystery } from './deduction-validator';
 import { ALL_FALLBACK_CASES } from './fallback';
-import { scoreSoloGame } from './scoring';
+import { scoreSoloGame, tallyCooperativeVotes } from './scoring';
 import {
   computeInvestigationProgress,
   evaluateSuspectScan,
@@ -255,4 +255,41 @@ test('interrogation reactions change witness posture and preserve a bounded memo
   assert.equal(bluff.npcNewState, 'defensive');
   assert.ok(pressure.npcMemoryNote.includes('Kto widział wejście?'));
   assert.ok(pressure.npcMemoryNote.length <= 175);
+});
+
+
+test('cooperative verdict votes for NPC suspects, excludes spectators and detects tie', () => {
+  const players = [
+    { uid: 'p1', nick: 'Ala' },
+    { uid: 'p2', nick: 'Bartek' },
+    { uid: 'p3', nick: 'Celina' },
+    { uid: 'spectator', nick: 'Obserwator', isSpectator: true },
+  ];
+  const caught = tallyCooperativeVotes(
+    players,
+    {
+      p1: 'suspect-real',
+      p2: 'suspect-real',
+      p3: 'suspect-false',
+      spectator: 'suspect-real',
+      unknown: 'suspect-real',
+    },
+    'suspect-real',
+    ['suspect-real', 'suspect-false']
+  );
+  assert.equal(caught.culpritCaught, true);
+  assert.deepEqual(caught.topVotedUids, ['suspect-real']);
+  assert.equal(caught.awards.length, 3);
+  assert.equal(caught.awards.find((award) => award.uid === 'p1')?.points, 100);
+  assert.equal(caught.awards.find((award) => award.uid === 'p3')?.points, 25);
+
+  const tied = tallyCooperativeVotes(
+    players,
+    { p1: 'suspect-real', p2: 'suspect-false', p3: 'suspect-real' },
+    'suspect-real',
+    ['suspect-real', 'suspect-false']
+  );
+  assert.equal(tied.isTie, true);
+  assert.equal(tied.culpritCaught, false);
+  assert.deepEqual(new Set(tied.topVotedUids), new Set(['suspect-real', 'suspect-false']));
 });

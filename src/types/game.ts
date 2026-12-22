@@ -551,6 +551,7 @@ export const FinaleRequestSchema = z.object({
   reports: z.array(z.string().max(220)).max(16).default([]),
   players: z.array(PlayerSummaryInputSchema).max(12).default([]),
   votes: z.record(z.string(), z.string()).default({}),
+  suspectIds: z.array(z.string().min(1).max(80)).max(12).default([]),
   actionNotes: z.array(z.string().max(200)).max(16).default([]),
 });
 export type FinaleRequest = z.infer<typeof FinaleRequestSchema>;

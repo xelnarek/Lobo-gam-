@@ -287,13 +287,18 @@ export function generateCaseEvent(
     { tensionDelta: 14, nervesDelta: 8, suspicionDelta: 10, scoreDelta: 42, timeDeltaSeconds: -12 }
   );
 
+  const beatNarration = fillBeat(beat.narration, values);
+  const caseNarration = beatNarration.includes(context.caseTitle)
+    ? beatNarration
+    : 'Sprawa „' + context.caseTitle.slice(0, 80) + '”. ' + beatNarration;
+
   return {
     id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
     round: safeSequence,
     kicker: (context.theme ? THEME_EVENT_LABELS[context.theme] + ' / ' : '') +
       fillBeat(beat.kicker, values) + (context.settingLabel ? ' / ' + context.settingLabel.slice(0, 48) : ''),
     title: fillBeat(beat.title, values),
-    narration: fillBeat(beat.narration, values),
+    narration: caseNarration,
     detail: fillBeat(beat.detail, values),
     actLabel: eventActLabel(safeSequence),
     caseTitle: context.caseTitle,

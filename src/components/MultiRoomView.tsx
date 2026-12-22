@@ -593,6 +593,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             .slice(-16),
           players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait, isSpectator: p.isSpectator })),
           votes: votesMap,
+          suspectIds: isCoopCase ? room.suspects.map((suspect) => suspect.id) : [],
           actionNotes: events.map((e) => e.text).slice(0, 10),
         }),
       });

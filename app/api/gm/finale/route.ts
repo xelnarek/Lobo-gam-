@@ -12,6 +12,7 @@ import {
   rankTitleFromScore,
   scoreDuoDuel,
   scoreSoloGame,
+  tallyCooperativeVotes,
   tallyMultiVotes,
 } from '@/src/lib/scoring';
 
@@ -80,11 +81,21 @@ export async function POST(req: NextRequest) {
           }));
       }
     } else if (input.settings.mode === 'duo_coop' || input.settings.mode === 'party_coop') {
+      const sealedSuspectIds = new Set([
+        solution.culpritId,
+        ...solution.plan.lieMatrix.map((entry) => entry.npcId),
+        ...solution.plan.npcSecrets.map((secret) => secret.npcId),
+        solution.plan.redHerring?.suspectId ?? '',
+        solution.plan.falseLeadRef,
+      ].filter(Boolean));
+      const candidateIds = input.suspectIds.length > 0
+        ? input.suspectIds.filter((id) => sealedSuspectIds.has(id))
+        : Array.from(sealedSuspectIds);
       const res = tallyCooperativeVotes(
         input.players,
         input.votes,
         solution.culpritId,
-        [...new Set([solution.culpritId, ...solution.plan.npcSecrets.map((secret) => secret.npcId)])]
+        candidateIds
       );
       awards = res.awards;
       won = res.culpritCaught;
