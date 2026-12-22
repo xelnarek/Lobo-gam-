@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { TwistArchetypeSchema, TwistRequestSchema, type TwistResponse } from '@/src/types/game';
 import { CryptoConfigError, unsealSolution } from '@/src/lib/crypto';
+import { verifyFirebaseRoomHost } from '@/src/lib/auth';
 import { computeTwistEffect, evaluateConfrontation, stingerForArchetype } from '@/src/lib/escalation';
 import { buildFallbackTwist, sealLeaksForRound } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
@@ -34,6 +35,12 @@ export async function POST(req: NextRequest) {
   }
 
   const input = parsed.data;
+  if (input.roomCode) {
+    const hostAuth = await verifyFirebaseRoomHost(req.headers.get('authorization'), input.roomCode);
+    if (!hostAuth.ok) {
+      return NextResponse.json({ error: hostAuth.error }, { status: hostAuth.status });
+    }
+  }
   const roomOrSolo = input.roomCode || 'solo';
 
   try {
