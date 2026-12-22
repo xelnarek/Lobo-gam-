@@ -11,6 +11,7 @@ import { enforceAiRateLimit } from '@/src/lib/rate-limit';
 import { buildSystemPrompt, TWIST_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
 import {
   evaluateSuspectScan,
+  getInterrogationReaction,
   INTERROGATION_APPROACHES,
   pickContextualFallbackInterrogation,
 } from '@/src/lib/solo-mechanics';
@@ -30,6 +31,38 @@ const AiTwistRawSchema = z.object({
   tensionDelta: z.number().int().min(-15).max(30).optional(),
   suspicionShift: z.number().int().min(-2).max(2).default(0),
 });
+
+function buildInterrogationFallback(input: z.infer<typeof TwistRequestSchema>): TwistResponse {
+  const approach = INTERROGATION_APPROACHES[input.interrogationApproach];
+  const base = pickContextualFallbackInterrogation({
+    npcName: input.npcName || 'Świadek',
+    question: input.question || '',
+    round: input.round,
+    caseTitle: input.caseTitle,
+  });
+  const npcAnswer = `${approach.opening} ${base.npcAnswer}`.slice(0, 320);
+  const reaction = getInterrogationReaction(input.interrogationApproach, input.question || '', npcAnswer);
+  return {
+    archetype: 'dirty_leak',
+    headline: `${approach.label}: odpowiedź świadka`,
+    narration: `${approach.opening} ${base.narration}`.slice(0, 360),
+    detail: `${approach.description} ${base.detail}`.slice(0, 220),
+    stamp: 'PRZESŁUCHANIE',
+    hotSeatQuestion: '',
+    leakHint: '',
+    sealedLeaks: [],
+    npcAnswer,
+    npcNewState: reaction.npcNewState,
+    npcMemoryNote: reaction.npcMemoryNote,
+    timePenaltySeconds: 0,
+    tensionDelta: approach.tensionDelta,
+    spotlightSeconds: 0,
+    bonusPoints: 0,
+    hardcoreFail: false,
+    suspicionShift: 0,
+    fallbackUsed: true,
+  };
+}
 
 export async function POST(req: NextRequest) {
   const rateLimitResponse = await enforceAiRateLimit(req);
@@ -141,31 +174,7 @@ export async function POST(req: NextRequest) {
     if (input.type === 'interrogate') {
       const approach = INTERROGATION_APPROACHES[input.interrogationApproach];
       if (input.settings.apiUsage !== 'dynamic') {
-        const base = pickContextualFallbackInterrogation({
-          npcName: input.npcName || 'Świadek',
-          question: input.question || '',
-          round: input.round,
-          caseTitle: input.caseTitle,
-        });
-        const resp: TwistResponse = {
-          archetype: 'dirty_leak',
-          headline: `${approach.label}: odpowiedź świadka`,
-          narration: `${approach.opening} ${base.narration}`.slice(0, 360),
-          detail: `${approach.description} ${base.detail}`.slice(0, 220),
-          stamp: 'PRZESŁUCHANIE',
-          hotSeatQuestion: '',
-          leakHint: '',
-          sealedLeaks: [],
-          npcAnswer: `${approach.opening} ${base.npcAnswer}`.slice(0, 320),
-          timePenaltySeconds: 0,
-          tensionDelta: approach.tensionDelta,
-          spotlightSeconds: 0,
-          bonusPoints: 0,
-          hardcoreFail: false,
-          suspicionShift: 0,
-          fallbackUsed: true,
-        };
-        return NextResponse.json(resp);
+        return NextResponse.json(buildInterrogationFallback(input));
       }
       if (input.previousQuestions.length >= 5) {
         return NextResponse.json(
@@ -210,20 +219,12 @@ export async function POST(req: NextRequest) {
       });
 
       if (!aiRes.ok) {
-        return NextResponse.json(
-          buildFallbackTwist({
-            settings: input.settings,
-            mode: input.settings.mode,
-            round: input.round,
-            gameId: input.gameId,
-            npcName: input.npcName,
-            question: input.question,
-            caseTitle: input.caseTitle,
-          })
-        );
+        return NextResponse.json(buildInterrogationFallback(input));
       }
 
       const d = aiRes.data;
+      const npcAnswer = d.npcAnswer || d.narration;
+      const reaction = getInterrogationReaction(input.interrogationApproach, input.question || '', npcAnswer);
       const resp: TwistResponse = {
         archetype: 'dirty_leak',
         headline: d.headline,
@@ -233,7 +234,9 @@ export async function POST(req: NextRequest) {
         hotSeatQuestion: '',
         leakHint: '',
         sealedLeaks: [],
-        npcAnswer: d.npcAnswer || d.narration,
+        npcAnswer,
+        npcNewState: reaction.npcNewState,
+        npcMemoryNote: reaction.npcMemoryNote,
         timePenaltySeconds: 0,
         tensionDelta: approach.tensionDelta,
         spotlightSeconds: 0,

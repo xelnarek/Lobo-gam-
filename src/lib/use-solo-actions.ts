@@ -252,10 +252,19 @@ export function useSoloActions({
     try {
       const data = await requestSoloInterrogate(active, npc.id, npc.name, askText, askApproach);
       audioEngine.playSfx('leakRadio', settings.sfxEnabled);
+      const nextStates = data.npcNewState
+        ? { ...active.npcStates, [npc.id]: data.npcNewState }
+        : active.npcStates;
+      const previousMemory = active.npcMemory[npc.id] ?? [];
+      const nextMemory = data.npcMemoryNote
+        ? { ...active.npcMemory, [npc.id]: [...previousMemory, data.npcMemoryNote].slice(-4) }
+        : active.npcMemory;
       onUpdate({
         ...active,
         customQuestionsUsed: active.customQuestionsUsed + 1,
         tension: Math.min(100, tension + (data.tensionDelta ?? 6)),
+        npcStates: nextStates,
+        npcMemory: nextMemory,
         dynamicAnswers: [
           { npcName: npc.name, question: askText.trim(), answer: data.npcAnswer || data.narration, approach: askApproach },
           ...active.dynamicAnswers,

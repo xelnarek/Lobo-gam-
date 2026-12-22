@@ -44,6 +44,22 @@ export const INTERROGATION_APPROACHES: Record<InterrogationApproach, {
   },
 };
 
+export function getInterrogationReaction(
+  approach: InterrogationApproach,
+  question: string,
+  answer: string
+): { npcNewState?: NpcState; npcMemoryNote: string } {
+  const profile = INTERROGATION_APPROACHES[approach];
+  const npcNewState: NpcState | undefined =
+    approach === 'pressure' ? 'hostile' : approach === 'bluff' ? 'defensive' : undefined;
+  const safeQuestion = question.trim().slice(0, 64);
+  const safeAnswer = answer.trim().slice(0, 96);
+  return {
+    npcNewState,
+    npcMemoryNote: `${profile.label}: pytanie „${safeQuestion}” → odpowiedź „${safeAnswer}”`.slice(0, 175),
+  };
+}
+
 export function getConfrontableEvidence(
   evidence: readonly EvidenceCard[],
   revealedEvidenceIds: readonly string[],

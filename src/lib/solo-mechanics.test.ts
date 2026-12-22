@@ -7,6 +7,7 @@ import {
   computeInvestigationProgress,
   evaluateSuspectScan,
   getConfrontableEvidence,
+  getInterrogationReaction,
   INTERROGATION_APPROACHES,
   getTestedForNpc,
   isPairTested,
@@ -219,4 +220,16 @@ test('interrogation approaches have distinct, deliberate pressure costs', () => 
   assert.equal(INTERROGATION_APPROACHES.pressure.tensionDelta, 10);
   assert.equal(INTERROGATION_APPROACHES.bluff.tensionDelta, 7);
   assert.equal(new Set(Object.values(INTERROGATION_APPROACHES).map((item) => item.label)).size, 3);
+});
+
+
+test('interrogation reactions change witness posture and preserve a bounded memory note', () => {
+  const calm = getInterrogationReaction('calm', 'Gdzie byłeś?', 'W domu.');
+  const pressure = getInterrogationReaction('pressure', 'Kto widział wejście?', 'Nie pamiętam.');
+  const bluff = getInterrogationReaction('bluff', 'Znam drugi telefon.', 'To nie mój telefon.');
+  assert.equal(calm.npcNewState, undefined);
+  assert.equal(pressure.npcNewState, 'hostile');
+  assert.equal(bluff.npcNewState, 'defensive');
+  assert.ok(pressure.npcMemoryNote.includes('Kto widział wejście?'));
+  assert.ok(pressure.npcMemoryNote.length <= 175);
 });
