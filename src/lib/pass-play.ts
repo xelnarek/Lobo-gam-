@@ -8,6 +8,7 @@ import {
 import { FALLBACK_CASES_A } from './fallback-cases-a';
 import { FALLBACK_CASES_B } from './fallback-cases-b';
 import { FALLBACK_CASES_C } from './fallback-cases-c';
+import { FALLBACK_CASES_EXTRA } from './fallback-cases-extra';
 import {
   FALLBACK_TWISTS,
   FORBIDDEN_WORD_POOL,
@@ -21,10 +22,13 @@ const CASES: FallbackCaseBlueprint[] = [
   ...FALLBACK_CASES_A,
   ...FALLBACK_CASES_B,
   ...FALLBACK_CASES_C,
+  ...FALLBACK_CASES_EXTRA,
 ];
 
 function pickCase(theme: ThemeSlug, seed: number): FallbackCaseBlueprint {
-  return CASES.find((c) => c.theme === theme) ?? CASES[Math.abs(seed) % CASES.length];
+  const matching = CASES.filter((item) => item.theme === theme);
+  const pool = matching.length > 0 ? matching : CASES;
+  return pool[Math.abs(seed) % pool.length];
 }
 
 function pickLocalPenalty(settings: GameSettings, seed: number): string {
@@ -90,17 +94,27 @@ export function buildPassPlaySession(
     stage: 'deal',
     players: cleanNicks.map((nick, idx) => {
       const isCulprit = idx === culpritIdx;
+      const suspect = bp.suspects[idx % Math.max(1, bp.suspects.length)];
+      const privateSecret = suspect
+        ? bp.plan.npcSecrets.find((item) => item.npcId === suspect.id)?.secret
+        : undefined;
+      const evidence = bp.evidence[(Math.abs(seed) + idx) % Math.max(1, bp.evidence.length)];
+      const witnessPack = idx % 2 === 0 ? bp.coopClues.packA : bp.coopClues.packB;
       return {
         id: `pp-${idx}`,
         nick,
-        roleTitle: isCulprit ? 'SPRAWCA / SABOTAŻYSTA' : 'ŚWIADEK Z SEKRETEM',
+        roleTitle: isCulprit ? 'SPRAWCA / SABOTAŻYSTA' : `ŚWIADEK · ${suspect?.role || 'Z TAJEMNICĄ'}`,
         isCulprit,
         secret: isCulprit
-          ? `To Ty stoisz za sprawą „${bp.title}”. Motyw: ${bp.plan.motive}. Zmyśl twarde alibi!`
-          : `Widziałeś podejrzany ruch przy miejscu zdarzenia. ${bp.coopClues.packA}`,
+          ? `To Ty stoisz za sprawą „${bp.title}”. Metoda: ${bp.plan.crimeMethod}. Motyw: ${bp.plan.motive}. Nie przyznawaj się do dostępu ani do godziny zdarzenia.`
+          : [
+              suspect ? `Znasz słaby punkt wersji: ${suspect.name} (${suspect.role}).` : '',
+              privateSecret || witnessPack,
+              evidence ? `Zwróć uwagę na ślad: ${evidence.title}.` : '',
+            ].filter(Boolean).join(' '),
         objective: isCulprit
-          ? 'Przetrwaj głosowanie i przerzuć winę na innego gracza.'
-          : 'Wspólnie wskażcie prawdziwego sprawcę przy stole.',
+          ? 'Przetrwaj głosowanie. Mieszaj w osi czasu, ale nie zmieniaj wersji co drugie zdanie.'
+          : `Wykorzystaj swoją własną wiedzę. Porównaj ją z innymi, ale nie pokazuj od razu wszystkich kart. ${witnessPack}`,
         item: settings.mechanics.evidenceAndItems ? ITEM_POOL[(seed + idx) % ITEM_POOL.length] : '',
         forbiddenWord: settings.mechanics.forbiddenWord ? FORBIDDEN_WORD_POOL[(seed + idx) % FORBIDDEN_WORD_POOL.length] : '',
         voteTarget: '',
