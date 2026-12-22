@@ -13,7 +13,7 @@ test('splitSpeechText preserves sentence boundaries and empty input', () => {
 });
 
 test('splitSpeechText normalizes whitespace and keeps every word', () => {
-  const input = '  Pierwsze   zdanie.\\nDrugie\\tzdanie!  ';
+  const input = '  Pierwsze   zdanie.\nDrugie\tzdanie!  ';
   assert.deepEqual(splitSpeechText(input), ['Pierwsze zdanie.', 'Drugie zdanie!']);
 });
 

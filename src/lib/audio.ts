@@ -498,7 +498,7 @@ class LoboAudioEngine {
       return;
     }
 
-    const requestedRate = typeof rate === 'number' ? rate : this.activeRate;
+    const requestedRate = typeof rate === 'number' ? rate : 1.0;
     const tuning = NARRATOR_TUNING[narrator];
     this.activeRate = Math.max(0.75, Math.min(1.35, requestedRate * tuning.rate));
     this.activePitch = tuning.pitch;
