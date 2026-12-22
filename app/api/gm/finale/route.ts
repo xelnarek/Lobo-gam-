@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
         input.players,
         input.votes,
         solution.culpritId,
-        solution.plan.npcSecrets.map((secret) => secret.npcId)
+        [...new Set([solution.culpritId, ...solution.plan.npcSecrets.map((secret) => secret.npcId)])]
       );
       awards = res.awards;
       won = res.culpritCaught;
