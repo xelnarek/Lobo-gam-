@@ -8,6 +8,8 @@ Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja uży
 
 Aplikacja jest wdrożona produkcyjnie na Vercel. Repozytorium GitHub przechowuje kod źródłowy; właściwy adres gry to powyższy link Vercel (nie GitHub Pages).
 
+Lektor TTS jest bezpłatny i korzysta z polskich głosów zainstalowanych w systemie lub przeglądarce. Nie wymaga klucza Gemini/OpenAI ani płatnego endpointu. W ustawieniach gry można wybrać konkretny głos; jakość zależy od pakietów mowy zainstalowanych na urządzeniu.
+
 ## Co wymaga konfiguracji online
 
 Strona i serwer Next.js mogą działać bez Firebase. Bez konfiguracji Firebase wyłączone są jednak pokoje sieciowe dla 2–12 graczy. Bez kluczy Gemini/OpenAI aplikacja używa wbudowanych spraw rezerwowych zamiast generowania AI.

@@ -80,20 +80,18 @@ export function SettingsDrawer({
 }: SettingsDrawerProps) {
   const [tab, setTab] = useState<SettingsTab>('intensity');
   const [sysMsg, setSysMsg] = useState('');
-  const [ttsMode, setTtsMode] = useState<'checking' | 'gemini' | 'device'>('checking');
+  const [polishVoices, setPolishVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
 
   useEffect(() => {
     if (!open) return;
-    let active = true;
-    fetch('/api/tts', { cache: 'no-store' })
-      .then((response) => response.ok ? response.json() as Promise<{ available?: boolean }> : null)
-      .then((status) => {
-        if (active) setTtsMode(status?.available ? 'gemini' : 'device');
-      })
-      .catch(() => {
-        if (active) setTtsMode('device');
-      });
-    return () => { active = false; };
+    const syncVoices = () => {
+      setPolishVoices(audioEngine.getPolishVoices());
+      setSelectedVoiceURI(audioEngine.getPreferredVoiceURI());
+    };
+    const unsubscribe = audioEngine.initVoicesListener(syncVoices);
+    syncVoices();
+    return unsubscribe;
   }, [open]);
 
   if (!open) return null;
@@ -280,18 +278,42 @@ export function SettingsDrawer({
 
           {tab === 'audio' && (
             <>
-              <div className="border border-zinc-800 bg-[#0c0c10] p-3 text-xs">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">Silnik polskiego TTS</div>
-                {ttsMode === 'checking' ? (
-                  <p className="mt-1 text-zinc-400">Sprawdzanie dostępności lektora AI…</p>
-                ) : ttsMode === 'gemini' ? (
-                  <p className="mt-1 text-emerald-300">Gemini 3.8 Flash TTS aktywny — naturalna synteza po polsku, niezależna od głosu telefonu.</p>
+              <div className="space-y-2 border border-zinc-800 bg-[#0c0c10] p-3 text-xs">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">Bezpłatny polski TTS — głos urządzenia</div>
+                <p className="mt-1 text-zinc-300">
+                  Synteza działa przez silnik mowy telefonu lub przeglądarki. Nie wymaga Gemini, klucza API ani płatnego limitu.
+                </p>
+                {polishVoices.length > 0 ? (
+                  <p className="mt-1 text-emerald-300">Wykryto {polishVoices.length} polskich głosów. Najwyżej oceniony głos jest wybierany automatycznie.</p>
                 ) : (
-                  <p className="mt-1 text-amber-300">Brak GEMINI_API_KEY po stronie serwera. Gra użyje najlepszego polskiego głosu dostępnego na urządzeniu.</p>
+                  <p className="mt-1 text-amber-300">
+                    Nie wykryto polskiego głosu. W ustawieniach Androida pobierz polski głos dla używanego silnika syntezy mowy (np. Usługi mowy Google), a następnie wróć do gry.
+                  </p>
                 )}
+                <label className="mt-2 block space-y-1">
+                  <span className="font-mono text-[10px] uppercase text-zinc-400">Głos polski</span>
+                  <select
+                    value={selectedVoiceURI}
+                    onChange={(event) => {
+                      audioEngine.setPreferredVoiceURI(event.target.value);
+                      setSelectedVoiceURI(event.target.value);
+                    }}
+                    className="min-h-[42px] w-full rounded border border-zinc-700 bg-[#15151a] px-2 text-xs text-zinc-100"
+                  >
+                    <option value="">Automatycznie — najlepszy dostępny</option>
+                    {polishVoices.map((voice) => (
+                      <option key={voice.voiceURI || voice.name} value={voice.voiceURI}>
+                        {voice.name} · {voice.lang} · {voice.localService ? 'lokalny' : 'sieciowy'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
               <div className="space-y-2">
-                <h3 className="font-mono text-xs uppercase text-[var(--accent)]">5 lektorów MG</h3>
+                <h3 className="font-mono text-xs uppercase text-[var(--accent)]">5 profili narracji</h3>
+                <p className="text-[11px] text-zinc-500">
+                  Profile zmieniają tempo i wysokość głosu. Konkretna barwa zależy od głosu dostępnego w telefonie.
+                </p>
                 {NARRATORS.map((n) => (
                   <div
                     key={n.id}

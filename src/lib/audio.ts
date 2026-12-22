@@ -24,6 +24,45 @@ const BANK_FREQS: Record<AudioBank, [number, number, number, OscillatorType]> = 
   party: [73.42, 110.0, 260, 'triangle'],
 };
 
+const NARRATOR_TUNING: Record<NarratorStyle, { rate: number; pitch: number }> = {
+  noir: { rate: 0.96, pitch: 0.94 },
+  kronikarz: { rate: 1.0, pitch: 1.02 },
+  przyrodniczy: { rate: 0.94, pitch: 0.98 },
+  reporter: { rate: 1.04, pitch: 1.01 },
+  wujek: { rate: 0.96, pitch: 0.92 },
+};
+
+export function splitSpeechText(text: string, maxLength = 220): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+
+  const limit = Math.max(80, Math.min(600, Math.floor(maxLength)));
+  const sentences = normalized.split(/(?<=[.!?…])\s+/u).filter(Boolean);
+  const chunks: string[] = [];
+
+  for (const sentence of sentences) {
+    let remaining = sentence.trim();
+    while (remaining.length > limit) {
+      const probe = remaining.slice(0, limit + 1);
+      const candidates = [
+        probe.lastIndexOf(','),
+        probe.lastIndexOf(';'),
+        probe.lastIndexOf(':'),
+        probe.lastIndexOf(' '),
+      ];
+      const boundary = Math.max(...candidates);
+      const cut = boundary >= Math.floor(limit * 0.55)
+        ? boundary + (probe[boundary] === ' ' ? 0 : 1)
+        : limit;
+      chunks.push(remaining.slice(0, cut).trim());
+      remaining = remaining.slice(cut).trim();
+    }
+    if (remaining) chunks.push(remaining);
+  }
+
+  return chunks.filter(Boolean);
+}
+
 class LoboAudioEngine {
   private ctx: AudioContext | null = null;
   private ambientGain: GainNode | null = null;
@@ -39,10 +78,7 @@ class LoboAudioEngine {
   private queue: string[] = [];
   private activeRate = 1.0;
   private activePitch = 1.0;
-  private speechRequestId = 0;
-  private ttsAbortController: AbortController | null = null;
-  private speechSource: AudioBufferSourceNode | null = null;
-  private generatedSpeechCache = new Map<string, ArrayBuffer>();
+  private preferredVoiceURI = '';
   private wakeLock: WakeLockSentinel | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -87,6 +123,54 @@ class LoboAudioEngine {
     return this.voices;
   }
 
+  private scorePolishVoice(voice: SpeechSynthesisVoice): number {
+    const name = `${voice.name} ${voice.voiceURI}`.toLowerCase();
+    let score = voice.lang.toLowerCase() === 'pl-pl' ? 30 : 10;
+    if (/neural|natural|premium|enhanced/.test(name)) score += 40;
+    if (/google|microsoft/.test(name)) score += 25;
+    if (!voice.localService) score += 12;
+    if (/compact|espeak|robot|legacy/.test(name)) score -= 60;
+    return score;
+  }
+
+  public getPolishVoices(): SpeechSynthesisVoice[] {
+    return this.loadVoices()
+      .filter((voice) => voice.lang.toLowerCase().startsWith('pl'))
+      .sort((a, b) => this.scorePolishVoice(b) - this.scorePolishVoice(a));
+  }
+
+  public getPreferredVoiceURI(): string {
+    if (!this.preferredVoiceURI && typeof window !== 'undefined') {
+      try {
+        this.preferredVoiceURI = window.localStorage.getItem('lobo_tts_voice_v1') ?? '';
+      } catch {
+        // Private browsing may disable localStorage.
+      }
+    }
+    return this.preferredVoiceURI;
+  }
+
+  public setPreferredVoiceURI(uri: string): void {
+    this.preferredVoiceURI = uri;
+    if (typeof window === 'undefined') return;
+    try {
+      if (uri) window.localStorage.setItem('lobo_tts_voice_v1', uri);
+      else window.localStorage.removeItem('lobo_tts_voice_v1');
+    } catch {
+      // Voice selection still works for the current session.
+    }
+  }
+
+  private choosePolishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+    const polish = voices.filter((voice) => voice.lang.toLowerCase().startsWith('pl'));
+    const preferred = this.getPreferredVoiceURI();
+    if (preferred) {
+      const selected = polish.find((voice) => voice.voiceURI === preferred);
+      if (selected) return selected;
+    }
+    return polish.sort((a, b) => this.scorePolishVoice(b) - this.scorePolishVoice(a))[0];
+  }
+
   public initVoicesListener(onReady?: () => void): () => void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return () => undefined;
     const sync = () => {
@@ -94,10 +178,8 @@ class LoboAudioEngine {
       onReady?.();
     };
     sync();
-    window.speechSynthesis.onvoiceschanged = sync;
-    return () => {
-      window.speechSynthesis.onvoiceschanged = null;
-    };
+    window.speechSynthesis.addEventListener('voiceschanged', sync);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', sync);
   }
 
   public isUnlocked(): boolean {
@@ -365,20 +447,8 @@ class LoboAudioEngine {
   }
 
   public stopSpeech(): void {
-    this.speechRequestId += 1;
-    this.ttsAbortController?.abort();
-    this.ttsAbortController = null;
     this.queue = [];
     this.speaking = false;
-    if (this.speechSource) {
-      try {
-        this.speechSource.stop();
-      } catch {
-        // The source may have already finished.
-      }
-      this.speechSource.disconnect();
-      this.speechSource = null;
-    }
     this.setDucking(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -389,92 +459,18 @@ class LoboAudioEngine {
     }
   }
 
-  private cacheGeneratedSpeech(key: string, audio: ArrayBuffer): void {
-    this.generatedSpeechCache.delete(key);
-    this.generatedSpeechCache.set(key, audio.slice(0));
-    while (this.generatedSpeechCache.size > 14) {
-      const oldest = this.generatedSpeechCache.keys().next().value;
-      if (typeof oldest !== 'string') break;
-      this.generatedSpeechCache.delete(oldest);
-    }
-  }
-
-  private async playGeneratedSpeech(
-    text: string,
-    narrator: NarratorStyle,
-    rate: number,
-    requestId: number
-  ): Promise<boolean> {
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-
-    const cacheKey = narrator + '|' + rate.toFixed(2) + '|' + text;
-    let audioData = this.generatedSpeechCache.get(cacheKey);
-
-    if (!audioData) {
-      const controller = new AbortController();
-      this.ttsAbortController = controller;
-      try {
-        const response = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store',
-          signal: controller.signal,
-          body: JSON.stringify({ text, narrator, rate }),
-        });
-        if (!response.ok) return false;
-        audioData = await response.arrayBuffer();
-        if (requestId !== this.speechRequestId) return true;
-        if (audioData.byteLength < 1000) return false;
-        this.cacheGeneratedSpeech(cacheKey, audioData);
-      } catch {
-        return false;
-      } finally {
-        if (this.ttsAbortController === controller) this.ttsAbortController = null;
-      }
-    }
-
-    if (requestId !== this.speechRequestId) return true;
-    try {
-      if (ctx.state === 'suspended') await ctx.resume();
-      if (ctx.state !== 'running') return false;
-      const decoded = await ctx.decodeAudioData(audioData.slice(0));
-      if (requestId !== this.speechRequestId) return true;
-
-      const source = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      source.buffer = decoded;
-      gain.gain.value = 1;
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      this.speechSource = source;
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-        if (this.speechSource === source) this.speechSource = null;
-        if (requestId === this.speechRequestId) {
-          this.speaking = false;
-          this.setDucking(false);
-        }
-      };
-      source.start(0);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   private startBrowserFallback(text: string, onBlocked?: () => void): void {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      typeof SpeechSynthesisUtterance === 'undefined'
+    ) {
       this.speaking = false;
       this.setDucking(false);
       onBlocked?.();
       return;
     }
-    this.queue = text
-      .split(/(?<=[.!?…])\s+/)
-      .map((sentence) => sentence.trim())
-      .filter(Boolean);
+    this.queue = splitSpeechText(text);
     if (this.queue.length === 0) {
       this.speaking = false;
       this.setDucking(false);
@@ -496,29 +492,22 @@ class LoboAudioEngine {
     rate?: number,
     narrator: NarratorStyle = 'noir'
   ): void {
-    if (typeof rate === 'number') {
-      this.activeRate = Math.max(0.75, Math.min(1.4, rate));
-    }
     const cleanText = text.trim();
     if (subtitlesOnly || typeof window === 'undefined' || !cleanText) {
       this.stopSpeech();
       return;
     }
 
+    const requestedRate = typeof rate === 'number' ? rate : this.activeRate;
+    const tuning = NARRATOR_TUNING[narrator];
+    this.activeRate = Math.max(0.75, Math.min(1.35, requestedRate * tuning.rate));
+    this.activePitch = tuning.pitch;
+
     this.stopSpeech();
-    const requestId = this.speechRequestId;
     this.ensureContext();
     this.speaking = true;
     this.setDucking(true);
-
-    void this.playGeneratedSpeech(cleanText, narrator, this.activeRate, requestId)
-      .then((played) => {
-        if (requestId !== this.speechRequestId) return;
-        if (!played) this.startBrowserFallback(cleanText, onBlocked);
-      })
-      .catch(() => {
-        if (requestId === this.speechRequestId) this.startBrowserFallback(cleanText, onBlocked);
-      });
+    this.startBrowserFallback(cleanText, onBlocked);
   }
 
   private pumpQueue(onBlocked?: () => void): void {
@@ -542,20 +531,11 @@ class LoboAudioEngine {
     utter.volume = 1;
 
     const voices = this.voices.length > 0 ? this.voices : this.loadVoices();
-    const polishVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith('pl'));
-    const ranked = polishVoices
-      .map((voice) => {
-        const name = voice.name.toLowerCase();
-        let score = 100;
-        if (/neural|natural|premium|enhanced/.test(name)) score += 35;
-        if (/google|microsoft/.test(name)) score += 22;
-        if (/online/.test(name) || !voice.localService) score += 10;
-        if (/samsung/.test(name)) score += 5;
-        if (/compact|espeak|robot/.test(name)) score -= 45;
-        return { voice, score };
-      })
-      .sort((a, b) => b.score - a.score);
-    if (ranked[0]) utter.voice = ranked[0].voice;
+    const selectedVoice = this.choosePolishVoice(voices);
+    if (selectedVoice) {
+      utter.voice = selectedVoice;
+      utter.lang = selectedVoice.lang || 'pl-PL';
+    }
 
     utter.onend = () => {
       if (this.speaking) this.pumpQueue(onBlocked);
@@ -569,6 +549,7 @@ class LoboAudioEngine {
     };
 
     try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       window.speechSynthesis.speak(utter);
     } catch {
       this.speaking = false;
