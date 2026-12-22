@@ -1,4 +1,4 @@
-import type { CaseEventCard, CaseEventOption } from '@/src/types/game';
+import type { CaseEventCard, CaseEventOption, EvidenceCard, NpcSuspect, ThemeSlug } from '@/src/types/game';
 
 type EventTemplate = Omit<CaseEventCard, 'id' | 'round'>;
 
@@ -84,15 +84,100 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
-export function generateCaseEvent(gameId: string, sequence: number, mode: 'solo' | 'multiplayer' = 'solo'): CaseEventCard {
+export interface CaseEventContext {
+  caseTitle: string;
+  theme: ThemeSlug;
+  settingLabel: string;
+  suspects: readonly Pick<NpcSuspect, 'id' | 'name' | 'role'>[];
+  evidence: readonly Pick<EvidenceCard, 'id' | 'title' | 'unlockRound' | 'isRevealed' | 'burned'>[];
+}
+
+const THEME_EVENT_LABELS: Record<ThemeSlug, string> = {
+  prl: 'PROTOKÓŁ OSIEDLOWY',
+  classic: 'AKTA REZYDENCJI',
+  spy: 'SZYFR / WYWIAD',
+  wesele: 'ZAPIS Z SALI',
+  biuro: 'REJESTR KORPORACYJNY',
+  rod: 'NOTATNIK DZIAŁKOWCA',
+  hotel: 'KSIĘGA HOTELU',
+  horror: 'ZAPIS Z MIEJSCA',
+  occult: 'KRONIKA RYTUAŁU',
+  scifi: 'DZIENNIK STACJI',
+  cyber: 'LOG SYSTEMOWY',
+  fantasy: 'KSIĘGA GIL DII',
+  custom: 'AKTA TERENU',
+};
+
+function eventActLabel(sequence: number): string {
+  if (sequence <= 2) return 'AKT I · ZAWIĄZANIE';
+  if (sequence <= 4) return 'AKT II · PĘKNIĘCIE WERSJI';
+  return 'AKT III · DOMKNIĘCIE SPRAWY';
+}
+
+export function selectEventEvidenceToReveal(
+  event: CaseEventCard,
+  evidence: readonly EvidenceCard[],
+  count: number
+): string[] {
+  const wanted = Math.max(0, Math.floor(count));
+  if (wanted === 0) return [];
+  const eligible = evidence.filter(
+    (item) => !item.isRevealed && !item.burned && item.unlockRound <= event.round
+  );
+  const ordered = event.focusEvidenceId
+    ? [
+        ...eligible.filter((item) => item.id === event.focusEvidenceId),
+        ...eligible.filter((item) => item.id !== event.focusEvidenceId),
+      ]
+    : eligible;
+  return ordered.slice(0, wanted).map((item) => item.id);
+}
+
+export function generateCaseEvent(
+  gameId: string,
+  sequence: number,
+  mode: 'solo' | 'multiplayer' = 'solo',
+  context?: CaseEventContext
+): CaseEventCard {
   const safeSequence = Math.max(1, Math.floor(sequence));
   const seed = stableHash(gameId + ':' + mode);
   const templateIndex = (seed + safeSequence - 1) % DECK.length;
   const template = DECK[templateIndex];
+  const eligibleEvidence = context?.evidence.filter(
+    (item) => !item.isRevealed && !item.burned && item.unlockRound <= safeSequence
+  ) ?? [];
+  const evidenceIndex = eligibleEvidence.length
+    ? stableHash(gameId + ':evidence:' + safeSequence) % eligibleEvidence.length
+    : -1;
+  const focusEvidence = evidenceIndex >= 0 ? eligibleEvidence[evidenceIndex] : undefined;
+  const suspects = context?.suspects ?? [];
+  const focusSuspect = suspects.length
+    ? suspects[stableHash(gameId + ':suspect:' + safeSequence) % suspects.length]
+    : undefined;
+  const caseAnchor = context
+    ? focusEvidence
+      ? 'Sprawdź, czy ślad „' + focusEvidence.title + '” pasuje do wersji świadka. Sam trop nie przesądza o winie.'
+      : focusSuspect
+        ? 'Porównaj alibi ' + focusSuspect.name + ' z osią czasu i źródłami w aktach.'
+        : 'Porównaj nową informację z osią czasu sprawy. Nie traktuj jej jako dowodu winy bez weryfikacji.'
+    : undefined;
+
   return {
     ...template,
     id: mode + '-' + seed.toString(36) + '-' + safeSequence + '-' + templateIndex,
     round: safeSequence,
+    ...(context
+      ? {
+          kicker: THEME_EVENT_LABELS[context.theme] + ' / ' + template.kicker,
+          actLabel: eventActLabel(safeSequence),
+          caseTitle: context.caseTitle,
+          settingLabel: context.settingLabel,
+          caseAnchor,
+          focusEvidenceId: focusEvidence?.id,
+          focusEvidenceTitle: focusEvidence?.title,
+          focusSuspectName: focusSuspect?.name,
+        }
+      : {}),
     options: [
       { ...template.options[0], effects: { ...template.options[0].effects } },
       { ...template.options[1], effects: { ...template.options[1].effects } },
