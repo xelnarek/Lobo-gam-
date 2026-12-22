@@ -54,6 +54,24 @@ interface MultiRoomViewProps {
   onLeave: () => void;
 }
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverMessage =
+      payload &&
+      typeof payload === 'object' &&
+      'error' in payload &&
+      typeof payload.error === 'string'
+        ? payload.error
+        : `Serwer zwrócił błąd HTTP ${response.status}.`;
+    throw new Error(serverMessage);
+  }
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Serwer zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.');
+  }
+  return payload as T;
+}
+
 export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) {
   const [room, setRoom] = useState<RoomDoc | null>(null);
   const [players, setPlayers] = useState<PlayerDoc[]>([]);
@@ -213,8 +231,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           pastThemes: [],
         }),
       });
-      if (!res.ok) throw new Error('Nie udało się wygenerować sprawy.');
-      const intro = (await res.json()) as IntroResponse;
+      const intro = await readApiJson<IntroResponse>(res);
       await saveSealedSecrets(roomCode, intro.gameId, intro.sealedSecrets);
       const startedAtMs = new Date().getTime();
       const roundEndsAt = settings.roundMinutes > 0 ? startedAtMs + settings.roundMinutes * 60_000 : null;
@@ -252,6 +269,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const triggerTwist = async () => {
     if (!isHost || inFlight) return;
     setInFlight(true);
+    setErrorMsg('');
     try {
       const freshlyClaimed = await flushPendingActions(roomCode);
       const reportTexts = [...freshlyClaimed, ...actions]
@@ -275,7 +293,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           existingTwist: room.twists[nextRound - 1],
         }),
       });
-      const tw = (await res.json()) as TwistResponse;
+      const tw = await readApiJson<TwistResponse>(res);
       if (tw.sealedLeaks && tw.sealedLeaks.length > 0) {
         await appendSealedLeaks(roomCode, tw.sealedLeaks);
       }
@@ -298,6 +316,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         kind: 'twist',
         text: `Zwrot akcji: ${tw.headline}`,
       });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wygenerować zwrotu akcji.');
     } finally {
       setInFlight(false);
     }
@@ -306,6 +326,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const resolveVotesAndFinale = async () => {
     if (!isHost || inFlight) return;
     setInFlight(true);
+    setErrorMsg('');
     try {
       await flushPendingActions(roomCode);
       const votesMap: Record<string, string> = {};
@@ -369,8 +390,10 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           actionNotes: events.map((e) => e.text).slice(0, 10),
         }),
       });
-      const finale = (await res.json()) as FinaleResponse;
+      const finale = await readApiJson<FinaleResponse>(res);
       await updateRoomFields(roomCode, { phase: 'finale', finale, roundEndsAt: null, pausedRemainingMs: null });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć sprawy.');
     } finally {
       setInFlight(false);
     }
