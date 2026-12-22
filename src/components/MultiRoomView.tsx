@@ -87,94 +87,142 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
   useEffect(() => {
     const clients = getFirebaseClients();
-    if (!clients) return;
+    if (!clients) {
+      setErrorMsg('Nie można uruchomić połączenia Firebase. Sprawdź konfigurację aplikacji.');
+      return;
+    }
 
-    const unsubRoom = onSnapshot(doc(clients.db, 'rooms', roomCode), (snap) => {
-      if (!snap.exists()) {
-        onLeave();
-        return;
+    let active = true;
+    let secretRevision = 0;
+    const onListenerError = () => {
+      if (active) {
+        setErrorMsg('Utracono połączenie z pokojem. Sprawdź internet i uprawnienia Firebase.');
       }
-      setRoom(snap.data() as RoomDoc);
-    });
+    };
 
-    const unsubPlayers = onSnapshot(collection(clients.db, 'rooms', roomCode, 'players'), (snap) => {
-      setPlayers(snap.docs.map((d) => d.data() as PlayerDoc).sort((a, b) => a.joinedAt - b.joinedAt));
-    });
-
-    const unsubEvents = onSnapshot(collection(clients.db, 'rooms', roomCode, 'publicEvents'), (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...(d.data() as PublicEventDoc) }))
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, 12);
-      setEvents(list);
-    });
-
-    const unsubActions = onSnapshot(collection(clients.db, 'rooms', roomCode, 'actions'), (snap) => {
-      setActions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActionDoc) })));
-    });
-
-    const unsubSecret = onSnapshot(doc(clients.db, 'rooms', roomCode, 'secrets', myUid), async (snap) => {
-      if (!snap.exists()) {
-        setMySecret(null);
-        setMyLeaks([]);
-        return;
-      }
-      const data = snap.data() as Partial<SecretDoc>;
-      const idToken = await getAuthIdToken();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (idToken) headers.Authorization = `Bearer ${idToken}`;
-
-      if (data.sealedRole && data.gameId) {
-        try {
-          const res = await fetch('/api/gm/unseal', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              kind: 'secret',
-              sealed: data.sealedRole,
-              roomCode,
-              gameId: data.gameId,
-              uid: myUid,
-            }),
-          });
-          if (res.ok) {
-            const json = (await res.json()) as { secret: PlayerSecretPayload };
-            setMySecret(json.secret);
-          }
-        } catch {
-          // Retry on next snapshot
+    const unsubRoom = onSnapshot(
+      doc(clients.db, 'rooms', roomCode),
+      (snap) => {
+        if (!snap.exists()) {
+          onLeave();
+          return;
         }
-      }
+        setRoom(snap.data() as RoomDoc);
+      },
+      onListenerError
+    );
 
-      if (Array.isArray(data.sealedLeaks) && data.sealedLeaks.length > 0 && data.gameId) {
-        const unlocked: DecryptedLeakPayload[] = [];
-        for (const entry of data.sealedLeaks) {
+    const unsubPlayers = onSnapshot(
+      collection(clients.db, 'rooms', roomCode, 'players'),
+      (snap) => {
+        setPlayers(snap.docs.map((d) => d.data() as PlayerDoc).sort((a, b) => a.joinedAt - b.joinedAt));
+      },
+      onListenerError
+    );
+
+    const unsubEvents = onSnapshot(
+      collection(clients.db, 'rooms', roomCode, 'publicEvents'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as PublicEventDoc) }))
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, 12);
+        setEvents(list);
+      },
+      onListenerError
+    );
+
+    const unsubActions = onSnapshot(
+      collection(clients.db, 'rooms', roomCode, 'actions'),
+      (snap) => {
+        setActions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActionDoc) })));
+      },
+      onListenerError
+    );
+
+    const unsubSecret = onSnapshot(
+      doc(clients.db, 'rooms', roomCode, 'secrets', myUid),
+      async (snap) => {
+        const revision = ++secretRevision;
+        if (!snap.exists()) {
+          setMySecret(null);
+          setMyLeaks([]);
+          return;
+        }
+
+        const data = snap.data() as Partial<SecretDoc>;
+        let idToken: string | null;
+        try {
+          idToken = await getAuthIdToken();
+        } catch {
+          if (active && revision === secretRevision) {
+            setErrorMsg('Nie udało się potwierdzić sesji Firebase. Spróbuj ponownie.');
+          }
+          return;
+        }
+        if (!active || revision !== secretRevision) return;
+
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+
+        if (data.sealedRole && data.gameId) {
           try {
             const res = await fetch('/api/gm/unseal', {
               method: 'POST',
               headers,
               body: JSON.stringify({
-                kind: 'leak',
-                sealed: entry.blob,
+                kind: 'secret',
+                sealed: data.sealedRole,
                 roomCode,
                 gameId: data.gameId,
                 uid: myUid,
-                round: entry.round,
               }),
             });
-            if (res.ok) {
-              const json = (await res.json()) as { leak: DecryptedLeakPayload };
-              unlocked.push(json.leak);
-            }
+            const json = await readApiJson<{ kind: 'secret'; secret: PlayerSecretPayload }>(res);
+            if (active && revision === secretRevision) setMySecret(json.secret);
           } catch {
-            // Skip unreadable leak
+            if (active && revision === secretRevision) {
+              setErrorMsg('Nie udało się otworzyć tajnej roli. Sprawdź konfigurację API i Firebase.');
+            }
           }
         }
-        setMyLeaks(unlocked);
-      }
-    });
+
+        if (Array.isArray(data.sealedLeaks) && data.sealedLeaks.length > 0 && data.gameId) {
+          const unlocked: DecryptedLeakPayload[] = [];
+          for (const entry of data.sealedLeaks) {
+            if (!active || revision !== secretRevision) return;
+            try {
+              const res = await fetch('/api/gm/unseal', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                  kind: 'leak',
+                  sealed: entry.blob,
+                  roomCode,
+                  gameId: data.gameId,
+                  uid: myUid,
+                  round: entry.round,
+                }),
+              });
+              const json = await readApiJson<{ kind: 'leak'; leak: DecryptedLeakPayload }>(res);
+              unlocked.push(json.leak);
+            } catch {
+              if (active && revision === secretRevision) {
+                setErrorMsg('Nie udało się odczytać jednego z prywatnych przecieków.');
+              }
+            }
+          }
+          if (active && revision === secretRevision) setMyLeaks(unlocked);
+        } else if (active && revision === secretRevision) {
+          setMyLeaks([]);
+        }
+      },
+      onListenerError
+    );
 
     return () => {
+      active = false;
+      secretRevision += 1;
       unsubRoom();
       unsubPlayers();
       unsubEvents();
@@ -203,8 +251,19 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
   if (!room) {
     return (
-      <div className="mx-auto max-w-md border border-[var(--border)] bg-[var(--surface)] p-6 text-center font-mono-dossier text-sm text-[var(--accent)]">
-        Łączenie z pokojem {roomCode}...
+      <div className="mx-auto max-w-md space-y-3 border border-[var(--border)] bg-[var(--surface)] p-6 text-center font-mono-dossier text-sm text-[var(--accent)]">
+        {errorMsg ? (
+          <p role="alert" className="text-red-300">{errorMsg}</p>
+        ) : (
+          <p>Łączenie z pokojem {roomCode}...</p>
+        )}
+        <button
+          type="button"
+          onClick={onLeave}
+          className="min-h-[42px] rounded border border-zinc-700 px-3 text-xs text-zinc-300"
+        >
+          Wróć do menu
+        </button>
       </div>
     );
   }
