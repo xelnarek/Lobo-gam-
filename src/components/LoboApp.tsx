@@ -98,8 +98,26 @@ export function LoboApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ settings: cfg, players: [], pastThemes: loadPastThemes() }),
       });
-      if (!res.ok) throw new Error('Nie udało się przygotować akt sprawy.');
-      const intro = (await res.json()) as IntroResponse;
+      const payload: unknown = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (res.status === 404) {
+          throw new Error(
+            'Serwerowe API gry nie jest dostępne pod tym adresem. GitHub Pages obsługuje tylko pliki statyczne — uruchom pełną aplikację Next.js na Vercel.'
+          );
+        }
+        const serverMessage =
+          payload &&
+          typeof payload === 'object' &&
+          'error' in payload &&
+          typeof payload.error === 'string'
+            ? payload.error
+            : `Serwer zwrócił błąd HTTP ${res.status}.`;
+        throw new Error(serverMessage);
+      }
+      if (!payload || typeof payload !== 'object' || !('gameId' in payload)) {
+        throw new Error('Serwer zwrócił niekompletne dane sprawy. Spróbuj ponownie.');
+      }
+      const intro = payload as IntroResponse;
       pushPastTheme(intro.themeKey);
       const nextState: SoloActiveState = {
         schemaVersion: SCHEMA_VERSION,
@@ -143,7 +161,12 @@ export function LoboApp() {
       void audioEngine.requestWakeLock();
       audioEngine.playSfx('stampSlam', cfg.sfxEnabled);
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Błąd ładowania akt.');
+      const message = e instanceof Error ? e.message : 'Błąd ładowania akt.';
+      setErrorMsg(
+        e instanceof TypeError
+          ? 'Nie można połączyć się z serwerem. Sprawdź internet i konfigurację wdrożenia aplikacji.'
+          : message
+      );
     } finally {
       setLoading(false);
     }
