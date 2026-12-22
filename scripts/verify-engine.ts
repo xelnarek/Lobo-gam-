@@ -27,7 +27,7 @@ import {
   tallyMultiVotes,
 } from '../src/lib/scoring';
 import { DEFAULT_SETTINGS } from '../src/lib/constants';
-import { IntroResponseSchema, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
+import { IntroResponseSchema, SCHEMA_VERSION, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
 import { importArchiveJson, loadProfile, saveProfile } from '../src/lib/storage';
 
 async function run(): Promise<void> {
@@ -253,7 +253,9 @@ async function run(): Promise<void> {
 
 
   // 7. Local profile validation and atomic archive import rollback
-  const previousWindow = (globalThis as typeof globalThis & { window?: unknown }).window;
+  const globalWithWindow = globalThis as unknown as { window?: unknown };
+  const hadPreviousWindow = Object.prototype.hasOwnProperty.call(globalWithWindow, 'window');
+  const previousWindow = globalWithWindow.window;
   const localValues = new Map<string, string>();
   let failingStorageKey: string | null = null;
   const localStorageMock = {
@@ -268,9 +270,11 @@ async function run(): Promise<void> {
       localValues.delete(key);
     },
   } as unknown as Storage;
-  (globalThis as typeof globalThis & { window?: unknown }).window = {
-    localStorage: localStorageMock,
-  };
+  Object.defineProperty(globalThis, 'window', {
+    value: { localStorage: localStorageMock },
+    configurable: true,
+    writable: true,
+  });
 
   localValues.set('lobo_profile_v1', JSON.stringify('invalid-profile'));
   assert.deepEqual(loadProfile(), {
@@ -309,10 +313,14 @@ async function run(): Promise<void> {
   assert.equal(successfulImport.ok, true);
   assert.equal(loadProfile().nick, 'Nowy');
 
-  if (previousWindow === undefined) {
-    delete (globalThis as typeof globalThis & { window?: unknown }).window;
+  if (hadPreviousWindow) {
+    Object.defineProperty(globalThis, 'window', {
+      value: previousWindow,
+      configurable: true,
+      writable: true,
+    });
   } else {
-    (globalThis as typeof globalThis & { window?: unknown }).window = previousWindow;
+    Reflect.deleteProperty(globalThis, 'window');
   }
 
   if (prevSecret !== undefined) process.env.APP_SECRET = prevSecret;
