@@ -293,7 +293,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
       },
       onVoteError
     );
-  }, [room?.phase, room?.hostUid, room?.settings.voteStyle, room?.voteRound, roomCode, myUid]);
+  }, [room, roomCode, myUid]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -989,9 +989,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
               ) : (
                 <button
                   type="button"
-                  disabled={inFlight}
-                  onClick={() => void resolveVotesAndFinale()}
                   disabled={inFlight || !allVotesComplete}
+                  onClick={() => void resolveVotesAndFinale()}
                   className="min-h-[48px] bg-[var(--stamp)] px-5 text-xs font-bold uppercase text-[var(--stamp-ink)] disabled:opacity-50"
                 >
                   Zamknij głosowanie i finał
