@@ -35,7 +35,10 @@ service cloud.firestore {
       allow delete: if isHost(code);
 
       match /players/{playerId} {
-        allow read: if isSignedIn();
+        // A joining user can inspect only its own player document before joining.
+        // Existing room members can read the roster; outsiders cannot enumerate it.
+        allow read: if isSignedIn()
+          && (isHost(code) || isRoomMember(code) || request.auth.uid == playerId);
         allow create: if isSignedIn()
           && roomExists(code)
           && playerId == request.auth.uid
@@ -131,7 +134,7 @@ service cloud.firestore {
       }
 
       match /publicEvents/{eventId} {
-        allow read: if isSignedIn();
+        allow read: if isRoomMember(code);
         allow create: if isActivePlayer(code)
           && request.resource.data.keys().hasAll(['actorUid', 'actorNick', 'kind', 'text', 'createdAt'])
           && request.resource.data.keys().hasOnly(['actorUid', 'actorNick', 'kind', 'text', 'createdAt'])
