@@ -10,7 +10,10 @@ export async function GET() {
     process.env.APP_SECRET?.trim() || geminiConfigured
   );
   const firebaseConfigured = Boolean(
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim()
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() &&
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() &&
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() &&
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim()
   );
 
   return NextResponse.json(
