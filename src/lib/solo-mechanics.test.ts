@@ -14,7 +14,7 @@ import {
   pickContextualFallbackInterrogation,
   selectNextFallbackCase,
 } from './solo-mechanics';
-import type { SolutionPayload, VerdictInput } from '@/src/types/game';
+import { GameSettingsSchema, type SolutionPayload, type VerdictInput } from '@/src/types/game';
 
 test('every fallback case passes validateMystery with zero errors', () => {
   assert.ok(ALL_FALLBACK_CASES.length >= 9, 'expected full catalog of fallback cases');
@@ -33,6 +33,15 @@ test('every fallback case passes validateMystery with zero errors', () => {
       `Fallback case ${bp.id} failed validateMystery: ${res.errors.join('; ')}`
     );
   }
+});
+
+test('GameSettingsSchema supports exact 90-second round duration', () => {
+  const parsed = GameSettingsSchema.safeParse({
+    roundMinutes: 1.5,
+    tempoPreset: 'blitz90',
+  });
+  assert.equal(parsed.success, true);
+  if (parsed.success) assert.equal(parsed.data.roundMinutes * 60, 90);
 });
 
 test('selectNextFallbackCase avoids recently played cases for the same theme', () => {

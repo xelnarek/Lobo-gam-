@@ -46,7 +46,7 @@ const API_MODES: Array<{ id: ApiUsageMode; label: string; desc: string }> = [
 
 const TEMPO_OPTIONS: Array<{ id: TempoPreset; label: string; minutes: number }> = [
   { id: 'blitz60', label: 'Blitz 60s', minutes: 1 },
-  { id: 'blitz90', label: 'Blitz 90s', minutes: 2 },
+  { id: 'blitz90', label: 'Blitz 90s', minutes: 1.5 },
   { id: 'normal', label: '2–7 min', minutes: 3 },
   { id: 'none', label: 'Brak limitu', minutes: 0 },
 ];

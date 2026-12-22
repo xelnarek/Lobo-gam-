@@ -151,7 +151,7 @@ export const GameSettingsSchema = z.object({
   hardcoreLimit: z.boolean().default(false),
   tempoPreset: TempoPresetSchema.default('none'),
   rounds: z.number().int().min(2).max(5).default(3),
-  roundMinutes: z.number().int().min(0).max(7).default(0),
+  roundMinutes: z.number().min(0).max(7).default(0),
   humor: HumorLevelSchema.default('zlosliwy'),
   absurd: AbsurdLevelSchema.default('groteska'),
   twistPace: TwistPaceSchema.default('srednie'),
