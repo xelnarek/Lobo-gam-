@@ -1,0 +1,457 @@
+'use client';
+
+export type AudioBank = 'crime' | 'horror' | 'scifi' | 'party';
+
+export type SfxName =
+  | 'gong'
+  | 'typewriter'
+  | 'alarm'
+  | 'radio'
+  | 'heartbeat'
+  | 'stamp'
+  | 'click'
+  | 'twistDrop'
+  | 'stampSlam'
+  | 'sabotageGlitch'
+  | 'leakRadio';
+
+const BANK_FREQS: Record<AudioBank, [number, number, number, OscillatorType]> = {
+  crime: [55, 82.41, 210, 'sawtooth'],
+  horror: [43.65, 61.74, 155, 'sawtooth'],
+  scifi: [65.41, 98.0, 320, 'triangle'],
+  party: [73.42, 110.0, 260, 'triangle'],
+};
+
+class LoboAudioEngine {
+  private ctx: AudioContext | null = null;
+  private ambientGain: GainNode | null = null;
+  private ambientFilter: BiquadFilterNode | null = null;
+  private ambientOscA: OscillatorNode | null = null;
+  private ambientOscB: OscillatorNode | null = null;
+  private currentBank: AudioBank = 'crime';
+  private baseAmbientGain = 0.036;
+  private sfxGainScale = 0.75;
+  private unlocked = false;
+  private voices: SpeechSynthesisVoice[] = [];
+  private speaking = false;
+  private queue: string[] = [];
+  private activeRate = 1.0;
+  private activePitch = 0.92;
+  private wakeLock: WakeLockSentinel | null = null;
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+
+  public vibrate(pattern: number | number[]): void {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch {
+        // Guarded for unsupported browsers
+      }
+    }
+  }
+
+  public setVolumes(sfxVolume: number, ambientVolume: number): void {
+    this.sfxGainScale = Math.max(0, Math.min(1, sfxVolume));
+    this.baseAmbientGain = Math.max(0, Math.min(1, ambientVolume)) * 0.06;
+    if (this.ambientGain && this.ctx && !this.speaking) {
+      this.ambientGain.gain.setTargetAtTime(this.baseAmbientGain, this.ctx.currentTime, 0.15);
+    }
+  }
+
+  public ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return null;
+      this.ctx = new AudioCtor();
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => undefined);
+    }
+    this.unlocked = true;
+    return this.ctx;
+  }
+
+  public loadVoices(): SpeechSynthesisVoice[] {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+    const list = window.speechSynthesis.getVoices();
+    if (list.length > 0) this.voices = list;
+    return this.voices;
+  }
+
+  public initVoicesListener(onReady?: () => void): () => void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return () => undefined;
+    const sync = () => {
+      this.voices = window.speechSynthesis.getVoices();
+      onReady?.();
+    };
+    sync();
+    window.speechSynthesis.onvoiceschanged = sync;
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }
+
+  public isUnlocked(): boolean {
+    return this.unlocked;
+  }
+
+  public unlockAndTest(enableAmbient: boolean, subtitlesOnly: boolean, bank: AudioBank = 'crime'): void {
+    this.ensureContext();
+    this.playSfx('stampSlam', true);
+    if (enableAmbient) {
+      this.startAmbient(bank);
+    }
+    if (!subtitlesOnly) {
+      this.speak('Głośnik odblokowany. Akta gotowe do odczytu.', false, () => undefined);
+    }
+  }
+
+  public startAmbient(bank: AudioBank = 'crime'): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (this.ambientOscA && this.currentBank === bank) return;
+    if (this.ambientOscA && this.currentBank !== bank) {
+      this.stopAmbient();
+    }
+    this.currentBank = bank;
+
+    const [f1, f2, cutoff, wave] = BANK_FREQS[bank];
+    const gain = ctx.createGain();
+    gain.gain.value = this.speaking ? this.baseAmbientGain * 0.15 : this.baseAmbientGain;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+
+    const oscA = ctx.createOscillator();
+    oscA.type = wave;
+    oscA.frequency.value = f1;
+
+    const oscB = ctx.createOscillator();
+    oscB.type = 'triangle';
+    oscB.frequency.value = f2;
+
+    oscA.connect(filter);
+    oscB.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    oscA.start();
+    oscB.start();
+
+    this.ambientGain = gain;
+    this.ambientFilter = filter;
+    this.ambientOscA = oscA;
+    this.ambientOscB = oscB;
+  }
+
+  public stopAmbient(): void {
+    this.stopHeartbeatPulse();
+    try {
+      this.ambientOscA?.stop();
+      this.ambientOscB?.stop();
+    } catch {
+      // Already stopped
+    }
+    this.ambientOscA?.disconnect();
+    this.ambientOscB?.disconnect();
+    this.ambientFilter?.disconnect();
+    this.ambientGain?.disconnect();
+    this.ambientOscA = null;
+    this.ambientOscB = null;
+    this.ambientFilter = null;
+    this.ambientGain = null;
+  }
+
+  public updateTensionHeartbeat(tension: number, enabled: boolean): void {
+    this.stopHeartbeatPulse();
+    if (!enabled || tension < 45 || !this.unlocked) return;
+    const clamped = Math.max(0, Math.min(100, tension));
+    const bpm = Math.round(68 + (clamped / 100) * (136 - 68));
+    const intervalMs = Math.max(430, Math.round(60000 / bpm));
+    this.heartbeatTimer = setInterval(() => {
+      this.playSfx('heartbeat', true);
+    }, intervalMs);
+  }
+
+  public stopHeartbeatPulse(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+  }
+
+  private setDucking(active: boolean): void {
+    if (!this.ambientGain || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.ambientGain.gain.cancelScheduledValues(now);
+    const target = active ? this.baseAmbientGain * 0.15 : this.baseAmbientGain;
+    this.ambientGain.gain.setTargetAtTime(target, now, 0.12);
+  }
+
+  public playSfx(name: SfxName, enabled: boolean): void {
+    if (!enabled || this.sfxGainScale <= 0.01) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = this.sfxGainScale;
+
+    if (name === 'click') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(640, now);
+      o.frequency.exponentialRampToValueAtTime(190, now + 0.04);
+      g.gain.setValueAtTime(0.035 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.05);
+      return;
+    }
+
+    if (name === 'typewriter') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1400 + Math.random() * 400, now);
+      g.gain.setValueAtTime(0.018 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.03);
+      return;
+    }
+
+    if (name === 'stamp' || name === 'stampSlam') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(name === 'stampSlam' ? 190 : 150, now);
+      o.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+      g.gain.setValueAtTime((name === 'stampSlam' ? 0.34 : 0.24) * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.21);
+      this.vibrate(name === 'stampSlam' ? [35, 18, 60] : [25, 20, 45]);
+      return;
+    }
+
+    if (name === 'twistDrop') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(140, now);
+      o.frequency.exponentialRampToValueAtTime(32, now + 0.72);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(620, now);
+      lp.frequency.exponentialRampToValueAtTime(90, now + 0.7);
+      g.gain.setValueAtTime(0.24 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+      o.connect(lp).connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.8);
+      this.vibrate([50, 30, 90]);
+      return;
+    }
+
+    if (name === 'sabotageGlitch') {
+      [0, 0.06, 0.11].forEach((offset, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(idx % 2 === 0 ? 1120 : 280, now + offset);
+        o.frequency.exponentialRampToValueAtTime(idx % 2 === 0 ? 140 : 880, now + offset + 0.05);
+        g.gain.setValueAtTime(0.09 * vol, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + offset);
+        o.stop(now + offset + 0.06);
+      });
+      this.vibrate([30, 20, 30, 20, 50]);
+      return;
+    }
+
+    if (name === 'heartbeat') {
+      [0, 0.19].forEach((offset, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(i === 0 ? 74 : 60, now + offset);
+        o.frequency.exponentialRampToValueAtTime(32, now + offset + 0.11);
+        g.gain.setValueAtTime((i === 0 ? 0.16 : 0.11) * vol, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + offset);
+        o.stop(now + offset + 0.15);
+      });
+      return;
+    }
+
+    if (name === 'alarm') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(440, now);
+      o.frequency.linearRampToValueAtTime(620, now + 0.18);
+      o.frequency.linearRampToValueAtTime(360, now + 0.36);
+      g.gain.setValueAtTime(0.09 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.44);
+      this.vibrate([40, 40, 80]);
+      return;
+    }
+
+    if (name === 'radio' || name === 'leakRadio') {
+      const dur = name === 'leakRadio' ? 0.24 : 0.14;
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = name === 'leakRadio' ? 2100 : 1800;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime((name === 'leakRadio' ? 0.11 : 0.07) * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(bp).connect(g).connect(ctx.destination);
+      src.start(now);
+      if (name === 'leakRadio') {
+        const beep = ctx.createOscillator();
+        const bg = ctx.createGain();
+        beep.type = 'sine';
+        beep.frequency.value = 1280;
+        bg.gain.setValueAtTime(0.06 * vol, now + 0.18);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        beep.connect(bg).connect(ctx.destination);
+        beep.start(now + 0.18);
+        beep.stop(now + 0.3);
+      }
+      return;
+    }
+
+    // Default: gong
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, now);
+    o.frequency.exponentialRampToValueAtTime(55, now + 1.1);
+    g.gain.setValueAtTime(0.18 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+    o.connect(g).connect(ctx.destination);
+    o.start(now);
+    o.stop(now + 1.25);
+  }
+
+  public stopSpeech(): void {
+    this.queue = [];
+    this.speaking = false;
+    this.setDucking(false);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  public previewSample(text: string, rate = 1.0, pitch = 0.92): void {
+    this.activeRate = Math.max(0.75, Math.min(1.4, rate));
+    this.activePitch = Math.max(0.7, Math.min(1.3, pitch));
+    this.speak(text, false, () => undefined);
+  }
+
+  public speak(
+    text: string,
+    subtitlesOnly: boolean,
+    onBlocked?: () => void,
+    rate?: number
+  ): void {
+    if (typeof rate === 'number') {
+      this.activeRate = Math.max(0.75, Math.min(1.4, rate));
+    }
+    if (subtitlesOnly || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    this.stopSpeech();
+    const sentences = text
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (sentences.length === 0) return;
+
+    this.queue = sentences;
+    this.speaking = true;
+    this.setDucking(true);
+    this.pumpQueue(onBlocked);
+  }
+
+  private pumpQueue(onBlocked?: () => void): void {
+    if (this.queue.length === 0) {
+      this.speaking = false;
+      this.setDucking(false);
+      return;
+    }
+    const sentence = this.queue.shift()!;
+    const utter = new SpeechSynthesisUtterance(sentence);
+    utter.lang = 'pl-PL';
+    utter.rate = this.activeRate;
+    utter.pitch = this.activePitch;
+
+    const voices = this.voices.length > 0 ? this.voices : this.loadVoices();
+    const plVoice = voices.find((v) => v.lang.toLowerCase().startsWith('pl'));
+    if (plVoice) utter.voice = plVoice;
+
+    utter.onend = () => {
+      if (this.speaking) this.pumpQueue(onBlocked);
+    };
+    utter.onerror = (event) => {
+      this.speaking = false;
+      this.setDucking(false);
+      if (event.error === 'not-allowed' || event.error === 'interrupted') {
+        onBlocked?.();
+      }
+    };
+
+    try {
+      window.speechSynthesis.speak(utter);
+    } catch {
+      this.speaking = false;
+      this.setDucking(false);
+      onBlocked?.();
+    }
+  }
+
+  public async requestWakeLock(): Promise<void> {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    try {
+      const wl = await navigator.wakeLock.request('screen');
+      this.wakeLock = wl;
+    } catch {
+      // Ignore permission/unsupported errors
+    }
+  }
+
+  public bindWakeLockResume(): () => void {
+    if (typeof document === 'undefined') return () => undefined;
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && this.wakeLock?.released) {
+        void this.requestWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }
+}
+
+export const audioEngine = new LoboAudioEngine();

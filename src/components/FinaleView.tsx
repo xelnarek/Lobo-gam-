@@ -1,0 +1,312 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Copy, Download, RotateCcw, Share2 } from 'lucide-react';
+import { generateFinalePosterPng } from '@/src/lib/poster';
+import { StampBadge } from './DossierSvg';
+import { Teleprompter } from './Teleprompter';
+import { audioEngine } from '@/src/lib/audio';
+import type { FinaleResponse, ThemeSlug } from '@/src/types/game';
+
+interface FinaleViewProps {
+  finale: FinaleResponse;
+  theme: ThemeSlug;
+  subtitlesOnly: boolean;
+  sfxEnabled: boolean;
+  fallbackBadge?: boolean;
+  onNewCase: () => void;
+  onBackHome: () => void;
+}
+
+export function FinaleView({
+  finale,
+  theme,
+  subtitlesOnly,
+  sfxEnabled,
+  fallbackBadge = false,
+  onNewCase,
+  onBackHome,
+}: FinaleViewProps) {
+  const [posterBlob, setPosterBlob] = useState<Blob | null>(null);
+  const [posterUrl, setPosterUrl] = useState<string>('');
+  const [statusMsg, setStatusMsg] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let urlToRevoke = '';
+
+    audioEngine.playSfx('stamp', sfxEnabled);
+    generateFinalePosterPng(finale, theme)
+      .then((blob) => {
+        if (!active) return;
+        urlToRevoke = URL.createObjectURL(blob);
+        setPosterBlob(blob);
+        setPosterUrl(urlToRevoke);
+      })
+      .catch(() => {
+        if (active) setStatusMsg('Nie udało się wygenerować podglądu PNG.');
+      });
+
+    return () => {
+      active = false;
+      if (urlToRevoke) URL.revokeObjectURL(urlToRevoke);
+    };
+  }, [finale, theme, sfxEnabled]);
+
+  const handleSharePng = async () => {
+    if (!posterBlob) return;
+    const file = new File([posterBlob], 'lobo-game-raport.png', { type: 'image/png' });
+    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: `Lobo game — ${finale.caseTitle}`,
+          text: `${finale.won ? 'Sprawa rozwiązana' : 'Sprawca uciekł'} · ${finale.score} pkt`,
+          files: [file],
+        });
+        setStatusMsg('Plakat udostępniony.');
+        return;
+      } catch {
+        // Fallback to download
+      }
+    }
+    const link = document.createElement('a');
+    link.href = posterUrl;
+    link.download = 'lobo-game-raport.png';
+    link.click();
+    setStatusMsg('Plakat PNG pobrany na urządzenie.');
+  };
+
+  const handleCopyChronicle = async () => {
+    const text = finale.chronicleText
+      ? `${finale.chronicleText}\nWynik: ${finale.won ? 'WYGRANA' : 'PORAŻKA'} · ${finale.score} pkt (${finale.rankTitle})`
+      : [
+          `LOBO GAME — ${finale.caseTitle}`,
+          `Wynik: ${finale.won ? 'WYGRANA' : 'PORAŻKA'} · ${finale.score} pkt (${finale.rankTitle})`,
+          `Winny: ${finale.culpritName}`,
+          `Motyw: ${finale.motive}`,
+          `Metoda: ${finale.method}`,
+          finale.contradiction ? `Sprzeczność: ${finale.contradiction}` : '',
+          `Finał: ${finale.truthSummary}`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatusMsg('Kronika skopiowana do schowka.');
+    } catch {
+      setStatusMsg('Brak dostępu do schowka.');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-16">
+      <div className="border border-[var(--accent)] bg-[var(--surface)] p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <StampBadge label="ZAMKNIĘTO" tone="crimson" animate />
+              <StampBadge label={`POZIOM ${finale.intensity ?? 3}/4`} tone="accent" />
+              {(fallbackBadge || finale.fallbackUsed) && (
+                <StampBadge label="TRYB AWARYJNY" tone="muted" />
+              )}
+            </div>
+            <h1 className="font-display text-3xl font-bold tracking-wide text-[var(--ink)] sm:text-4xl">
+              {finale.caseTitle}
+            </h1>
+            <p className="font-mono-dossier text-sm text-[var(--accent)]">
+              {finale.won ? 'Sprawa rozwiązana' : 'Sprawca wymknął się'} · {finale.rankTitle}
+            </p>
+          </div>
+          <div className="border border-[var(--border-strong)] bg-[#0c0c10] px-5 py-3 text-right">
+            <div className="font-mono-dossier text-xs text-[var(--ink-muted)]">Wynik</div>
+            <div className="font-display text-4xl font-bold tabular-nums text-[var(--accent)]">
+              {finale.score} <span className="text-lg text-[var(--ink-muted)]">pkt</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <Teleprompter
+            headline="Epilog sprawy"
+            text={finale.epilogueNarration}
+            subtitlesOnly={subtitlesOnly}
+            sfxEnabled={sfxEnabled}
+            onReplay={() => audioEngine.speak(finale.epilogueNarration, subtitlesOnly)}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-7">
+          <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Rozwiązanie z akt</h2>
+            <dl className="space-y-2.5 text-sm">
+              <div>
+                <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Winny / sprawca</dt>
+                <dd className="font-display text-2xl font-bold text-[var(--accent)]">{finale.culpritName}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Motyw</dt>
+                <dd className="text-[var(--ink)]">{finale.motive}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Metoda</dt>
+                <dd className="text-[var(--ink)]">{finale.method}</dd>
+              </div>
+              {finale.contradiction && (
+                <div>
+                  <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Kluczowa sprzeczność</dt>
+                  <dd className="text-[var(--ink)]">{finale.contradiction}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Przebieg wydarzeń</dt>
+                <dd className="leading-relaxed text-[var(--ink-muted)]">{finale.truthSummary}</dd>
+              </div>
+              {finale.falseLeadReveal && (
+                <div>
+                  <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Obalenie fałszywego tropu</dt>
+                  <dd className="text-[var(--ink-muted)]">{finale.falseLeadReveal}</dd>
+                </div>
+              )}
+              {finale.timelineBullets.length > 0 && (
+                <div>
+                  <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Oś czasu</dt>
+                  <dd className="mt-1 space-y-1">
+                    {finale.timelineBullets.map((item, i) => (
+                      <div key={i} className="text-xs text-[var(--ink)]">• {item}</div>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          {finale.interrogationFeedback.length > 0 && (
+            <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">Wyniki przesłuchania</h2>
+              <ul className="space-y-2 text-sm">
+                {finale.interrogationFeedback.map((fb) => (
+                  <li key={fb.round} className="border-t border-[var(--border)] pt-2 first:border-t-0 first:pt-0">
+                    <span className="font-mono-dossier text-xs text-[var(--accent)]">
+                      Runda {fb.round} · {fb.correct ? 'Trafione' : 'Pudło'}
+                    </span>
+                    <p className="text-xs text-[var(--ink-muted)]">{fb.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Rozbicie punktów</h2>
+            <ul className="divide-y divide-[var(--border)]">
+              {finale.breakdown.map((row, idx) => (
+                <li key={idx} className="flex items-center justify-between py-2 text-sm">
+                  <span className="text-[var(--ink-muted)]">{row.label}</span>
+                  <span className="font-mono-dossier font-bold tabular-nums text-[var(--accent)]">
+                    +{row.points} pkt
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {finale.awards.length > 0 && (
+            <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">Tytuły i głosy ekipy</h2>
+              <ul className="divide-y divide-[var(--border)]">
+                {finale.awards.map((a) => (
+                  <li key={a.uid} className="flex items-center justify-between gap-2 py-2 text-sm">
+                    <div>
+                      <div className="font-semibold text-[var(--ink)]">{a.nick}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">
+                        {a.titleAward} · głosy: {a.votes}
+                      </div>
+                    </div>
+                    <span className="font-mono-dossier font-bold tabular-nums text-[var(--accent)]">
+                      {a.points} pkt
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {finale.penaltySuggestion && (
+            <div className="border border-[var(--border-strong)] bg-[var(--surface-2)] p-4">
+              <div className="font-mono-dossier text-xs text-[var(--accent)]">Fant / kara finałowa</div>
+              <p className="mt-1 text-sm text-[var(--ink)]">{finale.penaltySuggestion}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4 lg:col-span-5">
+          <div className="border border-[var(--border-strong)] bg-[var(--surface)] p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono-dossier text-xs text-[var(--accent)]">Plakat 1080×1920 PNG</span>
+              {posterUrl && (
+                <a
+                  href={posterUrl}
+                  download="lobo-game-raport.png"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Pobierz
+                </a>
+              )}
+            </div>
+            {posterUrl ? (
+              <img
+                src={posterUrl}
+                alt="Plakat finałowy Lobo game"
+                className="mx-auto max-h-[440px] w-auto border border-[var(--border)] object-contain"
+              />
+            ) : (
+              <div className="flex h-64 items-center justify-center border border-[var(--border)] bg-[#0c0c10] font-mono-dossier text-xs text-[var(--ink-muted)]">
+                Renderowanie plakatu...
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleSharePng()}
+              disabled={!posterBlob}
+              className="flex min-h-[48px] items-center justify-center gap-2 bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" />
+              Udostępnij PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyChronicle()}
+              className="flex min-h-[48px] items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--surface-2)] px-4 text-sm font-semibold text-[var(--ink)]"
+            >
+              <Copy className="h-4 w-4 text-[var(--accent)]" />
+              Kopiuj kronikę
+            </button>
+            <button
+              type="button"
+              onClick={onNewCase}
+              className="flex min-h-[48px] items-center justify-center gap-2 border border-[var(--accent)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--accent)]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Nowa sprawa
+            </button>
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="min-h-[44px] border border-[var(--border)] bg-transparent px-4 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            >
+              Powrót do menu głównego
+            </button>
+          </div>
+          {statusMsg && <p className="text-center font-mono-dossier text-xs text-[var(--accent)]">{statusMsg}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}

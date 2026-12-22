@@ -1,0 +1,508 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { EyeOff, Fingerprint, Plus, RotateCcw, ShieldAlert, Trash2, Users } from 'lucide-react';
+import {
+  type FinaleResponse,
+  type GameSettings,
+  type PassPlayActiveState,
+} from '@/src/types/game';
+import { audioEngine } from '@/src/lib/audio';
+import { getIntensityMeta, getThemeMeta } from '@/src/lib/constants';
+import { buildPassPlaySession } from '@/src/lib/pass-play';
+import { generateFinalePosterPng } from '@/src/lib/poster';
+import { scorePassPlayVotes } from '@/src/lib/scoring';
+import { savePassPlay } from '@/src/lib/storage';
+import { StingerOverlay } from './StingerOverlay';
+import { TensionMeter } from './TensionMeter';
+import { ThemeArtwork } from './ThemeArtwork';
+
+interface PassPlayViewProps {
+  settings: GameSettings;
+  initialSession?: PassPlayActiveState | null;
+  onExit: () => void;
+}
+
+export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewProps) {
+  const [session, setSession] = useState<PassPlayActiveState | null>(initialSession ?? null);
+  const [nickDraft, setNickDraft] = useState('');
+  const [nicks, setNicks] = useState<string[]>(['Gracz 1', 'Gracz 2', 'Gracz 3']);
+  const [curtainOpen, setCurtainOpen] = useState(true);
+  const [holding, setHolding] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [stinger, setStinger] = useState<string | null>(null);
+  const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Instant curtain lock on tab switch / app blur
+  useEffect(() => {
+    const lock = () => {
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+      setHolding(false);
+      setRevealed(false);
+      setCurtainOpen(true);
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') lock();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', lock);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', lock);
+    };
+  }, []);
+
+  // Guard hardware/browser back gesture during active Pass & Play session
+  useEffect(() => {
+    if (!session) return;
+    window.history.pushState({ loboPassPlay: true }, '');
+    const onPop = () => {
+      setNotice('Użyj przycisku wyjścia, aby bezpiecznie przerwać rozgrywkę.');
+      window.history.pushState({ loboPassPlay: true }, '');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [session]);
+
+  useEffect(() => {
+    savePassPlay(session);
+  }, [session]);
+
+  useEffect(() => {
+    return () => {
+      if (posterUrl) URL.revokeObjectURL(posterUrl);
+    };
+  }, [posterUrl]);
+
+  const startHold = () => {
+    setHolding(true);
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = setTimeout(() => {
+      setRevealed(true);
+      audioEngine.playSfx('click', settings.sfxEnabled);
+    }, 350);
+  };
+
+  const endHold = () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    setHolding(false);
+    setRevealed(false);
+  };
+
+  const addNick = () => {
+    const clean = nickDraft.trim();
+    if (!clean || nicks.length >= 8) return;
+    setNicks((prev) => [...prev, clean.slice(0, 18)]);
+    setNickDraft('');
+  };
+
+  const startGame = () => {
+    const clean = nicks.map((n) => n.trim()).filter(Boolean);
+    if (clean.length < 2) {
+      setNotice('Dodaj minimum 2 graczy.');
+      return;
+    }
+    const created = buildPassPlaySession(settings, clean);
+    setSession(created);
+    setCurtainOpen(true);
+    setRevealed(false);
+    setNotice('');
+    audioEngine.playSfx('stampSlam', settings.sfxEnabled);
+    setStinger('WERDYKT');
+    setTimeout(() => setStinger(null), 900);
+  };
+
+  const finishPlayerDeal = () => {
+    if (!session) return;
+    endHold();
+    const nextIdx = session.currentIndex + 1;
+    if (nextIdx >= session.players.length) {
+      setSession({ ...session, stage: 'play', currentIndex: 0 });
+    } else {
+      setSession({ ...session, currentIndex: nextIdx });
+    }
+    setCurtainOpen(true);
+  };
+
+  const triggerNextTwist = () => {
+    if (!session) return;
+    const nextIdx = Math.min(session.twists.length - 1, session.activeTwistIndex + 1);
+    const beat = session.twists[nextIdx];
+    audioEngine.playSfx('twistDrop', settings.sfxEnabled);
+    setStinger(beat?.stamp || 'AMBUSH');
+    setTimeout(() => setStinger(null), 1000);
+    setSession({
+      ...session,
+      activeTwistIndex: nextIdx,
+      tension: Math.min(100, session.tension + (beat?.tensionDelta ?? 15)),
+    });
+  };
+
+  const castVote = (targetId: string) => {
+    if (!session) return;
+    const updatedPlayers = session.players.map((p, i) =>
+      i === session.currentIndex ? { ...p, voteTarget: targetId } : p
+    );
+    const nextIdx = session.currentIndex + 1;
+    if (nextIdx >= session.players.length) {
+      const scored = scorePassPlayVotes(updatedPlayers, session.culpritId);
+      const finale: FinaleResponse = {
+        gameId: session.gameId,
+        caseTitle: session.caseTitle,
+        won: scored.culpritCaught,
+        score: scored.culpritCaught ? 180 : 60,
+        maxScore: 220,
+        rankTitle: scored.culpritCaught ? 'Komisarz Bez Litości' : 'Duch Bez Odcisków',
+        culpritName: session.culpritName,
+        motive: session.motive,
+        method: session.method,
+        contradiction: 'Sprzeczność wyszła podczas przesłuchania przy stole.',
+        falseLeadReveal: '',
+        timelineBullets: [],
+        truthSummary: session.truthSummary,
+        epilogueNarration: scored.culpritCaught
+          ? `Ekipa trafiła! Winny: ${session.culpritName}.`
+          : `Sprawca uciekł. To był ${session.culpritName}!`,
+        penaltySuggestion: session.penaltySuggestion,
+        chronicleText: `${session.caseTitle} — sprawca: ${session.culpritName}.`,
+        breakdown: scored.awards.map((a) => ({ label: `${a.nick} (${a.votes} gł.)`, points: a.points })),
+        awards: scored.awards,
+        interrogationFeedback: [],
+        intensity: session.settings.intensity,
+        fallbackUsed: true,
+      };
+      audioEngine.playSfx('stampSlam', settings.sfxEnabled);
+      setStinger('WERDYKT');
+      setTimeout(() => setStinger(null), 1000);
+      setSession({ ...session, players: updatedPlayers, stage: 'finale', finale });
+    } else {
+      setSession({ ...session, players: updatedPlayers, currentIndex: nextIdx });
+      setCurtainOpen(true);
+    }
+  };
+
+  const makePoster = async () => {
+    if (!session?.finale) return;
+    try {
+      const blob = await generateFinalePosterPng(session.finale, session.settings.theme);
+      if (posterUrl) URL.revokeObjectURL(posterUrl);
+      setPosterUrl(URL.createObjectURL(blob));
+    } catch {
+      setNotice('Nie udało się wygenerować plakatu PNG.');
+    }
+  };
+
+  const theme = getThemeMeta(session?.settings.theme ?? settings.theme);
+  const intensity = getIntensityMeta(session?.settings.intensity ?? settings.intensity);
+
+  // Setup screen
+  if (!session) {
+    return (
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-zinc-950 px-4 pb-8 pt-4 text-zinc-100">
+        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-amber-500" />
+            <h1 className="font-display text-xl font-bold uppercase tracking-wider">Pass & Play</h1>
+          </div>
+          <button
+            type="button"
+            onClick={onExit}
+            className="rounded border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-zinc-300"
+          >
+            WRÓĆ
+          </button>
+        </div>
+
+        <p className="mt-3 text-xs leading-relaxed text-zinc-400">
+          1 telefon krąży w kółko (2–8 graczy). Zero Firebase i zero kont. Każda karta wymaga przytrzymania palcem 0.35 s.
+        </p>
+
+        <div className="mt-4 overflow-hidden rounded-lg border border-zinc-800">
+          <ThemeArtwork slug={settings.theme} className="h-28 w-full" />
+          <div className="flex items-center justify-between bg-zinc-900 px-3 py-2 font-mono text-[11px]">
+            <span className="text-amber-400">{theme.label}</span>
+            <span className="text-red-400">
+              {intensity.level}/4 · {intensity.label}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 flex gap-2">
+          <input
+            value={nickDraft}
+            onChange={(e) => setNickDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addNick()}
+            placeholder="Imię / nick gracza..."
+            maxLength={18}
+            className="flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-amber-500"
+          />
+          <button
+            type="button"
+            onClick={addNick}
+            disabled={nicks.length >= 8}
+            className="rounded-lg border border-amber-500/60 bg-amber-600/20 px-3 py-2.5 text-amber-400 disabled:opacity-40"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2">
+          {nicks.map((n, i) => (
+            <div key={`${n}-${i}`} className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+              <span className="font-mono text-xs text-zinc-200">
+                #{i + 1} · {n}
+              </span>
+              {nicks.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setNicks((prev) => prev.filter((_, idx) => idx !== i))}
+                  className="text-zinc-500 hover:text-red-400"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {notice && <p className="mt-3 font-mono text-xs text-red-400">{notice}</p>}
+
+        <button
+          type="button"
+          onClick={startGame}
+          className="mt-auto w-full rounded-lg bg-amber-600 py-3.5 font-display text-lg font-bold uppercase tracking-widest text-zinc-950 transition hover:bg-amber-500"
+        >
+          ROZDAJ TAJNE AKTA ({nicks.length})
+        </button>
+      </div>
+    );
+  }
+
+  const currentPlayer = session.players[session.currentIndex];
+  const activeTwist = session.activeTwistIndex >= 0 ? session.twists[session.activeTwistIndex] : null;
+
+  return (
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-zinc-950 px-4 pb-8 pt-4 text-zinc-100">
+      <StingerOverlay label={stinger} onDismiss={() => setStinger(null)} />
+
+      <div className="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2.5">
+        <div className="min-w-0">
+          <p className="truncate font-display text-base font-bold uppercase text-amber-400">{session.caseTitle}</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            PASS & PLAY · {session.players.length} GRACZY
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            savePassPlay(null);
+            setSession(null);
+            onExit();
+          }}
+          className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-[10px] text-zinc-400"
+        >
+          WYJDŹ
+        </button>
+      </div>
+
+      {notice && <p className="mb-2 rounded border border-red-900/60 bg-red-950/40 px-3 py-1.5 font-mono text-[11px] text-red-300">{notice}</p>}
+
+      {/* DEAL OR VOTE CURTAIN */}
+      {(session.stage === 'deal' || session.stage === 'vote') && curtainOpen && (
+        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-amber-500/40 bg-zinc-900/90 p-6 text-center">
+          <EyeOff className="mb-3 h-10 w-10 text-amber-500" />
+          <p className="font-mono text-xs uppercase tracking-widest text-zinc-400">
+            {session.stage === 'deal' ? 'TAJNE ROZDANIE' : 'TAJNE GŁOSOWANIE'}
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-bold uppercase text-zinc-100">
+            ODDAJ TELEFON → <span className="text-amber-400">{currentPlayer.nick}</span>
+          </h2>
+          <p className="mt-2 text-xs text-zinc-400">Upewnij się, że nikt nie patrzy w ekran.</p>
+          <button
+            type="button"
+            onClick={() => setCurtainOpen(false)}
+            className="mt-6 w-full rounded-lg bg-amber-600 py-3.5 font-display text-lg font-bold uppercase tracking-widest text-zinc-950"
+          >
+            TO JA — {currentPlayer.nick}
+          </button>
+        </div>
+      )}
+
+      {/* ANTI-PEEK DEAL CARD */}
+      {session.stage === 'deal' && !curtainOpen && (
+        <div className="flex flex-1 flex-col gap-4">
+          <button
+            type="button"
+            onPointerDown={startHold}
+            onPointerUp={endHold}
+            onPointerLeave={endHold}
+            onPointerCancel={endHold}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{ WebkitTouchCallout: 'none' }}
+            className="flex min-h-[260px] touch-none select-none flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-500/60 bg-zinc-900 p-5 text-center"
+          >
+            {!revealed ? (
+              <>
+                <Fingerprint className={`mb-3 h-14 w-14 ${holding ? 'text-amber-400 animate-pulse' : 'text-zinc-500'}`} />
+                <p className="font-display text-xl font-bold uppercase tracking-wider text-amber-400">
+                  {holding ? 'ODPIECZĘTOWUJĘ…' : 'PRZYTRZYMAJ ABY PODEJRZEĆ'}
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                  Puść palec, żeby natychmiast zakryć akta.
+                </p>
+              </>
+            ) : (
+              <div className="w-full text-left">
+                <span className={`inline-block rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${currentPlayer.isCulprit ? 'bg-red-950 text-red-400 border border-red-700' : 'bg-amber-950 text-amber-400 border border-amber-700'}`}>
+                  {currentPlayer.roleTitle}
+                </span>
+                <p className="mt-3 text-sm font-semibold text-zinc-100">{currentPlayer.secret}</p>
+                <p className="mt-2 text-xs text-zinc-300">Cel: {currentPlayer.objective}</p>
+                {currentPlayer.item && (
+                  <p className="mt-2 font-mono text-[11px] text-amber-300">Przedmiot: {currentPlayer.item}</p>
+                )}
+                {currentPlayer.forbiddenWord && (
+                  <p className="mt-1 font-mono text-[11px] text-red-400">
+                    Zakazane słowo: „{currentPlayer.forbiddenWord}”
+                  </p>
+                )}
+              </div>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={finishPlayerDeal}
+            className="mt-auto w-full rounded-lg border border-amber-500/60 bg-zinc-900 py-3 font-display text-base font-bold uppercase tracking-wider text-amber-400"
+          >
+            ZAKRYJ I PRZEKAŻ DALEJ
+          </button>
+        </div>
+      )}
+
+      {/* DISCUSSION */}
+      {session.stage === 'play' && (
+        <div className="flex flex-1 flex-col gap-3">
+          <TensionMeter value={session.tension} />
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-amber-500">{session.settingLabel}</p>
+            <p className="mt-1 text-sm font-semibold text-zinc-100">{session.spark}</p>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-300">{session.narration}</p>
+          </div>
+
+          {activeTwist && (
+            <div className="rounded-xl border border-red-900/70 bg-red-950/30 p-4">
+              <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase text-red-400">
+                <ShieldAlert className="h-4 w-4" />
+                {activeTwist.stamp} · {activeTwist.headline}
+              </div>
+              <p className="mt-1.5 text-xs text-zinc-200">{activeTwist.narration}</p>
+              {activeTwist.hotSeatQuestion && (
+                <p className="mt-2 font-mono text-[11px] text-amber-300">
+                  Gorące krzesło: {activeTwist.hotSeatQuestion}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="mt-auto flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={triggerNextTwist}
+              className="w-full rounded-lg border border-red-700/70 bg-red-950/50 py-3 font-display text-base font-bold uppercase tracking-wider text-red-300"
+            >
+              ZWROT AKCJI ({session.activeTwistIndex + 1}/{session.twists.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSession({ ...session, stage: 'vote', currentIndex: 0 });
+                setCurtainOpen(true);
+              }}
+              className="w-full rounded-lg bg-amber-600 py-3.5 font-display text-lg font-bold uppercase tracking-widest text-zinc-950"
+            >
+              PRZEJDŹ DO GŁOSOWANIA
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* VOTE */}
+      {session.stage === 'vote' && !curtainOpen && (
+        <div className="flex flex-1 flex-col gap-3">
+          <p className="font-mono text-xs uppercase tracking-wider text-amber-400">
+            {currentPlayer.nick}: kogo oskarżasz?
+          </p>
+          <div className="flex flex-col gap-2">
+            {session.players
+              .filter((p) => p.id !== currentPlayer.id)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => castVote(p.id)}
+                  className="rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-left font-display text-lg font-bold uppercase text-zinc-100 hover:border-amber-500 hover:text-amber-400"
+                >
+                  {p.nick}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* FINALE */}
+      {session.stage === 'finale' && session.finale && (
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="rounded-xl border border-amber-500/50 bg-zinc-900 p-4">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-amber-400">
+              {session.finale.won ? 'SPRAWA ZAMKNIĘTA' : 'SPRAWCA UCIEKŁ'}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold uppercase text-zinc-100">
+              WINNY: {session.finale.culpritName}
+            </h2>
+            <p className="mt-2 text-xs text-zinc-300">{session.finale.truthSummary}</p>
+            <p className="mt-2 font-mono text-[11px] text-red-400">Fant / kara: {session.finale.penaltySuggestion}</p>
+          </div>
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3">
+            <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-400">Wyniki głosowania</p>
+            {session.finale.awards.map((a) => (
+              <div key={a.uid} className="flex items-center justify-between border-b border-zinc-800/70 py-1.5 text-xs last:border-0">
+                <span className="text-zinc-200">{a.nick} · <span className="text-amber-400">{a.titleAward}</span></span>
+                <span className="font-mono text-zinc-400">{a.points} pkt</span>
+              </div>
+            ))}
+          </div>
+
+          {posterUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={posterUrl} alt="Plakat sprawy" className="mx-auto max-h-64 rounded-lg border border-zinc-800" />
+          )}
+
+          <div className="mt-auto flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={makePoster}
+              className="w-full rounded-lg border border-amber-500/60 bg-zinc-900 py-3 font-mono text-xs font-bold uppercase tracking-wider text-amber-400"
+            >
+              POBIERZ / POKAŻ PLAKAT PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                savePassPlay(null);
+                setPosterUrl(null);
+                setSession(null);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-600 py-3 font-display text-base font-bold uppercase tracking-wider text-zinc-950"
+            >
+              <RotateCcw className="h-4 w-4" /> NOWA PARTIA PASS & PLAY
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

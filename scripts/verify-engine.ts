@@ -1,0 +1,243 @@
+import assert from 'node:assert/strict';
+import {
+  CryptoConfigError,
+  leakAad,
+  sealJson,
+  secretAad,
+  solutionAad,
+  unsealJson,
+} from '../src/lib/crypto';
+import { validateMystery } from '../src/lib/deduction-validator';
+import { computeTension, evaluateConfrontation } from '../src/lib/escalation';
+import { ALL_FALLBACK_CASES, buildFallbackIntro, buildPassPlaySession } from '../src/lib/fallback';
+import {
+  FALLBACK_TWISTS,
+  HOT_SEAT_QUESTIONS,
+  PENALTIES_18_PLUS,
+  PENALTIES_FUNNY,
+} from '../src/lib/fallback-extras';
+import {
+  canTransition,
+  FINALE_TITLES,
+  pickHotSeatTarget,
+  scoreDuoDuel,
+  scorePassPlayVotes,
+  scoreSoloGame,
+  tallyMultiVotes,
+} from '../src/lib/scoring';
+import { DEFAULT_SETTINGS } from '../src/lib/constants';
+import { IntroResponseSchema, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
+
+function run(): void {
+  const prevSecret = process.env.APP_SECRET;
+  const prevGemini = process.env.GEMINI_API_KEY;
+
+  // 1. Missing env throws CryptoConfigError
+  delete process.env.APP_SECRET;
+  delete process.env.GEMINI_API_KEY;
+  assert.throws(() => sealJson({ hello: 'world' }, solutionAad('solo', 'g1')), CryptoConfigError);
+
+  process.env.APP_SECRET = 'verify-engine-ephemeral-secret-v1';
+
+  // 2. Crypto round-trip, 1-char tamper, and AAD swap
+  const payload = { secret: 'Tajna wiadomość', gameId: 'game-1' };
+  const sAad = secretAad('AB234', 'game-1', 'uid-a');
+  const solAad = solutionAad('AB234', 'game-1');
+  const lkAad = leakAad('AB234', 'game-1', 'uid-a', 1);
+  const sealed = sealJson(payload, sAad);
+  assert.deepEqual(unsealJson(sealed, sAad), payload);
+
+  const parts = sealed.split('.');
+  const lastChar = parts[2].slice(-1);
+  const tampered = `${parts[0]}.${parts[1]}.${parts[2].slice(0, -1)}${lastChar === 'A' ? 'B' : 'A'}`;
+  assert.throws(() => unsealJson(tampered, sAad));
+  assert.throws(() => unsealJson(sealed, solAad));
+  assert.throws(() => unsealJson(sealed, lkAad));
+
+  // 3. State machine transitions (including runoff)
+  assert.equal(canTransition('lobby', 'intro'), true);
+  assert.equal(canTransition('lobby', 'finale'), false);
+  assert.equal(canTransition('round', 'twist'), true);
+  assert.equal(canTransition('vote', 'runoff'), true);
+  assert.equal(canTransition('runoff', 'finale'), true);
+  assert.equal(canTransition('runoff', 'round'), false);
+  assert.equal(canTransition('finale', 'lobby'), true);
+
+  // 4. Escalation & tension computation
+  const tCool = computeTension({ elapsedSeconds: 0, mistakes: 0, burnedCount: 0, intensity: 1, ambushActive: false });
+  const tHot = computeTension({ elapsedSeconds: 300, mistakes: 2, burnedCount: 1, intensity: 4, ambushActive: true });
+  assert.equal(tCool, 8);
+  assert.equal(tHot, 100);
+  assert.ok(tHot > tCool);
+
+  // 5. Scoring across solo, duel, tie/spectator, Pass & Play, and confrontation
+  const bp0 = ALL_FALLBACK_CASES[0];
+  const sampleSolution = SolutionPayloadSchema.parse({
+    gameId: 'g-test',
+    caseId: bp0.id,
+    mode: 'solo_noir',
+    plan: bp0.plan,
+    culpritId: bp0.plan.culpritId,
+    culpritName: bp0.plan.culpritName,
+    motive: bp0.plan.motive,
+    method: bp0.plan.crimeMethod,
+    contradiction: bp0.plan.contradiction,
+    redHerringId: bp0.plan.falseLeadRef,
+    rebuttal: bp0.plan.rebuttal,
+    truthSummary: bp0.truthSummary,
+    penaltySuggestion: 'test',
+    interrogationKeys: bp0.interrogationRounds.map((r) => ({
+      round: r.round,
+      lieIndex: r.lieIndex,
+      reason: r.explanation,
+    })),
+    duelKeys: bp0.duelQuestions.map((q) => ({ id: q.id, correctIndex: q.correctIndex })),
+  });
+
+  // Confrontation hit & miss
+  const lieEntry = bp0.plan.lieMatrix[0];
+  const hit = evaluateConfrontation({
+    solution: sampleSolution,
+    npcId: lieEntry.npcId,
+    npcName: bp0.plan.culpritName,
+    evidenceId: lieEntry.evidenceId,
+    hardcoreLimit: true,
+    priorMistakes: 0,
+  });
+  assert.equal(hit.outcome, 'hit');
+  assert.equal(hit.npcNewState, 'breaking');
+  assert.ok(hit.bonusPoints > 0);
+
+  const miss = evaluateConfrontation({
+    solution: sampleSolution,
+    npcId: 'no-such-npc',
+    npcName: 'Świadek',
+    evidenceId: 'no-such-ev',
+    hardcoreLimit: true,
+    priorMistakes: 1,
+  });
+  assert.equal(miss.outcome, 'miss');
+  assert.equal(miss.hardcoreFail, true);
+  assert.equal(miss.timePenaltySeconds, 25);
+
+  const noirWin = scoreSoloGame('solo_noir', sampleSolution, {
+    culpritId: bp0.plan.culpritId,
+    motive: bp0.plan.motive,
+    method: bp0.plan.crimeMethod,
+    cluesUsed: 1,
+    elapsedSeconds: 30,
+    nerves: 0,
+    suspicion: 0,
+    actionScore: 0,
+    interrogationChoices: [],
+    interrogationHits: 0,
+    maxStreak: 0,
+    confrontBonus: 75,
+    hardcoreFailed: false,
+    duelAnswers: {},
+  });
+  assert.equal(noirWin.won, true);
+  assert.ok(noirWin.score >= 375);
+
+  // Hardcore failure forces loss
+  const hcLoss = scoreSoloGame('solo_noir', sampleSolution, {
+    culpritId: bp0.plan.culpritId,
+    motive: bp0.plan.motive,
+    method: bp0.plan.crimeMethod,
+    cluesUsed: 0,
+    elapsedSeconds: 20,
+    nerves: 0,
+    suspicion: 0,
+    actionScore: 0,
+    interrogationChoices: [],
+    interrogationHits: 0,
+    maxStreak: 0,
+    confrontBonus: 0,
+    hardcoreFailed: true,
+    duelAnswers: {},
+  });
+  assert.equal(hcLoss.won, false);
+
+  // Pass & Play session & scoring
+  const pp = buildPassPlaySession(DEFAULT_SETTINGS, ['Ala', 'Bartek', 'Kasia'], 7);
+  assert.equal(pp.players.length, 3);
+  const ppVotes = pp.players.map((p) => ({
+    ...p,
+    voteTarget: p.id === pp.culpritId ? pp.players.find((x) => x.id !== pp.culpritId)!.id : pp.culpritId,
+  }));
+  const ppScore = scorePassPlayVotes(ppVotes, pp.culpritId);
+  assert.equal(ppScore.culpritCaught, true);
+
+  const duelRes = scoreDuoDuel(
+    [{ uid: 'u1', nick: 'Ala' }, { uid: 'u2', nick: 'Jan' }],
+    sampleSolution,
+    { u1: Object.fromEntries(bp0.duelQuestions.map((q) => [q.id, q.correctIndex])), u2: {} }
+  );
+  assert.equal(duelRes.culpritCaught, true);
+  assert.equal(duelRes.awards[0].points, 300);
+
+  const tieRes = tallyMultiVotes(
+    [
+      { uid: 'p1', nick: 'Ola' },
+      { uid: 'p2', nick: 'Ewa' },
+      { uid: 'p3', nick: 'Kuba' },
+      { uid: 'spec', nick: 'Widz', isSpectator: true },
+    ],
+    { p1: 'p2', p2: 'p1', spec: 'p1' },
+    'p1'
+  );
+  assert.equal(tieRes.isTie, true);
+  assert.equal(tieRes.awards.some((a) => a.uid === 'spec'), false);
+
+  assert.equal(pickHotSeatTarget([{ uid: 'spec', nick: 'Widz', isSpectator: true }, { uid: 'p1', nick: 'Ola' }], 1)?.uid, 'p1');
+
+  // 6. All 13 fallback cases + validateMystery() + 30 twists with all 6 archetypes
+  assert.equal(ALL_FALLBACK_CASES.length, 13, `expected 13 cases, got ${ALL_FALLBACK_CASES.length}`);
+  assert.equal(FALLBACK_TWISTS.length, 30, `expected 30 twists, got ${FALLBACK_TWISTS.length}`);
+  const archetypesSeen = new Set(FALLBACK_TWISTS.map((t) => TwistArchetypeSchema.parse(t.archetype)));
+  assert.equal(archetypesSeen.size, 6, 'all 6 twist archetypes must be represented');
+  assert.ok(HOT_SEAT_QUESTIONS.length >= 20);
+  assert.ok(PENALTIES_FUNNY.length >= 15);
+  assert.ok(PENALTIES_18_PLUS.length >= 15);
+  assert.ok(FINALE_TITLES.length >= 15);
+
+  for (const c of ALL_FALLBACK_CASES) {
+    const val = validateMystery({
+      caseTitle: c.title,
+      narration: c.narration,
+      plan: c.plan,
+      suspects: c.suspects,
+      evidence: c.evidence,
+      interrogationRounds: c.interrogationRounds,
+    });
+    assert.equal(val.valid, true, `validateMystery failed for ${c.id}: ${val.errors.join(' | ')}`);
+
+    const intro = buildFallbackIntro({
+      settings: { ...DEFAULT_SETTINGS, theme: c.theme, mode: 'solo_interrogate' },
+      players: [],
+      seed: 1,
+    });
+    const parsedIntro = IntroResponseSchema.parse(intro);
+    assert.equal('_plan' in parsedIntro, false);
+    assert.equal('culpritId' in parsedIntro, false);
+    assert.equal('lieIndex' in (parsedIntro.interrogationRounds[0] ?? {}), false);
+  }
+
+  const coopIntro = buildFallbackIntro({
+    settings: { ...DEFAULT_SETTINGS, mode: 'duo_coop' },
+    players: [{ uid: 'a', nick: 'Ala', trait: '' }, { uid: 'b', nick: 'Jan', trait: '' }],
+    roomCode: 'AB234',
+    seed: 2,
+  });
+  assert.equal('coopClues' in coopIntro, false);
+  assert.ok(coopIntro.sealedSecrets.a && coopIntro.sealedSecrets.b);
+
+  if (prevSecret !== undefined) process.env.APP_SECRET = prevSecret;
+  else delete process.env.APP_SECRET;
+  if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+  else delete process.env.GEMINI_API_KEY;
+
+  console.log('verify-engine: OK (crypto AAD, state machine, tension, confrontation, Pass&Play, 13 validated cases, 30 twists/6 archetypes)');
+}
+
+run();

@@ -1,0 +1,275 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { TwistArchetypeSchema, TwistRequestSchema, type TwistResponse } from '@/src/types/game';
+import { CryptoConfigError, unsealSolution } from '@/src/lib/crypto';
+import { computeTwistEffect, evaluateConfrontation, stingerForArchetype } from '@/src/lib/escalation';
+import { buildFallbackTwist, sealLeaksForRound } from '@/src/lib/fallback';
+import { callGeminiStructured } from '@/src/lib/gemini';
+import { readBoundedJson } from '@/src/lib/http-guard';
+import { buildSystemPrompt, TWIST_JSON_SCHEMA, wrapPlayerData } from '@/src/lib/prompts';
+
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
+const AiTwistRawSchema = z.object({
+  archetype: TwistArchetypeSchema.optional(),
+  headline: z.string().min(2).max(100),
+  narration: z.string().min(4).max(360),
+  detail: z.string().max(220).default(''),
+  stamp: z.string().max(30).default('AMBUSH'),
+  hotSeatQuestion: z.string().max(200).default(''),
+  leakHint: z.string().max(200).default(''),
+  npcAnswer: z.string().max(320).optional(),
+  tensionDelta: z.number().int().min(-15).max(30).optional(),
+  suspicionShift: z.number().int().min(-2).max(2).default(0),
+});
+
+export async function POST(req: NextRequest) {
+  const bodyRes = await readBoundedJson(req);
+  if (!bodyRes.ok) return bodyRes.response;
+
+  const parsed = TwistRequestSchema.safeParse(bodyRes.data);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Nieprawidłowe żądanie zwrotu akcji.' }, { status: 400 });
+  }
+
+  const input = parsed.data;
+  const roomOrSolo = input.roomCode || 'solo';
+
+  try {
+    // 1. Confrontation ("PRZYCIŚNIJ NPC"): 100% deterministic server check against lieMatrix!
+    if (input.type === 'confront') {
+      if (!input.solutionBlob || !input.npcId || !input.evidenceId) {
+        return NextResponse.json(
+          { error: 'Wybierz świadka i dowód do konfrontacji.' },
+          { status: 400 }
+        );
+      }
+      const sol = unsealSolution(input.solutionBlob, roomOrSolo, input.gameId);
+      const evalRes = evaluateConfrontation({
+        solution: sol,
+        npcId: input.npcId,
+        npcName: input.npcName || 'Świadek',
+        evidenceId: input.evidenceId,
+        hardcoreLimit: input.settings.hardcoreLimit,
+        priorMistakes: input.mistakes,
+      });
+
+      const resp: TwistResponse = {
+        archetype: evalRes.outcome === 'hit' ? 'burned_alibi' : 'live_sabotage',
+        headline: evalRes.headline,
+        narration: evalRes.npcAnswer,
+        detail:
+          evalRes.outcome === 'hit'
+            ? `Trafione kłamstwo! Bonus +${evalRes.bonusPoints} pkt.`
+            : evalRes.hardcoreFail
+            ? 'Limit błędów wyczerpany — sprawa przegrana!'
+            : 'Chybione oskarżenie: -25 s i napięcie +20%.',
+        stamp: evalRes.stamp,
+        hotSeatQuestion: '',
+        leakHint: '',
+        sealedLeaks: [],
+        npcAnswer: evalRes.npcAnswer,
+        confrontOutcome: evalRes.outcome,
+        npcNewState: evalRes.npcNewState,
+        npcMemoryNote: evalRes.npcMemoryNote,
+        timePenaltySeconds: evalRes.timePenaltySeconds,
+        tensionDelta: evalRes.tensionDelta,
+        spotlightSeconds: 0,
+        bonusPoints: evalRes.bonusPoints,
+        hardcoreFail: evalRes.hardcoreFail,
+        suspicionShift: evalRes.outcome === 'hit' ? 2 : -1,
+        fallbackUsed: false,
+      };
+      return NextResponse.json(resp);
+    }
+
+    // 2. Interrogation mode (solo): max 5 custom questions per game, <=140 chars
+    if (input.type === 'interrogate') {
+      if (input.previousQuestions.length >= 5) {
+        return NextResponse.json(
+          { error: 'Wykorzystano limit 5 własnych pytań w tej sprawie.' },
+          { status: 400 }
+        );
+      }
+
+      let solutionHint = '';
+      if (input.solutionBlob) {
+        const sol = unsealSolution(input.solutionBlob, roomOrSolo, input.gameId);
+        const memNote = input.npcMemory.slice(-3).join(' | ');
+        solutionHint =
+          `TAJNA PRAWDA (nie zdradzaj wprost, tylko bądź z nią spójny): sprawca=${sol.culpritName}, metoda=${sol.method}, motyw=${sol.motive}, sprzeczność=${sol.contradiction}.` +
+          (memNote ? ` Pamięć świadka z wcześniejszych konfrontacji: ${wrapPlayerData(memNote, 160)}.` : '');
+      }
+      const prev = input.previousQuestions
+        .slice(-5)
+        .map((q, i) => `${i + 1}. ${wrapPlayerData(q, 140)}`)
+        .join('\n');
+
+      const aiRes = await callGeminiStructured({
+        systemInstruction: buildSystemPrompt(input.settings),
+        userPrompt: [
+          `Przesłuchujesz świadka: ${wrapPlayerData(input.npcName || 'Świadek', 60)}. Sprawa: ${wrapPlayerData(input.caseTitle, 100)}.`,
+          solutionHint,
+          prev ? `Poprzednie pytania:\n${prev}` : '',
+          `Nowe pytanie gracza: ${wrapPlayerData(input.question || '', 140)}.`,
+          'Odpowiedz ostro w roli świadka (pole npcAnswer, maks. 2 zdania). NIGDY nie przyznawaj się wprost do winy ani nie podawaj pełnego rozwiązania.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        jsonSchema: TWIST_JSON_SCHEMA,
+        zodSchema: AiTwistRawSchema,
+        temperature: 0.35,
+        timeoutMs: 12000,
+      });
+
+      if (!aiRes.ok) {
+        return NextResponse.json(
+          buildFallbackTwist({
+            settings: input.settings,
+            mode: input.settings.mode,
+            round: input.round,
+            gameId: input.gameId,
+            npcName: input.npcName,
+            question: input.question,
+          })
+        );
+      }
+
+      const d = aiRes.data;
+      const resp: TwistResponse = {
+        archetype: 'dirty_leak',
+        headline: d.headline,
+        narration: d.narration,
+        detail: d.detail,
+        stamp: 'PRZESŁUCHANIE',
+        hotSeatQuestion: '',
+        leakHint: '',
+        sealedLeaks: [],
+        npcAnswer: d.npcAnswer || d.narration,
+        timePenaltySeconds: 0,
+        tensionDelta: 6,
+        spotlightSeconds: 0,
+        bonusPoints: 0,
+        hardcoreFail: false,
+        suspicionShift: d.suspicionShift,
+        fallbackUsed: false,
+      };
+      return NextResponse.json(resp);
+    }
+
+    // 3. Round twist: in ultra/eco use prebaked/causal twist with 0 Gemini calls!
+    if ((input.settings.apiUsage === 'ultra' || input.settings.apiUsage === 'eco') && input.existingTwist) {
+      const fb = buildFallbackTwist({
+        settings: input.settings,
+        mode: input.settings.mode,
+        round: input.round,
+        gameId: input.gameId,
+        roomCode: input.roomCode,
+        players: input.players,
+        evidenceIds: input.evidenceIds,
+        mistakes: input.mistakes,
+        burnedCount: input.burnedEvidenceIds.length,
+        reportsCount: input.reports.length,
+        existingTwist: input.existingTwist,
+      });
+      return NextResponse.json({ ...fb, fallbackUsed: false });
+    }
+
+    // 4. Dynamic twist (1 Gemini call) with causal context & server-side effect computation
+    let secretContext = '';
+    let culpritName: string | undefined;
+    if (input.solutionBlob) {
+      const sol = unsealSolution(input.solutionBlob, roomOrSolo, input.gameId);
+      culpritName = sol.culpritName;
+      secretContext = `Tajny kontekst (NIE wypisuj wprost sprawcy!): metoda=${sol.method}, sprzeczność=${sol.contradiction}.`;
+    }
+
+    const reportLines = input.reports.slice(-8).map((r) => `- ${wrapPlayerData(r, 180)}`).join('\n');
+    const aiRes = await callGeminiStructured({
+      systemInstruction: buildSystemPrompt(input.settings),
+      userPrompt: [
+        `Sprawa: ${wrapPlayerData(input.caseTitle, 100)}. Runda ${input.round}. Błędy gracza: ${input.mistakes}. Spalone dowody: ${input.burnedEvidenceIds.length}.`,
+        secretContext,
+        reportLines ? `Ciche donosy / zdarzenia:\n${reportLines}` : '',
+        'Wybierz archetype pasujący do sytuacji: betrayal, burned_alibi, live_sabotage, dirty_leak, double_stakes, countdown_trap.',
+        input.settings.mechanics.hotSeat
+          ? 'Dodaj ostre pytanie na gorące krzesło (hotSeatQuestion).'
+          : 'Zostaw hotSeatQuestion puste.',
+        input.settings.mechanics.secretLeaks
+          ? 'Dodaj subtelną wskazówkę do przecieku (leakHint).'
+          : 'Zostaw leakHint puste.',
+        'Nie zdradzaj rozwiązania ani cudzych tajnych ról.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      jsonSchema: TWIST_JSON_SCHEMA,
+      zodSchema: AiTwistRawSchema,
+      temperature: 0.85,
+      timeoutMs: 13000,
+    });
+
+    if (!aiRes.ok) {
+      return NextResponse.json(
+        buildFallbackTwist({
+          settings: input.settings,
+          mode: input.settings.mode,
+          round: input.round,
+          gameId: input.gameId,
+          roomCode: input.roomCode,
+          players: input.players,
+          evidenceIds: input.evidenceIds,
+          mistakes: input.mistakes,
+          burnedCount: input.burnedEvidenceIds.length,
+          reportsCount: input.reports.length,
+          existingTwist: input.existingTwist,
+        })
+      );
+    }
+
+    const d = aiRes.data;
+    const archetype = d.archetype ?? 'dirty_leak';
+    const effect = computeTwistEffect(archetype, input.evidenceIds, input.settings.intensity);
+
+    const sealedLeaks =
+      input.settings.mechanics.secretLeaks && input.roomCode && input.players.length > 0
+        ? sealLeaksForRound({
+            roomCode: input.roomCode,
+            gameId: input.gameId,
+            round: input.round,
+            players: input.players,
+            baseHint: d.leakHint || d.detail,
+            culpritName,
+          })
+        : [];
+
+    const resp: TwistResponse = {
+      archetype,
+      headline: d.headline,
+      narration: d.narration,
+      detail: d.detail,
+      stamp: stingerForArchetype(archetype),
+      hotSeatQuestion: input.settings.mechanics.hotSeat ? d.hotSeatQuestion : '',
+      leakHint: input.settings.mechanics.secretLeaks ? d.leakHint : '',
+      sealedLeaks,
+      burnedEvidenceId: effect.burnedEvidenceId,
+      timePenaltySeconds: effect.timePenaltySeconds,
+      tensionDelta: d.tensionDelta ?? effect.tensionDelta,
+      spotlightSeconds: effect.spotlightSeconds,
+      disabledButton: effect.disabledButton,
+      bonusPoints: 0,
+      hardcoreFail: false,
+      suspicionShift: d.suspicionShift,
+      fallbackUsed: false,
+    };
+    return NextResponse.json(resp);
+  } catch (err) {
+    if (err instanceof CryptoConfigError) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: 'Nie udało się odszyfrować lub przetworzyć zwrotu akcji.' },
+      { status: 400 }
+    );
+  }
+}

@@ -1,0 +1,712 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { Eye, LogOut, ShieldAlert, Trash2, Users } from 'lucide-react';
+import {
+  collection,
+  doc,
+  onSnapshot,
+} from 'firebase/firestore';
+import {
+  appendSealedLeaks,
+  deleteRoomCompletely,
+  flushPendingActions,
+  getAuthIdToken,
+  getFirebaseClients,
+  postActionDoc,
+  postPublicEventDoc,
+  rematchRoom,
+  saveSealedSecrets,
+  updatePlayerFields,
+  updateRoomFields,
+} from '@/src/lib/firebase';
+import {
+  pauseRoundTimer,
+  pickHotSeatTarget,
+  recommendedApiUsage,
+  resumeRoundTimer,
+  tallyMultiVotes,
+} from '@/src/lib/rules';
+import { audioEngine } from '@/src/lib/audio';
+import { AntiPeekEnvelope } from './AntiPeekEnvelope';
+import { StampBadge } from './DossierSvg';
+import { FinaleView } from './FinaleView';
+import { Teleprompter } from './Teleprompter';
+import { TensionMeter } from './TensionMeter';
+import { ThemeArtwork } from './ThemeArtwork';
+import type {
+  ActionDoc,
+  DecryptedLeakPayload,
+  FinaleResponse,
+  IntroResponse,
+  PlayerDoc,
+  PlayerSecretPayload,
+  PublicEventDoc,
+  RoomDoc,
+  SecretDoc,
+  TwistResponse,
+} from '@/src/types/game';
+
+interface MultiRoomViewProps {
+  roomCode: string;
+  myUid: string;
+  onLeave: () => void;
+}
+
+export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) {
+  const [room, setRoom] = useState<RoomDoc | null>(null);
+  const [players, setPlayers] = useState<PlayerDoc[]>([]);
+  const [events, setEvents] = useState<PublicEventDoc[]>([]);
+  const [actions, setActions] = useState<ActionDoc[]>([]);
+  const [mySecret, setMySecret] = useState<PlayerSecretPayload | null>(null);
+  const [myLeaks, setMyLeaks] = useState<DecryptedLeakPayload[]>([]);
+  const [qrUrl, setQrUrl] = useState('');
+  const [inFlight, setInFlight] = useState(false);
+  const [reportText, setReportText] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    const clients = getFirebaseClients();
+    if (!clients) return;
+
+    const unsubRoom = onSnapshot(doc(clients.db, 'rooms', roomCode), (snap) => {
+      if (!snap.exists()) {
+        onLeave();
+        return;
+      }
+      setRoom(snap.data() as RoomDoc);
+    });
+
+    const unsubPlayers = onSnapshot(collection(clients.db, 'rooms', roomCode, 'players'), (snap) => {
+      setPlayers(snap.docs.map((d) => d.data() as PlayerDoc).sort((a, b) => a.joinedAt - b.joinedAt));
+    });
+
+    const unsubEvents = onSnapshot(collection(clients.db, 'rooms', roomCode, 'publicEvents'), (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as PublicEventDoc) }))
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 12);
+      setEvents(list);
+    });
+
+    const unsubActions = onSnapshot(collection(clients.db, 'rooms', roomCode, 'actions'), (snap) => {
+      setActions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActionDoc) })));
+    });
+
+    const unsubSecret = onSnapshot(doc(clients.db, 'rooms', roomCode, 'secrets', myUid), async (snap) => {
+      if (!snap.exists()) {
+        setMySecret(null);
+        setMyLeaks([]);
+        return;
+      }
+      const data = snap.data() as Partial<SecretDoc>;
+      const idToken = await getAuthIdToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (idToken) headers.Authorization = `Bearer ${idToken}`;
+
+      if (data.sealedRole && data.gameId) {
+        try {
+          const res = await fetch('/api/gm/unseal', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              kind: 'secret',
+              sealed: data.sealedRole,
+              roomCode,
+              gameId: data.gameId,
+              uid: myUid,
+            }),
+          });
+          if (res.ok) {
+            const json = (await res.json()) as { secret: PlayerSecretPayload };
+            setMySecret(json.secret);
+          }
+        } catch {
+          // Retry on next snapshot
+        }
+      }
+
+      if (Array.isArray(data.sealedLeaks) && data.sealedLeaks.length > 0 && data.gameId) {
+        const unlocked: DecryptedLeakPayload[] = [];
+        for (const entry of data.sealedLeaks) {
+          try {
+            const res = await fetch('/api/gm/unseal', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                kind: 'leak',
+                sealed: entry.blob,
+                roomCode,
+                gameId: data.gameId,
+                uid: myUid,
+                round: entry.round,
+              }),
+            });
+            if (res.ok) {
+              const json = (await res.json()) as { leak: DecryptedLeakPayload };
+              unlocked.push(json.leak);
+            }
+          } catch {
+            // Skip unreadable leak
+          }
+        }
+        setMyLeaks(unlocked);
+      }
+    });
+
+    return () => {
+      unsubRoom();
+      unsubPlayers();
+      unsubEvents();
+      unsubActions();
+      unsubSecret();
+    };
+  }, [roomCode, myUid, onLeave]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const joinUrl = `${window.location.origin}/?room=${roomCode}`;
+    QRCode.toDataURL(joinUrl, {
+      margin: 1,
+      width: 220,
+      color: { dark: '#edeae4', light: '#09090b' },
+    })
+      .then(setQrUrl)
+      .catch(() => undefined);
+  }, [roomCode]);
+
+  useEffect(() => {
+    if (!room?.roundEndsAt) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [room?.roundEndsAt]);
+
+  if (!room) {
+    return (
+      <div className="mx-auto max-w-md border border-[var(--border)] bg-[var(--surface)] p-6 text-center font-mono-dossier text-sm text-[var(--accent)]">
+        Łączenie z pokojem {roomCode}...
+      </div>
+    );
+  }
+
+  const me = players.find((p) => p.uid === myUid);
+  const isHost = room.hostUid === myUid;
+  const activePlayers = players.filter((p) => !p.isSpectator);
+  const timeLeftSec = room.roundEndsAt ? Math.max(0, Math.round((room.roundEndsAt - nowMs) / 1000)) : null;
+
+  const startCase = async () => {
+    if (!isHost || inFlight) return;
+    setInFlight(true);
+    setErrorMsg('');
+    try {
+      const apiUsage = recommendedApiUsage(activePlayers.length, room.settings.apiUsage);
+      const settings = { ...room.settings, apiUsage };
+      const res = await fetch('/api/gm/intro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          settings,
+          roomCode,
+          players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait })),
+          pastThemes: [],
+        }),
+      });
+      if (!res.ok) throw new Error('Nie udało się wygenerować sprawy.');
+      const intro = (await res.json()) as IntroResponse;
+      await saveSealedSecrets(roomCode, intro.gameId, intro.sealedSecrets);
+      const startedAtMs = new Date().getTime();
+      const roundEndsAt = settings.roundMinutes > 0 ? startedAtMs + settings.roundMinutes * 60_000 : null;
+      await updateRoomFields(roomCode, {
+        gameId: intro.gameId,
+        phase: 'round',
+        round: 1,
+        roundEndsAt,
+        pausedRemainingMs: null,
+        settings,
+        caseId: intro.caseId,
+        caseTitle: intro.title,
+        spark: intro.spark,
+        narration: intro.narration,
+        settingLabel: intro.settingLabel,
+        solutionBlob: intro.solutionBlob,
+        suspects: intro.suspects,
+        evidence: intro.evidence,
+        twists: intro.twists,
+        activeTwist: null,
+        finale: null,
+        tieBreakerCandidates: [],
+        voteRound: 1,
+        tension: settings.intensity * 8,
+        fallbackUsed: intro.fallbackUsed,
+      });
+      audioEngine.playSfx('gong', room.settings.sfxEnabled);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : 'Błąd uruchamiania sprawy.');
+    } finally {
+      setInFlight(false);
+    }
+  };
+
+  const triggerTwist = async () => {
+    if (!isHost || inFlight) return;
+    setInFlight(true);
+    try {
+      const freshlyClaimed = await flushPendingActions(roomCode);
+      const reportTexts = [...freshlyClaimed, ...actions]
+        .filter((a) => a.kind === 'report')
+        .map((a) => a.text)
+        .slice(0, 8);
+      const nextRound = Math.min(room.settings.rounds, room.round + 1);
+      const res = await fetch('/api/gm/twist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'twist',
+          gameId: room.gameId,
+          roomCode,
+          settings: room.settings,
+          caseTitle: room.caseTitle,
+          round: nextRound,
+          solutionBlob: room.solutionBlob,
+          reports: reportTexts,
+          players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait, isSpectator: p.isSpectator })),
+          existingTwist: room.twists[nextRound - 1],
+        }),
+      });
+      const tw = (await res.json()) as TwistResponse;
+      if (tw.sealedLeaks && tw.sealedLeaks.length > 0) {
+        await appendSealedLeaks(roomCode, tw.sealedLeaks);
+      }
+      const target = room.settings.mechanics.hotSeat
+        ? pickHotSeatTarget(activePlayers, nextRound)
+        : null;
+      await updateRoomFields(roomCode, {
+        phase: 'twist',
+        round: nextRound,
+        activeTwist: tw,
+        hotSeatTargetUid: target?.uid ?? null,
+        hotSeatQuestion: tw.hotSeatQuestion,
+        tension: Math.min(100, (room.tension ?? 20) + (tw.tensionDelta ?? 15)),
+        pausedRemainingMs: null,
+        roundEndsAt: room.settings.roundMinutes > 0 ? Date.now() + room.settings.roundMinutes * 60_000 : null,
+      });
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: me?.nick || 'Host',
+        kind: 'twist',
+        text: `Zwrot akcji: ${tw.headline}`,
+      });
+    } finally {
+      setInFlight(false);
+    }
+  };
+
+  const resolveVotesAndFinale = async () => {
+    if (!isHost || inFlight) return;
+    setInFlight(true);
+    try {
+      await flushPendingActions(roomCode);
+      const votesMap: Record<string, string> = {};
+      for (const p of activePlayers) {
+        if (p.voteTarget) votesMap[p.uid] = p.voteTarget;
+      }
+      const tallyCheck = tallyMultiVotes(activePlayers, votesMap, '');
+      if (tallyCheck.isTie && room.phase === 'vote') {
+        await Promise.all(
+          activePlayers.map((p) => updatePlayerFields(roomCode, p.uid, { hasVoted: false, voteTarget: '' }))
+        );
+        await updateRoomFields(roomCode, {
+          phase: 'runoff',
+          voteRound: 2,
+          tieBreakerCandidates: tallyCheck.topVotedUids,
+        });
+        await postPublicEventDoc(roomCode, {
+          actorUid: myUid,
+          actorNick: 'System',
+          kind: 'vote',
+          text: 'Remis! Dogrywka wyłącznie między liderami głosowania.',
+        });
+        return;
+      }
+
+      const duelAnswers: Record<string, Record<string, number>> = {};
+      for (const p of activePlayers) {
+        if (p.voteAnswers && Object.keys(p.voteAnswers).length > 0) {
+          duelAnswers[p.uid] = p.voteAnswers;
+        }
+      }
+
+      const res = await fetch('/api/gm/finale', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameId: room.gameId,
+          roomCode,
+          settings: room.settings,
+          caseTitle: room.caseTitle,
+          solutionBlob: room.solutionBlob,
+          verdict: {
+            culpritId: '',
+            motive: '',
+            method: '',
+            cluesUsed: 0,
+            elapsedSeconds: 0,
+            nerves: 0,
+            suspicion: 0,
+            actionScore: 0,
+            interrogationChoices: [],
+            interrogationHits: 0,
+            maxStreak: 0,
+            confrontBonus: 0,
+            hardcoreFailed: false,
+            duelAnswers,
+          },
+          reports: actions.filter((a) => a.kind === 'report').map((a) => a.text).slice(0, 10),
+          players: activePlayers.map((p) => ({ uid: p.uid, nick: p.nick, trait: p.trait, isSpectator: p.isSpectator })),
+          votes: votesMap,
+          actionNotes: events.map((e) => e.text).slice(0, 10),
+        }),
+      });
+      const finale = (await res.json()) as FinaleResponse;
+      await updateRoomFields(roomCode, { phase: 'finale', finale, roundEndsAt: null, pausedRemainingMs: null });
+    } finally {
+      setInFlight(false);
+    }
+  };
+
+  const resetForNewGame = async () => {
+    if (!isHost || inFlight) return;
+    setInFlight(true);
+    try {
+      await rematchRoom(roomCode);
+    } finally {
+      setInFlight(false);
+    }
+  };
+
+  const togglePauseTimer = async () => {
+    if (!isHost) return;
+    if (room.pausedRemainingMs !== null) {
+      await updateRoomFields(roomCode, {
+        roundEndsAt: resumeRoundTimer(room.pausedRemainingMs),
+        pausedRemainingMs: null,
+      });
+    } else if (room.roundEndsAt !== null) {
+      await updateRoomFields(roomCode, {
+        pausedRemainingMs: pauseRoundTimer(room.roundEndsAt),
+        roundEndsAt: null,
+      });
+    }
+  };
+
+  const sendReport = async (kind: 'report' | 'sabotage') => {
+    if (!reportText.trim()) return;
+    await postActionDoc(roomCode, {
+      fromUid: myUid,
+      fromNick: me?.nick || 'Gracz',
+      kind,
+      text: reportText.trim().slice(0, 200),
+      round: room.round,
+    });
+    setReportText('');
+    audioEngine.playSfx('radio', room.settings.sfxEnabled);
+  };
+
+  if (room.phase === 'finale' && room.finale) {
+    return (
+      <FinaleView
+        finale={room.finale}
+        theme={room.settings.theme}
+        subtitlesOnly={room.settings.subtitlesOnly}
+        sfxEnabled={room.settings.sfxEnabled}
+        fallbackBadge={room.fallbackUsed}
+        onNewCase={() => void resetForNewGame()}
+        onBackHome={onLeave}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5 pb-20">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-strong)] bg-[var(--surface)] p-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono-dossier text-xs text-[var(--accent)]">POKÓJ: {room.code}</span>
+            {me?.isSpectator && <StampBadge label="WIDZ" tone="muted" />}
+            {room.fallbackUsed && <StampBadge label="TRYB AWARYJNY" tone="muted" />}
+          </div>
+          <h1 className="font-display text-2xl font-bold text-[var(--ink)]">
+            {room.caseTitle || 'Poczekalnia śledcza'}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {timeLeftSec !== null && (
+            <span className="border border-[var(--accent)] bg-[#0c0c10] px-3 py-2 font-mono-dossier text-sm font-bold tabular-nums text-[var(--accent)]">
+              {Math.floor(timeLeftSec / 60)}:{String(timeLeftSec % 60).padStart(2, '0')}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onLeave}
+            className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)]"
+          >
+            <LogOut className="h-4 w-4" />
+            Wyjdź
+          </button>
+          {isHost && (
+            <button
+              type="button"
+              onClick={async () => {
+                await deleteRoomCompletely(roomCode);
+                onLeave();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[#dc2626] bg-[#1a0d0d] px-3 text-xs font-semibold text-[#fca5a5]"
+            >
+              <Trash2 className="h-4 w-4" />
+              Zamknij i usuń pokój
+            </button>
+          )}
+        </div>
+      </div>
+
+      {errorMsg && <p className="border border-[#dc2626] bg-[#1c0c0c] p-3 text-xs text-[#fca5a5]">{errorMsg}</p>}
+
+      {room.phase === 'lobby' ? (
+        <div className="grid gap-5 md:grid-cols-12">
+          <div className="space-y-4 border border-[var(--border)] bg-[var(--surface)] p-5 md:col-span-5 text-center">
+            {qrUrl && (
+              <img src={qrUrl} alt={`Kod QR pokoju ${room.code}`} className="mx-auto h-48 w-48 border border-[var(--border-strong)]" />
+            )}
+            <div className="font-mono-dossier text-3xl font-bold tracking-[0.25em] text-[var(--accent)]">
+              {room.code}
+            </div>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Zeskanuj kod QR albo wpisz 5 znaków na telefonach graczy.
+            </p>
+          </div>
+
+          <div className="space-y-4 border border-[var(--border)] bg-[var(--surface)] p-5 md:col-span-7">
+            <div className="flex items-center gap-2 font-mono-dossier text-xs text-[var(--accent)]">
+              <Users className="h-4 w-4" />
+              EKIPA ({players.length}/12)
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {players.map((p) => (
+                <div key={p.uid} className="flex items-center gap-3 border border-[var(--border)] bg-[#0c0c10] p-2.5">
+                  <img src={p.avatar} alt={p.nick} className="h-11 w-11 border border-[var(--border-strong)] object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-[var(--ink)]">
+                      {p.nick} {p.isHost ? '(Host)' : ''}
+                    </div>
+                    <div className="truncate text-xs text-[var(--ink-muted)]">{p.trait || 'Bez cechy'}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {isHost && (
+              <button
+                type="button"
+                disabled={inFlight || activePlayers.length < 1}
+                onClick={() => void startCase()}
+                className="min-h-[52px] w-full bg-[var(--accent)] text-sm font-bold tracking-wider uppercase text-[var(--accent-ink)] disabled:opacity-50"
+              >
+                {inFlight ? 'DRUKOWANIE AKT SPRAWY...' : 'Rozpocznij sprawę'}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="overflow-hidden rounded-lg border border-zinc-800">
+            <ThemeArtwork slug={room.settings.theme} className="h-28 w-full" />
+          </div>
+          <TensionMeter value={room.tension ?? room.settings.intensity * 8} />
+          <Teleprompter
+            headline={room.activeTwist?.headline || `Runda ${room.round}/${room.settings.rounds}`}
+            text={room.activeTwist?.narration || room.narration}
+            subtitlesOnly={room.settings.subtitlesOnly}
+            sfxEnabled={room.settings.sfxEnabled}
+            allowFullscreen={isHost}
+            onReplay={() =>
+              audioEngine.speak(room.activeTwist?.narration || room.narration, room.settings.subtitlesOnly)
+            }
+          />
+
+          {!me?.isSpectator && mySecret && (
+            <AntiPeekEnvelope title="Twoje tajne akta" holdMode>
+              <div className="space-y-2 text-sm">
+                <div className="font-mono-dossier text-xs text-[var(--accent)]">{mySecret.roleTitle}</div>
+                <p className="text-[var(--ink)]">{mySecret.secret}</p>
+                <p className="text-xs text-[var(--ink-muted)]">Cel: {mySecret.objective}</p>
+                {mySecret.item && <p className="text-xs text-[var(--accent)]">Przedmiot: {mySecret.item}</p>}
+                {mySecret.ability && <p className="text-xs text-[var(--ink-muted)]">Zdolność: {mySecret.ability}</p>}
+                {mySecret.forbiddenWord && (
+                  <p className="text-xs text-[#fca5a5]">Zakazane słowo: „{mySecret.forbiddenWord}”</p>
+                )}
+                {myLeaks.length > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-[var(--border)] pt-2">
+                    <div className="font-mono-dossier text-[11px] text-[var(--accent)]">Prywatne przecieki</div>
+                    {myLeaks.map((lk) => (
+                      <p key={lk.id} className="text-xs text-[var(--ink)]">
+                        Runda {lk.round}: {lk.text}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </AntiPeekEnvelope>
+          )}
+
+          {me?.isSpectator && (
+            <div className="border border-[var(--border-strong)] bg-[var(--surface-2)] p-4 text-sm text-[var(--ink-muted)]">
+              <Eye className="mr-2 inline h-4 w-4 text-[var(--accent)]" />
+              Dołączyłeś jako widz — widzisz jawny stół. Zagrasz od kolejnej partii po kliknięciu „Nowa gra z ekipą”.
+            </div>
+          )}
+
+          {!me?.isSpectator && (
+            <div className="grid gap-3 border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="font-mono-dossier text-xs text-[var(--accent)]">Cichy donos / notatka</label>
+                <div className="flex gap-2">
+                  <input
+                    value={reportText}
+                    onChange={(e) => setReportText(e.target.value)}
+                    placeholder="Kto miesza w alibi?"
+                    className="min-h-[48px] flex-1 border border-[var(--border-strong)] bg-[#0c0c10] px-3 text-sm text-[var(--ink)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void sendReport('report')}
+                    className="min-h-[48px] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-ink)]"
+                  >
+                    Wyślij
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-2">
+                {room.settings.mechanics.evidenceAndItems && mySecret?.item && !me?.itemUsed && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updatePlayerFields(roomCode, myUid, { itemUsed: true });
+                      await postPublicEventDoc(roomCode, {
+                        actorUid: myUid,
+                        actorNick: me?.nick || 'Gracz',
+                        kind: 'item_shown',
+                        text: `ujawnia przedmiot: ${mySecret.item}`,
+                      });
+                    }}
+                    className="min-h-[48px] border border-[var(--accent)] bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--accent)]"
+                  >
+                    Pokaż przedmiot
+                  </button>
+                )}
+                {room.settings.mechanics.silentSabotage && (
+                  <button
+                    type="button"
+                    onClick={() => void sendReport('sabotage')}
+                    className="min-h-[48px] border border-[#dc2626] bg-[#1a0d0d] px-3 text-xs font-semibold text-[#fca5a5]"
+                  >
+                    Cichy sabotaż
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {(room.phase === 'vote' || room.phase === 'runoff') && !me?.isSpectator && (
+            <div className="border border-[var(--accent)] bg-[var(--surface)] p-4 space-y-3">
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+                Głosowanie ({room.phase === 'runoff' ? 'Dogrywka' : room.settings.voteStyle})
+              </h2>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {activePlayers
+                  .filter((p) =>
+                    room.tieBreakerCandidates.length > 0
+                      ? room.tieBreakerCandidates.includes(p.uid)
+                      : true
+                  )
+                  .map((p) => (
+                    <button
+                      key={p.uid}
+                      type="button"
+                      onClick={() =>
+                        void updatePlayerFields(roomCode, myUid, { voteTarget: p.uid, hasVoted: true })
+                      }
+                      className={`min-h-[48px] border px-3 text-sm font-semibold ${
+                        me?.voteTarget === p.uid
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'border-[var(--border-strong)] bg-[#0c0c10] text-[var(--ink)]'
+                      }`}
+                    >
+                      {p.nick}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {isHost && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={inFlight}
+                onClick={() => void triggerTwist()}
+                className="inline-flex min-h-[48px] items-center gap-2 border border-[var(--accent)] bg-[var(--surface-2)] px-4 text-xs font-bold text-[var(--accent)] disabled:opacity-50"
+              >
+                <ShieldAlert className="h-4 w-4" />
+                Następny zwrot akcji
+              </button>
+              {(room.roundEndsAt !== null || room.pausedRemainingMs !== null) && (
+                <button
+                  type="button"
+                  onClick={() => void togglePauseTimer()}
+                  className="min-h-[48px] border border-[var(--border-strong)] bg-[var(--surface-2)] px-4 text-xs font-semibold text-[var(--ink)]"
+                >
+                  {room.pausedRemainingMs !== null ? 'Wznów czas' : 'Wstrzymaj czas'}
+                </button>
+              )}
+              {room.phase !== 'vote' && room.phase !== 'runoff' ? (
+                <button
+                  type="button"
+                  disabled={inFlight}
+                  onClick={() => void updateRoomFields(roomCode, { phase: 'vote', voteRound: 1, tieBreakerCandidates: [] })}
+                  className="min-h-[48px] bg-[var(--accent)] px-5 text-xs font-bold uppercase text-[var(--accent-ink)]"
+                >
+                  Otwórz głosowanie
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={inFlight}
+                  onClick={() => void resolveVotesAndFinale()}
+                  className="min-h-[48px] bg-[var(--stamp)] px-5 text-xs font-bold uppercase text-[var(--stamp-ink)]"
+                >
+                  Zamknij głosowanie i finał
+                </button>
+              )}
+            </div>
+          )}
+
+          {events.length > 0 && (
+            <div className="border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2">
+              <h3 className="font-mono-dossier text-xs text-[var(--ink-muted)]">Jawne wydarzenia przy stole</h3>
+              <ul className="space-y-1.5 text-sm">
+                {events.map((ev) => (
+                  <li key={ev.id} className="text-[var(--ink)]">
+                    <span className="font-semibold text-[var(--accent)]">{ev.actorNick}:</span> {ev.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

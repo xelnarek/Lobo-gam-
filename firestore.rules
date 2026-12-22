@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isHost(roomCode) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid;
+    }
+
+    match /rooms/{code} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.code == code
+        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$');
+      allow update: if isSignedIn() && resource.data.hostUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.hostUid == request.auth.uid;
+
+      match /players/{playerId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && (
+            request.resource.data.isHost == false
+            || isHost(code)
+          );
+        allow update: if isSignedIn() && (
+          isHost(code)
+          || (
+            resource.data.uid == request.auth.uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.isHost == resource.data.isHost
+            && request.resource.data.isSpectator == resource.data.isSpectator
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'nick',
+              'trait',
+              'avatar',
+              'color',
+              'voteTarget',
+              'voteAnswers',
+              'hasVoted',
+              'itemUsed',
+              'abilityUsed'
+            ])
+          )
+        );
+        allow delete: if isSignedIn() && (
+          isHost(code) || resource.data.uid == request.auth.uid
+        );
+      }
+
+      match /secrets/{secretUid} {
+        allow read: if isSignedIn() && request.auth.uid == secretUid;
+        allow create, update: if isHost(code)
+          && request.resource.data.keys().hasOnly([
+            'gameId',
+            'sealedRole',
+            'sealedLeaks',
+            'updatedAt'
+          ]);
+        allow delete: if isHost(code);
+      }
+
+      match /actions/{actionId} {
+        allow create: if isSignedIn()
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.processed == false;
+        allow read: if isSignedIn()
+          && (isHost(code) || resource.data.fromUid == request.auth.uid);
+        allow update: if isHost(code)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['processed'])
+          && request.resource.data.processed == true;
+        allow delete: if isHost(code);
+      }
+
+      match /publicEvents/{eventId} {
+        allow read: if true;
+        allow create: if isSignedIn();
+        allow delete: if isHost(code);
+      }
+    }
+  }
+}

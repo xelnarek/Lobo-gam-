@@ -1,0 +1,351 @@
+'use client';
+
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
+import {
+  addDoc,
+  arrayUnion,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  query,
+  runTransaction,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import { generateRoomCode } from './rules';
+import type {
+  ActionDoc,
+  GameSettings,
+  PlayerDoc,
+  PublicEventDoc,
+  RoomDoc,
+  SealedLeakEntry,
+} from '@/src/types/game';
+
+const BATCH_DELETE_CHUNK = 200;
+
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+};
+
+export function isFirebaseConfigured(): boolean {
+  return Boolean(
+    firebaseConfig.apiKey &&
+      firebaseConfig.authDomain &&
+      firebaseConfig.projectId &&
+      firebaseConfig.appId
+  );
+}
+
+let cachedApp: FirebaseApp | null = null;
+let cachedAuth: Auth | null = null;
+let cachedDb: Firestore | null = null;
+
+export function getFirebaseClients(): { app: FirebaseApp; auth: Auth; db: Firestore } | null {
+  if (!isFirebaseConfigured()) return null;
+  if (!cachedApp) {
+    cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+    cachedAuth = getAuth(cachedApp);
+    cachedDb = getFirestore(cachedApp);
+  }
+  return { app: cachedApp, auth: cachedAuth!, db: cachedDb! };
+}
+
+export async function ensureAnonymousUid(): Promise<string> {
+  const clients = getFirebaseClients();
+  if (!clients) throw new Error('Firebase nie jest skonfigurowany.');
+  if (clients.auth.currentUser) return clients.auth.currentUser.uid;
+  const cred = await signInAnonymously(clients.auth);
+  return cred.user.uid;
+}
+
+export async function getAuthIdToken(): Promise<string | null> {
+  const clients = getFirebaseClients();
+  if (!clients?.auth.currentUser) return null;
+  return clients.auth.currentUser.getIdToken();
+}
+
+export async function createRoomInFirestore(
+  hostUid: string,
+  settings: GameSettings,
+  hostPlayer: Omit<PlayerDoc, 'uid' | 'isHost' | 'joinedAt'>
+): Promise<string> {
+  const clients = getFirebaseClients();
+  if (!clients) throw new Error('Firebase nie jest skonfigurowany.');
+
+  let code = '';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = generateRoomCode();
+    const snap = await getDoc(doc(clients.db, 'rooms', candidate));
+    if (!snap.exists()) {
+      code = candidate;
+      break;
+    }
+  }
+  if (!code) throw new Error('Nie udało się wygenerować wolnego kodu pokoju.');
+
+  const now = Date.now();
+  const roomData: RoomDoc = {
+    code,
+    gameId: '',
+    hostUid,
+    phase: 'lobby',
+    round: 1,
+    roundEndsAt: null,
+    pausedRemainingMs: null,
+    settings,
+    caseId: null,
+    caseTitle: '',
+    spark: '',
+    narration: '',
+    settingLabel: '',
+    solutionBlob: '',
+    suspects: [],
+    evidence: [],
+    twists: [],
+    activeTwist: null,
+    hotSeatTargetUid: null,
+    hotSeatQuestion: '',
+    tieBreakerCandidates: [],
+    voteRound: 1,
+    tension: settings.intensity * 8,
+    finale: null,
+    fallbackUsed: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await setDoc(doc(clients.db, 'rooms', code), roomData);
+  await setDoc(doc(clients.db, 'rooms', code, 'players', hostUid), {
+    ...hostPlayer,
+    uid: hostUid,
+    isHost: true,
+    joinedAt: now,
+  });
+  return code;
+}
+
+export async function joinRoomInFirestore(
+  code: string,
+  uid: string,
+  player: Omit<PlayerDoc, 'uid' | 'isHost' | 'isSpectator' | 'joinedAt'>
+): Promise<{ isSpectator: boolean }> {
+  const clients = getFirebaseClients();
+  if (!clients) throw new Error('Firebase nie jest skonfigurowany.');
+
+  const roomSnap = await getDoc(doc(clients.db, 'rooms', code));
+  if (!roomSnap.exists()) throw new Error('Nie znaleziono pokoju o tym kodzie.');
+  const room = roomSnap.data() as RoomDoc;
+  const playerRef = doc(clients.db, 'rooms', code, 'players', uid);
+  const existing = await getDoc(playerRef);
+  if (existing.exists()) {
+    return { isSpectator: Boolean((existing.data() as PlayerDoc).isSpectator) };
+  }
+
+  const isSpectator = room.phase !== 'lobby';
+  await setDoc(playerRef, {
+    ...player,
+    uid,
+    isHost: false,
+    isSpectator,
+    joinedAt: Date.now(),
+  });
+  return { isSpectator };
+}
+
+export async function saveSealedSecrets(
+  code: string,
+  gameId: string,
+  sealedSecrets: Record<string, string>
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  const now = Date.now();
+  await Promise.all(
+    Object.entries(sealedSecrets).map(([uid, sealedRole]) =>
+      setDoc(doc(clients.db, 'rooms', code, 'secrets', uid), {
+        gameId,
+        sealedRole,
+        sealedLeaks: [],
+        updatedAt: now,
+      })
+    )
+  );
+}
+
+// Uses arrayUnion so sealedRole is NEVER overwritten when leaks arrive!
+export async function appendSealedLeaks(
+  code: string,
+  leaks: SealedLeakEntry[]
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients || leaks.length === 0) return;
+  const now = Date.now();
+  await Promise.all(
+    leaks.map((leak) =>
+      setDoc(
+        doc(clients.db, 'rooms', code, 'secrets', leak.targetUid),
+        {
+          sealedLeaks: arrayUnion({ id: leak.id, round: leak.round, blob: leak.blob }),
+          updatedAt: now,
+        },
+        { merge: true }
+      )
+    )
+  );
+}
+
+export async function postActionDoc(
+  code: string,
+  action: Omit<ActionDoc, 'id' | 'createdAt' | 'processed'>
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  await addDoc(collection(clients.db, 'rooms', code, 'actions'), {
+    ...action,
+    processed: false,
+    createdAt: Date.now(),
+  });
+}
+
+// Idempotent host action flush using Firestore transactions
+export async function flushPendingActions(code: string): Promise<ActionDoc[]> {
+  const clients = getFirebaseClients();
+  if (!clients) return [];
+  const q = query(
+    collection(clients.db, 'rooms', code, 'actions'),
+    where('processed', '==', false)
+  );
+  const snap = await getDocs(q);
+  const claimed: ActionDoc[] = [];
+
+  for (const actionDoc of snap.docs) {
+    const result = await runTransaction(clients.db, async (tx) => {
+      const fresh = await tx.get(actionDoc.ref);
+      if (!fresh.exists()) return null;
+      const data = fresh.data() as ActionDoc;
+      if (data.processed) return null;
+      tx.update(actionDoc.ref, { processed: true });
+      return { ...data, id: fresh.id, processed: true };
+    });
+    if (result) claimed.push(result);
+  }
+  return claimed;
+}
+
+export async function postPublicEventDoc(
+  code: string,
+  event: Omit<PublicEventDoc, 'id' | 'createdAt'>
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  await addDoc(collection(clients.db, 'rooms', code, 'publicEvents'), {
+    ...event,
+    createdAt: Date.now(),
+  });
+}
+
+export async function updateRoomFields(code: string, patch: Partial<RoomDoc>): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  await updateDoc(doc(clients.db, 'rooms', code), {
+    ...patch,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function updatePlayerFields(
+  code: string,
+  uid: string,
+  patch: Partial<PlayerDoc>
+): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  await updateDoc(doc(clients.db, 'rooms', code, 'players', uid), patch);
+}
+
+async function deleteSubcollectionChunked(code: string, sub: string): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  const snap = await getDocs(collection(clients.db, 'rooms', code, sub));
+  const refs = snap.docs.map((d) => d.ref);
+  for (let i = 0; i < refs.length; i += BATCH_DELETE_CHUNK) {
+    const batch = writeBatch(clients.db);
+    for (const ref of refs.slice(i, i + BATCH_DELETE_CHUNK)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}
+
+export async function rematchRoom(code: string): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  await deleteSubcollectionChunked(code, 'secrets');
+  await deleteSubcollectionChunked(code, 'actions');
+  await deleteSubcollectionChunked(code, 'publicEvents');
+
+  const playersSnap = await getDocs(collection(clients.db, 'rooms', code, 'players'));
+  const docs = playersSnap.docs;
+  for (let i = 0; i < docs.length; i += BATCH_DELETE_CHUNK) {
+    const batch = writeBatch(clients.db);
+    for (const pDoc of docs.slice(i, i + BATCH_DELETE_CHUNK)) {
+      batch.update(pDoc.ref, {
+        isSpectator: false,
+        voteTarget: '',
+        voteAnswers: {},
+        hasVoted: false,
+        itemUsed: false,
+        abilityUsed: false,
+      });
+    }
+    await batch.commit();
+  }
+
+  await updateRoomFields(code, {
+    gameId: '',
+    phase: 'lobby',
+    round: 1,
+    roundEndsAt: null,
+    pausedRemainingMs: null,
+    caseId: null,
+    caseTitle: '',
+    spark: '',
+    narration: '',
+    settingLabel: '',
+    solutionBlob: '',
+    suspects: [],
+    evidence: [],
+    twists: [],
+    activeTwist: null,
+    hotSeatTargetUid: null,
+    hotSeatQuestion: '',
+    tieBreakerCandidates: [],
+    voteRound: 1,
+    finale: null,
+    fallbackUsed: false,
+  });
+}
+
+export async function deleteRoomCompletely(code: string): Promise<void> {
+  const clients = getFirebaseClients();
+  if (!clients) return;
+  const subcollections = ['players', 'secrets', 'actions', 'publicEvents'];
+  for (const sub of subcollections) {
+    await deleteSubcollectionChunked(code, sub);
+  }
+  const batch = writeBatch(clients.db);
+  batch.delete(doc(clients.db, 'rooms', code));
+  await batch.commit();
+}

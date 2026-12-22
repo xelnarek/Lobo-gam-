@@ -1,11 +1,38 @@
-<div align="center">
+# Lobo game — Tajne Akta Neo-Noir
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Zaprojektowana w 100% na darmowym stosie (Next.js App Router, Gemini API po stronie serwera, lokalny AES-256-GCM, Web Audio, Web Speech API, Canvas PNG, opcjonalny Firebase Spark).
 
-  <h1>Built with AI Studio</h2>
+## Zmienne środowiskowe (`.env.local`)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Skopiuj `.env.example` do `.env.local` i uzupełnij:
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- `GEMINI_API_KEY` — klucz API Gemini (wyłącznie na serwerze, nigdy z `NEXT_PUBLIC_`).
+- `GEMINI_MODEL` — opcjonalna nazwa modelu tekstowego (domyślnie `gemini-helium`).
+- `APP_SECRET` — opcjonalny sekret do szyfrowania `AES-256-GCM` (fallback: SHA-256 z `GEMINI_API_KEY` + salt).
+- `NEXT_PUBLIC_FIREBASE_*` — opcjonalne dane projektu Firebase (plan Spark), potrzebne **wyłącznie** do trybu Multi (2–12 graczy).
 
-</div>
+Gdy zmienne Firebase nie są ustawione, tryb **Solo (1 gracz)** działa w pełni lokalnie (`localStorage`), a przyciski Multi pokazują instrukcję konfiguracji.
+
+## Konfiguracja Firebase (plan Spark)
+
+1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie **Spark**.
+2. Włącz **Authentication → Anonymous**.
+3. Utwórz bazę **Cloud Firestore** w trybie produkcyjnym.
+4. Wklej reguły z pliku `firestore.rules` w zakładce **Firestore → Rules** i opublikuj.
+5. Ustaw w `.env.local` (lub w ustawieniach Vercel):
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`
+   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+   - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+   - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+   - `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+## Uruchomienie i deploy na Vercel
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Na Vercel wskaż repozytorium, dodaj powyższe zmienne środowiskowe w **Project Settings → Environment Variables** i wykonaj deploy. Tryb Multi wymaga HTTPS (Vercel zapewnia go automatycznie) ze względu na kamerę selfie, WakeLock, haptykę i instalację PWA.
