@@ -59,7 +59,6 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     shaking,
     confrontNote,
     confrontTone,
-    fireStinger,
     submitFinale,
     triggerTwist,
     confrontNpc,
@@ -177,121 +176,6 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const handleConfrontWithEvidence = (evId: string) => {
     setConfrontEvId(evId);
     setTab('podejrzani');
-  };
-
-  const triggerTwist = async (isAmbush = false) => {
-    if (busy) return;
-    if (active.twistHistory.length >= settings.rounds) {
-      setErrorMsg('Wykorzystano limit zwrotów akcji w tej sprawie.');
-      return;
-    }
-    setErrorMsg('');
-    setBusy(true);
-    try {
-      const { nextRound, twist } = await requestSoloTwist(active);
-      const nextBurned = twist.burnedEvidenceId
-        ? Array.from(new Set([...active.burnedEvidenceIds, twist.burnedEvidenceId]))
-        : active.burnedEvidenceIds;
-      const nextTension = Math.max(
-        computeTension({
-          elapsedSeconds: Math.round((Date.now() - active.startedAt) / 1000),
-          mistakes: active.confrontMistakes,
-          burnedCount: nextBurned.length,
-          intensity: settings.intensity,
-          ambushActive: isAmbush,
-        }),
-        Math.min(100, tension + (twist.tensionDelta ?? 12))
-      );
-
-      audioEngine.playSfx(twist.burnedEvidenceId ? 'sabotageGlitch' : 'twistDrop', settings.sfxEnabled);
-      fireStinger(twist.burnedEvidenceId ? 'SPALONE' : twist.stamp || 'AMBUSH', twist.headline);
-      audioEngine.speak(twist.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate);
-      if (twist.spotlightSeconds > 0) setHotSeatLeft(twist.spotlightSeconds);
-
-      onUpdate({
-        ...active,
-        round: nextRound,
-        twistHistory: [twist, ...active.twistHistory],
-        burnedEvidenceIds: nextBurned,
-        pinnedEvidenceIds: normalizePinnedIds(pinnedIds, caseData.evidence, nextBurned),
-        tension: nextTension,
-        ambushFired: active.ambushFired || isAmbush,
-      });
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wygenerować zwrotu akcji.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const confrontNpc = async () => {
-    if (busy || !askNpcId || !confrontEvId) return;
-    setErrorMsg('');
-    const npc = caseData.suspects.find((s) => s.id === askNpcId);
-    if (!npc) return;
-    setBusy(true);
-    try {
-      const data = await requestSoloConfront(active, npc.id, npc.name, confrontEvId);
-      const isHit = data.confrontOutcome === 'hit';
-      const nextMistakes = isHit ? active.confrontMistakes : active.confrontMistakes + 1;
-      const nextBonus = active.confrontBonus + (data.bonusPoints ?? 0);
-      const nextTension = Math.max(0, Math.min(100, tension + (data.tensionDelta ?? 0)));
-      const nextStates = data.npcNewState ? { ...active.npcStates, [npc.id]: data.npcNewState } : active.npcStates;
-      const prevNotes = active.npcMemory[npc.id] ?? [];
-      const nextMem = data.npcMemoryNote
-        ? { ...active.npcMemory, [npc.id]: [...prevNotes, data.npcMemoryNote].slice(-4) }
-        : active.npcMemory;
-
-      audioEngine.playSfx(isHit ? 'stampSlam' : 'sabotageGlitch', settings.sfxEnabled);
-      fireStinger(data.stamp || (isHit ? 'KŁAMSTWO!' : 'SPALONE'), data.headline);
-      setConfrontTone(isHit ? 'hit' : 'miss');
-      setConfrontNote(`${npc.name}: ${data.npcAnswer || data.narration}`);
-
-      onUpdate({
-        ...active,
-        confrontMistakes: nextMistakes,
-        confrontBonus: nextBonus,
-        tension: nextTension,
-        npcStates: nextStates,
-        npcMemory: nextMem,
-      });
-
-      if (data.hardcoreFail) {
-        setTimeout(() => void submitFinale({ hardcoreFailed: true }), 900);
-      } else if (!active.ambushFired && shouldArmAmbush(nextTension, settings.intensity, settings.ambushEnabled)) {
-        setTimeout(() => void triggerTwist(true), 1200);
-      }
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się skonfrontować świadka.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const askDynamicNpc = async () => {
-    if (busy || !askText.trim() || active.customQuestionsUsed >= 5) return;
-    setErrorMsg('');
-    const npc = caseData.suspects.find((s) => s.id === askNpcId);
-    if (!npc) return;
-    setBusy(true);
-    try {
-      const data = await requestSoloInterrogate(active, npc.id, npc.name, askText);
-      audioEngine.playSfx('leakRadio', settings.sfxEnabled);
-      onUpdate({
-        ...active,
-        customQuestionsUsed: active.customQuestionsUsed + 1,
-        tension: Math.min(100, tension + 6),
-        dynamicAnswers: [
-          { npcName: npc.name, question: askText.trim(), answer: data.npcAnswer || data.narration },
-          ...active.dynamicAnswers,
-        ],
-      });
-      setAskText('');
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się uzyskać odpowiedzi świadka.');
-    } finally {
-      setBusy(false);
-    }
   };
 
   const investigationProgress = computeInvestigationProgress({
