@@ -175,17 +175,39 @@ export function pushPastTheme(themeKey: string): string[] {
   return next;
 }
 
+const DEFAULT_PROFILE: PlayerProfile = {
+  nick: '',
+  trait: 'Trzyma pokerową twarz',
+  color: '#d97706',
+  avatar: '',
+};
+
+function normalizeProfile(value: unknown): PlayerProfile {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ...DEFAULT_PROFILE };
+  }
+
+  const raw = value as Record<string, unknown>;
+  return {
+    nick: typeof raw.nick === 'string' ? raw.nick.trim().slice(0, 40) : DEFAULT_PROFILE.nick,
+    trait: typeof raw.trait === 'string' ? raw.trait.trim().slice(0, 80) : DEFAULT_PROFILE.trait,
+    color:
+      typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color)
+        ? raw.color
+        : DEFAULT_PROFILE.color,
+    avatar:
+      typeof raw.avatar === 'string' && raw.avatar.length <= 50_000
+        ? raw.avatar
+        : DEFAULT_PROFILE.avatar,
+  };
+}
+
 export function loadProfile(): PlayerProfile {
-  return safeRead<PlayerProfile>(KEYS.profile, {
-    nick: '',
-    trait: 'Trzyma pokerową twarz',
-    color: '#d97706',
-    avatar: '',
-  });
+  return normalizeProfile(safeRead<unknown>(KEYS.profile, DEFAULT_PROFILE));
 }
 
 export function saveProfile(profile: PlayerProfile): { ok: boolean; quotaExceeded?: boolean } {
-  return safeWrite(KEYS.profile, profile);
+  return safeWrite(KEYS.profile, normalizeProfile(profile));
 }
 
 export function resetArchive(): void {
@@ -208,25 +230,122 @@ export function exportArchiveJson(): string {
   return JSON.stringify(bundle, null, 2);
 }
 
+function writeArchiveAtomically(entries: Array<[string, unknown]>): { ok: boolean; quotaExceeded?: boolean } {
+  if (typeof window === 'undefined') return { ok: false };
+
+  const previous = new Map<string, string | null>();
+  try {
+    for (const [key] of entries) previous.set(key, window.localStorage.getItem(key));
+
+    for (const [key, value] of entries) {
+      const result = safeWrite(key, value);
+      if (!result.ok) {
+        for (const [restoreKey, oldValue] of previous) {
+          try {
+            if (oldValue === null) window.localStorage.removeItem(restoreKey);
+            else window.localStorage.setItem(restoreKey, oldValue);
+          } catch {
+            // Best-effort rollback; report the original storage failure below.
+          }
+        }
+        return result;
+      }
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function isValidStats(value: unknown): value is SoloStats {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const stats = value as Record<string, unknown>;
+  const numericKeys = ['played', 'won', 'bestScore', 'totalScore', 'currentStreak', 'bestStreak'];
+  return (
+    stats.schemaVersion === SCHEMA_VERSION &&
+    numericKeys.every((key) => Number.isSafeInteger(stats[key]) && Number(stats[key]) >= 0) &&
+    Number(stats.won) <= Number(stats.played) &&
+    Number(stats.bestStreak) >= Number(stats.currentStreak)
+  );
+}
+
+function isValidHistoryEntry(value: unknown): value is SoloHistoryEntry {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    entry.schemaVersion === SCHEMA_VERSION &&
+    typeof entry.id === 'string' &&
+    entry.id.length > 0 &&
+    typeof entry.dateIso === 'string' &&
+    Number.isFinite(Date.parse(entry.dateIso)) &&
+    typeof entry.title === 'string' &&
+    typeof entry.theme === 'string' &&
+    typeof entry.mode === 'string' &&
+    typeof entry.won === 'boolean' &&
+    Number.isSafeInteger(entry.score) &&
+    Number(entry.score) >= 0 &&
+    typeof entry.rankTitle === 'string' &&
+    typeof entry.culpritName === 'string'
+  );
+}
+
 export function importArchiveJson(rawJson: string): { ok: boolean; message: string } {
+  if (rawJson.length > 1_000_000) {
+    return { ok: false, message: 'Plik archiwum przekracza limit 1 MB.' };
+  }
+
   try {
     const parsed = JSON.parse(rawJson) as Partial<ArchiveExportBundle>;
     if (!parsed || parsed.schemaVersion !== SCHEMA_VERSION) {
       return { ok: false, message: 'Nieobsługiwana wersja pliku archiwum.' };
     }
+
+    const entries: Array<[string, unknown]> = [];
     if (Array.isArray(parsed.history)) {
-      const valid = parsed.history.filter((e) => e && e.schemaVersion === SCHEMA_VERSION).slice(0, 25);
-      safeWrite(KEYS.history, valid);
+      const valid = parsed.history.filter(isValidHistoryEntry).slice(0, 25);
+      if (valid.length !== parsed.history.length) {
+        return { ok: false, message: 'Archiwum zawiera nieprawidłowe wpisy historii.' };
+      }
+      entries.push([KEYS.history, valid]);
     }
-    if (parsed.stats && parsed.stats.schemaVersion === SCHEMA_VERSION) {
-      safeWrite(KEYS.stats, parsed.stats);
+    if (parsed.stats !== undefined) {
+      if (!isValidStats(parsed.stats)) {
+        return { ok: false, message: 'Archiwum zawiera nieprawidłowe statystyki.' };
+      }
+      entries.push([KEYS.stats, parsed.stats]);
     }
-    if (Array.isArray(parsed.pastThemes)) {
-      safeWrite(KEYS.pastThemes, parsed.pastThemes.filter((x) => typeof x === 'string').slice(0, 15));
+    if (parsed.pastThemes !== undefined) {
+      if (!Array.isArray(parsed.pastThemes) || parsed.pastThemes.some((x) => typeof x !== 'string')) {
+        return { ok: false, message: 'Archiwum zawiera nieprawidłową listę motywów.' };
+      }
+      entries.push([KEYS.pastThemes, parsed.pastThemes.slice(0, 15)]);
     }
-    if (parsed.profile && typeof parsed.profile.nick === 'string') {
-      safeWrite(KEYS.profile, parsed.profile);
+    if (parsed.profile !== undefined) {
+      if (
+        !parsed.profile ||
+        typeof parsed.profile !== 'object' ||
+        Array.isArray(parsed.profile) ||
+        typeof (parsed.profile as Record<string, unknown>).nick !== 'string'
+      ) {
+        return { ok: false, message: 'Archiwum zawiera nieprawidłowy profil.' };
+      }
+      entries.push([KEYS.profile, normalizeProfile(parsed.profile)]);
     }
+
+    if (entries.length === 0) {
+      return { ok: false, message: 'Plik nie zawiera danych archiwum do importu.' };
+    }
+
+    const write = writeArchiveAtomically(entries);
+    if (!write.ok) {
+      return {
+        ok: false,
+        message: write.quotaExceeded
+          ? 'Brak miejsca w pamięci przeglądarki. Niczego nie zaimportowano.'
+          : 'Przeglądarka zablokowała zapis. Niczego nie zaimportowano.',
+      };
+    }
+
     return { ok: true, message: 'Archiwum wczytane poprawnie.' };
   } catch {
     return { ok: false, message: 'Uszkodzony plik JSON.' };
