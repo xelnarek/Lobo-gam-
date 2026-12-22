@@ -36,10 +36,10 @@ test('ties or empty ballots choose the cautious first option', () => {
 
 test('case-aware events continue the actual dossier and offer three distinct evidence paths', () => {
   const evidence = [
-    { id: 'ev-a', title: 'Rejestr wejść', category: 'notatka' as const, description: 'Kopia listy wejść.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
-    { id: 'ev-b', title: 'Bilet nocny', category: 'ticket' as const, description: 'Bilet z godziną.', foundAt: 'Kieszeń płaszcza', isRevealed: false, unlockRound: 2 },
-    { id: 'ev-c', title: 'Ślad lakieru', category: 'zdjecie' as const, description: 'Czerwony osad.', foundAt: 'Korytarz B', isRevealed: false, unlockRound: 1 },
-    { id: 'ev-d', title: 'Druga kopia protokołu', category: 'notatka' as const, description: 'Korekta godziny.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 3 },
+    { id: 'ev-a', title: 'Rejestr wejść', description: 'Kopia listy wejść.', foundAt: 'Portiernia', isRevealed: true, unlockRound: 1 },
+    { id: 'ev-b', title: 'Bilet nocny', description: 'Bilet z godziną.', foundAt: 'Kieszeń płaszcza', isRevealed: false, unlockRound: 2 },
+    { id: 'ev-c', title: 'Ślad lakieru', description: 'Czerwony osad.', foundAt: 'Korytarz B', isRevealed: false, unlockRound: 1 },
+    { id: 'ev-d', title: 'Druga kopia protokołu', description: 'Korekta godziny.', foundAt: 'Archiwum', isRevealed: false, unlockRound: 3 },
   ];
   const context = {
     caseTitle: 'Zniknięcie z rampy',
@@ -63,10 +63,10 @@ test('case-aware events continue the actual dossier and offer three distinct evi
 
 test('a chosen branch reveals only its named clue and never a burned clue', () => {
   const evidence = [
-    { id: 'shown', title: 'Już jawny', category: 'notatka' as const, description: 'Jawny.', foundAt: '', isRevealed: true, unlockRound: 1 },
-    { id: 'chosen', title: 'Wybrany ślad', category: 'ticket' as const, description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 5 },
-    { id: 'burned', title: 'Spalony ślad', category: 'zdjecie' as const, description: 'Zniszczony.', foundAt: '', isRevealed: false, burned: true, unlockRound: 1 },
-    { id: 'other', title: 'Inny ślad', category: 'notatka' as const, description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 1 },
+    { id: 'shown', title: 'Już jawny', description: 'Jawny.', foundAt: '', isRevealed: true, unlockRound: 1 },
+    { id: 'chosen', title: 'Wybrany ślad', description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 5 },
+    { id: 'burned', title: 'Spalony ślad', description: 'Zniszczony.', foundAt: '', isRevealed: false, burned: true, unlockRound: 1 },
+    { id: 'other', title: 'Inny ślad', description: 'Ukryty.', foundAt: '', isRevealed: false, unlockRound: 1 },
   ];
   const event = generateCaseEvent('branch-test', 1, 'solo', {
     caseTitle: 'Sprawa testowa',

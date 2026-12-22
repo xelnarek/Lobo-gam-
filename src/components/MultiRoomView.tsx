@@ -35,6 +35,7 @@ import {
   resumeRoundTimer,
   tallyMultiVotes,
 } from '@/src/lib/rules';
+import { tallyCooperativeVotes } from '@/src/lib/scoring';
 import { audioEngine } from '@/src/lib/audio';
 import { AntiPeekEnvelope } from './AntiPeekEnvelope';
 import { StampBadge } from './DossierSvg';
@@ -339,7 +340,9 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const isHost = room.hostUid === myUid;
   const activePlayers = players.filter((p) => !p.isSpectator);
   const isDuelMode = room.settings.mode === 'duo_duel' || room.settings.mode === 'duo_blackmail';
+  const isCoopCase = room.settings.mode === 'duo_coop' || room.settings.mode === 'party_coop';
   const activeUidSet = new Set(activePlayers.map((player) => player.uid));
+  const voteTargetSet = new Set(isCoopCase ? room.suspects.map((suspect) => suspect.id) : activeUidSet);
   const completedVoteCount = activePlayers.filter((player) => {
     const vote = privateVotes[player.uid];
     if (isDuelMode) {
@@ -349,7 +352,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3;
         });
     }
-    return Boolean(vote?.targetUid && activeUidSet.has(vote.targetUid)
+    return Boolean(vote?.targetUid && voteTargetSet.has(vote.targetUid)
       && (room.phase !== 'runoff' || room.tieBreakerCandidates.includes(vote.targetUid)));
   }).length;
   const allVotesComplete = activePlayers.length > 0 && completedVoteCount === activePlayers.length;
@@ -527,13 +530,15 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             });
         }
         const target = vote?.targetUid;
-        return !target || !activeUidSet.has(target)
+        return !target || !voteTargetSet.has(target)
           || (room.phase === 'runoff' && !room.tieBreakerCandidates.includes(target));
       });
       if (missingVotes.length > 0) {
         throw new Error('Brakuje głosów lub odpowiedzi od ' + missingVotes.length + ' graczy. Finał jest zablokowany do czasu kompletu.');
       }
-      const tallyCheck = tallyMultiVotes(activePlayers, votesMap, '');
+      const tallyCheck = isCoopCase
+        ? tallyCooperativeVotes(activePlayers, votesMap, '', room.suspects.map((suspect) => suspect.id))
+        : tallyMultiVotes(activePlayers, votesMap, '');
       if (!isDuelMode && tallyCheck.isTie && room.phase === 'vote') {
         await clearPrivateVotes(roomCode);
         setPrivateVotes({});
@@ -993,7 +998,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
           {(room.phase === 'vote' || room.phase === 'runoff') && !me?.isSpectator && (
             <div className="border border-[var(--accent)] bg-[var(--surface)] p-4 space-y-3">
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                Głosowanie ({room.phase === 'runoff' ? 'Dogrywka' : room.settings.voteStyle === 'tajne' ? 'Tajne' : 'Jawne'})
+                {isCoopCase ? 'Werdykt zespołu' : 'Głosowanie'} ({room.phase === 'runoff' ? 'Dogrywka' : room.settings.voteStyle === 'tajne' ? 'Tajne' : 'Jawne'})
               </h2>
               {isDuelMode ? (
                 <div className="space-y-4">
@@ -1027,6 +1032,36 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                   ))}
                   {room.duelQuestions.length === 0 && <p className="text-sm text-red-300">Brak pytań do pojedynku. Gospodarz powinien ponownie wygenerować sprawę.</p>}
                 </div>
+              ) : isCoopCase ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-[var(--ink-muted)]">Wskażcie osobę z akt, która faktycznie stoi za sprawą. Głos jest tajny.</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {room.suspects
+                      .filter((suspect) => room.tieBreakerCandidates.length === 0 || room.tieBreakerCandidates.includes(suspect.id))
+                      .map((suspect) => (
+                        <button
+                          key={suspect.id}
+                          type="button"
+                          onClick={() => {
+                            const answers = myVote?.answers ?? {};
+                            setMyVote({ targetUid: suspect.id, answers, updatedAt: Date.now() });
+                            setErrorMsg('');
+                            void savePrivateVote(roomCode, myUid, { targetUid: suspect.id, answers }).catch((error: unknown) =>
+                              setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać werdyktu.')
+                            );
+                          }}
+                          className={`flex min-h-[58px] flex-col items-start justify-center border px-3 py-2 text-left ${
+                            myVote?.targetUid === suspect.id
+                              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                              : 'border-[var(--border-strong)] bg-[#0c0c10] text-[var(--ink)]'
+                          }`}
+                        >
+                          <span className="text-sm font-bold">{suspect.name}</span>
+                          <span className="mt-0.5 font-mono-dossier text-[9px] uppercase opacity-75">{suspect.role}</span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-3">
                   {activePlayers
@@ -1058,8 +1093,8 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                 {isHost
                   ? `Komplet oddanych głosów: ${completedVoteCount}/${activePlayers.length}`
                   : myVote
-                    ? 'Twój głos został zapisany.'
-                    : 'Twój głos nie został jeszcze zapisany.'}
+                    ? (isCoopCase ? 'Twój werdykt został zapisany.' : 'Twój głos został zapisany.')
+                    : (isCoopCase ? 'Twój werdykt nie został jeszcze zapisany.' : 'Twój głos nie został jeszcze zapisany.')}
               </p>
             </div>
           )}
