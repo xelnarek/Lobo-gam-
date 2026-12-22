@@ -1,25 +1,41 @@
 # Lobo game — Tajne Akta Neo-Noir
 
-Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Zaprojektowana w 100% na darmowym stosie (Next.js App Router, Gemini API po stronie serwera, lokalny AES-256-GCM, Web Audio, Web Speech API, Canvas PNG, opcjonalny Firebase Spark).
+Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja używa Next.js App Router, Gemini API po stronie serwera, szyfrowania AES-256-GCM, Web Audio / Web Speech API, Canvas i opcjonalnego Firebase Firestore.
 
-## Zmienne środowiskowe (`.env.local`)
+## Hosting — ważne
 
-Skopiuj `.env.example` do `.env.local` i uzupełnij:
+**Pełna wersja wymaga hostingu uruchamiającego Next.js i endpointy serwerowe. Rekomendowany hosting: Vercel.**
 
-- `GEMINI_API_KEY` — klucz API Gemini (wyłącznie na serwerze, nigdy z `NEXT_PUBLIC_`).
-- `GEMINI_MODEL` — opcjonalna nazwa modelu tekstowego (domyślnie `gemini-helium`).
-- `APP_SECRET` — opcjonalny sekret do szyfrowania `AES-256-GCM` (fallback: SHA-256 z `GEMINI_API_KEY` + salt).
-- `NEXT_PUBLIC_FIREBASE_*` — opcjonalne dane projektu Firebase (plan Spark), potrzebne **wyłącznie** do trybu Multi (2–12 graczy).
+GitHub Pages obsługuje wyłącznie statyczne pliki. Nie uruchamia endpointów `POST /api/gm/*`, więc nie może obsłużyć generowania spraw przez Gemini ani serwerowego odszyfrowywania akt. GitHub pozostaje repozytorium kodu i miejscem kontroli zmian; Vercel buduje i uruchamia aplikację.
 
-Gdy zmienne Firebase nie są ustawione, tryb **Solo (1 gracz)** działa w pełni lokalnie (`localStorage`), a przyciski Multi pokazują instrukcję konfiguracji.
+### Wdrożenie na Vercel
+
+1. Połącz konto GitHub z Vercel i zaimportuj repozytorium `xelnarek/Lobo-gam-`.
+2. Pozostaw wykryty framework **Next.js** oraz domyślną komendę budowania `npm run build`.
+3. Nie ustawiaj zmiennej `GITHUB_PAGES`. Jest przeznaczona wyłącznie do statycznego eksportu testowego.
+4. Dodaj zmienne środowiskowe opisane niżej dla Production (i Preview, jeśli potrzebujesz testowych wdrożeń).
+5. Wykonaj deploy. Po wdrożeniu sprawdź adres `/api/health`. Endpoint zwraca wyłącznie informacje o stanie konfiguracji, nigdy wartości sekretów.
+
+## Zmienne środowiskowe
+
+Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel dodaj je w **Project Settings → Environment Variables**.
+
+- `GEMINI_API_KEY` — klucz Gemini, wymagany do generowania nowych spraw przez AI. Tylko po stronie serwera; nigdy jako `NEXT_PUBLIC_*`.
+- `GEMINI_MODEL` — opcjonalny identyfikator modelu tekstowego (domyślnie `gemini-helium`).
+- `APP_SECRET` — ustaw własny, losowy sekret dla AES-256-GCM. W środowisku produkcyjnym zalecany i powinien pozostać stały; jego zmiana uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
+- `NEXT_PUBLIC_FIREBASE_*` — opcjonalna konfiguracja Firebase dla trybu Multi (2–12 graczy). Są to dane konfiguracyjne klienta Firebase, nie klucz Gemini.
+
+Nie umieszczaj `GEMINI_API_KEY` ani `APP_SECRET` w kodzie, repozytorium, zrzutach ekranu ani zmiennych z prefiksem `NEXT_PUBLIC_`.
+
+Gdy Firebase nie jest skonfigurowany, tryby Solo i Pass & Play działają lokalnie w przeglądarce. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
 
 ## Konfiguracja Firebase (plan Spark)
 
-1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie **Spark**.
-2. Włącz **Authentication → Anonymous**.
-3. Utwórz bazę **Cloud Firestore** w trybie produkcyjnym.
-4. Wklej reguły z pliku `firestore.rules` w zakładce **Firestore → Rules** i opublikuj.
-5. Ustaw w `.env.local` (lub w ustawieniach Vercel):
+1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie Spark.
+2. Włącz **Authentication → Sign-in method → Anonymous**.
+3. Utwórz bazę **Cloud Firestore**.
+4. Opublikuj reguły z pliku `firestore.rules` w zakładce **Firestore → Rules**.
+5. Ustaw w Vercel lub `.env.local`:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
    - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
@@ -27,12 +43,25 @@ Gdy zmienne Firebase nie są ustawione, tryb **Solo (1 gracz)** działa w pełni
    - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
    - `NEXT_PUBLIC_FIREBASE_APP_ID`
 
-## Uruchomienie i deploy na Vercel
+## Lokalne uruchomienie
+
+Wymagany Node.js 20 lub nowszy.
 
 ```bash
-npm install
-npm run build
-npm start
+npm ci
+npm run dev
 ```
 
-Na Vercel wskaż repozytorium, dodaj powyższe zmienne środowiskowe w **Project Settings → Environment Variables** i wykonaj deploy. Tryb Multi wymaga HTTPS (Vercel zapewnia go automatycznie) ze względu na kamerę selfie, WakeLock, haptykę i instalację PWA.
+Kontrole przed wdrożeniem:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Po uruchomieniu sprawdź `http://localhost:3000/api/health`.
+
+## Testy silnika
+
+W repozytorium znajduje się `scripts/verify-engine.ts` z testami szyfrowania, przejść stanów, punktacji, Pass & Play oraz danych rezerwowych. Nie jest on automatycznie uruchamiany przez sam build aplikacji; nie należy traktować zielonego builda jako potwierdzenia pełnego testu rozgrywki.
