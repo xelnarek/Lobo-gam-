@@ -32,11 +32,11 @@ Kod nie odczytuje kluczy z przeglądarki i nie używa prefiksu `NEXT_PUBLIC_`. P
 
 ### 1. Skonfiguruj Firebase
 
-1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie Spark.
-2. Włącz **Authentication → Sign-in method → Anonymous**.
-3. Utwórz bazę **Cloud Firestore**.
-4. Opublikuj aktualną zawartość pliku `firestore.rules` w zakładce **Firestore → Rules**.
-5. W ustawieniach projektu Firebase skopiuj konfigurację aplikacji Web.
+1. Otwórz projekt Google AI Studio/Firebase o ID `gen-lang-client-0740045763`. Nie twórz nowego projektu ani nowej bazy.
+2. W Firebase Console przejdź do **Authentication → Sign-in method → Anonymous** i włącz logowanie anonimowe.
+3. W **Firestore** wybierz bazę o ID `ai-studio-lobogame-62531563-a326-4b04-b2c9-73a20b56b9e3` (AI Studio tworzy osobną bazę dla aplikacji).
+4. W tej konkretnej bazie otwórz **Rules**, wklej zawartość pliku `firestore.rules` z repozytorium i kliknij **Publish**.
+5. W **Project settings → General → Your apps** wybierz lub zarejestruj aplikację Web i skopiuj jej obiekt `firebaseConfig`.
 
 ### 2. Dodaj sekrety w GitHub
 
@@ -50,10 +50,11 @@ W **Settings → Secrets and variables → Actions → Repository secrets** doda
 **Wymagana konfiguracja Firebase dla pokoi sieciowych**
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
 - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
 - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+Identyfikator projektu `gen-lang-client-0740045763` i bazy `ai-studio-lobogame-62531563-a326-4b04-b2c9-73a20b56b9e3` jest już ustawiany automatycznie przez workflow — nie dodawaj ich jako sekretów.
 
 Wartości `NEXT_PUBLIC_FIREBASE_*` są konfiguracją aplikacji webowej Firebase i będą widoczne w przeglądarce po kompilacji, zgodnie z konwencją Next.js. Nie są kluczami Gemini/OpenAI. Zasady dostępu do danych zabezpiecza Firestore Security Rules.
 
@@ -63,7 +64,7 @@ Otwórz **Actions → Sync app configuration to Vercel & deploy → Run workflow
 
 Workflow:
 - przekazuje klucze Gemini i OpenAI do Vercel jako sekrety;
-- przekazuje komplet 6 zmiennych Firebase do Vercel;
+- przekazuje pięć wartości konfiguracji aplikacji Web Firebase oraz ustawia właściwy projekt i dedykowaną bazę AI Studio;
 - odrzuca częściową konfigurację Firebase;
 - uruchamia nowy produkcyjny deploy.
 
@@ -80,7 +81,7 @@ Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel możesz
 - `AI_PROVIDER` — preferowany dostawca: `gemini` lub `openai`; domyślnie `gemini`.
 - `APP_SECRET` — wymagany, stały i losowy sekret AES-256-GCM. Zmiana klucza uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
 - `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN` — zalecane dla współdzielonego, atomowego limitowania zapytań AI pomiędzy instancjami Vercel.
-- `NEXT_PUBLIC_FIREBASE_*` — konfiguracja Firebase dla trybu Multi (2–12 graczy).
+- `NEXT_PUBLIC_FIREBASE_*` — konfiguracja Firebase dla trybu Multi (2–12 graczy); projekt i identyfikator bazy są wpisane do konfiguracji wdrożenia.
 
 Tryby Solo i Pass & Play nie wymagają Firebase. Generowanie spraw przez AI wymaga co najmniej jednego klucza AI; bez niego wykorzystywany jest katalog spraw rezerwowych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
 

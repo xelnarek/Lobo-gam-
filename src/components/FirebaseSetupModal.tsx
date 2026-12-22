@@ -32,25 +32,29 @@ export function FirebaseSetupModal({ open, onClose, onPlaySolo }: FirebaseSetupM
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-          Sama aplikacja działa online. Wyłączony jest tylko tryb pokoi dla 2–12 graczy, ponieważ produkcyjny
-          serwer nie ma konfiguracji Firebase. Solo i Pass &amp; Play nie wymagają Firebase.
+          Aplikacja działa online, ale pokoje dla 2–12 graczy potrzebują konfiguracji Firebase. Używamy już
+          istniejącego projektu Google AI Studio — nie twórz drugiego projektu ani nowej bazy.
         </p>
 
         <ol className="mt-4 space-y-2 border border-[var(--border)] bg-[#0b0b0f] p-4 font-mono-dossier text-xs text-[var(--ink)]">
-          <li>1. Utwórz projekt Firebase na darmowym planie Spark.</li>
-          <li>2. Włącz Authentication → Sign-in method → Anonymous.</li>
-          <li>3. Utwórz Cloud Firestore i opublikuj reguły z pliku firestore.rules.</li>
-          <li>4. W GitHub Repository secrets dodaj konfigurację z Firebase:</li>
+          <li>1. Otwórz istniejący projekt Google AI Studio w Firebase Console.</li>
+          <li>2. W Authentication → Sign-in method włącz Anonymous.</li>
+          <li>3. W Firestore wybierz bazę AI Studio i opublikuj reguły z pliku firestore.rules.</li>
+          <li>4. W Project settings → General → Your apps skopiuj konfigurację aplikacji Web.</li>
+          <li>5. Dodaj poniższe wartości jako GitHub Repository secrets.</li>
         </ol>
 
         <div className="mt-3 rounded border border-[var(--border)] bg-[#0b0b0f] p-3 font-mono-dossier text-[10px] leading-relaxed text-zinc-300">
           NEXT_PUBLIC_FIREBASE_API_KEY<br />
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN<br />
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID<br />
           NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET<br />
           NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID<br />
           NEXT_PUBLIC_FIREBASE_APP_ID
         </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-[var(--ink-muted)]">
+          Identyfikator projektu i bazy AI Studio jest już wpisany w konfigurację wdrożenia. Nie musisz go
+          szukać ani dodawać jako sekretu.
+        </p>
 
         <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--ink-muted)]">
           <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />

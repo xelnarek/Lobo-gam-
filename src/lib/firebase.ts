@@ -38,6 +38,7 @@ const firebaseConfig = {
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  databaseId: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID,
 };
 
 export function isFirebaseConfigured(): boolean {
@@ -45,7 +46,8 @@ export function isFirebaseConfigured(): boolean {
     firebaseConfig.apiKey &&
       firebaseConfig.authDomain &&
       firebaseConfig.projectId &&
-      firebaseConfig.appId
+      firebaseConfig.appId &&
+      firebaseConfig.databaseId
   );
 }
 
@@ -58,7 +60,9 @@ export function getFirebaseClients(): { app: FirebaseApp; auth: Auth; db: Firest
   if (!cachedApp) {
     cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
     cachedAuth = getAuth(cachedApp);
-    cachedDb = getFirestore(cachedApp);
+    const databaseId = firebaseConfig.databaseId;
+    if (!databaseId) return null;
+    cachedDb = getFirestore(cachedApp, databaseId);
   }
   return { app: cachedApp, auth: cachedAuth!, db: cachedDb! };
 }
