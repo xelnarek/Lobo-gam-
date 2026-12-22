@@ -231,7 +231,7 @@ export function generateCaseEvent(
     .filter((item) => !revealed.has(item.id) && !burned.has(item.id))
     .sort((a, b) => a.unlockRound - b.unlockRound || a.id.localeCompare(b.id));
   const suspect = suspects.length > 0
-    ? suspects[(seed + safeSequence - 1) % suspects.length]
+    ? suspects[(safeSequence - 1) % suspects.length]
     : undefined;
   const otherSuspect = suspects.length > 1
     ? suspects[(seed + safeSequence) % suspects.length]
