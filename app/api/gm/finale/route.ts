@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     let interrogationFeedback: Array<{ round: number; correct: boolean; reason: string }> = [];
     let awards = [] as FinaleResponse['awards'];
 
-    if (isSolo || input.settings.mode === 'duo_coop') {
+    if (isSolo) {
       const res = scoreSoloGame(input.settings.mode, solution, input.verdict);
       won = res.won;
       score = res.score;
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
             titleAward: won ? 'Sokole Oko' : 'Świadek Przypadkowy',
           }));
       }
-    } else if (input.settings.mode === 'party_coop') {
+    } else if (input.settings.mode === 'duo_coop' || input.settings.mode === 'party_coop') {
       const res = tallyCooperativeVotes(
         input.players,
         input.votes,
