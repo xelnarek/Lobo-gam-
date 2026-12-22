@@ -155,6 +155,7 @@ export async function POST(req: NextRequest) {
       score,
       maxScore,
       rankTitle,
+      culpritId: solution.culpritId,
       culpritName: solution.culpritName,
       motive: solution.motive,
       method: solution.method,

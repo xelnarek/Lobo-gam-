@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { Copy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { generateFinalePosterPng } from '@/src/lib/poster';
 import { StampBadge } from './DossierSvg';
+import { NpcPortrait } from './NpcPortrait';
 import { Teleprompter } from './Teleprompter';
 import { audioEngine } from '@/src/lib/audio';
-import type { FinaleResponse, ThemeSlug } from '@/src/types/game';
+import type { FinaleResponse, NpcSuspect, ThemeSlug } from '@/src/types/game';
 
 interface FinaleViewProps {
   finale: FinaleResponse;
@@ -141,11 +142,41 @@ export function FinaleView({
         <div className="space-y-5 lg:col-span-7">
           <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <h2 className="font-display text-xl font-bold text-[var(--ink)]">Rozwiązanie z akt</h2>
+            {(() => {
+              const culpritCard: NpcSuspect = finale.culpritSuspect ?? {
+                id: finale.culpritId || finale.culpritName,
+                name: finale.culpritName,
+                role: 'Główny sprawca',
+                alibi: finale.contradiction,
+                motive: finale.motive,
+                testimony: finale.truthSummary,
+                trait: finale.rankTitle,
+                accessory: 'collar',
+                avatarShape: 'square',
+                color: '#dc2626',
+              };
+              return (
+                <div className="flex items-center gap-4 border border-[var(--border-strong)] bg-[#0c0c10] p-3">
+                  <NpcPortrait
+                    suspect={culpritCard}
+                    state="cornered"
+                    size="lg"
+                    forceStamp={finale.won ? 'ZŁAPANY' : 'ZBIEGŁ'}
+                    hideLabel
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono-dossier text-xs text-[var(--ink-muted)]">Winny / sprawca</div>
+                    <div className="font-display text-2xl font-bold text-[var(--accent)]">
+                      {finale.culpritName}
+                    </div>
+                    <div className="font-mono-dossier text-[11px] text-[var(--ink-muted)]">
+                      {culpritCard.role}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <dl className="space-y-2.5 text-sm">
-              <div>
-                <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Winny / sprawca</dt>
-                <dd className="font-display text-2xl font-bold text-[var(--accent)]">{finale.culpritName}</dd>
-              </div>
               <div>
                 <dt className="font-mono-dossier text-xs text-[var(--ink-muted)]">Motyw</dt>
                 <dd className="text-[var(--ink)]">{finale.motive}</dd>

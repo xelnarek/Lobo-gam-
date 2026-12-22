@@ -1,7 +1,7 @@
 'use client';
 
-import { CheckCircle2, ScanSearch, Send, Swords } from 'lucide-react';
-import { computeInvestigationProgress, getTestedForNpc, isPairTested } from '@/src/lib/solo-mechanics';
+import { Camera, ScanSearch, Send, Swords } from 'lucide-react';
+import { getTestedForNpc, isPairTested } from '@/src/lib/solo-mechanics';
 import { NpcPortrait } from './NpcPortrait';
 import type { SoloActiveState } from '@/src/types/game';
 
@@ -13,12 +13,17 @@ interface SuspectsPanelProps {
   confrontNote: string;
   confrontTone: 'hit' | 'miss' | null;
   busy: boolean;
+  portraitBusyId: string | null;
+  portraitError?: string;
   onAskNpcChange: (id: string) => void;
   onConfrontEvChange: (id: string) => void;
   onAskTextChange: (val: string) => void;
   onConfront: () => void;
   onScanNpc: () => void;
   onAskDynamic: () => void;
+  onUpgradePortrait: (npcId: string) => void;
+  onUpgradeAllPortraits: () => void;
+  onDismissPortraitError?: () => void;
 }
 
 export function SoloSuspectsPanel({
@@ -29,12 +34,17 @@ export function SoloSuspectsPanel({
   confrontNote,
   confrontTone,
   busy,
+  portraitBusyId,
+  portraitError,
   onAskNpcChange,
   onConfrontEvChange,
   onAskTextChange,
   onConfront,
   onScanNpc,
   onAskDynamic,
+  onUpgradePortrait,
+  onUpgradeAllPortraits,
+  onDismissPortraitError,
 }: SuspectsPanelProps) {
   const { caseData, settings } = active;
   const availableEv = caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id));
@@ -42,49 +52,105 @@ export function SoloSuspectsPanel({
   const alreadyTested = isPairTested(testedPairs, askNpcId, confrontEvId);
   const canUseScan = settings.mechanics.specialAbility && !active.abilityUsed;
   const activeNpc = caseData.suspects.find((s) => s.id === askNpcId);
+  const missingAiCount = caseData.suspects.filter((s) => !s.portraitUrl).length;
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-[var(--surface)]/95 px-3.5 py-2.5">
+        <div className="font-mono-dossier text-[11px] uppercase text-zinc-300">
+          Kartoteka podejrzanych ({caseData.suspects.length - missingAiCount}/{caseData.suspects.length} AI)
+        </div>
+        <button
+          type="button"
+          disabled={Boolean(portraitBusyId) || missingAiCount === 0}
+          onClick={onUpgradeAllPortraits}
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--accent)]/60 bg-zinc-950 px-3 font-mono-dossier text-[11px] font-bold uppercase text-[var(--accent)] transition hover:bg-zinc-900 disabled:opacity-45"
+        >
+          <Camera className="h-3.5 w-3.5" />
+          {portraitBusyId === 'all'
+            ? 'Wywoływanie zdjęć…'
+            : missingAiCount === 0
+              ? 'Komplet zdjęć AI'
+              : 'Portrety AI'}
+        </button>
+      </div>
+
+      {portraitError && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-lg border border-amber-700/70 bg-amber-950/35 px-3 py-2 font-mono-dossier text-xs text-amber-200"
+        >
+          <span>{portraitError}</span>
+          {onDismissPortraitError && (
+            <button
+              type="button"
+              onClick={onDismissPortraitError}
+              className="shrink-0 text-[11px] underline hover:text-zinc-100"
+            >
+              OK
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         {caseData.suspects.map((npc) => {
           const memory = active.npcMemory[npc.id] ?? [];
           const selected = npc.id === askNpcId;
           const npcTests = getTestedForNpc(testedPairs, npc.id);
+          const isPortraitBusy = portraitBusyId === npc.id || (portraitBusyId === 'all' && !npc.portraitUrl);
+
           return (
-            <div
+            <article
               key={npc.id}
-              role="button"
-              tabIndex={0}
-              aria-pressed={selected}
-              onClick={() => onAskNpcChange(npc.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onAskNpcChange(npc.id);
-                }
-              }}
-              className={`flex cursor-pointer flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
+              className={`flex flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
                 selected
                   ? 'border-[var(--accent)] bg-[var(--surface)] ring-1 ring-[var(--accent)]/60'
                   : 'border-zinc-800 bg-[var(--surface)]/95 hover:border-zinc-600'
               }`}
             >
               <div className="flex gap-3">
-                <NpcPortrait suspect={npc} state={active.npcStates[npc.id] ?? 'calm'} />
+                <button
+                  type="button"
+                  onClick={() => onAskNpcChange(npc.id)}
+                  aria-label={`Wybierz podejrzanego: ${npc.name}`}
+                  aria-pressed={selected}
+                  className="shrink-0 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  <NpcPortrait
+                    suspect={npc}
+                    state={active.npcStates[npc.id] ?? 'calm'}
+                    size="md"
+                    loading={isPortraitBusy}
+                  />
+                </button>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <h3 className="truncate font-display text-lg font-bold uppercase tracking-wide text-zinc-100">
-                      {npc.name}
-                    </h3>
-                    {selected && (
-                      <span className="shrink-0 rounded border border-[var(--accent)]/70 bg-zinc-950 px-1.5 py-0.5 font-mono-dossier text-[9px] uppercase text-[var(--accent)]">
-                        Wybrany
-                      </span>
-                    )}
+                  <div className="flex items-start justify-between gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onAskNpcChange(npc.id)}
+                      aria-pressed={selected}
+                      className="min-w-0 text-left focus:outline-none"
+                    >
+                      <h3 className="truncate font-display text-lg font-bold uppercase tracking-wide text-zinc-100">
+                        {npc.name}
+                      </h3>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(portraitBusyId)}
+                      onClick={() => onUpgradePortrait(npc.id)}
+                      aria-label={`Wygeneruj portret AI: ${npc.name}`}
+                      className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2 font-mono-dossier text-[9px] uppercase text-zinc-300 transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-45"
+                    >
+                      <Camera className="h-3 w-3" />
+                      {npc.portraitUrl ? 'Odśwież AI' : 'Portret AI'}
+                    </button>
                   </div>
-                  <p className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">
-                    {npc.role}
-                  </p>
+                  <div className="flex items-center gap-2 font-mono-dossier text-[10px] uppercase">
+                    <span className="text-[var(--accent)]">{npc.role}</span>
+                    {selected && <span className="text-zinc-400">· Wybrany</span>}
+                  </div>
                   <p className="text-xs leading-snug text-zinc-300">
                     <strong className="text-zinc-100">Alibi:</strong> {npc.alibi}
                   </p>
@@ -117,7 +183,7 @@ export function SoloSuspectsPanel({
                   ))}
                 </div>
               )}
-            </div>
+            </article>
           );
         })}
       </div>
@@ -257,134 +323,6 @@ export function SoloNotesPanel({
           <p className="mt-1 text-zinc-300">{tw.narration}</p>
         </div>
       ))}
-    </div>
-  );
-}
-
-interface SoloVerdictPanelProps {
-  active: SoloActiveState;
-  pinnedIds?: string[];
-  culpritId: string;
-  motive: string;
-  method: string;
-  busy: boolean;
-  onCulpritChange: (id: string) => void;
-  onMotiveChange: (val: string) => void;
-  onMethodChange: (val: string) => void;
-  onSubmit: () => void;
-}
-
-export function SoloVerdictPanel({
-  active,
-  pinnedIds = [],
-  culpritId,
-  motive,
-  method,
-  busy,
-  onCulpritChange,
-  onMotiveChange,
-  onMethodChange,
-  onSubmit,
-}: SoloVerdictPanelProps) {
-  const { caseData, settings } = active;
-  const testedPairs = active.testedPairs ?? [];
-  const crackedHits = testedPairs.filter((p) => p.outcome === 'hit');
-  const pinnedCards = caseData.evidence.filter((e) => pinnedIds.includes(e.id));
-  const progress = computeInvestigationProgress({
-    totalEvidence: caseData.evidence.length,
-    revealedCount: active.revealedEvidenceIds.length,
-    pinnedCount: pinnedCards.length,
-    testedPairs,
-    abilityUsed: Boolean(active.abilityUsed),
-    abilityAvailable: settings.mechanics.specialAbility,
-  });
-
-  return (
-    <div className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">
-      <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/90 p-3">
-        <div className="flex items-center justify-between font-mono-dossier text-[10px] uppercase">
-          <span className="text-zinc-400">Gotowość materiału dowodowego</span>
-          <span className="font-bold text-[var(--accent)]">{progress.readinessPct}%</span>
-        </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
-          <div
-            className="h-full bg-[var(--accent)] transition-all duration-300"
-            style={{ width: `${progress.readinessPct}%` }}
-          />
-        </div>
-        <p className="text-xs text-zinc-300">{progress.coachingTip}</p>
-        {(pinnedCards.length > 0 || crackedHits.length > 0) && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {pinnedCards.map((ev) => (
-              <span
-                key={ev.id}
-                className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono-dossier text-[10px] text-zinc-200"
-              >
-                Trop: {ev.title}
-              </span>
-            ))}
-            {crackedHits.map((hit) => {
-              const who = caseData.suspects.find((s) => s.id === hit.npcId)?.name ?? hit.npcId;
-              return (
-                <span
-                  key={`${hit.npcId}-${hit.evidenceId}`}
-                  className="inline-flex items-center gap-1 rounded border border-amber-600/80 bg-amber-950/50 px-2 py-0.5 font-mono-dossier text-[10px] text-amber-200"
-                >
-                  <CheckCircle2 className="h-3 w-3" /> {who}: {hit.note}
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <h2 className="font-display text-2xl font-bold uppercase text-[var(--ink)]">Wydaj werdykt</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <select
-          aria-label="Sprawca"
-          value={culpritId}
-          onChange={(e) => onCulpritChange(e.target.value)}
-          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
-        >
-          {caseData.suspects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Motyw"
-          value={motive}
-          onChange={(e) => onMotiveChange(e.target.value)}
-          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
-        >
-          {caseData.motiveOptions.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Metoda"
-          value={method}
-          onChange={(e) => onMethodChange(e.target.value)}
-          className="min-h-[46px] rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-xs text-zinc-100"
-        >
-          {caseData.methodOptions.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onSubmit}
-        className="min-h-[52px] w-full rounded-lg bg-red-700 font-display text-lg font-bold uppercase tracking-widest text-zinc-100 transition hover:bg-red-600 disabled:opacity-50"
-      >
-        {busy ? 'Pieczętowanie akt…' : 'Zamknij sprawę'}
-      </button>
     </div>
   );
 }

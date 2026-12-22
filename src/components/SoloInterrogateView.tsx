@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Timer } from 'lucide-react';
+import { Camera, Timer } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { NpcPortrait } from './NpcPortrait';
 import { TensionMeter } from './TensionMeter';
@@ -13,6 +13,10 @@ interface SoloInterrogateViewProps {
   tension: number;
   interroTimer: number;
   busy: boolean;
+  portraitBusyId?: string | null;
+  portraitError?: string;
+  onUpgradePortrait?: (npcId: string) => void;
+  onDismissPortraitError?: () => void;
   onSelectChoice: (idx: number) => void;
   onSubmitFinale: () => void;
   onExit: () => void;
@@ -23,6 +27,10 @@ export function SoloInterrogateView({
   tension,
   interroTimer,
   busy,
+  portraitBusyId = null,
+  portraitError,
+  onUpgradePortrait,
+  onDismissPortraitError,
   onSelectChoice,
   onSubmitFinale,
   onExit,
@@ -98,16 +106,53 @@ export function SoloInterrogateView({
       <TensionMeter value={tension} />
 
       {witness && (
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-[var(--surface)]/95 p-3.5">
-          <NpcPortrait suspect={witness} state={urgent ? 'cornered' : 'defensive'} />
-          <div className="min-w-0">
-            <div className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">
-              Przesłuchiwany świadek · {witness.role}
-            </div>
-            <div className="truncate font-display text-lg font-bold uppercase text-zinc-100">
-              {witness.name}
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[var(--surface)]/95 p-3.5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <NpcPortrait
+              suspect={witness}
+              state={urgent ? 'cornered' : tension >= 60 ? 'breaking' : 'defensive'}
+              size="lg"
+              loading={portraitBusyId === witness.id}
+            />
+            <div className="min-w-0">
+              <div className="font-mono-dossier text-[10px] uppercase text-[var(--accent)]">
+                Przesłuchiwany świadek · {witness.role}
+              </div>
+              <div className="truncate font-display text-xl font-bold uppercase text-zinc-100">
+                {witness.name}
+              </div>
             </div>
           </div>
+          {onUpgradePortrait && (
+            <button
+              type="button"
+              disabled={Boolean(portraitBusyId)}
+              onClick={() => onUpgradePortrait(witness.id)}
+              aria-label={`Wygeneruj portret AI: ${witness.name}`}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 font-mono-dossier text-[10px] uppercase text-zinc-300 transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-45"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              {witness.portraitUrl ? 'Odśwież AI' : 'Portret AI'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {portraitError && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-lg border border-amber-700/70 bg-amber-950/35 px-3 py-2 font-mono-dossier text-xs text-amber-200"
+        >
+          <span>{portraitError}</span>
+          {onDismissPortraitError && (
+            <button
+              type="button"
+              onClick={onDismissPortraitError}
+              className="shrink-0 text-[11px] underline hover:text-zinc-100"
+            >
+              OK
+            </button>
+          )}
         </div>
       )}
 

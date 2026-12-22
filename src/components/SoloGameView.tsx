@@ -15,7 +15,8 @@ import {
   type SoloTabId,
 } from './SoloCaseChrome';
 import { SoloDossierBoard } from './SoloDossierBoard';
-import { SoloNotesPanel, SoloSuspectsPanel, SoloVerdictPanel } from './SoloNoirPanels';
+import { SoloNotesPanel, SoloSuspectsPanel } from './SoloNoirPanels';
+import { SoloVerdictPanel } from './SoloVerdictPanel';
 import { SoloActionView } from './SoloSubModes';
 import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
@@ -52,6 +53,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
 
   const {
     busy,
+    portraitBusyId,
+    portraitError,
+    setPortraitError,
     errorMsg,
     setErrorMsg,
     stinger,
@@ -64,6 +68,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     confrontNpc,
     scanNpc,
     askDynamicNpc,
+    upgradeSuspectPortrait,
+    upgradeAllPortraits,
   } = useSoloActions({
     active,
     culpritId,
@@ -121,6 +127,10 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           tension={tension}
           interroTimer={interroTimer}
           busy={busy}
+          portraitBusyId={portraitBusyId}
+          portraitError={portraitError}
+          onUpgradePortrait={(id) => void upgradeSuspectPortrait(id)}
+          onDismissPortraitError={() => setPortraitError('')}
           onSelectChoice={selectInterrogationChoice}
           onSubmitFinale={() => void submitFinale()}
           onExit={onExit}
@@ -293,12 +303,17 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               confrontNote={confrontNote}
               confrontTone={confrontTone}
               busy={busy}
+              portraitBusyId={portraitBusyId}
+              portraitError={portraitError}
               onAskNpcChange={setAskNpcId}
               onConfrontEvChange={setConfrontEvId}
               onAskTextChange={setAskText}
               onConfront={() => void confrontNpc()}
               onScanNpc={() => void scanNpc()}
               onAskDynamic={() => void askDynamicNpc()}
+              onUpgradePortrait={(id) => void upgradeSuspectPortrait(id)}
+              onUpgradeAllPortraits={() => void upgradeAllPortraits()}
+              onDismissPortraitError={() => setPortraitError('')}
             />
           )}
           {tab === 'notatka' && (
@@ -307,6 +322,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           {tab === 'werdykt' && (
             <SoloVerdictPanel
               active={active}
+              pinnedIds={pinnedIds}
               culpritId={culpritId}
               motive={motive}
               method={method}

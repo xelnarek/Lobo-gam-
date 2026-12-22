@@ -10,6 +10,7 @@ import {
   requestSoloInterrogate,
   requestSoloScan,
   requestSoloTwist,
+  requestSuspectPortrait,
 } from '@/src/lib/solo-api';
 import type { FinaleResponse, SoloActiveState } from '@/src/types/game';
 
@@ -50,6 +51,8 @@ export function useSoloActions({
   const [shaking, setShaking] = useState(false);
   const [confrontNote, setConfrontNote] = useState('');
   const [confrontTone, setConfrontTone] = useState<'hit' | 'miss' | null>(null);
+  const [portraitBusyId, setPortraitBusyId] = useState<string | null>(null);
+  const [portraitError, setPortraitError] = useState('');
 
   const fireStinger = (label: string, sub?: string) => {
     setStinger({ label, sub });
@@ -82,7 +85,10 @@ export function useSoloActions({
         interrogationChoices: override?.interrogationChoices,
         hardcoreFailed: override?.hardcoreFailed,
       });
-      onFinished(finale);
+      const matchedSuspect =
+        caseData.suspects.find((s) => s.id === finale.culpritId) ??
+        caseData.suspects.find((s) => s.name === finale.culpritName);
+      onFinished(matchedSuspect ? { ...finale, culpritSuspect: matchedSuspect } : finale);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć sprawy.');
     } finally {
@@ -254,8 +260,61 @@ export function useSoloActions({
     }
   };
 
+  const upgradeSuspectPortrait = async (suspectId: string) => {
+    if (portraitBusyId) return;
+    const target = caseData.suspects.find((s) => s.id === suspectId);
+    if (!target) return;
+    setPortraitError('');
+    setPortraitBusyId(suspectId);
+    try {
+      const res = await requestSuspectPortrait(active, target, active.npcStates[target.id]);
+      const nextSuspects = caseData.suspects.map((s) =>
+        s.id === res.suspectId ? { ...s, portraitUrl: res.portraitUrl } : s
+      );
+      audioEngine.playSfx('click', settings.sfxEnabled);
+      onUpdate({ ...active, caseData: { ...caseData, suspects: nextSuspects } });
+    } catch (error) {
+      setPortraitError(error instanceof Error ? error.message : 'Nie udało się wygenerować portretu AI.');
+    } finally {
+      setPortraitBusyId(null);
+    }
+  };
+
+  const upgradeAllPortraits = async () => {
+    if (portraitBusyId) return;
+    const pending = caseData.suspects.filter((s) => !s.portraitUrl);
+    if (pending.length === 0) return;
+    setPortraitError('');
+    setPortraitBusyId('all');
+    let latestSuspects = caseData.suspects;
+    let firstError = '';
+    try {
+      for (const npc of pending) {
+        try {
+          const res = await requestSuspectPortrait(active, npc, active.npcStates[npc.id]);
+          latestSuspects = latestSuspects.map((s) =>
+            s.id === res.suspectId ? { ...s, portraitUrl: res.portraitUrl } : s
+          );
+          onUpdate({ ...active, caseData: { ...caseData, suspects: latestSuspects } });
+        } catch (error) {
+          if (!firstError) {
+            firstError = error instanceof Error ? error.message : 'Nie udało się wygenerować portretu AI.';
+          }
+          break;
+        }
+      }
+      if (firstError) setPortraitError(firstError);
+      else audioEngine.playSfx('stamp', settings.sfxEnabled);
+    } finally {
+      setPortraitBusyId(null);
+    }
+  };
+
   return {
     busy,
+    portraitBusyId,
+    portraitError,
+    setPortraitError,
     errorMsg,
     setErrorMsg,
     stinger,
@@ -269,5 +328,7 @@ export function useSoloActions({
     confrontNpc,
     scanNpc,
     askDynamicNpc,
+    upgradeSuspectPortrait,
+    upgradeAllPortraits,
   };
 }

@@ -178,3 +178,24 @@ export async function requestSoloScan(
   });
   return readApiJson<TwistResponse>(res);
 }
+
+export async function requestSuspectPortrait(
+  active: SoloActiveState,
+  suspect: SoloActiveState['caseData']['suspects'][number],
+  state?: SoloActiveState['npcStates'][string]
+): Promise<{ suspectId: string; portraitUrl: string }> {
+  const { portraitUrl: _omitPortrait, ...suspectPayload } = suspect;
+  void _omitPortrait;
+  const res = await fetch('/api/gm/portrait', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      gameId: active.gameId,
+      caseTitle: active.caseData.title,
+      theme: active.settings.theme,
+      suspect: suspectPayload,
+      state,
+    }),
+  });
+  return readApiJson<{ suspectId: string; portraitUrl: string }>(res);
+}

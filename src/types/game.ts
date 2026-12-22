@@ -243,6 +243,7 @@ export const NpcSuspectSchema = z.object({
   accessory: z.enum(['glasses', 'collar', 'scar', 'hood', 'tie']).default('collar'),
   avatarShape: z.enum(['round', 'square', 'diamond', 'hex']).default('round'),
   color: z.string().max(16).default('#d97706'),
+  portraitUrl: z.string().max(1_500_000).optional(),
 });
 export type NpcSuspect = z.infer<typeof NpcSuspectSchema>;
 
@@ -524,7 +525,9 @@ export const FinaleResponseSchema = z.object({
   maxScore: z.number().int().min(1),
   rankTitle: z.string(),
   intensity: IntensityLevelSchema.default(3),
+  culpritId: z.string().optional(),
   culpritName: z.string(),
+  culpritSuspect: NpcSuspectSchema.optional(),
   motive: z.string(),
   method: z.string(),
   contradiction: z.string(),
