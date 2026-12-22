@@ -143,7 +143,11 @@ export function useSoloActions({
           theme: settings.theme,
           settingLabel: caseData.settingLabel,
           suspects: caseData.suspects,
-          evidence: caseData.evidence,
+          evidence: caseData.evidence.map((item) => ({
+            ...item,
+            isRevealed: item.isRevealed || active.revealedEvidenceIds.includes(item.id),
+            burned: Boolean(item.burned) || active.burnedEvidenceIds.includes(item.id),
+          })),
         }),
         caseEventIndex: nextEventIndex,
         twistHistory: [twist, ...active.twistHistory],
