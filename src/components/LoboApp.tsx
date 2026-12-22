@@ -276,7 +276,7 @@ export function LoboApp() {
       const chosenAvatar = avatar || createSvgAvatarDataUrl(cleanNick, color);
       const code = await createRoomInFirestore(uid, settings, {
         nick: cleanNick, trait, color, avatar: chosenAvatar, isSpectator: false,
-        score: 0, voteTarget: '', voteAnswers: {}, hasVoted: false, itemUsed: false, abilityUsed: false,
+        score: 0, itemUsed: false, abilityUsed: false,
       });
       setMultiSession({ roomCode: code, uid });
     } catch (e) {
@@ -304,7 +304,7 @@ export function LoboApp() {
       const chosenAvatar = avatar || createSvgAvatarDataUrl(cleanNick, color);
       await joinRoomInFirestore(code, uid, {
         nick: cleanNick, trait, color, avatar: chosenAvatar,
-        score: 0, voteTarget: '', voteAnswers: {}, hasVoted: false, itemUsed: false, abilityUsed: false,
+        score: 0, itemUsed: false, abilityUsed: false,
       });
       setMultiSession({ roomCode: code, uid });
     } catch (e) {

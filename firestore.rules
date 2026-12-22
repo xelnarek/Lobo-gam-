@@ -26,7 +26,9 @@ service cloud.firestore {
 
     match /rooms/{code} {
       // Room codes are shared in the lobby; require Firebase anonymous auth before reading them.
-      allow read: if isSignedIn();
+      // Joining uses a direct room-code lookup; room enumeration is blocked.
+      allow get: if isSignedIn();
+      allow list: if false;
       allow create: if isSignedIn()
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.code == code
@@ -62,19 +64,43 @@ service cloud.firestore {
             && request.resource.data.isHost == resource.data.isHost
             && request.resource.data.isSpectator == resource.data.isSpectator
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'nick',
-              'trait',
-              'avatar',
-              'color',
-              'voteTarget',
-              'voteAnswers',
-              'hasVoted',
-              'itemUsed',
-              'abilityUsed'
+              'nick', 'trait', 'avatar', 'color', 'itemUsed', 'abilityUsed'
             ])
+            // Consumables may only move from unused to used; they cannot be reset by a player.
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['itemUsed'])
+              || (resource.data.itemUsed == false && request.resource.data.itemUsed == true))
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['abilityUsed'])
+              || (resource.data.abilityUsed == false && request.resource.data.abilityUsed == true))
           );
         allow delete: if isSignedIn()
           && (isHost(code) || (playerId == request.auth.uid && resource.data.uid == request.auth.uid));
+      }
+
+      match /votes/{voterUid} {
+        // Secret mode: only the host and the voter can read a ballot.
+        // Public mode is explicit and follows settings.voteStyle.
+        allow get: if isSignedIn()
+          && (isHost(code) || request.auth.uid == voterUid
+            || (isRoomMember(code)
+              && get(/databases/$(database)/documents/rooms/$(code)).data.settings.voteStyle == 'jawne'));
+        allow list: if isHost(code)
+          || (isRoomMember(code)
+            && get(/databases/$(database)/documents/rooms/$(code)).data.settings.voteStyle == 'jawne');
+        allow create, update: if isActivePlayer(code)
+          && voterUid == request.auth.uid
+          && request.resource.data.keys().hasAll(['targetUid', 'answers', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['targetUid', 'answers', 'updatedAt'])
+          && request.resource.data.targetUid is string
+          && request.resource.data.targetUid.size() <= 128
+          && request.resource.data.answers is map
+          && request.resource.data.answers.size() <= 5
+          && request.resource.data.updatedAt is number
+          && (request.resource.data.targetUid == ''
+            || (exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.resource.data.targetUid))
+              && get(/databases/$(database)/documents/rooms/$(code)/players/$(request.resource.data.targetUid)).data.isSpectator == false
+              && (get(/databases/$(database)/documents/rooms/$(code)).data.phase != 'runoff'
+                || request.resource.data.targetUid in get(/databases/$(database)/documents/rooms/$(code)).data.tieBreakerCandidates)));
+        allow delete: if isHost(code);
       }
 
       match /secrets/{secretUid} {

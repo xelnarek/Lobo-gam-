@@ -568,6 +568,7 @@ export interface RoomDoc {
   solutionBlob: string;
   suspects: NpcSuspect[];
   evidence: EvidenceCard[];
+  duelQuestions: PublicDuelQuestion[];
   twists: TwistBeat[];
   activeTwist: TwistResponse | null;
   hotSeatTargetUid: string | null;
@@ -589,12 +590,15 @@ export interface PlayerDoc {
   isHost: boolean;
   isSpectator: boolean;
   score: number;
-  voteTarget: string;
-  voteAnswers: Record<string, number>;
-  hasVoted: boolean;
   itemUsed: boolean;
   abilityUsed: boolean;
   joinedAt: number;
+}
+
+export interface PrivateVoteDoc {
+  targetUid: string;
+  answers: Record<string, number>;
+  updatedAt: number;
 }
 
 export interface SecretDoc {
