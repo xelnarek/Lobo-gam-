@@ -72,6 +72,17 @@ async function readApiJson<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
+async function getRoomHostHeaders(): Promise<Record<string, string>> {
+  const idToken = await getAuthIdToken();
+  if (!idToken) {
+    throw new Error('Brak aktywnej sesji Firebase. Wyjdź z pokoju i dołącz ponownie.');
+  }
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${idToken}`,
+  };
+}
+
 export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) {
   const [room, setRoom] = useState<RoomDoc | null>(null);
   const [players, setPlayers] = useState<PlayerDoc[]>([]);
@@ -280,9 +291,10 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
     try {
       const apiUsage = recommendedApiUsage(activePlayers.length, room.settings.apiUsage);
       const settings = { ...room.settings, apiUsage };
+      const headers = await getRoomHostHeaders();
       const res = await fetch('/api/gm/intro', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           settings,
           roomCode,
@@ -336,9 +348,10 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         .map((a) => a.text)
         .slice(0, 8);
       const nextRound = Math.min(room.settings.rounds, room.round + 1);
+      const headers = await getRoomHostHeaders();
       const res = await fetch('/api/gm/twist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           type: 'twist',
           gameId: room.gameId,
@@ -418,9 +431,10 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
         }
       }
 
+      const headers = await getRoomHostHeaders();
       const res = await fetch('/api/gm/finale', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           gameId: room.gameId,
           roomCode,
