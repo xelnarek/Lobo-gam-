@@ -2,6 +2,12 @@
 
 Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja używa Next.js App Router, Gemini API po stronie serwera, szyfrowania AES-256-GCM, Web Audio / Web Speech API, Canvas i opcjonalnego Firebase Firestore.
 
+## Uruchom aplikację
+
+**[LOBO GAME — otwórz działającą aplikację](https://lobo-gam.vercel.app)**
+
+Aplikacja jest uruchomiona produkcyjnie na Vercel. Repozytorium GitHub przechowuje kod źródłowy; właściwy adres gry to powyższy link Vercel (nie GitHub Pages).
+
 ## Hosting — ważne
 
 **Pełna wersja wymaga hostingu uruchamiającego Next.js i endpointy serwerowe. Rekomendowany hosting: Vercel.**
