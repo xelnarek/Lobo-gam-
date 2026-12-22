@@ -26,14 +26,16 @@ Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel dodaj j
 
 Nie umieszczaj `GEMINI_API_KEY` ani `APP_SECRET` w kodzie, repozytorium, zrzutach ekranu ani zmiennych z prefiksem `NEXT_PUBLIC_`.
 
-Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Generowanie akt w trybie Solo nadal korzysta z endpointu serwerowego: ustaw `GEMINI_API_KEY` dla generowania przez AI albo `APP_SECRET` dla bezpiecznego trybu awaryjnego opartego na sprawach wbudowanych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
+Bez Firebase tryb Multi (pokoje online) jest niedostępny; Solo i Pass & Play zapisują lokalne postępy w przeglądarce. Generowanie akt w trybie Solo nadal korzysta z endpointu serwerowego: ustaw `GEMINI_API_KEY` dla generowania przez AI albo `APP_SECRET` dla bezpiecznego trybu awaryjnego opartego na sprawach wbudowanych.
+
+Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Serwer weryfikuje podpis ID tokenu Firebase, a żądania tworzenia spraw, zwrotów akcji i finału dla pokoju dodatkowo sprawdzają, czy token należy do gospodarza wskazanego przez dokument pokoju. Reguły Firestore ograniczają zapis działań i zdarzeń do aktywnych uczestników; prywatne dokumenty `secrets` są czytelne tylko przez właściciela UID.
 
 ## Konfiguracja Firebase (plan Spark)
 
 1. Utwórz projekt w [Firebase Console](https://console.firebase.google.com/) na darmowym planie Spark.
 2. Włącz **Authentication → Sign-in method → Anonymous**.
 3. Utwórz bazę **Cloud Firestore**.
-4. Opublikuj reguły z pliku `firestore.rules` w zakładce **Firestore → Rules**.
+4. Opublikuj aktualną zawartość pliku `firestore.rules` w zakładce **Firestore → Rules**. Po każdej późniejszej zmianie reguł w repozytorium opublikuj je ponownie w Firebase Console — sam commit nie aktualizuje reguł działającej bazy.
 5. Ustaw w Vercel lub `.env.local`:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
    - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
@@ -61,6 +63,13 @@ npm run build
 
 Po uruchomieniu sprawdź `http://localhost:3000/api/health`.
 
-## Testy silnika
+## Automatyczne kontrole
 
-W repozytorium znajduje się `scripts/verify-engine.ts` z testami szyfrowania, przejść stanów, punktacji, Pass & Play oraz danych rezerwowych. Nie jest on automatycznie uruchamiany przez sam build aplikacji; nie należy traktować zielonego builda jako potwierdzenia pełnego testu rozgrywki.
+GitHub Actions (`.github/workflows/quality.yml`) uruchamia na każdym pushu i pull requeście:
+
+1. ESLint.
+2. Kontrolę typów TypeScript.
+3. `scripts/verify-engine.ts`: testy podpisu i konfiguracji Firebase, odporności lokalnego archiwum, szyfrowania AES-GCM/AAD, przejść faz gry, punktacji, konfrontacji, Pass & Play, 13 spraw awaryjnych i 30 zwrotów akcji.
+4. Produkcyjny build Next.js.
+
+Zielony pipeline potwierdza te testy i kompilację. Nie zastępuje testu na żywo z prawdziwym kluczem Gemini, skonfigurowanym projektem Firebase, opublikowanymi regułami Firestore i dwoma urządzeniami.
