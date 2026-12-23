@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "clean": "next clean",
     "typecheck": "tsc --noEmit",
-    "example:ai-gateway": "node --env-file=.env.local index.ts"
+    "example:ai-gateway": "node --env-file=.env.local index.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

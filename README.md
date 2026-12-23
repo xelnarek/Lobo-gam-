@@ -8,13 +8,13 @@ Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja uży
 
 Aplikacja jest wdrożona produkcyjnie na Vercel. Repozytorium GitHub przechowuje kod źródłowy; właściwy adres gry to powyższy link Vercel (nie GitHub Pages).
 
-Lektor TTS jest bezpłatny i korzysta z polskich głosów zainstalowanych w systemie lub przeglądarce. Nie wymaga klucza Gemini/OpenAI ani płatnego endpointu. W ustawieniach gry można wybrać konkretny głos; jakość zależy od pakietów mowy zainstalowanych na urządzeniu.
+Lektor używany obecnie w interfejsie gry nadal korzysta z bezpłatnych polskich głosów systemowych/przeglądarkowych (`SpeechSynthesis`). W repozytorium jest też nowy serwerowy endpoint `POST /api/tts` oparty na Gemini TTS (`GEMINI_API_KEY` i opcjonalnie `GEMINI_TTS_MODEL`). Endpoint jest dostępny dla integracji, ale interfejs nie przełącza jeszcze automatycznie lektora na AI — domyślny głos systemowy pozostaje bezpłatny i nie generuje opłat API.
 
 ## Co wymaga konfiguracji online
 
 Strona i serwer Next.js mogą działać bez Firebase. Bez konfiguracji Firebase wyłączone są jednak pokoje sieciowe dla 2–12 graczy. Bez kluczy Gemini/OpenAI aplikacja używa wbudowanych spraw rezerwowych zamiast generowania AI.
 
-Sprawdź `/api/health`. Endpoint zwraca status AI, Firebase, dostępności multiplayer i nazwy brakujących zmiennych — nigdy wartości kluczy.
+Sprawdź `/api/health`. Endpoint zwraca status AI, Firebase, dostępności multiplayer i nazwy brakujących zmiennych — nigdy wartości kluczy. Dla archiwum w chmurze dodano `/api/archive`; ta funkcja wymaga zewnętrznej bazy PostgreSQL i zmiennych `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`. Bez nich lokalne archiwum przeglądarki działa dalej, ale zapis/odczyt archiwum konta w PostgreSQL pozostaje niedostępny.
 
 ## Hosting
 
@@ -76,36 +76,47 @@ Jeżeli nie dodasz konfiguracji Firebase, aplikacja nadal się wdroży, ale poko
 
 Skopiuj `.env.example` do `.env.local` podczas pracy lokalnej. Na Vercel możesz też ustawić zmienne bezpośrednio w **Project Settings → Environment Variables**.
 
-- `GEMINI_API_KEY` — klucz Gemini (serwer).
-- `GEMINI_MODEL` — opcjonalny identyfikator modelu Gemini, domyślnie `gemini-helium`.
+- `GEMINI_API_KEY` — klucz Gemini (serwer); wymagany do użycia endpointu AI TTS `/api/tts` i generowania spraw przez Gemini.
+- `GEMINI_MODEL` — opcjonalny identyfikator modelu generowania spraw, domyślnie `gemini-helium`.
+- `GEMINI_TTS_MODEL` — opcjonalny model syntezy mowy, domyślnie `gemini-3.8-flash-tts`.
 - `OPENAI_API_KEY` — klucz OpenAI (serwer).
 - `OPENAI_MODEL` — opcjonalny identyfikator modelu OpenAI, domyślnie `gpt-4.1-mini`.
 - `AI_PROVIDER` — preferowany dostawca: `gemini` lub `openai`; domyślnie `gemini`.
 - `APP_SECRET` — wymagany, stały i losowy sekret AES-256-GCM. Zmiana klucza uniemożliwia odszyfrowanie danych zaszyfrowanych poprzednim kluczem. Wygeneruj np. poleceniem `openssl rand -base64 32`.
 - `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN` — zalecane dla współdzielonego, atomowego limitowania zapytań AI pomiędzy instancjami Vercel.
 - `NEXT_PUBLIC_FIREBASE_*` — konfiguracja Firebase dla trybu Multi (2–12 graczy); projekt i identyfikator bazy są wpisane do konfiguracji wdrożenia.
+- `SQL_HOST`, `SQL_PORT`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` — parametry PostgreSQL dla `/api/archive`; `SQL_ADMIN_USER` i `SQL_ADMIN_PASSWORD` są opcjonalnymi danymi do operacji migracyjnych Drizzle.
 
-Tryby Solo i Pass & Play nie wymagają Firebase. Generowanie spraw przez AI wymaga co najmniej jednego klucza AI; bez niego wykorzystywany jest katalog spraw rezerwowych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore.
+Tryby Solo i Pass & Play nie wymagają Firebase. Generowanie spraw przez AI wymaga co najmniej jednego klucza AI; bez niego wykorzystywany jest katalog spraw rezerwowych. Tryb Multi wymaga Firebase Authentication (Anonymous) i Cloud Firestore. Archiwum konta w chmurze wymaga dodatkowo PostgreSQL oraz utworzenia tabel z użyciem Drizzle (`bun run db:generate`, a po skonfigurowaniu bazy `bun run db:migrate`). Samo dodanie sekretów bez przygotowania schematu bazy nie uruchomi archiwum.
 
 ## Lokalne uruchomienie
 
-Wymagany Node.js 24.x.
+Wymagany Node.js 24.x oraz Bun 1.x. Repozytorium używa jednego lockfile’a `bun.lock`; nie dodawaj ponownie `package-lock.json`.
 
 ```bash
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
 Kontrole przed wdrożeniem:
 
 ```bash
-npm run lint
-npm run typecheck
-npm run build
+bun run lint
+bun run typecheck
+bunx --package=tsx@4.20.6 tsx scripts/verify-engine.ts
+bunx --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
+bun run build
+```
+
+Generowanie i zastosowanie migracji PostgreSQL (po skonfigurowaniu `SQL_*`):
+
+```bash
+bun run db:generate
+bun run db:migrate
 ```
 
 ## Automatyczne kontrole
 
-GitHub Actions (`.github/workflows/quality.yml`) uruchamia na każdym pushu i pull requeście ESLint, TypeScript, testy regresji silnika, testy jednostkowe i produkcyjny build Next.js.
+GitHub Actions (`.github/workflows/quality.yml`) instaluje zależności z `bun.lock` przez `bun install --frozen-lockfile`, a następnie uruchamia ESLint, TypeScript, testy regresji silnika, testy jednostkowe i produkcyjny build Next.js. Vercel ma przypięty ten sam install command w `vercel.json`, więc nie próbuje używać nieaktualnego lockfile’a npm.
 
 Zielony pipeline potwierdza testy i kompilację. Nie zastępuje testu na żywo z prawdziwymi kluczami AI, skonfigurowanym projektem Firebase, opublikowanymi regułami Firestore i dwoma urządzeniami.
