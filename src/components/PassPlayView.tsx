@@ -135,8 +135,8 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
 
   const startGame = () => {
     const clean = nicks.map((n) => n.trim()).filter(Boolean);
-    if (clean.length < 2) {
-      setNotice('Dodaj minimum 2 graczy.');
+    if (clean.length < 3) {
+      setNotice('Dodaj minimum 3 różnych graczy.');
       return;
     }
     const created = buildPassPlaySession(settings, clean);
@@ -196,21 +196,24 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
         gameId: session.gameId,
         caseTitle: session.caseTitle,
         won: scored.culpritCaught,
-        score: scored.culpritCaught ? 180 : 60,
+        voteTied: scored.isTie,
+        score: scored.culpritCaught ? 180 : scored.isTie ? 90 : 60,
         maxScore: 220,
-        rankTitle: scored.culpritCaught ? 'Komisarz Bez Litości' : 'Duch Bez Odcisków',
+        rankTitle: scored.isTie ? 'Mistrz Półprawdy' : scored.culpritCaught ? 'Komisarz Bez Litości' : 'Duch Bez Odcisków',
         culpritName: session.culpritName,
         motive: session.motive,
         method: session.method,
-        contradiction: 'Sprzeczność wyszła podczas przesłuchania przy stole.',
-        falseLeadReveal: '',
-        timelineBullets: [],
+        contradiction: session.contradiction || 'Sprzeczność wyszła podczas przesłuchania przy stole.',
+        falseLeadReveal: session.falseLeadReveal || '',
+        timelineBullets: session.timeline || [],
         truthSummary: session.truthSummary,
-        epilogueNarration: scored.culpritCaught
-          ? `Ekipa trafiła! Winny: ${session.culpritName}.`
-          : `Sprawca uciekł. To był ${session.culpritName}!`,
+        epilogueNarration: scored.isTie
+          ? `REMIS. Stół nie wskazał jednego podejrzanego. Sabotażystą był ${session.culpritName}.`
+          : scored.culpritCaught
+            ? `Ekipa trafiła! Sabotażysta: ${session.culpritName}.`
+            : `Sabotażysta przechytrzył ekipę. To był ${session.culpritName}!`,
         penaltySuggestion: session.penaltySuggestion,
-        chronicleText: `${session.caseTitle} — sprawca: ${session.culpritName}.`,
+        chronicleText: `${session.caseTitle} — ${scored.isTie ? 'remis w głosowaniu' : scored.culpritCaught ? 'sabotażysta wykryty' : 'sabotażysta uniknął wykrycia'}: ${session.culpritName}.`,
         breakdown: scored.awards.map((a) => ({ label: `${a.nick} (${a.votes} gł.)`, points: a.points })),
         awards: scored.awards,
         interrogationFeedback: [],
@@ -260,7 +263,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
         </div>
 
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
-          Jeden telefon, 2–8 osób, bez kont i internetu. Jedna osoba jest sabotażystą; pozostali wcielają się w świadków z różnymi informacjami. Sprawa rozwija się w trzech aktach, a na końcu każdy oddaje tajny głos.
+          Jeden telefon, 3–8 osób, bez kont i internetu. Jedna osoba jest sabotażystą; pozostali wcielają się w świadków z różnymi informacjami. Sprawa rozwija się w trzech aktach, a na końcu każdy oddaje tajny głos.
         </p>
 
         <div className="mt-4 overflow-hidden rounded-lg border border-zinc-800">
@@ -284,7 +287,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
           </div>
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">03 · Werdykt</p>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Każdy wskazuje gracza albo wstrzymuje głos. Remis oznacza nierozstrzygniętą sprawę.</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Każdy wskazuje gracza albo wstrzymuje głos. Remis oznacza nierozstrzygniętą sprawę. Minimum 3 osoby pozwalają na sensowne głosowanie.</p>
           </div>
         </div>
 

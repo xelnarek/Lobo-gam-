@@ -70,8 +70,8 @@ export function buildPassPlaySession(
   seed: number = Math.floor(Date.now() / 1000)
 ): PassPlayActiveState {
   const cleanNicks = [...new Set(nicks.map((nick) => nick.trim()).filter(Boolean).map((nick) => nick.slice(0, 18)))].slice(0, 8);
-  if (cleanNicks.length < 2) {
-    throw new Error('Pass & Play wymaga co najmniej dwóch różnych graczy.');
+  if (cleanNicks.length < 3) {
+    throw new Error('Pass & Play wymaga co najmniej trzech różnych graczy.');
   }
 
   const safeSeed = Number.isFinite(seed) ? Math.abs(Math.trunc(seed)) : Math.floor(Date.now() / 1000);

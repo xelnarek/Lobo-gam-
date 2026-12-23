@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_SETTINGS } from './constants';
 import { buildPassPlaySession } from './pass-play';
-import { scorePassPlayVotes } from './scoring';
 
 test('Pass & Play rotates through existing cases in the same theme', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
-  const first = buildPassPlaySession(settings, ['Ada', 'Borys'], 1);
-  const second = buildPassPlaySession(settings, ['Ada', 'Borys'], 2);
+  const first = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina'], 1);
+  const second = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina'], 2);
   assert.notEqual(first.caseTitle, second.caseTitle);
 });
 
@@ -47,13 +46,10 @@ test('Pass & Play reveals evidence progressively across three acts', () => {
   assert.ok((session.publicEvidence ?? []).every((item) => item.unlockRound >= 1));
 });
 
-test('a two-player round can be decided when the saboteur abstains', () => {
+test('Pass & Play rejects two players because hidden-role voting needs at least three', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
-  const session = buildPassPlaySession(settings, ['Ada', 'Borys'], 1);
-  const votes = session.players.map((player) => ({
-    ...player,
-    voteTarget: player.isCulprit ? '' : session.culpritId,
-  }));
-  const scored = scorePassPlayVotes(votes, session.culpritId);
-  assert.equal(scored.culpritCaught, true);
+  assert.throws(
+    () => buildPassPlaySession(settings, ['Ada', 'Borys'], 1),
+    /co najmniej trzech różnych graczy/
+  );
 });
