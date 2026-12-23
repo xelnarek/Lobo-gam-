@@ -100,6 +100,8 @@ export function buildSystemPrompt(settings: GameSettings): string {
     'Każdy podejrzany ma własny interes, konkretny powód zatajenia czegoś i wersję wydarzeń możliwą do sprawdzenia. Niewinny świadek może kłamać z innego powodu niż morderstwo lub kradzież.',
     'Każdy publiczny dowód ma mieć pochodzenie, godzinę lub kontekst oraz sensowny związek z osią czasu. Co najmniej jeden trop ma początkowo sugerować błędną wersję, ale musi dać się uczciwie obalić innym dowodem.',
     'Kontrola logiki: sprawca, motyw, metoda, dostęp i godziny muszą opisywać to samo zdarzenie. Żaden dowód nie może potwierdzać dwóch sprzecznych wersji, a ślad nie może być dostępny przed swoim odkryciem.',
+    'Unikalność materiału: każdy dowód ma potwierdzać inny fakt (czas, dostęp, pochodzenie, relację albo motyw). Nie twórz kilku kart powtarzających tę samą informację innymi słowami.',
+    'Ciągłość decyzji: konsekwencje wyborów muszą zmieniać późniejszą scenę, dostęp do dowodu, napięcie albo relację postaci. Nigdy nie zmieniaj po fakcie sprawcy, metody ani osi czasu.',
     'Każda scena i runda muszą zmieniać stan śledztwa: ujawnić fakt, zawęzić podejrzanych, zwiększyć koszt lub stworzyć wybór. Nie wypełniaj rund samą narracją bez decyzji gracza.',
     'Zwroty akcji mają wynikać z wcześniejszych faktów, błędów lub zachowania postaci. Nie dodawaj postaci, przedmiotów ani zdarzeń, które naprawiają dziurę fabularną w ostatniej chwili.',
     'Konstrukcja akt: przygotuj 4–6 użytecznych kart. Co najmniej jedna ma wspierać motyw, jedna dostęp lub możliwość, a kolejne niezależnie potwierdzają oś czasu albo metodę. Nie twórz dowodów wyłącznie dekoracyjnych.',
@@ -145,6 +147,7 @@ export function buildIntroUserPrompt(
     'W _plan.timeline podaj minimum 3 rosnące godziny w formacie HH:MM powiązane z alibi i dowodami.',
     'W _plan.lieMatrix podaj co najmniej 2 konkretne sprzeczności łączące culpritId z różnymi evidenceId z publicEvidence. Każda sprzeczność jest możliwa do sprawdzenia.',
     'Rozdziel dowody na trzy funkcje: motyw, dostęp lub możliwość oraz potwierdzenie czasu albo metody. Nie opieraj całego werdyktu na jednym przedmiocie.',
+    'Przed zwróceniem JSON sprawdź unikalność i ciągłość: każda karta dowodu wnosi odmienny fakt; skutki decyzji wracają w późniejszym etapie; sprawca, metoda i oś czasu pozostają niezmienne.',
     'Wybory w każdej scenie otwierają różne drogi do informacji i różnią się kosztem. Nie zmieniaj wyłącznie opisu tej samej czynności.',
     settings.mechanics.redHerrings
       ? 'Uwzględnij fałszywy trop (_plan.redHerring z suspectId różnym od culpritId) i jasne obalenie (rebuttalEvidenceId).'
