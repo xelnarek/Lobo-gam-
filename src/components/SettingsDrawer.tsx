@@ -54,9 +54,9 @@ interface HealthSummary {
 }
 
 const API_MODES: Array<{ id: ApiUsageMode; label: string; desc: string }> = [
-  { id: 'ultra', label: 'Ultra-oszczędny', desc: '1 zapytanie na grę (intro; finał lokalny)' },
+  { id: 'ultra', label: 'Minimalny', desc: '1 zapytanie na grę (intro; finał lokalny)' },
   { id: 'eco', label: 'Oszczędny', desc: '2 zapytania na grę (intro + finał)' },
-  { id: 'dynamic', label: 'Dynamiczny', desc: 'Osobne zwroty akcji + pytania do świadków' },
+  { id: 'dynamic', label: 'Maksymalny', desc: 'Dodatkowe zwroty akcji i odpowiedzi świadków — generowane podczas korzystania z tych akcji' },
 ];
 
 const TEMPO_OPTIONS: Array<{ id: TempoPreset; label: string; minutes: number }> = [
@@ -382,20 +382,20 @@ export function SettingsDrawer({
                 <>
                   <div className="space-y-2 rounded-lg border border-zinc-800 bg-[#0c0c10] p-3 text-xs">
                     <div className="font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
-                      Polski lektor TTS — głos urządzenia + /api/tts
+                      Polski lektor — Gemini TTS jako główny głos
                     </div>
                     <p className="leading-relaxed text-zinc-300">
-                      Domyślna synteza działa przez bezpłatny silnik mowy przeglądarki lub telefonu. Serwer udostępnia też endpoint <span className="font-mono-dossier text-zinc-200">POST /api/tts</span> (Gemini TTS) po ustawieniu klucza w GitHub / Vercel.
+                      Gra najpierw generuje nagranie przez Gemini TTS. Gdy API jest niedostępne lub przekroczy limit, automatycznie używa polskiego głosu urządzenia. Lista poniżej dotyczy wyłącznie zapasowego głosu lokalnego.
                     </p>
                     {polishVoices.length > 0 ? (
-                      <p className="text-emerald-300">Wykryto {polishVoices.length} polskich głosów.</p>
+                      <p className="text-emerald-300">Wykryto {polishVoices.length} lokalnych głosów zapasowych.</p>
                     ) : (
                       <p className="text-amber-300">
-                        Nie wykryto polskiego głosu systemowego — pobierz polski pakiet mowy w ustawieniach urządzenia.
+                        Brak polskiego głosu zapasowego na urządzeniu — Gemini TTS nadal może odczytywać tekst, gdy API działa.
                       </p>
                     )}
                     <label className="mt-2 block space-y-1">
-                      <span className="font-mono-dossier text-[10px] uppercase text-zinc-400">Głos polski</span>
+                      <span className="font-mono-dossier text-[10px] uppercase text-zinc-400">Zapasowy głos urządzenia</span>
                       <select
                         value={selectedVoiceURI}
                         onChange={(event) => {
