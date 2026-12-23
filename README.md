@@ -36,6 +36,8 @@ Po wdrożeniu lub uruchomieniu lokalnym sprawdź `GET /api/health`. Endpoint zwr
 | **Cloud SQL** | `SQL_PASSWORD` | Razem (4) | Hasło użytkownika bazy PostgreSQL |
 | **Cloud SQL** | `SQL_DB_NAME` | Razem (4) | Nazwa bazy danych PostgreSQL |
 | **Cloud SQL** | `SQL_SSL` | Nie | Flaga TLS (`true` / `false`, domyślnie `false`; ustaw `true` przy połączeniach wymagających SSL) |
+| **Cloud SQL** | `SQL_ADMIN_USER` | Razem (2) | Opcjonalne konto używane wyłącznie do uruchamiania migracji Drizzle w GitHub Actions |
+| **Cloud SQL** | `SQL_ADMIN_PASSWORD` | Razem (2) | Hasło opcjonalnego konta migracyjnego; jeśli nie podasz tej pary, migracja użyje `SQL_USER` i `SQL_PASSWORD` |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_API_KEY` | Razem (5) | Konfiguracja aplikacji Web Firebase |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Razem (5) | Domena uwierzytelniania Firebase |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Razem (5) | Bucket Firebase |
@@ -54,7 +56,7 @@ Po wdrożeniu lub uruchomieniu lokalnym sprawdź `GET /api/health`. Endpoint zwr
    ```
    Skrypt tworzy losowy klucz 256-bitowy w lokalnym `.env.local` (ignorowany przez Git) i wyświetla instrukcję dodania `APP_SECRET` do **GitHub → Repository secrets** (lub przez `gh secret set APP_SECRET`).
 2. **Firebase (pokoje Multi 2–12 graczy):** w projekcie `gen-lang-client-0740045763` włącz **Authentication → Anonymous**, wybierz bazę Firestore `ai-studio-lobogame-62531563-a326-4b04-b2c9-73a20b56b9e3` i opublikuj plik `firestore.rules`.
-3. **Cloud SQL (PostgreSQL dla `/api/archive`) i deploy:** wpisz `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` (opcjonalnie `SQL_PORT`, `SQL_SSL`). Tabele z `src/db/schema.ts` wdrożysz przez `bun run db:generate && bun run db:migrate`, a następnie uruchom w GitHub **Actions → Sync app configuration to Vercel & deploy → Run workflow** na gałęzi `main`.
+3. **Cloud SQL (PostgreSQL dla `/api/archive`) i deploy:** wpisz w GitHub Repository secrets `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` (opcjonalnie `SQL_PORT`, `SQL_SSL`). Po konfiguracji GitHub Actions automatycznie wykona `bun run db:migrate` przed wdrożeniem produkcyjnym. Lokalnie nowe migracje generujesz poleceniem `bun run db:generate`; skrypty korzystają z `src/db/drizzle.config.ts`. Opcjonalne konto migracyjne ustaw przez parę `SQL_ADMIN_USER` + `SQL_ADMIN_PASSWORD`. Gdy cztery wymagane sekrety SQL są puste, migracje są pomijane, a archiwum Cloud SQL pozostaje wyłączone.
 
 ## Lektor TTS
 
