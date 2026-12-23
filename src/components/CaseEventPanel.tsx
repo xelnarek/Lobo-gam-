@@ -11,6 +11,7 @@ interface CaseEventPanelProps {
   disabled?: boolean;
   onChoose?: (choiceId: string) => void;
   onResolve?: () => void;
+  onDismiss?: () => void;
   resolving?: boolean;
   mode?: 'solo' | 'multiplayer';
   hasTimer?: boolean;
@@ -29,7 +30,7 @@ function effectLine(option: CaseEventOption, mode: 'solo' | 'multiplayer', hasTi
   return parts.join(' · ') || 'Bez natychmiastowych zmian';
 }
 
-export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCounts, statusText, disabled = false, onChoose, onResolve, resolving = false, mode = 'solo', hasTimer = true }: CaseEventPanelProps) {
+export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCounts, statusText, disabled = false, onChoose, onResolve, onDismiss, resolving = false, mode = 'solo', hasTimer = true }: CaseEventPanelProps) {
   if (!event) {
     return lastOutcome ? (
       <div className="border border-[var(--accent)]/50 bg-[var(--surface)] px-3 py-2.5">
@@ -66,7 +67,7 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
               {event.caseAnchor && <p className="text-xs leading-relaxed text-[var(--ink-muted)]">{event.caseAnchor}</p>}
             </div>
           )}
-          <div className="border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-3.5 py-3">
+          <div className="rounded-lg border border-zinc-800 bg-[var(--surface-2)] px-3.5 py-3">
             <p className="text-sm leading-relaxed text-[var(--ink)]">{event.narration}</p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">{event.detail}</p>
           </div>
@@ -92,6 +93,15 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
           {onResolve && <button type="button" disabled={disabled || resolving} onClick={onResolve} className="min-h-[48px] w-full bg-[var(--accent)] px-4 font-mono-dossier text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)] disabled:opacity-50">
             {resolving ? 'Rozstrzyganie zdarzenia…' : 'Zamknij głosowanie i rozstrzygnij'}
           </button>}
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950/90 px-4 font-mono-dossier text-[11px] text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200"
+            >
+              Wróć do akt i rozstrzygnij później
+            </button>
+          )}
         </div>
       </section>
     </div>

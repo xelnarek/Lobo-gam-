@@ -2,8 +2,13 @@
 
 import { useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { normalizePinnedIds, pinEvidenceAt, unpinEvidence } from '@/src/lib/evidence-board';
+import {
+  computeNoirStages,
+  type InterrogationEval,
+} from '@/src/lib/game-stages';
 import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
 import { generateCaseEvent, getCaseEventRevealIds } from '@/src/lib/case-events';
 import { useSoloActions } from '@/src/lib/use-solo-actions';
@@ -44,6 +49,14 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [askApproach, setAskApproach] = useState<InterrogationApproach>('calm');
   const [confrontEvId, setConfrontEvId] = useState(caseData.evidence.find((item) => item.isRevealed)?.id ?? '');
   const [suspectMarks, setSuspectMarks] = useState<Record<string, SuspectMark>>({});
+  const [eventModalOpen, setEventModalOpen] = useState(false);
+
+  // Wyłap kłamstwo (solo_interrogate) interactive round feedback + 50/50 hint
+  const [pendingInterroEval, setPendingInterroEval] = useState<InterrogationEval | null>(null);
+  const [interroHintUsed, setInterroHintUsed] = useState(false);
+  const [interroEliminatedMap, setInterroEliminatedMap] = useState<Record<number, number>>({});
+  const [interroChecking, setInterroChecking] = useState(false);
+  const [interroScore, setInterroScore] = useState(0);
 
   const handleSetSuspectMark = (npcId: string, mark: SuspectMark) => {
     setSuspectMarks((prev) => ({
@@ -60,7 +73,13 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     hotSeatLeft,
     setHotSeatLeft,
     roundSecondsLeft,
-  } = useSoloTimers(active, tension);
+  } = useSoloTimers(active, tension, {
+    pauseTimers: eventModalOpen || Boolean(pendingInterroEval) || interroChecking,
+    onInterroExpired: () => {
+      if (pendingInterroEval || interroChecking) return;
+      void verifyInterrogationChoice(-1, 0);
+    },
+  });
 
   const {
     busy,
@@ -96,6 +115,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     setAutoplayBlocked,
     setHotSeatLeft,
   });
+
   const errorAlert = <SoloErrorBanner errorMsg={errorMsg} onDismiss={() => setErrorMsg('')} />;
 
   const resolveSoloEvent = (choiceId: string) => {
@@ -111,15 +131,21 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       active.burnedEvidenceIds
     );
     const revealedSet = new Set([...active.revealedEvidenceIds, ...newlyRevealed]);
-    const nextEvidence = caseData.evidence.map((item) => revealedSet.has(item.id) ? { ...item, isRevealed: true } : item);
+    const nextEvidence = caseData.evidence.map((item) =>
+      revealedSet.has(item.id) ? { ...item, isRevealed: true } : item
+    );
     const clamp = (value: number) => Math.max(0, Math.min(100, value));
     audioEngine.playSfx('stampSlam', settings.sfxEnabled);
     audioEngine.vibrate(45);
+    setEventModalOpen(false);
     const revealedTitles = caseData.evidence
       .filter((item) => newlyRevealed.includes(item.id))
       .map((item) => item.title);
-    const outcome = event.title + ': ' + option.consequence
-      + (revealedTitles.length ? ' Odtajniono: ' + revealedTitles.join(', ') + '.' : '');
+    const outcome =
+      event.title +
+      ': ' +
+      option.consequence +
+      (revealedTitles.length ? ' Odtajniono: ' + revealedTitles.join(', ') + '.' : '');
     onUpdate({
       ...active,
       caseData: { ...caseData, evidence: nextEvidence },
@@ -136,20 +162,141 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     });
   };
 
+  const eventBanner = active.activeEvent ? (
+    <button
+      type="button"
+      onClick={() => setEventModalOpen(true)}
+      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--accent)]/60 bg-amber-950/20 px-3.5 py-2.5 text-left transition hover:border-[var(--accent)] hover:bg-amber-950/35"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+        <div className="min-w-0">
+          <div className="font-mono-dossier text-[10px] uppercase tracking-wider text-[var(--accent)]">
+            Opcjonalne zdarzenie · Runda {active.activeEvent.round}
+          </div>
+          <div className="truncate text-sm font-semibold text-zinc-100">
+            {active.activeEvent.title}
+          </div>
+        </div>
+      </div>
+      <span className="inline-flex shrink-0 items-center gap-1 font-mono-dossier text-[11px] font-bold text-[var(--accent)]">
+        Rozstrzygnij <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    </button>
+  ) : active.caseEventLog?.[0] ? (
+    <CaseEventPanel lastOutcome={active.caseEventLog[0]} />
+  ) : null;
+
+  const eventModal =
+    eventModalOpen && active.activeEvent ? (
+      <CaseEventPanel
+        event={active.activeEvent}
+        onChoose={resolveSoloEvent}
+        onDismiss={() => setEventModalOpen(false)}
+      />
+    ) : null;
+
+  const verifyInterrogationChoice = async (idx: number, secondsLeft: number) => {
+    if (busy || interroChecking || pendingInterroEval) return;
+    const currentRound = caseData.interrogationRounds[active.interrogationIndex];
+    if (!currentRound) return;
+    setInterroChecking(true);
+    try {
+      const res = await fetch('/api/gm/interrogate-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'check',
+          gameId: active.gameId,
+          solutionBlob: caseData.solutionBlob,
+          round: currentRound.round,
+          pickedIndex: idx,
+          currentStreak: active.interrogationStreak ?? 0,
+          secondsLeft,
+          statementCount: currentRound.statements.length,
+        }),
+      });
+      const payload = (await res.json()) as { evalResult?: InterrogationEval; error?: string };
+      if (!res.ok || !payload.evalResult) {
+        setErrorMsg(payload.error || 'Nie udało się sprawdzić odpowiedzi.');
+        return;
+      }
+      audioEngine.playSfx(
+        payload.evalResult.correct ? 'stampSlam' : 'sabotageGlitch',
+        settings.sfxEnabled
+      );
+      setInterroScore((prev) => prev + payload.evalResult!.pointsAwarded);
+      setPendingInterroEval(payload.evalResult);
+    } catch {
+      setErrorMsg('Błąd połączenia podczas sprawdzania odpowiedzi.');
+    } finally {
+      setInterroChecking(false);
+    }
+  };
+
+  const requestInterrogationHint = async () => {
+    if (busy || interroChecking || interroHintUsed || pendingInterroEval) return;
+    const currentRound = caseData.interrogationRounds[active.interrogationIndex];
+    if (!currentRound) return;
+    setInterroChecking(true);
+    try {
+      const res = await fetch('/api/gm/interrogate-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'hint',
+          gameId: active.gameId,
+          solutionBlob: caseData.solutionBlob,
+          round: currentRound.round,
+          statementCount: currentRound.statements.length,
+        }),
+      });
+      const payload = (await res.json()) as { eliminatedIndex?: number | null; error?: string };
+      if (!res.ok || typeof payload.eliminatedIndex !== 'number') {
+        setErrorMsg(payload.error || 'Nie udało się pobrać podpowiedzi 50/50.');
+        return;
+      }
+      setInterroEliminatedMap((prev) => ({
+        ...prev,
+        [active.interrogationIndex]: payload.eliminatedIndex!,
+      }));
+      setInterroHintUsed(true);
+    } catch {
+      setErrorMsg('Błąd połączenia podczas pobierania podpowiedzi.');
+    } finally {
+      setInterroChecking(false);
+    }
+  };
+
   const selectInterrogationChoice = (idx: number) => {
-    if (busy) return;
-    const nextChoices = [...active.interrogationChoices, idx];
+    void verifyInterrogationChoice(idx, interroTimer);
+  };
+
+  const advanceInterrogationRound = () => {
+    if (!pendingInterroEval || busy) return;
+    const nextChoices = [...active.interrogationChoices, pendingInterroEval.pickedIndex];
+    const nextHits = (active.interrogationHits ?? 0) + (pendingInterroEval.correct ? 1 : 0);
+    const nextStreak = pendingInterroEval.nextStreak;
+    const nextMaxStreak = Math.max(active.maxStreak ?? 0, nextStreak);
     const nextIndex = active.interrogationIndex + 1;
+    setPendingInterroEval(null);
+
     if (nextIndex >= caseData.interrogationRounds.length) {
       void submitFinale({ interrogationChoices: nextChoices });
       return;
     }
+
     const nextEventIndex = (active.caseEventIndex ?? 0) + 1;
     onUpdate({
       ...active,
       interrogationIndex: nextIndex,
       interrogationChoices: nextChoices,
-      activeEvent: generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
+      interrogationHits: nextHits,
+      interrogationStreak: nextStreak,
+      maxStreak: nextMaxStreak,
+      interrogationFeedback: '',
+      tension: Math.max(0, Math.min(100, tension + (pendingInterroEval.correct ? -4 : 10))),
+      activeEvent: active.activeEvent ?? generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
         caseTitle: caseData.title,
         theme: settings.theme,
         settingLabel: caseData.settingLabel,
@@ -158,7 +305,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         revealedEvidenceIds: active.revealedEvidenceIds,
         burnedEvidenceIds: active.burnedEvidenceIds,
       }),
-      caseEventIndex: nextEventIndex,
+      caseEventIndex: active.activeEvent ? (active.caseEventIndex ?? 1) : nextEventIndex,
     });
   };
 
@@ -166,9 +313,10 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     return (
       <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
-        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
+        {eventModal}
+        {eventBanner}
         <SoloActionView
-          interactionLocked={Boolean(active.activeEvent)}
+          interactionLocked={eventModalOpen}
           active={active}
           tension={tension}
           shaking={shaking}
@@ -185,18 +333,26 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     return (
       <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
         {errorAlert}
-        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
+        {eventModal}
+        {eventBanner}
         <SoloInterrogateView
-          interactionLocked={Boolean(active.activeEvent)}
+          interactionLocked={eventModalOpen}
           active={active}
           tension={tension}
           interroTimer={interroTimer}
           busy={busy}
+          pendingEval={pendingInterroEval}
+          hintUsed={interroHintUsed}
+          eliminatedIdx={interroEliminatedMap[active.interrogationIndex] ?? null}
+          checking={interroChecking}
+          roundScore={interroScore}
           portraitBusyId={portraitBusyId}
           portraitError={portraitError}
+          onUseHint={() => void requestInterrogationHint()}
           onUpgradePortrait={(id) => void upgradeSuspectPortrait(id)}
           onDismissPortraitError={() => setPortraitError('')}
           onSelectChoice={selectInterrogationChoice}
+          onAdvanceRound={advanceInterrogationRound}
           onSubmitFinale={() => void submitFinale()}
           onExit={onExit}
         />
@@ -254,28 +410,45 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     setTab('podejrzani');
   };
 
+  const totalActiveEvidence = caseData.evidence.filter(
+    (item) => !active.burnedEvidenceIds.includes(item.id) && !item.burned
+  ).length;
+  const revealedActiveCount = caseData.evidence.filter(
+    (item) =>
+      (active.revealedEvidenceIds.includes(item.id) || item.isRevealed) &&
+      !active.burnedEvidenceIds.includes(item.id) &&
+      !item.burned
+  ).length;
+  const testedPairs = active.testedPairs ?? [];
+  const crackedCount = testedPairs.filter((p) => p.outcome === 'hit').length;
+
   const investigationProgress = computeInvestigationProgress({
-    totalEvidence: caseData.evidence.filter(
-      (item) => !active.burnedEvidenceIds.includes(item.id) && !item.burned
-    ).length,
-    revealedCount: caseData.evidence.filter(
-      (item) => active.revealedEvidenceIds.includes(item.id) || item.isRevealed
-    ).length,
+    totalEvidence: totalActiveEvidence,
+    revealedCount: revealedActiveCount,
     pinnedCount: pinnedIds.length,
-    testedPairs: active.testedPairs ?? [],
+    testedPairs,
     abilityUsed: Boolean(active.abilityUsed),
     abilityAvailable: settings.mechanics.specialAbility,
   });
 
-  const crackedCount = (active.testedPairs ?? []).filter((p) => p.outcome === 'hit').length;
-  const hiddenCount = caseData.evidence.filter(
-    (item) => !active.revealedEvidenceIds.includes(item.id) && !item.isRevealed && !active.burnedEvidenceIds.includes(item.id) && !item.burned
-  ).length;
+  const stageSummary = computeNoirStages({
+    totalEvidence: totalActiveEvidence,
+    revealedCount: revealedActiveCount,
+    pinnedCount: pinnedIds.length,
+    testedCount: testedPairs.length,
+    crackedCount,
+    notesLength: active.notes.trim().length,
+    twistCount: active.twistHistory.length,
+    eventsResolved: (active.caseEventLog ?? []).length,
+    currentTab: tab,
+  });
+
+  const hiddenCount = Math.max(0, totalActiveEvidence - revealedActiveCount);
   const nextObjective =
     active.lupyLeft > 0 && hiddenCount > 0
-      ? `Odtajnij kolejny dowód w zakładce Akta (zostało lup: ${active.lupyLeft}).`
+      ? `Odtajnij kolejny trop lupą na etapie Oględziny (zostało lup: ${active.lupyLeft}).`
       : crackedCount === 0
-        ? 'Przejdź do Podejrzanych i uderz dowodem w alibi, żeby złapać pierwszą sprzeczność.'
+        ? 'Przejdź do etapu Przesłuchanie i uderz dowodem w alibi świadka.'
         : investigationProgress.readinessPct < 70
           ? 'Sprawdź pozostałych świadków i oznacz ich status (Podejrzany / Oczyszczony / Główny cel).'
           : 'Materiał jest mocny — przejdź do Werdyktu i porównaj Matrycę dedukcji.';
@@ -293,7 +466,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       >
         <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
         {errorAlert}
-        <CaseEventPanel event={active.activeEvent} lastOutcome={active.caseEventLog?.[0]} onChoose={resolveSoloEvent} />
+        {eventModal}
 
         <SoloCaseHeroBanner
           settings={settings}
@@ -321,7 +494,13 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             autoplayBlocked={autoplayBlocked}
             onReplay={() => {
               setAutoplayBlocked(false);
-              audioEngine.speak(active.twistHistory[0]?.narration || caseData.narration, settings.subtitlesOnly, () => setAutoplayBlocked(true), settings.speechRate, settings.narrator);
+              audioEngine.speak(
+                active.twistHistory[0]?.narration || caseData.narration,
+                settings.subtitlesOnly,
+                () => setAutoplayBlocked(true),
+                settings.speechRate,
+                settings.narrator
+              );
             }}
           />
         </motion.div>
@@ -337,7 +516,10 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               ? caseData.hotSeatQuestions[active.twistHistory.length % caseData.hotSeatQuestions.length]
               : undefined
           }
-          onTriggerTwist={() => void triggerTwist(false)}
+          onTriggerTwist={() => {
+            if (active.activeEvent) setEventModalOpen(true);
+            else void triggerTwist(false);
+          }}
           onTriggerHotSeat={() => {
             setHotSeatLeft(20);
             audioEngine.playSfx('gong', settings.sfxEnabled);
@@ -345,18 +527,21 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           onExit={onExit}
         />
 
+        <SoloPhaseTabs
+          tab={tab}
+          evidenceCount={totalActiveEvidence}
+          stages={stageSummary.stages}
+          onSelect={setTab}
+        />
+
+        {eventBanner}
+
         <div className="rounded-lg border border-zinc-800 bg-zinc-950/85 px-3.5 py-2 text-xs text-zinc-300">
           <span className="font-mono-dossier text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
-            Twój krok:{' '}
+            Cel etapu:{' '}
           </span>
           {nextObjective}
         </div>
-
-        <SoloPhaseTabs
-          tab={tab}
-          evidenceCount={caseData.evidence.length - active.burnedEvidenceIds.length}
-          onSelect={setTab}
-        />
 
         <motion.div
           key={tab}
@@ -428,6 +613,19 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             />
           )}
         </motion.div>
+
+        {stageSummary.nextTarget && (
+          <div className="flex justify-end pt-1">
+            <button
+              type="button"
+              onClick={() => setTab(stageSummary.nextTarget!)}
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[var(--accent)] px-5 font-display text-sm font-bold uppercase tracking-wider text-[var(--accent-ink)] transition hover:brightness-110"
+            >
+              {stageSummary.nextCtaLabel}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </motion.div>
     </MotionConfig>
   );

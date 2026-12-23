@@ -5,6 +5,7 @@ import { audioEngine } from '@/src/lib/audio';
 import type { SoloActiveState } from '@/src/types/game';
 
 interface UseSoloTimersOptions {
+  pauseTimers?: boolean;
   onRoundExpired?: () => void;
   onInterroExpired?: () => void;
 }
@@ -15,6 +16,7 @@ export function useSoloTimers(
   options?: UseSoloTimersOptions
 ) {
   const { caseData, settings } = active;
+  const paused = Boolean(options?.pauseTimers);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [interroTimer, setInterroTimer] = useState(25);
   const [hotSeatLeft, setHotSeatLeft] = useState(0);
@@ -59,18 +61,18 @@ export function useSoloTimers(
   }, [settings.mode, active.interrogationIndex]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
+    if (settings.mode !== 'solo_interrogate' || paused) return;
     const id = window.setInterval(() => setInterroTimer((t) => (t <= 1 ? 0 : t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [settings.mode, Boolean(active.activeEvent)]);
+  }, [settings.mode, paused]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate' || active.activeEvent) return;
+    if (settings.mode !== 'solo_interrogate' || paused) return;
     if (interroTimer === 0 && interroFiredForRef.current !== active.interrogationIndex) {
       interroFiredForRef.current = active.interrogationIndex;
       onInterroExpiredRef.current?.();
     }
-  }, [settings.mode, interroTimer, active.interrogationIndex, Boolean(active.activeEvent)]);
+  }, [settings.mode, interroTimer, active.interrogationIndex, paused]);
 
   useEffect(() => {
     if (hotSeatLeft <= 0) return;
@@ -85,20 +87,20 @@ export function useSoloTimers(
   }, [settings.roundMinutes, settings.mode, active.round]);
 
   useEffect(() => {
-    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || paused) return;
     const id = window.setInterval(() => {
       setRoundSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [settings.roundMinutes, settings.mode, Boolean(active.activeEvent)]);
+  }, [settings.roundMinutes, settings.mode, paused]);
 
   useEffect(() => {
-    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || active.activeEvent) return;
+    if (settings.roundMinutes <= 0 || settings.mode !== 'solo_noir' || paused) return;
     if (roundSecondsLeft === 0 && roundFiredForRef.current !== active.round) {
       roundFiredForRef.current = active.round;
       onRoundExpiredRef.current?.();
     }
-  }, [settings.roundMinutes, settings.mode, roundSecondsLeft, active.round, Boolean(active.activeEvent)]);
+  }, [settings.roundMinutes, settings.mode, roundSecondsLeft, active.round, paused]);
 
   return {
     autoplayBlocked,

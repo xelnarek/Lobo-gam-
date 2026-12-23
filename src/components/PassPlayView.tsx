@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Check,
   Clock,
   EyeOff,
   Fingerprint,
@@ -30,6 +31,7 @@ import {
   scorePassPlayCoopNpc,
   type PassPlayVariant,
 } from '@/src/lib/pass-play';
+import { getPassPlaySteps } from '@/src/lib/game-stages';
 import { generateFinalePosterPng } from '@/src/lib/poster';
 import { scorePassPlayVotes } from '@/src/lib/scoring';
 import { savePassPlay } from '@/src/lib/storage';
@@ -149,13 +151,13 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
     };
   }, [posterUrl]);
 
-  const startHold = () => {
+  const startHold = useCallback(() => {
     setHolding(true);
     setHoldProgress(0);
     holdStartRef.current = performance.now();
     if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
     const tick = (now: number) => {
-      const pct = Math.min(1, (now - holdStartRef.current) / 300);
+      const pct = Math.min(1, (now - holdStartRef.current) / 220);
       setHoldProgress(pct);
       if (pct >= 1) {
         setRevealed(true);
@@ -166,15 +168,38 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
       holdRafRef.current = requestAnimationFrame(tick);
     };
     holdRafRef.current = requestAnimationFrame(tick);
-  };
+  }, [settings.sfxEnabled]);
 
-  const endHold = () => {
+  const endHold = useCallback(() => {
     if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
     holdRafRef.current = null;
     setHolding(false);
     setHoldProgress(0);
     setRevealed(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    const canPeekWithKey = session?.stage === 'deal' && !curtainOpen;
+    if (!canPeekWithKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        startHold();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        endHold();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [session?.stage, curtainOpen, startHold, endHold]);
 
   const addNick = () => {
     const clean = nickDraft.trim();
@@ -603,6 +628,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
           mode="multiplayer"
           hasTimer={Boolean(session.roundSeconds && session.roundSeconds > 0)}
           onChoose={resolveCaseEventOption}
+          onDismiss={() => setEventModalOpen(false)}
         />
       )}
 
@@ -627,6 +653,31 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
           WYJDŹ
         </button>
       </div>
+
+      <nav aria-label="Etapy partii Pass and Play" className="mb-3 grid grid-cols-4 gap-1.5">
+        {getPassPlaySteps(session.stage).map((st) => {
+          const isActive = st.state === 'active';
+          const isDone = st.state === 'done';
+          return (
+            <div
+              key={st.id}
+              aria-current={isActive ? 'step' : undefined}
+              className={`rounded-lg border px-2 py-2 text-center transition ${
+                isActive
+                  ? 'border-amber-500 bg-amber-950/25 text-amber-300'
+                  : isDone
+                    ? 'border-emerald-800/70 bg-emerald-950/20 text-emerald-300'
+                    : 'border-zinc-800 bg-zinc-900/60 text-zinc-500'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider">
+                {isDone ? <Check className="h-3 w-3 shrink-0" aria-hidden="true" /> : <span>{st.step}.</span>}
+                <span className="truncate">{st.label}</span>
+              </div>
+            </div>
+          );
+        })}
+      </nav>
 
       {notice && (
         <p className="mb-2 rounded border border-red-900/60 bg-red-950/40 px-3 py-1.5 font-mono text-[11px] text-red-300">
@@ -699,8 +750,8 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
                 <p className="font-display text-xl font-bold uppercase tracking-wider text-amber-400">
                   {holding ? 'ODPIECZĘTOWUJĘ…' : 'PRZYTRZYMAJ ABY PODEJRZEĆ'}
                 </p>
-                <p className="mt-1 font-mono-dossier text-[11px] text-zinc-500">
-                  Puść palec, żeby natychmiast zakryć akta.
+                <p className="mt-1 font-mono-dossier text-[11px] text-zinc-400">
+                  Przytrzymaj ekran lub Spację, żeby podejrzeć. Puść, żeby zakryć akta.
                 </p>
               </>
             ) : (

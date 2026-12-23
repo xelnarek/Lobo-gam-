@@ -1,9 +1,10 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Clock, Flame, Search, ShieldAlert } from 'lucide-react';
+import { Check, Clock, Flame, Search, ShieldAlert } from 'lucide-react';
 import { StampBadge } from './DossierSvg';
 import { ThemeArtwork } from './ThemeArtwork';
+import type { NoirStageMeta } from '@/src/lib/game-stages';
 import type { IntroResponse, GameSettings } from '@/src/types/game';
 
 const CHROME_EASE = [0.16, 1, 0.3, 1] as const;
@@ -196,47 +197,70 @@ export type SoloTabId = 'akta' | 'podejrzani' | 'notatka' | 'werdykt';
 export function SoloPhaseTabs({
   tab,
   evidenceCount,
+  stages,
   onSelect,
 }: {
   tab: SoloTabId;
   evidenceCount: number;
+  stages?: NoirStageMeta[];
   onSelect: (id: SoloTabId) => void;
 }) {
-  const tabs: ReadonlyArray<readonly [SoloTabId, string]> = [
-    ['akta', `Dowody (${evidenceCount})`],
-    ['podejrzani', 'Świadkowie'],
-    ['notatka', 'Notatki'],
-    ['werdykt', 'Werdykt'],
+  const items: NoirStageMeta[] = stages ?? [
+    { id: 'akta', step: 1, label: 'Oględziny', shortGoal: 'Tropy', done: false, counter: `${evidenceCount} szt.` },
+    { id: 'podejrzani', step: 2, label: 'Przesłuchanie', shortGoal: 'Świadkowie', done: false },
+    { id: 'notatka', step: 3, label: 'Analiza akt', shortGoal: 'Notatki', done: false },
+    { id: 'werdykt', step: 4, label: 'Werdykt', shortGoal: 'Oskarżenie', done: false },
   ];
 
   return (
     <div
       role="tablist"
-      aria-label="Zakładki śledztwa"
-      className="grid grid-cols-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 text-[9.5px] font-bold uppercase tracking-wider sm:text-[10px]"
+      aria-label="Etapy śledztwa"
+      className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
     >
-      {tabs.map(([id, label]) => {
-        const active = tab === id;
+      {items.map((stage) => {
+        const active = tab === stage.id;
         return (
           <button
-            key={id}
+            key={stage.id}
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onSelect(id)}
-            className={`relative min-h-[46px] px-1 font-mono-dossier transition ${
-              active ? 'text-[var(--accent-ink)]' : 'text-zinc-400 hover:text-zinc-200'
+            onClick={() => onSelect(stage.id)}
+            className={`relative flex min-h-[54px] flex-col items-start justify-center overflow-hidden rounded-lg border px-2.5 py-2 text-left transition ${
+              active
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                : stage.done
+                  ? 'border-emerald-700/60 bg-emerald-950/20 text-zinc-100 hover:border-emerald-500/80'
+                  : 'border-zinc-800 bg-zinc-950/95 text-zinc-300 hover:border-zinc-600'
             }`}
           >
             {active && (
               <motion.span
                 layoutId="solo-active-tab"
                 transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                className="absolute inset-0 bg-[var(--accent)]"
+                className="pointer-events-none absolute inset-0 bg-[var(--accent)]"
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10">{label}</span>
+            <span className="relative z-10 flex w-full items-center justify-between gap-1 text-[10px] font-semibold">
+              <span className="font-mono-dossier tabular-nums opacity-80">
+                {stage.step}. {stage.label}
+              </span>
+              {stage.done && (
+                <Check
+                  className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-ink)]' : 'text-emerald-400'}`}
+                  aria-label="Ukończone"
+                />
+              )}
+            </span>
+            <span
+              className={`relative z-10 mt-0.5 truncate text-[10px] ${
+                active ? 'font-medium text-[var(--accent-ink)]/85' : 'text-zinc-500'
+              }`}
+            >
+              {stage.counter ? `${stage.counter} · ${stage.shortGoal}` : stage.shortGoal}
+            </span>
           </button>
         );
       })}

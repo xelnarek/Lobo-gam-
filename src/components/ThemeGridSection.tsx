@@ -95,27 +95,69 @@ export function ThemeGridSection({
       </section>
 
       {/* Solo Mode Selector */}
-      <section className="space-y-2">
-        <h2 className="font-mono-dossier text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">
-          Tryb rozgrywki solo
-        </h2>
-        <div className="grid grid-cols-3 gap-2">
+      <section className="space-y-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-mono-dossier text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+            Forma rozgrywki solo
+          </h2>
+          <span className="font-mono-dossier text-[10px] text-zinc-500">
+            Wybierz styl, tempo i strukturę etapów
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {soloModes.map((m) => {
             const active = settings.mode === m.id;
+            const meta =
+              m.id === 'solo_action'
+                ? {
+                    stages: '3–4 sceny · 6–8 min',
+                    loop: 'Decyzje ryzyko/zysk z podglądem skutków dla nerwów, podejrzenia i punktów.',
+                    tags: 'Wybory · Konsekwencje',
+                  }
+                : m.id === 'solo_interrogate'
+                  ? {
+                      stages: '3–4 serie · 4–6 min',
+                      loop: 'Wskaż fałszywe zdanie pod presją czasu. Buduj serię trafień i użyj podpowiedzi 50/50.',
+                      tags: 'Czas · Seria · 50/50',
+                    }
+                  : {
+                      stages: '4 etapy · 10–15 min',
+                      loop: 'Oględziny dowodów, przesłuchanie świadków, analiza akt i matryca dedukcji przed werdyktem.',
+                      tags: 'Tablica · Alibi · Werdykt',
+                    };
             return (
               <button
                 key={m.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSettingsChange({ ...settings, mode: m.id })}
-                className={`flex min-h-[68px] flex-col items-start justify-between rounded-lg border p-2.5 text-left transition sm:p-3 ${
+                className={`flex min-h-[116px] flex-col items-start justify-between rounded-xl border p-3.5 text-left transition ${
                   active
-                    ? 'border-[var(--accent)] bg-[var(--surface-2)] text-[var(--accent)]'
-                    : 'border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:border-zinc-600'
+                    ? 'border-[var(--accent)] bg-[var(--surface-2)] text-zinc-100'
+                    : 'border-zinc-800 bg-zinc-950/85 text-zinc-300 hover:border-zinc-600'
                 }`}
               >
-                <ModeIcon id={m.id} />
-                <span className="mt-1.5 font-display text-xs font-bold uppercase leading-tight tracking-wide text-zinc-100 sm:text-sm">
-                  {m.label}
+                <div className="w-full space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={active ? 'text-[var(--accent)]' : 'text-zinc-400'}>
+                      <ModeIcon id={m.id} />
+                    </span>
+                    <span className="font-mono-dossier text-[10px] uppercase tracking-wider text-zinc-400">
+                      {meta.stages}
+                    </span>
+                  </div>
+                  <div className="font-display text-sm font-bold uppercase leading-tight tracking-wide text-zinc-100 sm:text-base">
+                    {m.label}
+                  </div>
+                  <p className="text-xs leading-relaxed text-zinc-400">{meta.loop}</p>
+                </div>
+                <span
+                  className={`mt-2.5 font-mono-dossier text-[10px] font-semibold uppercase tracking-wider ${
+                    active ? 'text-[var(--accent)]' : 'text-zinc-500'
+                  }`}
+                >
+                  {active ? 'Wybrano · ' : ''}
+                  {meta.tags}
                 </span>
               </button>
             );
