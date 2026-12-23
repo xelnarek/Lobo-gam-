@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Eye, LogOut, ShieldAlert, Trash2, Users } from 'lucide-react';
 import {
@@ -128,7 +128,8 @@ export function MultiRoomView({
   const [localEventChoice, setLocalEventChoice] = useState<{ eventId: string; choiceId: string }>({ eventId: '', choiceId: '' });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorMsg, setErrorMsg] = useState('');
-  const [challengeSecLeft, setChallengeSecLeft] = useState<number>(0);
+  const [challengeClock, setChallengeClock] = useState<{ challengeId: string; secondsLeft: number } | null>(null);
+  const roomRef = useRef<RoomDoc | null>(null);
   const processedSignalIdsRef = useState(() => new Set<string>())[0];
 
   useEffect(() => {
@@ -190,28 +191,44 @@ export function MultiRoomView({
     }
   }, [actions, room, myUid, roomCode, processedSignalIdsRef]);
 
+  const challengeId = room?.activeChallenge?.id;
+  const challengeStatus = room?.activeChallenge?.status;
+  const challengeInitialSeconds = room?.activeChallenge?.secondsLeft ?? 0;
+
   useEffect(() => {
-    if (!room?.activeChallenge || room.activeChallenge.status !== 'active') {
-      setChallengeSecLeft(0);
-      return;
-    }
-    setChallengeSecLeft(room.activeChallenge.secondsLeft);
+    if (!challengeId || challengeStatus !== 'active') return;
+
+    let secondsLeft = Math.max(0, challengeInitialSeconds);
+    let failureReported = false;
     const id = window.setInterval(() => {
-      setChallengeSecLeft((prev) => {
-        if (prev <= 1) {
-          if (room.hostUid === myUid) {
-            void updateRoomFields(roomCode, {
-              tension: Math.min(100, (room.tension ?? 20) + 15),
-              activeChallenge: { ...room.activeChallenge!, status: 'failed', secondsLeft: 0 },
-            });
-          }
-          return 0;
+      secondsLeft = Math.max(0, secondsLeft - 1);
+      setChallengeClock({ challengeId, secondsLeft });
+
+      if (secondsLeft === 0 && !failureReported) {
+        failureReported = true;
+        const latestRoom = roomRef.current;
+        const latestChallenge = latestRoom?.activeChallenge;
+        if (
+          latestRoom?.hostUid === myUid
+          && latestChallenge?.id === challengeId
+          && latestChallenge.status === 'active'
+        ) {
+          void updateRoomFields(roomCode, {
+            tension: Math.min(100, (latestRoom.tension ?? 20) + 15),
+            activeChallenge: { ...latestChallenge, status: 'failed', secondsLeft: 0 },
+          });
         }
-        return prev - 1;
-      });
+      }
     }, 1000);
+
     return () => window.clearInterval(id);
-  }, [room?.activeChallenge?.id, room?.activeChallenge?.status, room?.hostUid, myUid, roomCode]);
+  }, [challengeId, challengeStatus, challengeInitialSeconds, myUid, roomCode]);
+
+  const challengeSecLeft = challengeStatus === 'active' && challengeId
+    ? challengeClock?.challengeId === challengeId
+      ? challengeClock.secondsLeft
+      : challengeInitialSeconds
+    : 0;
 
   useEffect(() => {
     const clients = getFirebaseClients();
@@ -236,6 +253,7 @@ export function MultiRoomView({
           return;
         }
         const nextRoom = snap.data() as RoomDoc;
+        roomRef.current = nextRoom;
         setRoom(nextRoom);
 
         const callerIsHost = nextRoom.hostUid === myUid;
