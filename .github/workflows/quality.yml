@@ -26,25 +26,29 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: ESLint
-        run: npm run lint
+        run: bun run lint
 
       - name: TypeScript
-        run: npm run typecheck
+        run: bun run typecheck
 
       - name: Engine regression tests
-        run: npx --yes --package=tsx@4.20.6 tsx scripts/verify-engine.ts
+        run: bunx --package=tsx@4.20.6 tsx scripts/verify-engine.ts
 
       - name: Unit tests
-        run: npx --yes --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
+        run: bunx --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
 
       - name: Production build
-        run: npm run build
+        run: bun run build
         env:
           GEMINI_API_KEY: ci-build-placeholder
           APP_SECRET: ci-only-build-secret-not-used-for-deployment
