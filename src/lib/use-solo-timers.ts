@@ -6,6 +6,7 @@ import type { SoloActiveState } from '@/src/types/game';
 
 interface UseSoloTimersOptions {
   pauseTimers?: boolean;
+  freezeInterroTimer?: boolean;
   onRoundExpired?: () => void;
   onInterroExpired?: () => void;
 }
@@ -17,6 +18,7 @@ export function useSoloTimers(
 ) {
   const { caseData, settings } = active;
   const paused = Boolean(options?.pauseTimers);
+  const interroPaused = paused || Boolean(options?.freezeInterroTimer);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [interroTimer, setInterroTimer] = useState(25);
   const [hotSeatLeft, setHotSeatLeft] = useState(0);
@@ -61,18 +63,18 @@ export function useSoloTimers(
   }, [settings.mode, active.interrogationIndex]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate' || paused) return;
+    if (settings.mode !== 'solo_interrogate' || interroPaused) return;
     const id = window.setInterval(() => setInterroTimer((t) => (t <= 1 ? 0 : t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [settings.mode, paused]);
+  }, [settings.mode, interroPaused]);
 
   useEffect(() => {
-    if (settings.mode !== 'solo_interrogate' || paused) return;
+    if (settings.mode !== 'solo_interrogate' || interroPaused) return;
     if (interroTimer === 0 && interroFiredForRef.current !== active.interrogationIndex) {
       interroFiredForRef.current = active.interrogationIndex;
       onInterroExpiredRef.current?.();
     }
-  }, [settings.mode, interroTimer, active.interrogationIndex, paused]);
+  }, [settings.mode, interroTimer, active.interrogationIndex, interroPaused]);
 
   useEffect(() => {
     if (hotSeatLeft <= 0) return;

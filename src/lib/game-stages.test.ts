@@ -125,6 +125,7 @@ test('getPassPlaySteps marks completed, active, and pending table stages', () =>
     [
       ['deal', 'done'],
       ['play', 'done'],
+      ['court', 'done'],
       ['vote', 'active'],
       ['finale', 'pending'],
     ]

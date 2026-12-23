@@ -20,6 +20,7 @@ import {
   PENALTIES_FUNNY,
   type FallbackCaseBlueprint,
 } from './fallback-extras';
+import { assignSideRole, STARTING_INFLUENCE } from './table-mechanics';
 
 export type PassPlayVariant = 'saboteur' | 'coop_npc';
 
@@ -168,6 +169,9 @@ export function buildPassPlaySession(
           : '',
         forbiddenWord: '',
         voteTarget: '',
+        sideRole: assignSideRole(safeSeed, idx),
+        influence: STARTING_INFLUENCE,
+        stolenEvidenceCount: 0,
       };
     });
 
@@ -202,6 +206,19 @@ export function buildPassPlaySession(
       players,
       currentIndex: 0,
       tension: Math.min(84, settings.intensity * 8 + 10),
+      auction: publicEvidence[0]
+        ? {
+            evidenceId: publicEvidence[0].id,
+            evidenceTitle: publicEvidence[0].title,
+            evidenceDescription: publicEvidence[0].description,
+            currentBid: 0,
+            leaderId: null,
+            leaderNick: null,
+            closed: false,
+          }
+        : null,
+      liveChallenge: null,
+      court: null,
       finale: null,
     };
   }
@@ -337,10 +354,26 @@ export function buildPassPlaySession(
           ? FORBIDDEN_WORD_POOL[(safeSeed + idx) % FORBIDDEN_WORD_POOL.length]
           : '',
         voteTarget: '',
+        sideRole: assignSideRole(safeSeed + 2, idx),
+        influence: STARTING_INFLUENCE,
+        stolenEvidenceCount: 0,
       };
     }),
     currentIndex: 0,
     tension: Math.min(88, settings.intensity * 8 + 12),
+    auction: publicEvidence[0]
+      ? {
+          evidenceId: publicEvidence[0].id,
+          evidenceTitle: publicEvidence[0].title,
+          evidenceDescription: publicEvidence[0].description,
+          currentBid: 0,
+          leaderId: null,
+          leaderNick: null,
+          closed: false,
+        }
+      : null,
+    liveChallenge: null,
+    court: null,
     finale: null,
   };
 }

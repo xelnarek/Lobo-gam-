@@ -55,7 +55,7 @@ export function ProfileModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
       <div className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-700 bg-zinc-950 p-5">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <h2 className="font-display text-xl font-bold uppercase tracking-wide text-zinc-100">
@@ -162,7 +162,7 @@ export function HistoryModal({
   const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
       <div className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-xl border border-[var(--border-strong)] bg-[var(--surface)]">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
           <h2 className="font-display text-xl font-bold uppercase tracking-wide text-[var(--ink)]">

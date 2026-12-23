@@ -92,7 +92,11 @@ export function useSoloActions({
       const matchedSuspect =
         caseData.suspects.find((s) => s.id === finale.culpritId) ??
         caseData.suspects.find((s) => s.name === finale.culpritName);
-      onFinished(matchedSuspect ? { ...finale, culpritSuspect: matchedSuspect } : finale);
+      onFinished({
+        ...finale,
+        aceOutcomes: active.aceOutcomes ?? finale.aceOutcomes ?? [],
+        ...(matchedSuspect ? { culpritSuspect: matchedSuspect } : {}),
+      });
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć sprawy.');
     } finally {

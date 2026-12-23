@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
@@ -23,24 +23,55 @@ import {
 import { SoloDossierBoard } from './SoloDossierBoard';
 import { SoloNotesPanel, SoloSuspectsPanel, type SuspectMark } from './SoloNoirPanels';
 import { SoloVerdictPanel } from './SoloVerdictPanel';
+import { SoloRedThreadsPanel } from './SoloRedThreadsPanel';
+import { InvestigatorCardFan } from './InvestigatorCardFan';
+import { SoloTimelineGame } from './SoloTimelineGame';
 import { SoloActionView } from './SoloSubModes';
 import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
 import { CaseEventPanel } from './CaseEventPanel';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
+import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
+import {
+  applyInterrogationModifiers,
+  normalizeUsedAceIds,
+  type AceOutcomeEntry,
+  type TacticalAceId,
+} from '@/src/lib/solo-new-mechanics';
 import type { FinaleResponse, InterrogationApproach, SoloActiveState } from '@/src/types/game';
 
 interface SoloGameViewProps {
   active: SoloActiveState;
+  onSceneStageChange?: (stage: NoirCameraStage) => void;
   onUpdate: (next: SoloActiveState) => void;
   onFinished: (finale: FinaleResponse) => void;
   onExit: () => void;
 }
 
-export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameViewProps) {
+export function SoloGameView({
+  active,
+  onSceneStageChange,
+  onUpdate,
+  onFinished,
+  onExit,
+}: SoloGameViewProps) {
   const { caseData, settings } = active;
   const [tab, setTab] = useState<SoloTabId>('akta');
+  const [aceFeedback, setAceFeedback] = useState('');
+  const [aceTone, setAceTone] = useState<'hit' | 'backfire' | 'safe' | null>(null);
+  const [aceBusy, setAceBusy] = useState(false);
+
+  useEffect(() => {
+    if (!onSceneStageChange) return;
+    if (settings.mode === 'solo_interrogate' || tab === 'podejrzani') {
+      onSceneStageChange('solo_podejrzani');
+    } else if (tab === 'werdykt') {
+      onSceneStageChange('solo_werdykt');
+    } else {
+      onSceneStageChange('solo_akta');
+    }
+  }, [tab, settings.mode, onSceneStageChange]);
   const [culpritId, setCulpritId] = useState(caseData.suspects[0]?.id ?? '');
   const [motive, setMotive] = useState(caseData.motiveOptions[0] ?? '');
   const [method, setMethod] = useState(caseData.methodOptions[0] ?? '');
@@ -66,6 +97,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   };
 
   const tension = active.tension ?? settings.intensity * 8;
+  const isInterroTimerFrozen =
+    settings.mode === 'solo_interrogate' &&
+    active.interroFrozenRound === active.interrogationIndex;
   const {
     autoplayBlocked,
     setAutoplayBlocked,
@@ -75,6 +109,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     roundSecondsLeft,
   } = useSoloTimers(active, tension, {
     pauseTimers: eventModalOpen || Boolean(pendingInterroEval) || interroChecking,
+    freezeInterroTimer: isInterroTimerFrozen,
     onInterroExpired: () => {
       if (pendingInterroEval || interroChecking) return;
       void verifyInterrogationChoice(-1, 0);
@@ -221,12 +256,38 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
         setErrorMsg(payload.error || 'Nie udało się sprawdzić odpowiedzi.');
         return;
       }
+      const modded = applyInterrogationModifiers(
+        payload.evalResult,
+        active.interrogationStreak ?? 0,
+        {
+          doubleStakes: Boolean(active.interroDoubleStakes),
+          shieldActive: Boolean(active.interroShieldActive),
+        }
+      );
+      const mergedEval: InterrogationEval = {
+        ...payload.evalResult,
+        pointsAwarded: modded.pointsAwarded,
+        nextStreak: modded.nextStreak,
+        headline: modded.headline,
+      };
       audioEngine.playSfx(
-        payload.evalResult.correct ? 'stampSlam' : 'sabotageGlitch',
+        mergedEval.correct ? 'stampSlam' : 'sabotageGlitch',
         settings.sfxEnabled
       );
-      setInterroScore((prev) => prev + payload.evalResult!.pointsAwarded);
-      setPendingInterroEval(payload.evalResult);
+      setInterroScore((prev) => prev + mergedEval.pointsAwarded);
+      setPendingInterroEval(mergedEval);
+      if (modded.consumedDoubleStakes || modded.consumedShield || modded.outcome) {
+        const nextOutcomes = modded.outcome
+          ? [...(active.aceOutcomes ?? []), modded.outcome]
+          : active.aceOutcomes ?? [];
+        onUpdate({
+          ...active,
+          interroDoubleStakes: modded.consumedDoubleStakes ? false : active.interroDoubleStakes,
+          interroShieldActive: modded.consumedShield ? false : active.interroShieldActive,
+          tension: Math.max(0, Math.min(100, tension + modded.tensionDelta)),
+          aceOutcomes: nextOutcomes,
+        });
+      }
     } catch {
       setErrorMsg('Błąd połączenia podczas sprawdzania odpowiedzi.');
     } finally {
@@ -234,10 +295,10 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     }
   };
 
-  const requestInterrogationHint = async () => {
-    if (busy || interroChecking || interroHintUsed || pendingInterroEval) return;
+  const requestInterrogationHint = async (): Promise<boolean> => {
+    if (busy || interroChecking || interroHintUsed || pendingInterroEval) return false;
     const currentRound = caseData.interrogationRounds[active.interrogationIndex];
-    if (!currentRound) return;
+    if (!currentRound) return false;
     setInterroChecking(true);
     try {
       const res = await fetch('/api/gm/interrogate-check', {
@@ -254,15 +315,17 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       const payload = (await res.json()) as { eliminatedIndex?: number | null; error?: string };
       if (!res.ok || typeof payload.eliminatedIndex !== 'number') {
         setErrorMsg(payload.error || 'Nie udało się pobrać podpowiedzi 50/50.');
-        return;
+        return false;
       }
       setInterroEliminatedMap((prev) => ({
         ...prev,
         [active.interrogationIndex]: payload.eliminatedIndex!,
       }));
       setInterroHintUsed(true);
+      return true;
     } catch {
       setErrorMsg('Błąd połączenia podczas pobierania podpowiedzi.');
+      return false;
     } finally {
       setInterroChecking(false);
     }
@@ -295,6 +358,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
       interrogationStreak: nextStreak,
       maxStreak: nextMaxStreak,
       interrogationFeedback: '',
+      interroFrozenRound: active.interroFrozenRound === active.interrogationIndex ? null : active.interroFrozenRound,
       tension: Math.max(0, Math.min(100, tension + (pendingInterroEval.correct ? -4 : 10))),
       activeEvent: active.activeEvent ?? generateCaseEvent(active.gameId, nextEventIndex, 'solo', {
         caseTitle: caseData.title,
@@ -329,9 +393,311 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     );
   }
 
+  const normalizedUsedAces = normalizeUsedAceIds(active.usedAces);
+  const activeInterroWitness =
+    caseData.suspects.length > 0
+      ? caseData.suspects[active.interrogationIndex % caseData.suspects.length]
+      : null;
+  const currentBluffTarget =
+    settings.mode === 'solo_interrogate'
+      ? activeInterroWitness
+      : caseData.suspects.find((s) => s.id === askNpcId) ?? caseData.suspects[0] ?? null;
+
+  const appendOutcome = (entry: AceOutcomeEntry): AceOutcomeEntry[] => [
+    ...(active.aceOutcomes ?? []),
+    entry,
+  ];
+
+  const handlePlayTacticalCard = (cardId: TacticalAceId) => {
+    if (normalizedUsedAces.includes(cardId) || busy || aceBusy) return;
+    const isInterro = settings.mode === 'solo_interrogate';
+    const markUsed: Array<'blef' | TacticalAceId> = [...normalizedUsedAces, cardId];
+
+    if (cardId === 'zimny_pot') {
+      audioEngine.playSfx('lampClick', settings.sfxEnabled);
+      setStinger({ label: 'ZIMNY POT', sub: isInterro ? 'Zegar zamrożony' : '+30 s na analizę' });
+      setTimeout(() => setStinger(null), 900);
+      const note = isInterro
+        ? 'Zimny pot: zegar bieżącej serii został zamrożony do odpowiedzi, a napięcie spadło o 12%.'
+        : 'Zimny pot: napięcie spadło o 12% i zyskujesz 30 sekund spokoju na analizę tropów.';
+      setAceTone('safe');
+      setAceFeedback(note);
+      onUpdate({
+        ...active,
+        usedAces: markUsed,
+        tension: Math.max(0, tension - 12),
+        startedAt: isInterro ? active.startedAt : active.startedAt + 30_000,
+        interroFrozenRound: isInterro ? active.interrogationIndex : active.interroFrozenRound,
+        aceOutcomes: appendOutcome({
+          cardId: 'zimny_pot',
+          title: 'Zimny pot',
+          status: 'safe',
+          note: isInterro ? 'Zamrożono zegar serii (-12% napięcia).' : 'Dodano +30 s spokoju (-12% napięcia).',
+          pointsDelta: 0,
+        }),
+      });
+      return;
+    }
+
+    if (cardId === 'pieczec') {
+      audioEngine.playSfx('lampClick', settings.sfxEnabled);
+      if (isInterro) {
+        setStinger({ label: 'PIECZĘĆ', sub: 'Tarcza serii aktywna' });
+        setTimeout(() => setStinger(null), 900);
+        setAceTone('safe');
+        setAceFeedback('Żelazna pieczęć założona: pierwsza pomyłka nie przerwie Twojej serii trafień.');
+        onUpdate({
+          ...active,
+          usedAces: markUsed,
+          interroShieldActive: true,
+          tension: Math.max(0, tension - 8),
+          aceOutcomes: appendOutcome({
+            cardId: 'pieczec',
+            title: 'Żelazna pieczęć',
+            status: 'safe',
+            note: 'Aktywowano tarczę chroniącą serię trafień.',
+            pointsDelta: 0,
+          }),
+        });
+        return;
+      }
+      const pinnedList = normalizePinnedIds(active.pinnedEvidenceIds ?? [], caseData.evidence, active.burnedEvidenceIds);
+      const targetEv = pinnedList[0] ?? active.revealedEvidenceIds[0];
+      setStinger({ label: 'PIECZĘĆ', sub: 'Dowód zabezpieczony' });
+      setTimeout(() => setStinger(null), 900);
+      setAceTone('safe');
+      setAceFeedback(
+        targetEv
+          ? 'Żelazna pieczęć założona — dowód zabezpieczony przed spaleniem, a napięcie spada o 14%.'
+          : 'Żelazna pieczęć uspokoiła salę — napięcie spada o 14%.'
+      );
+      onUpdate({
+        ...active,
+        usedAces: markUsed,
+        protectedEvidenceId: targetEv ?? active.protectedEvidenceId,
+        tension: Math.max(0, tension - 14),
+        aceOutcomes: appendOutcome({
+          cardId: 'pieczec',
+          title: 'Żelazna pieczęć',
+          status: 'safe',
+          note: targetEv ? 'Zabezpieczono kluczowy dowód (-14% napięcia).' : 'Obniżono napięcie o 14%.',
+          pointsDelta: 0,
+        }),
+      });
+      return;
+    }
+
+    if (cardId === 'skan') {
+      if (isInterro) {
+        if (pendingInterroEval) {
+          setAceTone('safe');
+          setAceFeedback('Poczekaj na następną serię, aby odrzucić fałszywe zdanie.');
+          return;
+        }
+        setAceBusy(true);
+        void requestInterrogationHint().then((ok) => {
+          setAceBusy(false);
+          if (!ok) return;
+          audioEngine.playSfx('leakRadio', settings.sfxEnabled);
+          setStinger({ label: 'PRZECIEK', sub: 'Odrzucono fałszywe zdanie' });
+          setTimeout(() => setStinger(null), 900);
+          setAceTone('safe');
+          setAceFeedback('Skan z centrali wykreślił jedno fałszywe zeznanie z bieżącej serii.');
+          onUpdate({
+            ...active,
+            usedAces: markUsed,
+            aceOutcomes: appendOutcome({
+              cardId: 'skan',
+              title: 'Skan z centrali',
+              status: 'safe',
+              note: 'Odrzucono jedną zmyłkę w przesłuchaniu.',
+              pointsDelta: 0,
+            }),
+          });
+        });
+        return;
+      }
+
+      const hidden = caseData.evidence.find(
+        (item) => !active.revealedEvidenceIds.includes(item.id) && !active.burnedEvidenceIds.includes(item.id)
+      );
+      audioEngine.playSfx('leakRadio', settings.sfxEnabled);
+      setStinger({ label: 'PRZECIEK', sub: hidden ? hidden.title : 'Analiza centrali' });
+      setTimeout(() => setStinger(null), 950);
+      setAceTone('hit');
+      setAceFeedback(
+        hidden
+          ? `Skan z centrali odsłonił ukryty trop: „${hidden.title}” — ${hidden.description}`
+          : 'Centrala potwierdza: wszystkie aktywne tropy są już na stole (+25 pkt bonusu).'
+      );
+      onUpdate({
+        ...active,
+        usedAces: markUsed,
+        revealedEvidenceIds: hidden ? [...active.revealedEvidenceIds, hidden.id] : active.revealedEvidenceIds,
+        tension: Math.min(100, tension + 6),
+        confrontBonus: (active.confrontBonus ?? 0) + 25,
+        aceOutcomes: appendOutcome({
+          cardId: 'skan',
+          title: 'Skan z centrali',
+          status: 'hit',
+          note: hidden ? `Odsłonięto dowód „${hidden.title}”.` : 'Potwierdzono komplet tropów.',
+          pointsDelta: 25,
+        }),
+      });
+      return;
+    }
+
+    if (cardId === 'zdemaskuj' && isInterro) {
+      if (pendingInterroEval) {
+        setAceTone('safe');
+        setAceFeedback('Zagraj Podwójną stawkę przed wyborem odpowiedzi w nowej serii.');
+        return;
+      }
+      audioEngine.playSfx('stampSlam', settings.sfxEnabled);
+      setStinger({ label: 'RYZYKO!', sub: 'Podwójna stawka 2×' });
+      setTimeout(() => setStinger(null), 900);
+      setAceTone('backfire');
+      setAceFeedback('Podwójna stawka uzbrojona: trafienie da 2× punktów, ale błąd zeruje serię i podbije napięcie (+16%).');
+      onUpdate({
+        ...active,
+        usedAces: markUsed,
+        interroDoubleStakes: true,
+      });
+      return;
+    }
+
+    // Server-verified bluff cards: blef_dowod (both modes) & zdemaskuj (solo_noir)
+    const targetId = currentBluffTarget?.id ?? '';
+    if (!targetId) {
+      setErrorMsg('Brak aktywnego świadka do zagrania blefu.');
+      return;
+    }
+
+    setAceBusy(true);
+    void (async () => {
+      try {
+        if (cardId === 'blef_dowod') {
+          const res = await fetch('/api/gm/solo-verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'ace_fake_evidence',
+              gameId: active.gameId,
+              solutionBlob: caseData.solutionBlob,
+              suspectId: targetId,
+            }),
+          });
+          const data = (await res.json()) as {
+            cracked?: boolean;
+            witnessState?: 'cornered' | 'defensive';
+            reaction?: string;
+            memoryNote?: string;
+            tensionDelta?: number;
+            suspicionDelta?: number;
+            pointsDelta?: number;
+            error?: string;
+          };
+          if (!res.ok || !data.reaction) {
+            setErrorMsg(data.error || 'Blef fikcyjnym dowodem nie zadziałał.');
+            return;
+          }
+          const hit = Boolean(data.cracked);
+          audioEngine.playSfx(hit ? 'stampSlam' : 'sabotageGlitch', settings.sfxEnabled);
+          setStinger({ label: 'BLEF!', sub: hit ? 'Świadek się potknął' : 'Blef spalony!' });
+          setTimeout(() => setStinger(null), 950);
+          setAceTone(hit ? 'hit' : 'backfire');
+          setAceFeedback(data.reaction);
+          if (isInterro && hit) {
+            setInterroScore((prev) => prev + (data.pointsDelta ?? 30));
+          }
+          const prevMem = active.npcMemory[targetId] ?? [];
+          onUpdate({
+            ...active,
+            usedAces: markUsed,
+            tension: Math.max(0, Math.min(100, tension + (data.tensionDelta ?? 0))),
+            suspicion: Math.max(0, Math.min(100, active.suspicion + (data.suspicionDelta ?? 0))),
+            confrontBonus: (active.confrontBonus ?? 0) + (data.pointsDelta ?? 0),
+            npcStates: {
+              ...active.npcStates,
+              [targetId]: data.witnessState ?? (hit ? 'cornered' : 'defensive'),
+            },
+            npcMemory: data.memoryNote
+              ? { ...active.npcMemory, [targetId]: [...prevMem, data.memoryNote].slice(-5) }
+              : active.npcMemory,
+            aceOutcomes: appendOutcome({
+              cardId: 'blef_dowod',
+              title: 'Fikcyjny dowód',
+              status: hit ? 'hit' : 'backfire',
+              note: hit
+                ? `${currentBluffTarget?.name ?? 'Świadek'} pękł pod naciskiem.`
+                : `${currentBluffTarget?.name ?? 'Świadek'} przejrzał blef.`,
+              pointsDelta: data.pointsDelta ?? 0,
+            }),
+          });
+          return;
+        }
+
+        // cardId === 'zdemaskuj' in solo_noir
+        const res = await fetch('/api/gm/solo-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'ace_expose_lie',
+            gameId: active.gameId,
+            solutionBlob: caseData.solutionBlob,
+            suspectId: targetId,
+          }),
+        });
+        const data = (await res.json()) as {
+          exposed?: boolean;
+          verdict?: string;
+          contradictionHint?: string;
+          tensionDelta?: number;
+          suspicionDelta?: number;
+          pointsDelta?: number;
+          mistakeDelta?: number;
+          error?: string;
+        };
+        if (!res.ok || !data.verdict) {
+          setErrorMsg(data.error || 'Nie udało się rozstrzygnąć ryzykownego zarzutu.');
+          return;
+        }
+        const hit = Boolean(data.exposed);
+        audioEngine.playSfx(hit ? 'stampSlam' : 'sabotageGlitch', settings.sfxEnabled);
+        setStinger({ label: 'RYZYKO!', sub: hit ? 'Kłamstwo obnażone' : 'Zarzut odbity!' });
+        setTimeout(() => setStinger(null), 950);
+        setAceTone(hit ? 'hit' : 'backfire');
+        setAceFeedback(data.verdict);
+        onUpdate({
+          ...active,
+          usedAces: markUsed,
+          tension: Math.max(0, Math.min(100, tension + (data.tensionDelta ?? 0))),
+          suspicion: Math.max(0, Math.min(100, active.suspicion + (data.suspicionDelta ?? 0))),
+          confrontBonus: (active.confrontBonus ?? 0) + (data.pointsDelta ?? 0),
+          confrontMistakes: active.confrontMistakes + (data.mistakeDelta ?? 0),
+          npcStates: hit ? { ...active.npcStates, [targetId]: 'cornered' } : active.npcStates,
+          aceOutcomes: appendOutcome({
+            cardId: 'zdemaskuj',
+            title: 'Zdemaskuj kłamstwo',
+            status: hit ? 'hit' : 'backfire',
+            note: hit
+              ? `Celne uderzenie w ${currentBluffTarget?.name ?? 'świadka'}.`
+              : `Chybione oskarżenie wobec ${currentBluffTarget?.name ?? 'świadka'}.`,
+            pointsDelta: data.pointsDelta ?? 0,
+          }),
+        });
+      } catch {
+        setErrorMsg('Błąd połączenia podczas weryfikacji blefu.');
+      } finally {
+        setAceBusy(false);
+      }
+    })();
+  };
+
   if (settings.mode === 'solo_interrogate') {
     return (
-      <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 sm:px-3">
+      <div className="noir-investigation-shell mx-auto max-w-5xl space-y-3 rounded-xl px-2 py-3 pb-6 sm:px-3">
+        <StingerOverlay label={stinger?.label ?? null} subtext={stinger?.sub} onDismiss={() => setStinger(null)} />
         {errorAlert}
         {eventModal}
         {eventBanner}
@@ -346,6 +712,9 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           eliminatedIdx={interroEliminatedMap[active.interrogationIndex] ?? null}
           checking={interroChecking}
           roundScore={interroScore}
+          timerFrozen={isInterroTimerFrozen}
+          shieldActive={Boolean(active.interroShieldActive)}
+          doubleStakesActive={Boolean(active.interroDoubleStakes)}
           portraitBusyId={portraitBusyId}
           portraitError={portraitError}
           onUseHint={() => void requestInterrogationHint()}
@@ -355,6 +724,21 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           onAdvanceRound={advanceInterrogationRound}
           onSubmitFinale={() => void submitFinale()}
           onExit={onExit}
+        />
+        <InvestigatorCardFan
+          mode="solo_interrogate"
+          usedAces={normalizedUsedAces}
+          targetName={activeInterroWitness?.name}
+          busy={busy || aceBusy || interroChecking}
+          feedback={aceFeedback}
+          feedbackTone={aceTone}
+          activeModifiers={{
+            timerFrozen: isInterroTimerFrozen,
+            shieldActive: Boolean(active.interroShieldActive),
+            doubleStakesActive: Boolean(active.interroDoubleStakes),
+          }}
+          onPlayCard={handlePlayTacticalCard}
+          onDismissFeedback={() => setAceFeedback('')}
         />
       </div>
     );
@@ -595,7 +979,31 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             />
           )}
           {tab === 'notatka' && (
-            <SoloNotesPanel active={active} onUpdateNotes={(notes) => onUpdate({ ...active, notes })} />
+            <div className="space-y-4">
+              <SoloRedThreadsPanel
+                evidence={caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id))}
+                suspects={caseData.suspects}
+                links={active.evidenceLinks ?? []}
+                sfxEnabled={settings.sfxEnabled}
+                onChange={(nextLinks) => onUpdate({ ...active, evidenceLinks: nextLinks })}
+              />
+              <SoloTimelineGame
+                gameId={active.gameId}
+                solutionBlob={caseData.solutionBlob}
+                sfxEnabled={settings.sfxEnabled}
+                existingResult={active.timelineResult ?? null}
+                onResult={(result) => {
+                  onUpdate({
+                    ...active,
+                    timelineResult: result,
+                    timelineBonus: result.bonusPoints,
+                    confrontBonus: (active.confrontBonus ?? 0) + result.bonusPoints,
+                    actionLog: [`Rekonstrukcja osi czasu: ${result.hits}/${result.total} (+${result.bonusPoints} pkt)`, ...active.actionLog].slice(0, 12),
+                  });
+                }}
+              />
+              <SoloNotesPanel active={active} onUpdateNotes={(notes) => onUpdate({ ...active, notes })} />
+            </div>
           )}
           {tab === 'werdykt' && (
             <SoloVerdictPanel
@@ -626,6 +1034,17 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             </button>
           </div>
         )}
+
+        <InvestigatorCardFan
+          mode="solo_noir"
+          usedAces={normalizedUsedAces}
+          targetName={currentBluffTarget?.name}
+          busy={busy || aceBusy}
+          feedback={aceFeedback}
+          feedbackTone={aceTone}
+          onPlayCard={handlePlayTacticalCard}
+          onDismissFeedback={() => setAceFeedback('')}
+        />
       </motion.div>
     </MotionConfig>
   );

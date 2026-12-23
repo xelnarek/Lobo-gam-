@@ -179,7 +179,7 @@ export function pickEliminatedStatementIndex(
   return candidates[Math.abs(Math.trunc(seed)) % candidates.length];
 }
 
-export type PassPlayStageId = 'setup' | 'deal' | 'play' | 'vote' | 'finale';
+export type PassPlayStageId = 'setup' | 'deal' | 'play' | 'court' | 'vote' | 'finale';
 
 export interface PassPlayStep {
   id: Exclude<PassPlayStageId, 'setup'>;
@@ -190,10 +190,11 @@ export interface PassPlayStep {
 
 export function getPassPlaySteps(stage: PassPlayStageId): PassPlayStep[] {
   const order: Array<{ id: Exclude<PassPlayStageId, 'setup'>; step: number; label: string }> = [
-    { id: 'deal', step: 1, label: 'Rozdanie ról' },
+    { id: 'deal', step: 1, label: 'Rozdanie' },
     { id: 'play', step: 2, label: 'Śledztwo' },
-    { id: 'vote', step: 3, label: 'Głosowanie' },
-    { id: 'finale', step: 4, label: 'Werdykt' },
+    { id: 'court', step: 3, label: 'Sąd' },
+    { id: 'vote', step: 4, label: 'Głosowanie' },
+    { id: 'finale', step: 5, label: 'Werdykt' },
   ];
   const currentIdx = order.findIndex((item) => item.id === stage);
   return order.map((item, idx) => ({

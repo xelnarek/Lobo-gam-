@@ -13,6 +13,7 @@ import { HistoryModal, ProfileModal } from './ProfileHistoryModals';
 import { SettingsDrawer } from './SettingsDrawer';
 import { SoloGameView } from './SoloGameView';
 import { ThemeGridSection } from './ThemeGridSection';
+import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import { audioEngine } from '@/src/lib/audio';
 import { createSvgAvatarDataUrl } from '@/src/lib/avatar';
 import { DEFAULT_SETTINGS, THEMES } from '@/src/lib/constants';
@@ -92,6 +93,7 @@ export function LoboApp() {
   const [authError, setAuthError] = useState('');
   const [cloudLeaderboard, setCloudLeaderboard] = useState<CloudLeaderboardItem[]>([]);
   const [cloudPassPlayHistory, setCloudPassPlayHistory] = useState<CloudPassPlayEntry[]>([]);
+  const [sceneStage, setSceneStage] = useState<NoirCameraStage | null>(null);
 
   const fetchCloudArchive = async (signedIn: boolean) => {
     try {
@@ -492,16 +494,34 @@ export function LoboApp() {
 
   const displayAvatar = avatar || createSvgAvatarDataUrl(nick || 'Lobo', color);
   const currentTension = soloActive?.tension ?? settings.intensity * 8;
+  const activeStage: NoirCameraStage =
+    sceneStage ??
+    (multiSession
+      ? 'multi'
+      : soloActive?.finale
+        ? 'finale'
+        : soloActive
+          ? soloActive.settings.mode === 'solo_interrogate'
+            ? 'solo_podejrzani'
+            : 'solo_akta'
+          : 'home');
 
   if (passPlayOpen) {
     return (
       <div className="relative min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
-        <AtmosphereCanvas theme={settings.theme} tension={savedPassPlay?.tension ?? 24} reducedMotion={settings.reducedMotion} />
+        <AtmosphereCanvas
+          theme={settings.theme}
+          tension={savedPassPlay?.tension ?? 24}
+          stage={sceneStage ?? 'pass_play'}
+          reducedMotion={settings.reducedMotion}
+        />
         <div className="relative z-10">
           <PassPlayView
             settings={settings}
             initialSession={savedPassPlay}
+            onSceneStageChange={setSceneStage}
             onExit={() => {
+              setSceneStage(null);
               setPassPlayOpen(false);
               setSavedPassPlay(loadPassPlay());
             }}
@@ -513,7 +533,12 @@ export function LoboApp() {
 
   return (
     <div className="relative min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
-      <AtmosphereCanvas theme={settings.theme} tension={currentTension} reducedMotion={settings.reducedMotion} />
+      <AtmosphereCanvas
+        theme={settings.theme}
+        tension={currentTension}
+        stage={activeStage}
+        reducedMotion={settings.reducedMotion}
+      />
 
       <main className="relative z-10 mx-auto w-full max-w-[1480px] px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5 2xl:px-8 2xl:pt-8">
         {storageWarning && (
@@ -538,7 +563,15 @@ export function LoboApp() {
         )}
 
         {multiSession ? (
-          <MultiRoomView roomCode={multiSession.roomCode} myUid={multiSession.uid} onLeave={() => setMultiSession(null)} />
+          <MultiRoomView
+            roomCode={multiSession.roomCode}
+            myUid={multiSession.uid}
+            onSceneStageChange={setSceneStage}
+            onLeave={() => {
+              setSceneStage(null);
+              setMultiSession(null);
+            }}
+          />
         ) : soloActive?.finale ? (
           <FinaleView
             finale={soloActive.finale}
@@ -547,12 +580,19 @@ export function LoboApp() {
             narrator={soloActive.settings.narrator}
             sfxEnabled={soloActive.settings.sfxEnabled}
             fallbackBadge={soloActive.caseData.fallbackUsed}
-            onNewCase={() => void startSoloCase(soloActive.settings)}
-            onBackHome={() => setSoloActive(null)}
+            onNewCase={() => {
+              setSceneStage(null);
+              void startSoloCase(soloActive.settings);
+            }}
+            onBackHome={() => {
+              setSceneStage(null);
+              setSoloActive(null);
+            }}
           />
         ) : soloActive ? (
           <SoloGameView
             active={soloActive}
+            onSceneStageChange={setSceneStage}
             onUpdate={(next) => {
               setSoloActive(next);
               setSavedSolo(next);
@@ -567,6 +607,7 @@ export function LoboApp() {
             }}
             onFinished={handleSoloFinished}
             onExit={() => {
+              setSceneStage(null);
               setSavedSolo(soloActive);
               const saved = saveSoloActive(soloActive);
               setStorageWarning(

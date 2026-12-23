@@ -45,6 +45,19 @@ import { TensionMeter } from './TensionMeter';
 import { CaseEventPanel } from './CaseEventPanel';
 import { generateCaseEvent, getCaseEventRevealIds, resolveCaseEventVotes } from '@/src/lib/case-events';
 import { ThemeArtwork } from './ThemeArtwork';
+import {
+  CourtroomPanel,
+  EvidenceAuctionCard,
+  LiveSabotageChallengeCard,
+} from './TableMechanicsPanels';
+import {
+  applyAuctionBid,
+  COURT_REACTIONS,
+  pickLiveChallenge,
+  STARTING_INFLUENCE,
+  type CourtReactionLabel,
+} from '@/src/lib/table-mechanics';
+import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import type {
   ActionDoc,
   DecryptedLeakPayload,
@@ -63,6 +76,7 @@ interface MultiRoomViewProps {
   roomCode: string;
   myUid: string;
   onLeave: () => void;
+  onSceneStageChange?: (stage: NoirCameraStage) => void;
 }
 
 async function readApiJson<T>(response: Response): Promise<T> {
@@ -94,7 +108,12 @@ async function getRoomHostHeaders(): Promise<Record<string, string>> {
   };
 }
 
-export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) {
+export function MultiRoomView({
+  roomCode,
+  myUid,
+  onLeave,
+  onSceneStageChange,
+}: MultiRoomViewProps) {
   const [room, setRoom] = useState<RoomDoc | null>(null);
   const [players, setPlayers] = useState<PlayerDoc[]>([]);
   const [events, setEvents] = useState<PublicEventDoc[]>([]);
@@ -109,6 +128,90 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
   const [localEventChoice, setLocalEventChoice] = useState<{ eventId: string; choiceId: string }>({ eventId: '', choiceId: '' });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorMsg, setErrorMsg] = useState('');
+  const [challengeSecLeft, setChallengeSecLeft] = useState<number>(0);
+  const processedSignalIdsRef = useState(() => new Set<string>())[0];
+
+  useEffect(() => {
+    if (!onSceneStageChange) return;
+    if (room?.courtActive) {
+      onSceneStageChange('court');
+    } else if (room?.phase === 'finale') {
+      onSceneStageChange('finale');
+    } else {
+      onSceneStageChange('multi');
+    }
+  }, [room?.courtActive, room?.phase, onSceneStageChange]);
+
+  useEffect(() => {
+    if (!room || room.hostUid !== myUid || actions.length === 0) return;
+    for (const action of actions) {
+      const id = action.id;
+      if (!id || action.kind !== 'note' || processedSignalIdsRef.has(id)) continue;
+      if (action.text.startsWith('LOBO_BID:') && room.auction && !room.auction.closed) {
+        const [, evidenceId, rawAmount] = action.text.split(':');
+        const amount = Number(rawAmount);
+        if (evidenceId === room.auction.evidenceId && Number.isFinite(amount)) {
+          const checked = applyAuctionBid({
+            auction: room.auction,
+            bidderId: action.fromUid,
+            bidderNick: action.fromNick,
+            bidderInfluence: STARTING_INFLUENCE,
+            amount,
+          });
+          if (checked.ok) {
+            processedSignalIdsRef.add(id);
+            void updateRoomFields(roomCode, { auction: checked.auction });
+          }
+        }
+      } else if (
+        action.text.startsWith('LOBO_DEFEND:')
+        && room.activeChallenge
+        && room.activeChallenge.status === 'active'
+      ) {
+        const challengeId = action.text.slice('LOBO_DEFEND:'.length);
+        if (challengeId === room.activeChallenge.id) {
+          processedSignalIdsRef.add(id);
+          void updateRoomFields(roomCode, {
+            tension: Math.max(0, (room.tension ?? 20) - 4),
+            activeChallenge: { ...room.activeChallenge, status: 'defended', secondsLeft: 0 },
+          });
+        }
+      } else if (action.text.startsWith('LOBO_COURT:') && room.courtActive) {
+        const label = action.text.slice('LOBO_COURT:'.length) as CourtReactionLabel;
+        if (COURT_REACTIONS.includes(label)) {
+          processedSignalIdsRef.add(id);
+          const nextCounts = {
+            ...(room.courtReactions ?? { Wierzę: 0, 'Ściema!': 0, 'Zarzut!': 0 }),
+          };
+          nextCounts[label] = (nextCounts[label] ?? 0) + 1;
+          void updateRoomFields(roomCode, { courtReactions: nextCounts });
+        }
+      }
+    }
+  }, [actions, room, myUid, roomCode, processedSignalIdsRef]);
+
+  useEffect(() => {
+    if (!room?.activeChallenge || room.activeChallenge.status !== 'active') {
+      setChallengeSecLeft(0);
+      return;
+    }
+    setChallengeSecLeft(room.activeChallenge.secondsLeft);
+    const id = window.setInterval(() => {
+      setChallengeSecLeft((prev) => {
+        if (prev <= 1) {
+          if (room.hostUid === myUid) {
+            void updateRoomFields(roomCode, {
+              tension: Math.min(100, (room.tension ?? 20) + 15),
+              activeChallenge: { ...room.activeChallenge!, status: 'failed', secondsLeft: 0 },
+            });
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [room?.activeChallenge?.id, room?.activeChallenge?.status, room?.hostUid, myUid, roomCode]);
 
   useEffect(() => {
     const clients = getFirebaseClients();
@@ -735,6 +838,233 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
     }
   };
 
+  // Derive synced auction / court / sabotage signals from active players' actions (host reconciles)
+  const myBidCount = actions.filter(
+    (a) => a.fromUid === myUid && a.kind === 'note' && a.text.startsWith('LOBO_BID:')
+  ).length;
+  const myInfluenceLeft = Math.max(0, STARTING_INFLUENCE - (room.auction?.leaderId === myUid && room.auction.closed ? room.auction.currentBid : myBidCount > 0 ? 0 : 0));
+
+  const courtReactionCounts: Record<string, number> = {};
+  for (const label of COURT_REACTIONS) {
+    courtReactionCounts[label] = room.courtReactions?.[label] ?? 0;
+  }
+  const recentCourtEvents = events
+    .filter((ev) => ev.text.startsWith('SĄD · '))
+    .slice(0, 6)
+    .map((ev) => {
+      const matched = COURT_REACTIONS.find((r) => ev.text.includes(r));
+      return matched ? { nick: ev.actorNick, label: matched } : null;
+    })
+    .filter((item): item is { nick: string; label: CourtReactionLabel } => Boolean(item));
+
+  const openMultiAuction = async () => {
+    if (!isHost || inFlight) return;
+    const candidate = room.evidence.find((e) => !e.isRevealed) ?? room.evidence[0];
+    if (!candidate) return;
+    setErrorMsg('');
+    try {
+      await updateRoomFields(roomCode, {
+        auction: {
+          evidenceId: candidate.id,
+          evidenceTitle: candidate.title,
+          evidenceDescription: candidate.description,
+          currentBid: 0,
+          leaderId: null,
+          leaderNick: null,
+          closed: false,
+        },
+      });
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: me?.nick || 'Host',
+        kind: 'system',
+        text: `Otwarto licytację dowodu: ${candidate.title}`,
+      });
+      audioEngine.playSfx('lampClick', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się otworzyć licytacji.');
+    }
+  };
+
+  const placeMultiBid = async (amount: number) => {
+    if (!room.auction || room.auction.closed || me?.isSpectator) return;
+    const checked = applyAuctionBid({
+      auction: room.auction,
+      bidderId: myUid,
+      bidderNick: me?.nick || 'Gracz',
+      bidderInfluence: STARTING_INFLUENCE,
+      amount,
+    });
+    if (!checked.ok) {
+      setErrorMsg(checked.error);
+      return;
+    }
+    setErrorMsg('');
+    try {
+      if (isHost) {
+        await updateRoomFields(roomCode, { auction: checked.auction });
+      } else {
+        await postActionDoc(roomCode, {
+          fromUid: myUid,
+          fromNick: me?.nick || 'Gracz',
+          kind: 'note',
+          text: `LOBO_BID:${room.auction.evidenceId}:${amount}`,
+          round: room.round,
+        });
+      }
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: me?.nick || 'Gracz',
+        kind: 'system',
+        text: `Oferta na licytacji: ${amount} żet. za „${room.auction.evidenceTitle}”.`,
+      });
+      audioEngine.playSfx('coinClink', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wysłać oferty.');
+    }
+  };
+
+  const closeMultiAuction = async () => {
+    if (!isHost || !room.auction || room.auction.closed) return;
+    setErrorMsg('');
+    try {
+      const winner = room.auction.leaderNick;
+      const evidence = winner
+        ? room.evidence.map((e) => (e.id === room.auction?.evidenceId ? { ...e, isRevealed: true } : e))
+        : room.evidence;
+      await updateRoomFields(roomCode, {
+        evidence,
+        auction: { ...room.auction, closed: true },
+      });
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: 'Sędzia',
+        kind: 'system',
+        text: winner
+          ? `Licytacja zamknięta! Wygrywa ${winner} (${room.auction.currentBid} żet.).`
+          : 'Licytacja zamknięta bez ofert.',
+      });
+      audioEngine.playSfx('gavel', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zamknąć licytacji.');
+    }
+  };
+
+  const triggerMultiChallenge = async () => {
+    if (!isHost || inFlight) return;
+    const challenge = pickLiveChallenge(Math.floor(Date.now() / 1000), room.round);
+    setErrorMsg('');
+    try {
+      await updateRoomFields(roomCode, { activeChallenge: challenge });
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: 'ALARM',
+        kind: 'sabotage',
+        text: `Sabotaż na żywo: ${challenge.title}! Macie ${challenge.secondsLeft} s.`,
+      });
+      audioEngine.playSfx('twistDrop', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się uruchomić wyzwania.');
+    }
+  };
+
+  const defendMultiChallenge = async () => {
+    if (!room.activeChallenge || room.activeChallenge.status !== 'active' || me?.isSpectator) return;
+    setErrorMsg('');
+    try {
+      if (isHost) {
+        await updateRoomFields(roomCode, {
+          tension: Math.max(0, (room.tension ?? 20) - 4),
+          activeChallenge: { ...room.activeChallenge, status: 'defended', secondsLeft: 0 },
+        });
+      } else {
+        await postActionDoc(roomCode, {
+          fromUid: myUid,
+          fromNick: me?.nick || 'Gracz',
+          kind: 'note',
+          text: `LOBO_DEFEND:${room.activeChallenge.id}`,
+          round: room.round,
+        });
+      }
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: me?.nick || 'Gracz',
+        kind: 'system',
+        text: `Odparto sabotaż „${room.activeChallenge.title}” na czas!`,
+      });
+      audioEngine.playSfx('click', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się wysłać obrony.');
+    }
+  };
+
+  const toggleMultiCourt = async (active: boolean) => {
+    if (!isHost || inFlight) return;
+    setErrorMsg('');
+    try {
+      const firstNick = activePlayers[0]?.nick ?? 'Ekipa';
+      await updateRoomFields(roomCode, {
+        courtActive: active,
+        courtSpeakerNick: active ? firstNick : '',
+        courtReactions: active ? { Wierzę: 0, 'Ściema!': 0, 'Zarzut!': 0 } : room.courtReactions,
+      });
+      if (active) {
+        await postPublicEventDoc(roomCode, {
+          actorUid: myUid,
+          actorNick: 'SĄD',
+          kind: 'system',
+          text: `Otwarto fazę Sądu i mów końcowych. Głos ma: ${firstNick}.`,
+        });
+        audioEngine.playSfx('gavel', room.settings.sfxEnabled);
+      }
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się przełączyć fazy Sądu.');
+    }
+  };
+
+  const advanceMultiSpeaker = async () => {
+    if (!isHost || !activePlayers.length) return;
+    const curIdx = activePlayers.findIndex((p) => p.nick === room.courtSpeakerNick);
+    const nextNick = activePlayers[(curIdx + 1) % activePlayers.length]?.nick ?? activePlayers[0].nick;
+    try {
+      await updateRoomFields(roomCode, { courtSpeakerNick: nextNick });
+      audioEngine.playSfx('gavel', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zmienić mówcy.');
+    }
+  };
+
+  const reactMultiCourt = async (label: CourtReactionLabel) => {
+    if (!room.courtActive || me?.isSpectator) return;
+    setErrorMsg('');
+    try {
+      if (isHost) {
+        const nextCounts = {
+          ...(room.courtReactions ?? { Wierzę: 0, 'Ściema!': 0, 'Zarzut!': 0 }),
+        };
+        nextCounts[label] = (nextCounts[label] ?? 0) + 1;
+        await updateRoomFields(roomCode, { courtReactions: nextCounts });
+      } else {
+        await postActionDoc(roomCode, {
+          fromUid: myUid,
+          fromNick: me?.nick || 'Gracz',
+          kind: 'note',
+          text: `LOBO_COURT:${label}`,
+          round: room.round,
+        });
+      }
+      await postPublicEventDoc(roomCode, {
+        actorUid: myUid,
+        actorNick: me?.nick || 'Gracz',
+        kind: 'system',
+        text: `SĄD · ${label}`,
+      });
+      audioEngine.playSfx(label === 'Ściema!' ? 'stampSlam' : 'click', room.settings.sfxEnabled);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Nie udało się zapisać reakcji.');
+    }
+  };
+
   if (room.phase === 'finale' && room.finale) {
     return (
       <FinaleView
@@ -752,7 +1082,7 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-20">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-strong)] bg-[var(--surface)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-strong)] bg-[var(--surface)]/86 p-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-mono-dossier text-xs text-[var(--accent)]">POKÓJ: {room.code}</span>
@@ -996,6 +1326,50 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
             </div>
           )}
 
+          {room.phase !== 'vote' && room.phase !== 'runoff' && (
+            <div className="space-y-3">
+              <EvidenceAuctionCard
+                auction={room.auction}
+                maxInfluence={myInfluenceLeft}
+                canClose={Boolean(isHost && room.auction && !room.auction.closed)}
+                canStartNew={Boolean(isHost && (!room.auction || room.auction.closed))}
+                onBid={!me?.isSpectator ? (amount) => void placeMultiBid(amount) : undefined}
+                onClose={() => void closeMultiAuction()}
+                onStartNew={() => void openMultiAuction()}
+                bidderLabel={`Twoje żetony wpływów: ${myInfluenceLeft}`}
+              />
+
+              <LiveSabotageChallengeCard
+                challenge={room.activeChallenge}
+                secondsLeft={challengeSecLeft}
+                canTrigger={Boolean(isHost && (!room.activeChallenge || room.activeChallenge.status !== 'active'))}
+                onTrigger={() => void triggerMultiChallenge()}
+                onDefend={!me?.isSpectator ? () => void defendMultiChallenge() : undefined}
+                statusNote={
+                  room.activeChallenge?.status === 'defended'
+                    ? 'Ekipa zareagowała błyskawicznie.'
+                    : 'Sabotaż doszedł do skutku — napięcie w pokoju rośnie.'
+                }
+              />
+
+              {room.courtActive && (
+                <CourtroomPanel
+                  speakerNick={room.courtSpeakerNick || activePlayers[0]?.nick || 'Ekipa'}
+                  reactionCounts={courtReactionCounts}
+                  recentReactions={recentCourtEvents}
+                  canAdvanceSpeaker={isHost && activePlayers.length > 1}
+                  canFinishCourt={isHost}
+                  disabled={inFlight || Boolean(me?.isSpectator)}
+                  onReact={(label) => void reactMultiCourt(label)}
+                  onNextSpeaker={() => void advanceMultiSpeaker()}
+                  onFinishCourt={() => {
+                    void toggleMultiCourt(false).then(() => openVoting());
+                  }}
+                />
+              )}
+            </div>
+          )}
+
           {(room.phase === 'vote' || room.phase === 'runoff') && !me?.isSpectator && (
             <div className="border border-[var(--accent)] bg-[var(--surface)] p-4 space-y-3">
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
@@ -1118,6 +1492,16 @@ export function MultiRoomView({ roomCode, myUid, onLeave }: MultiRoomViewProps) 
                   className="min-h-[48px] border border-[var(--border-strong)] bg-[var(--surface-2)] px-4 text-xs font-semibold text-[var(--ink)]"
                 >
                   {room.pausedRemainingMs !== null ? 'Wznów czas' : 'Wstrzymaj czas'}
+                </button>
+              )}
+              {room.phase !== 'vote' && room.phase !== 'runoff' && (
+                <button
+                  type="button"
+                  disabled={inFlight}
+                  onClick={() => void toggleMultiCourt(!room.courtActive)}
+                  className="min-h-[48px] border border-amber-500/70 bg-amber-950/35 px-4 text-xs font-bold uppercase text-amber-300 disabled:opacity-50"
+                >
+                  {room.courtActive ? 'Zamknij fazę Sądu' : 'Otwórz fazę Sądu'}
                 </button>
               )}
               {room.phase !== 'vote' && room.phase !== 'runoff' ? (

@@ -31,7 +31,7 @@ export function StingerOverlay({ label, subtext, onDismiss }: StingerOverlayProp
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onDismiss}
-          className="stinger-overlay fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
+          className="stinger-overlay fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-black/82 p-4"
         >
           <motion.div
             initial={{ scale: 2.3, rotate: -14, opacity: 0 }}

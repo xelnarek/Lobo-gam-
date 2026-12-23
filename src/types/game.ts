@@ -580,6 +580,13 @@ export const FinaleResponseSchema = z.object({
   breakdown: z.array(z.object({ label: z.string(), points: z.number().int() })),
   awards: z.array(VoteTallyItemSchema).default([]),
   interrogationFeedback: z.array(z.object({ round: z.number(), correct: z.boolean(), reason: z.string() })).default([]),
+  aceOutcomes: z.array(z.object({
+    cardId: z.string(),
+    title: z.string(),
+    status: z.enum(['hit', 'backfire', 'safe']),
+    note: z.string(),
+    pointsDelta: z.number().int(),
+  })).optional(),
   fallbackUsed: z.boolean().default(false),
 });
 export type FinaleResponse = z.infer<typeof FinaleResponseSchema>;
@@ -622,6 +629,11 @@ export interface RoomDoc {
   voteRound: number;
   finale: FinaleResponse | null;
   fallbackUsed: boolean;
+  auction?: PassPlayAuctionState | null;
+  activeChallenge?: PassPlayLiveChallenge | null;
+  courtActive?: boolean;
+  courtSpeakerNick?: string;
+  courtReactions?: Record<string, number>;
   createdAt: number;
   updatedAt: number;
 }
@@ -743,7 +755,59 @@ export interface SoloActiveState {
   interrogationStreak: number;
   maxStreak: number;
   interrogationFeedback: string;
+  evidenceLinks?: Array<{
+    id: string;
+    evidenceId: string;
+    suspectId: string;
+    label: 'Kłamie o godzinie' | 'Miał klucz / dostęp' | 'Motyw osobisty' | 'Fałszywy trop';
+  }>;
+  usedAces?: Array<'blef' | 'blef_dowod' | 'zdemaskuj' | 'zimny_pot' | 'skan' | 'pieczec'>;
+  aceOutcomes?: Array<{
+    cardId: string;
+    title: string;
+    status: 'hit' | 'backfire' | 'safe';
+    note: string;
+    pointsDelta: number;
+  }>;
+  interroShieldActive?: boolean;
+  interroDoubleStakes?: boolean;
+  interroFrozenRound?: number | null;
+  timelineBonus?: number;
+  timelineResult?: { hits: number; total: number; bonusPoints: number; perfect: boolean; verdictNote: string; revealedContradiction?: string } | null;
   finale: FinaleResponse | null;
+}
+
+export interface PassPlaySideRole {
+  id: string;
+  title: string;
+  goal: string;
+  bonusPoints: number;
+}
+
+export interface PassPlayAuctionState {
+  evidenceId: string;
+  evidenceTitle: string;
+  evidenceDescription: string;
+  currentBid: number;
+  leaderId: string | null;
+  leaderNick: string | null;
+  closed: boolean;
+}
+
+export interface PassPlayLiveChallenge {
+  id: string;
+  title: string;
+  prompt: string;
+  secondsLeft: number;
+  defendLabel: string;
+  failPenalty: string;
+  status: 'active' | 'defended' | 'failed';
+}
+
+export interface PassPlayCourtState {
+  speakerIndex: number;
+  secondsLeft: number;
+  reactions: Array<{ nick: string; label: 'Wierzę' | 'Ściema!' | 'Zarzut!' }>;
 }
 
 export interface PassPlayPlayer {
@@ -756,6 +820,9 @@ export interface PassPlayPlayer {
   item: string;
   forbiddenWord: string;
   voteTarget: string;
+  sideRole?: PassPlaySideRole;
+  influence?: number;
+  stolenEvidenceCount?: number;
 }
 
 export interface PassPlayActiveState {
@@ -785,7 +852,10 @@ export interface PassPlayActiveState {
   caseEventIndex?: number;
   eventLog?: string[];
   roundSeconds?: number;
-  stage: 'setup' | 'deal' | 'play' | 'vote' | 'finale';
+  stage: 'setup' | 'deal' | 'play' | 'court' | 'vote' | 'finale';
+  auction?: PassPlayAuctionState | null;
+  liveChallenge?: PassPlayLiveChallenge | null;
+  court?: PassPlayCourtState | null;
   players: PassPlayPlayer[];
   currentIndex: number;
   tension: number;

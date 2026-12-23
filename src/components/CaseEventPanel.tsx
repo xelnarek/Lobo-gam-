@@ -40,7 +40,7 @@ export function CaseEventPanel({ event, lastOutcome, selectedChoiceId, choiceCou
     ) : null;
   }
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/90 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="case-event-title">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/92 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="case-event-title">
       <section className="case-event-card my-auto w-full max-w-2xl overflow-hidden border border-[var(--accent)]/70 bg-[var(--surface)] shadow-[0_24px_80px_rgba(0,0,0,.7)]">
         <div className="border-b border-[var(--border-strong)] bg-[#0a0a0d] px-4 py-3 sm:px-5">
           <div className="flex items-center justify-between gap-3">

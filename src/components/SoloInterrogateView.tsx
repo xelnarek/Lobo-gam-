@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Camera, Check, Flame, Lightbulb, Timer } from 'lucide-react';
+import { ArrowRight, Camera, Check, Flame, Timer } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import type { InterrogationEval } from '@/src/lib/game-stages';
 import { NpcPortrait } from './NpcPortrait';
@@ -21,6 +21,9 @@ interface SoloInterrogateViewProps {
   eliminatedIdx?: number | null;
   checking?: boolean;
   roundScore?: number;
+  timerFrozen?: boolean;
+  shieldActive?: boolean;
+  doubleStakesActive?: boolean;
   portraitBusyId?: string | null;
   portraitError?: string;
   onUseHint?: () => void;
@@ -43,6 +46,9 @@ export function SoloInterrogateView({
   eliminatedIdx = null,
   checking = false,
   roundScore = 0,
+  timerFrozen = false,
+  shieldActive = false,
+  doubleStakesActive = false,
   portraitBusyId = null,
   portraitError,
   onUseHint,
@@ -106,14 +112,8 @@ export function SoloInterrogateView({
   const displayStreak = pendingEval ? pendingEval.nextStreak : (active.interrogationStreak ?? 0);
   const displayHits = (active.interrogationHits ?? 0) + (pendingEval?.correct ? 1 : 0);
 
-  const handleUseHint = () => {
-    if (hintUsed || checking || pendingEval || !onUseHint) return;
-    audioEngine.playSfx('leakRadio', settings.sfxEnabled);
-    onUseHint();
-  };
-
   return (
-    <div className="noir-investigation-shell interrogation-room mx-auto max-w-3xl space-y-4 rounded-xl px-2 py-3 pb-16 sm:px-3">
+    <div className="noir-investigation-shell interrogation-room mx-auto max-w-3xl space-y-4 rounded-xl px-2 py-3 pb-6 sm:px-3">
       {/* Round progress stepper */}
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4" aria-label="Etapy przesłuchania">
         {rounds.map((r, idx) => {
@@ -168,18 +168,32 @@ export function SoloInterrogateView({
 
           <span
             className={`flex items-center gap-1.5 font-mono-dossier text-sm font-bold tabular-nums ${
-              urgent ? 'text-red-400 tension-pulse' : 'text-[var(--accent)]'
+              timerFrozen
+                ? 'text-sky-300'
+                : urgent
+                  ? 'text-red-400 tension-pulse'
+                  : 'text-[var(--accent)]'
             }`}
           >
             <Timer className="h-4 w-4" />
-            {pendingEval ? 'Pauza' : `${interroTimer}s`}
+            {pendingEval ? 'Pauza' : timerFrozen ? `Zamrożony (${interroTimer}s)` : `${interroTimer}s`}
           </span>
         </div>
 
+        {(timerFrozen || shieldActive || doubleStakesActive) && (
+          <div className="relative z-10 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-dossier text-[10px] font-bold uppercase tracking-wider">
+            {timerFrozen && <span className="text-sky-300">Zimny pot · Zegar stoi</span>}
+            {shieldActive && <span className="text-emerald-300">Żelazna pieczęć · Tarcza serii</span>}
+            {doubleStakesActive && <span className="text-red-300">Podwójna stawka 2× aktywna</span>}
+          </div>
+        )}
+
         <div className="relative z-10 mt-3 h-2 w-full overflow-hidden rounded-sm bg-zinc-900 ring-1 ring-inset ring-zinc-700/80">
           <div
-            className={`h-full transition-all duration-700 ${urgent ? 'bg-red-500' : 'bg-[var(--accent)]'}`}
-            style={{ width: `${pendingEval ? 100 : pct}%` }}
+            className={`h-full transition-all duration-700 ${
+              timerFrozen ? 'bg-sky-400' : urgent ? 'bg-red-500' : 'bg-[var(--accent)]'
+            }`}
+            style={{ width: `${pendingEval || timerFrozen ? 100 : pct}%` }}
           />
         </div>
       </div>
@@ -215,17 +229,6 @@ export function SoloInterrogateView({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {onUseHint && !pendingEval && (
-              <button
-                type="button"
-                disabled={hintUsed || busy || checking}
-                onClick={handleUseHint}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--accent)]/60 bg-zinc-950 px-2.5 font-mono-dossier text-[10px] font-bold text-[var(--accent)] transition hover:bg-zinc-900 disabled:opacity-40"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                {hintUsed ? 'Użyto' : '50/50'}
-              </button>
-            )}
             {onUpgradePortrait && (
               <button
                 type="button"

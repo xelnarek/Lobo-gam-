@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { generateFinalePosterPng } from '@/src/lib/poster';
+import { summarizeAceOutcomes } from '@/src/lib/solo-new-mechanics';
 import { StampBadge } from './DossierSvg';
 import { NpcPortrait } from './NpcPortrait';
 import { Teleprompter } from './Teleprompter';
@@ -231,6 +232,46 @@ export function FinaleView({
               </ul>
             </div>
           )}
+
+          {finale.aceOutcomes && finale.aceOutcomes.length > 0 && (() => {
+            const summary = summarizeAceOutcomes(finale.aceOutcomes);
+            return (
+              <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink)]">Asy i blefy śledczego</h2>
+                  <span className="font-mono-dossier text-xs tabular-nums text-[var(--accent)]">
+                    Trafione: {summary.hits} · Spalone: {summary.backfires} · Bilans: {summary.netPoints >= 0 ? `+${summary.netPoints}` : summary.netPoints} pkt
+                  </span>
+                </div>
+                <ul className="divide-y divide-[var(--border)]">
+                  {finale.aceOutcomes.map((entry, idx) => (
+                    <li key={`${entry.cardId}-${idx}`} className="flex items-start justify-between gap-3 py-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--ink)]">
+                          {entry.title}{' '}
+                          <span
+                            className={`font-mono-dossier text-[10px] uppercase ${
+                              entry.status === 'hit'
+                                ? 'text-emerald-400'
+                                : entry.status === 'backfire'
+                                  ? 'text-red-400'
+                                  : 'text-amber-300'
+                            }`}
+                          >
+                            · {entry.status === 'hit' ? 'Trafiony' : entry.status === 'backfire' ? 'Spalony' : 'Bezpieczny'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[var(--ink-muted)]">{entry.note}</p>
+                      </div>
+                      <span className="shrink-0 font-mono-dossier font-bold tabular-nums text-[var(--accent)]">
+                        {entry.pointsDelta > 0 ? `+${entry.pointsDelta}` : entry.pointsDelta} pkt
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
 
           <div className="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
             <h2 className="font-display text-xl font-bold text-[var(--ink)]">Rozbicie punktów</h2>

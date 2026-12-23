@@ -35,8 +35,23 @@ import { getPassPlaySteps } from '@/src/lib/game-stages';
 import { generateFinalePosterPng } from '@/src/lib/poster';
 import { scorePassPlayVotes } from '@/src/lib/scoring';
 import { savePassPlay } from '@/src/lib/storage';
+import {
+  applyAuctionBid,
+  evaluateStealOutcome,
+  pickLiveChallenge,
+  scoreSideRoleBonus,
+  STARTING_INFLUENCE,
+  type CourtReactionLabel,
+} from '@/src/lib/table-mechanics';
+import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import { CaseEventPanel } from './CaseEventPanel';
 import { StingerOverlay } from './StingerOverlay';
+import {
+  CourtroomPanel,
+  EvidenceAuctionCard,
+  LiveSabotageChallengeCard,
+  SideRoleCard,
+} from './TableMechanicsPanels';
 import { TensionMeter } from './TensionMeter';
 import { ThemeArtwork } from './ThemeArtwork';
 
@@ -44,6 +59,7 @@ interface PassPlayViewProps {
   settings: GameSettings;
   initialSession?: PassPlayActiveState | null;
   onExit: () => void;
+  onSceneStageChange?: (stage: NoirCameraStage) => void;
 }
 
 const TIMER_OPTIONS = [
@@ -60,7 +76,12 @@ function formatTimer(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewProps) {
+export function PassPlayView({
+  settings,
+  initialSession,
+  onExit,
+  onSceneStageChange,
+}: PassPlayViewProps) {
   const [session, setSession] = useState<PassPlayActiveState | null>(initialSession ?? null);
   const [nickDraft, setNickDraft] = useState('');
   const [nicks, setNicks] = useState<string[]>(['Gracz 1', 'Gracz 2']);
@@ -76,8 +97,66 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const [stinger, setStinger] = useState<string | null>(null);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [actorIdx, setActorIdx] = useState<number>(0);
+  const [stealTargetIdx, setStealTargetIdx] = useState<number>(1);
+  const [challengeSecLeft, setChallengeSecLeft] = useState<number>(0);
+  const [courtSecLeft, setCourtSecLeft] = useState<number>(30);
   const holdRafRef = useRef<number | null>(null);
   const holdStartRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!onSceneStageChange) return;
+    if (session?.stage === 'court') {
+      onSceneStageChange('court');
+    } else if (session?.stage === 'finale') {
+      onSceneStageChange('finale');
+    } else {
+      onSceneStageChange('pass_play');
+    }
+  }, [session?.stage, onSceneStageChange]);
+
+  useEffect(() => {
+    if (!session?.liveChallenge || session.liveChallenge.status !== 'active') return;
+    if (challengeSecLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setChallengeSecLeft((prev) => {
+        if (prev <= 1) {
+          audioEngine.playSfx('twistDrop', settings.sfxEnabled);
+          setSession((cur) => {
+            if (!cur?.liveChallenge || cur.liveChallenge.status !== 'active') return cur;
+            return {
+              ...cur,
+              tension: Math.min(100, cur.tension + 15),
+              liveChallenge: { ...cur.liveChallenge, status: 'failed', secondsLeft: 0 },
+              eventLog: [
+                ...(cur.eventLog ?? []),
+                `Sabotaż nieodparty (${cur.liveChallenge.title}) — +15% napięcia!`,
+              ].slice(-6),
+            };
+          });
+          setStinger('KARA!');
+          setTimeout(() => setStinger(null), 900);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [session?.liveChallenge?.id, session?.liveChallenge?.status, challengeSecLeft, settings.sfxEnabled]);
+
+  useEffect(() => {
+    if (session?.stage !== 'court' || courtSecLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setCourtSecLeft((prev) => {
+        if (prev <= 1) {
+          audioEngine.playSfx('gavel', settings.sfxEnabled);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [session?.stage, courtSecLeft, settings.sfxEnabled]);
 
   useEffect(() => {
     const lock = () => {
@@ -332,6 +411,208 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
     });
   };
 
+  const placeAuctionBid = (amount: number) => {
+    if (!session?.auction) return;
+    const bidder = session.players[actorIdx % session.players.length];
+    if (!bidder) return;
+    const res = applyAuctionBid({
+      auction: session.auction,
+      bidderId: bidder.id,
+      bidderNick: bidder.nick,
+      bidderInfluence: bidder.influence ?? STARTING_INFLUENCE,
+      amount,
+    });
+    if (!res.ok) {
+      setNotice(res.error);
+      return;
+    }
+    audioEngine.playSfx('coinClink', settings.sfxEnabled);
+    setNotice('');
+    setSession({
+      ...session,
+      auction: res.auction,
+    });
+  };
+
+  const closeAuction = () => {
+    if (!session?.auction || session.auction.closed) return;
+    const winnerId = session.auction.leaderId;
+    const bid = session.auction.currentBid;
+    const updatedPlayers = winnerId
+      ? session.players.map((p) =>
+          p.id === winnerId
+            ? { ...p, influence: Math.max(0, (p.influence ?? STARTING_INFLUENCE) - bid) }
+            : p
+        )
+      : session.players;
+    const revealedSet = new Set(session.revealedEvidenceIds ?? []);
+    if (winnerId && session.auction.evidenceId) {
+      revealedSet.add(session.auction.evidenceId);
+    }
+    audioEngine.playSfx('gavel', settings.sfxEnabled);
+    setStinger(winnerId ? 'SPRZEDANO!' : 'ZAMKNIĘTO');
+    setTimeout(() => setStinger(null), 900);
+    setSession({
+      ...session,
+      players: updatedPlayers,
+      revealedEvidenceIds: [...revealedSet],
+      auction: { ...session.auction, closed: true },
+      eventLog: [
+        ...(session.eventLog ?? []),
+        winnerId
+          ? `${session.auction.leaderNick} wygrywa licytację za ${bid} żet. (${session.auction.evidenceTitle}).`
+          : `Licytacja „${session.auction.evidenceTitle}” zamknięta bez ofert.`,
+      ].slice(-6),
+    });
+  };
+
+  const openNextAuction = () => {
+    if (!session) return;
+    const hidden = (session.publicEvidence ?? []).find(
+      (item) => !(session.revealedEvidenceIds ?? []).includes(item.id)
+    );
+    if (!hidden) {
+      setNotice('Wszystkie dowody są już jawne — brak koperty na licytację.');
+      return;
+    }
+    audioEngine.playSfx('lampClick', settings.sfxEnabled);
+    setNotice('');
+    setSession({
+      ...session,
+      auction: {
+        evidenceId: hidden.id,
+        evidenceTitle: hidden.title,
+        evidenceDescription: hidden.description,
+        currentBid: 0,
+        leaderId: null,
+        leaderNick: null,
+        closed: false,
+      },
+    });
+  };
+
+  const attemptStealEvidence = () => {
+    if (!session || session.players.length < 2) return;
+    const safeAttackerIdx = actorIdx % session.players.length;
+    const safeTargetIdx = stealTargetIdx % session.players.length;
+    if (safeAttackerIdx === safeTargetIdx) {
+      setNotice('Wybierz innego gracza, któremu chcesz podkraść trop.');
+      return;
+    }
+    const attacker = session.players[safeAttackerIdx];
+    const target = session.players[safeTargetIdx];
+    const outcome = evaluateStealOutcome({
+      attackerNick: attacker.nick,
+      targetNick: target.nick,
+      attackerInfluence: attacker.influence ?? STARTING_INFLUENCE,
+      seed: Math.floor(Date.now() / 1000) + safeAttackerIdx * 7 + safeTargetIdx * 13,
+    });
+    if (!outcome.ok) {
+      setNotice(outcome.error);
+      return;
+    }
+    const updatedPlayers = session.players.map((p, idx) =>
+      idx === safeAttackerIdx
+        ? {
+            ...p,
+            influence: outcome.nextAttackerInfluence,
+            stolenEvidenceCount: (p.stolenEvidenceCount ?? 0) + (outcome.success ? 1 : 0),
+          }
+        : p
+    );
+    audioEngine.playSfx(outcome.success ? 'coinClink' : 'twistDrop', settings.sfxEnabled);
+    setStinger(outcome.success ? 'PODKRADZIONO!' : 'PRZYŁAPANY!');
+    setTimeout(() => setStinger(null), 950);
+    setNotice('');
+    setSession({
+      ...session,
+      players: updatedPlayers,
+      tension: Math.min(100, session.tension + outcome.tensionDelta),
+      eventLog: [...(session.eventLog ?? []), outcome.logText].slice(-6),
+    });
+  };
+
+  const triggerLiveChallenge = () => {
+    if (!session) return;
+    const challenge = pickLiveChallenge(
+      Math.floor(Date.now() / 1000),
+      Math.max(1, session.activeTwistIndex + 1)
+    );
+    setChallengeSecLeft(challenge.secondsLeft);
+    audioEngine.playSfx('twistDrop', settings.sfxEnabled);
+    setStinger('ALARM!');
+    setTimeout(() => setStinger(null), 850);
+    setSession({ ...session, liveChallenge: challenge });
+  };
+
+  const defendLiveChallenge = () => {
+    if (!session?.liveChallenge || session.liveChallenge.status !== 'active') return;
+    audioEngine.playSfx('click', settings.sfxEnabled);
+    setStinger('ODPARTO!');
+    setTimeout(() => setStinger(null), 800);
+    setChallengeSecLeft(0);
+    setSession({
+      ...session,
+      tension: Math.max(0, session.tension - 4),
+      liveChallenge: { ...session.liveChallenge, status: 'defended', secondsLeft: 0 },
+      eventLog: [
+        ...(session.eventLog ?? []),
+        `Odparto sabotaż „${session.liveChallenge.title}” na czas (-4% napięcia).`,
+      ].slice(-6),
+    });
+  };
+
+  const enterCourtStage = () => {
+    if (!session) return;
+    audioEngine.playSfx('gavel', settings.sfxEnabled);
+    setStinger('SĄD!');
+    setTimeout(() => setStinger(null), 950);
+    setCourtSecLeft(30);
+    setSession({
+      ...session,
+      stage: 'court',
+      court: {
+        speakerIndex: 0,
+        secondsLeft: 30,
+        reactions: [],
+      },
+    });
+  };
+
+  const reactInCourt = (label: CourtReactionLabel) => {
+    if (!session?.court) return;
+    const reactor = session.players[actorIdx % session.players.length];
+    if (!reactor) return;
+    audioEngine.playSfx(label === 'Ściema!' ? 'stampSlam' : 'click', settings.sfxEnabled);
+    setSession({
+      ...session,
+      court: {
+        ...session.court,
+        reactions: [...session.court.reactions, { nick: reactor.nick, label }].slice(-24),
+      },
+    });
+  };
+
+  const nextCourtSpeaker = () => {
+    if (!session?.court) return;
+    const nextIdx = session.court.speakerIndex + 1;
+    if (nextIdx >= session.players.length) {
+      setSession({ ...session, stage: 'vote', currentIndex: 0 });
+      setCurtainOpen(true);
+      return;
+    }
+    audioEngine.playSfx('gavel', settings.sfxEnabled);
+    setCourtSecLeft(30);
+    setSession({
+      ...session,
+      court: {
+        ...session.court,
+        speakerIndex: nextIdx,
+        secondsLeft: 30,
+      },
+    });
+  };
+
   const archivePassPlaySilently = async (finishedSession: PassPlayActiveState, won: boolean) => {
     try {
       const token = await getAuthIdToken();
@@ -366,6 +647,24 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
       const scored = isCoopNpc
         ? scorePassPlayCoopNpc(updatedPlayers, session.culpritId)
         : scorePassPlayVotes(updatedPlayers, session.culpritId);
+      const anyWrongVoteOrTie = scored.isTie || !scored.culpritCaught;
+      const auctionWinnerId = session.auction?.closed ? session.auction.leaderId : null;
+      const enrichedAwards = scored.awards.map((award) => {
+        const playerObj = updatedPlayers.find((p) => p.id === award.uid);
+        if (!playerObj) return award;
+        const sideBonus = scoreSideRoleBonus(playerObj, {
+          wonAuction: auctionWinnerId === playerObj.id,
+          anyWrongVoteOrTie,
+          correctVote: award.correct,
+          isTie: scored.isTie,
+        });
+        if (sideBonus <= 0) return award;
+        return {
+          ...award,
+          points: award.points + sideBonus,
+          titleAward: `${award.titleAward} + ${playerObj.sideRole?.title ?? 'Bonus'} (+${sideBonus})`,
+        };
+      });
 
       const finale: FinaleResponse = {
         gameId: session.gameId,
@@ -406,11 +705,11 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
         chronicleText: `${session.caseTitle} — ${
           scored.isTie ? 'remis w głosowaniu' : scored.culpritCaught ? 'sprawca wskazany' : 'błędne oskarżenie'
         }: ${session.culpritName}.`,
-        breakdown: scored.awards.map((a) => ({
+        breakdown: enrichedAwards.map((a) => ({
           label: `${a.nick} · ${a.titleAward}`,
           points: a.points,
         })),
-        awards: scored.awards,
+        awards: enrichedAwards,
         interrogationFeedback: [],
         intensity: session.settings.intensity,
         fallbackUsed: true,
@@ -448,7 +747,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
 
   if (!session) {
     return (
-      <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
+      <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/76 px-4 pb-8 pt-4 text-zinc-100">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-amber-500" />
@@ -619,7 +918,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const npcSuspects = session.suspects ?? [];
 
   return (
-    <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
+    <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/76 px-4 pb-8 pt-4 text-zinc-100">
       <StingerOverlay label={stinger} onDismiss={() => setStinger(null)} />
 
       {eventModalOpen && session.activeEvent && (
@@ -654,7 +953,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
         </button>
       </div>
 
-      <nav aria-label="Etapy partii Pass and Play" className="mb-3 grid grid-cols-4 gap-1.5">
+      <nav aria-label="Etapy partii Pass and Play" className="mb-3 grid grid-cols-5 gap-1">
         {getPassPlaySteps(session.stage).map((st) => {
           const isActive = st.state === 'active';
           const isDone = st.state === 'done';
@@ -778,6 +1077,13 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
                   <p className="font-mono text-[11px] text-red-400">
                     Zakazane słowo: „{currentPlayer.forbiddenWord}”
                   </p>
+                )}
+                {currentPlayer.sideRole && (
+                  <SideRoleCard
+                    role={currentPlayer.sideRole}
+                    influence={currentPlayer.influence ?? STARTING_INFLUENCE}
+                    stolenCount={currentPlayer.stolenEvidenceCount ?? 0}
+                  />
                 )}
               </div>
             )}
@@ -942,6 +1248,85 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
             </div>
           )}
 
+          <EvidenceAuctionCard
+            auction={session.auction}
+            maxInfluence={session.players[actorIdx % session.players.length]?.influence ?? STARTING_INFLUENCE}
+            canClose={Boolean(session.auction && !session.auction.closed)}
+            canStartNew={Boolean(!session.auction || session.auction.closed)}
+            onBid={placeAuctionBid}
+            onClose={closeAuction}
+            onStartNew={openNextAuction}
+            bidderLabel={`Oferuje: ${session.players[actorIdx % session.players.length]?.nick ?? ''} (${session.players[actorIdx % session.players.length]?.influence ?? STARTING_INFLUENCE} żet.)`}
+            bidderPicker={
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  Aktywny gracz:
+                </span>
+                {session.players.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActorIdx(idx)}
+                    className={`min-h-[36px] rounded-md border px-2.5 font-mono text-[10px] font-semibold transition ${
+                      actorIdx % session.players.length === idx
+                        ? 'border-amber-500 bg-amber-950/40 text-amber-300'
+                        : 'border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:border-zinc-600'
+                    }`}
+                  >
+                    {p.nick} · {p.influence ?? STARTING_INFLUENCE}
+                  </button>
+                ))}
+              </div>
+            }
+          />
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/78 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+                  Podkradnij trop (1 żeton wpływów)
+                </p>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  {session.players[actorIdx % session.players.length]?.nick} ryzykuje rękę w teczce sąsiada.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Cel podkradnięcia"
+                  value={stealTargetIdx % session.players.length}
+                  onChange={(e) => setStealTargetIdx(Number(e.target.value))}
+                  className="min-h-[44px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 font-mono text-xs text-zinc-200"
+                >
+                  {session.players.map((p, idx) => (
+                    <option key={p.id} value={idx}>
+                      {p.nick}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={attemptStealEvidence}
+                  className="min-h-[44px] rounded-lg border border-amber-600/60 bg-amber-950/30 px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/45"
+                >
+                  Podkradnij
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <LiveSabotageChallengeCard
+            challenge={session.liveChallenge}
+            secondsLeft={challengeSecLeft}
+            canTrigger={!session.liveChallenge || session.liveChallenge.status !== 'active'}
+            onTrigger={triggerLiveChallenge}
+            onDefend={defendLiveChallenge}
+            statusNote={
+              session.liveChallenge?.status === 'defended'
+                ? 'Stół zachował zimną krew. Możesz odpalić kolejny alarm.'
+                : 'Sabotaż wszedł w życie — napięcie rośnie!'
+            }
+          />
+
           <div className="mt-auto flex flex-col gap-2">
             {session.activeEvent && (
               <button
@@ -965,15 +1350,57 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
             </button>
             <button
               type="button"
-              onClick={() => {
-                setSession({ ...session, stage: 'vote', currentIndex: 0 });
-                setCurtainOpen(true);
-              }}
-              className="min-h-[52px] w-full rounded-lg bg-amber-600 font-display text-lg font-bold uppercase tracking-widest text-zinc-950"
+              onClick={enterCourtStage}
+              className="min-h-[52px] w-full rounded-lg bg-amber-600 font-display text-lg font-bold uppercase tracking-widest text-zinc-950 transition hover:bg-amber-500"
             >
-              PRZEJDŹ DO GŁOSOWANIA
+              PRZEJDŹ DO SĄDU
             </button>
           </div>
+        </div>
+      )}
+
+      {session.stage === 'court' && (
+        <div className="flex flex-1 flex-col gap-3">
+          <TensionMeter value={session.tension} />
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/75 p-2.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              Kto reaguje:
+            </span>
+            {session.players.map((p, idx) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setActorIdx(idx)}
+                className={`min-h-[36px] rounded-md border px-2.5 font-mono text-[10px] font-semibold transition ${
+                  actorIdx % session.players.length === idx
+                    ? 'border-amber-500 bg-amber-950/40 text-amber-300'
+                    : 'border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:border-zinc-600'
+                }`}
+              >
+                {p.nick}
+              </button>
+            ))}
+          </div>
+          <CourtroomPanel
+            speakerNick={session.players[session.court?.speakerIndex ?? 0]?.nick ?? currentPlayer.nick}
+            speakerIndex={session.court?.speakerIndex ?? 0}
+            totalSpeakers={session.players.length}
+            secondsLeft={courtSecLeft}
+            reactionCounts={(session.court?.reactions ?? []).reduce<Record<string, number>>((acc, item) => {
+              acc[item.label] = (acc[item.label] ?? 0) + 1;
+              return acc;
+            }, {})}
+            recentReactions={session.court?.reactions ?? []}
+            canAdvanceSpeaker={(session.court?.speakerIndex ?? 0) < session.players.length - 1}
+            canFinishCourt
+            onReact={reactInCourt}
+            onNextSpeaker={nextCourtSpeaker}
+            onFinishCourt={() => {
+              audioEngine.playSfx('gavel', settings.sfxEnabled);
+              setSession({ ...session, stage: 'vote', currentIndex: 0 });
+              setCurtainOpen(true);
+            }}
+          />
         </div>
       )}
 

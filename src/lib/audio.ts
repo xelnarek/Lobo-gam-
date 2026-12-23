@@ -15,7 +15,11 @@ export type SfxName =
   | 'twistDrop'
   | 'stampSlam'
   | 'sabotageGlitch'
-  | 'leakRadio';
+  | 'leakRadio'
+  | 'gavel'
+  | 'threadPull'
+  | 'coinClink'
+  | 'lampClick';
 
 const BANK_FREQS: Record<AudioBank, [number, number, number, OscillatorType]> = {
   crime: [55, 82.41, 210, 'sawtooth'],
@@ -430,6 +434,69 @@ class LoboAudioEngine {
         beep.start(now + 0.18);
         beep.stop(now + 0.3);
       }
+      return;
+    }
+
+    if (name === 'gavel') {
+      [0, 0.24].forEach((offset, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(idx === 0 ? 165 : 140, now + offset);
+        o.frequency.exponentialRampToValueAtTime(42, now + offset + 0.14);
+        g.gain.setValueAtTime((idx === 0 ? 0.34 : 0.42) * vol, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.17);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + offset);
+        o.stop(now + offset + 0.18);
+      });
+      this.vibrate([45, 50, 75]);
+      return;
+    }
+
+    if (name === 'threadPull') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(280, now);
+      o.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'bandpass';
+      lp.frequency.value = 920;
+      g.gain.setValueAtTime(0.08 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      o.connect(lp).connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.12);
+      return;
+    }
+
+    if (name === 'coinClink') {
+      [0, 0.055].forEach((offset, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(idx === 0 ? 2280 : 3040, now + offset);
+        g.gain.setValueAtTime((idx === 0 ? 0.07 : 0.05) * vol, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + offset);
+        o.stop(now + offset + 0.2);
+      });
+      return;
+    }
+
+    if (name === 'lampClick') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(980, now);
+      o.frequency.exponentialRampToValueAtTime(240, now + 0.03);
+      g.gain.setValueAtTime(0.055 * vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      o.connect(g).connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.04);
       return;
     }
 
