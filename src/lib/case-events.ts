@@ -30,7 +30,7 @@ const DECK: readonly EventTemplate[] = [
     detail: 'Każda minuta zwiększa ryzyko utraty kontaktu, ale pościg może spalić dyskrecję.',
     options: [
       { id: 'secure', label: 'Zabezpiecz wyjścia i wezwij patrol', description: 'Nie rób widowiska. Utrzymaj kontakt wzrokowy i działaj zgodnie z procedurą.', consequence: 'Świadek zostaje odnaleziony bez eskalacji. Można wrócić do rozmowy.', effects: { tensionDelta: 4, nervesDelta: 1, suspicionDelta: -2, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: -5 } },
-      { id: 'risk', label: 'Ruszasz za nim natychmiast', description: 'Samodzielnie przecinasz mu drogę, zanim zniknie za rogiem.', consequence: 'Udaje się go zatrzymać, ale całe otoczenie wie już, że śledztwo nabrało tempa.', effects: { tensionDelta: 14, nervesDelta: 10, suspicionDelta: 15, scoreDelta: 55, revealEvidenceCount: 1, timeDeltaSeconds: -20 } },
+      { id: 'risk', label: 'Ruszasz śladem natychmiast', description: 'Samodzielnie przecinasz drogę uciekinierowi, zanim zniknie za rogiem.', consequence: 'Udaje się zatrzymać świadka, ale całe otoczenie wie już, że śledztwo nabrało tempa.', effects: { tensionDelta: 14, nervesDelta: 10, suspicionDelta: 15, scoreDelta: 55, revealEvidenceCount: 1, timeDeltaSeconds: -20 } },
     ],
   },
   {
@@ -173,24 +173,53 @@ function eventActLabel(sequence: number): string {
   return 'AKT III · DOMKNIĘCIE SPRAWY';
 }
 
+const MASCULINE_A_FIRST_NAMES = new Set([
+  'kuba',
+  'barnaba',
+  'bonawentura',
+  'kosma',
+  'jarema',
+  'dyzma',
+  'saba',
+  'nikita',
+  'luka',
+]);
+
+const FEMININE_NON_A_HINTS = new Set(['beatrice', 'carmen', 'ines', 'iris', 'noemi', 'ruth', 'nel']);
+
+export function inferPolishGender(name: string | undefined): 'f' | 'm' {
+  if (!name) return 'm';
+  const cleaned = name
+    .trim()
+    .toLowerCase()
+    .replace(/^["„']+|["”',.:;!?]+$/g, '');
+  if (!cleaned) return 'm';
+  const firstToken = cleaned.split(/\s+/)[0] ?? '';
+  if (!firstToken) return 'm';
+  if (MASCULINE_A_FIRST_NAMES.has(firstToken)) return 'm';
+  if (FEMININE_NON_A_HINTS.has(firstToken)) return 'f';
+  if (firstToken.endsWith('a')) return 'f';
+  return 'm';
+}
+
 const STORY_BEATS: readonly StoryBeat[] = [
   {
     kicker: 'ETAP 1 / ZEZNANIE',
     title: 'Pierwsza wersja zaczyna pękać',
-    narration: 'W sprawie „{case}” wraca zeznanie {suspect}. Jego wersja brzmi: „{alibi}”. Nie wiadomo jeszcze, czy to pomyłka, czy celowe zatajenie.',
+    narration: 'W sprawie „{case}” wraca zeznanie {suspect}. {possessive} wersja brzmi: „{alibi}”. Nie wiadomo jeszcze, czy to pomyłka, czy celowe zatajenie.',
     detail: 'Nie oskarżaj na wyczucie. Zabezpiecz ślad, sprawdź wersję świadka albo zastaw kontrolowaną przynętę.',
   },
   {
     kicker: 'ETAP 2 / ŁAŃCUCH DOWODOWY',
     title: 'Przedmiot zmienia znaczenie',
-    narration: 'Na stół wraca {evidence}. Jego pochodzenie prowadzi do miejsca: {location}. {suspect} twierdzi, że nie miał z nim nic wspólnego.',
+    narration: 'Na stół wraca {evidence}. Jego pochodzenie prowadzi do miejsca: {location}. {suspect} twierdzi, że nie {had} z nim nic wspólnego.',
     detail: 'Sprawdź drogę przedmiotu. Możesz zachować oryginał, przycisnąć świadka albo wywołać kontrolowaną reakcję.',
   },
   {
     kicker: 'ETAP 3 / OŚ CZASU',
     title: 'Godzina bez potwierdzenia',
     narration: '{suspect} utrzymuje swoją wersję: „{alibi}”. Drugi ślad nie potwierdza jeszcze tej opowieści. W aktach zostaje luka, której nie wolno wypełniać zgadywaniem.',
-    detail: 'Porównaj źródła, sprawdź świadka albo podsuń mu kontrolowaną informację i obserwuj, co wróci.',
+    detail: 'Porównaj źródła, sprawdź świadka albo podsuń {him} kontrolowaną informację i obserwuj, co wróci.',
   },
   {
     kicker: 'ETAP 4 / FAŁSZYWY TROP',
@@ -219,7 +248,10 @@ const STORY_BEATS: readonly StoryBeat[] = [
 ];
 
 function fillBeat(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(case|suspect|other|alibi|evidence|location)\}/g, (_match, key: string) => values[key] || 'brak potwierdzenia');
+  return template.replace(
+    /\{(case|suspect|other|alibi|evidence|location|possessive|had|him)\}/g,
+    (_match, key: string) => values[key] || 'brak potwierdzenia'
+  );
 }
 
 function eventOption(
@@ -294,6 +326,7 @@ export function generateCaseEvent(
   const clueB = hidden[1];
   const clueC = hidden[2];
   const location = publicEvidence?.foundAt || context.settingLabel || 'miejsca zdarzenia';
+  const suspectGender = inferPolishGender(suspect?.name);
   const values = {
     case: context.caseTitle.slice(0, 80),
     suspect: suspect?.name || 'świadek z protokołu',
@@ -301,6 +334,9 @@ export function generateCaseEvent(
     alibi: suspect?.alibi || suspect?.testimony || 'nie pamiętam dokładnej godziny',
     evidence: publicEvidence?.title || 'pierwszy zabezpieczony ślad',
     location: location.slice(0, 70),
+    possessive: suspectGender === 'f' ? 'Jej' : 'Jego',
+    had: suspectGender === 'f' ? 'miała' : 'miał',
+    him: suspectGender === 'f' ? 'jej' : 'mu',
   };
   const beat = STORY_BEATS[(safeSequence - 1) % STORY_BEATS.length];
   const focusSuspect = suspect;

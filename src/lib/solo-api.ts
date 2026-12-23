@@ -1,21 +1,69 @@
 import type { FinaleResponse, InterrogationApproach, SoloActiveState, TwistResponse } from '@/src/types/game';
 
-async function readApiJson<T>(response: Response): Promise<T> {
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const serverMessage =
-      payload &&
-      typeof payload === 'object' &&
-      'error' in payload &&
-      typeof payload.error === 'string'
-        ? payload.error
-        : `Serwer zwrócił błąd HTTP ${response.status}.`;
-    throw new Error(serverMessage);
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+export async function fetchJsonWithRetry<T>(
+  url: string,
+  init: RequestInit,
+  options?: { timeoutMs?: number; retries?: number }
+): Promise<T> {
+  const timeoutMs = options?.timeoutMs ?? 25000;
+  const maxRetries = options?.retries ?? 1;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const signal =
+      init.signal && 'any' in AbortSignal
+        ? AbortSignal.any([init.signal, controller.signal])
+        : controller.signal;
+
+    try {
+      const response = await fetch(url, { ...init, signal });
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (TRANSIENT_STATUSES.has(response.status) && attempt < maxRetries) {
+          await new Promise((r) => setTimeout(r, 380));
+          continue;
+        }
+        if (response.status === 404) {
+          throw new Error(
+            'Serwerowe API gry nie jest dostępne pod tym adresem. Sprawdź wdrożenie aplikacji.'
+          );
+        }
+        const serverMessage =
+          payload &&
+          typeof payload === 'object' &&
+          'error' in payload &&
+          typeof payload.error === 'string'
+            ? payload.error
+            : `Serwer zwrócił błąd HTTP ${response.status}.`;
+        throw new Error(serverMessage);
+      }
+
+      if (!payload || typeof payload !== 'object') {
+        throw new Error('Serwer zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.');
+      }
+      return payload as T;
+    } catch (error) {
+      const isTimeoutOrNet =
+        error instanceof TypeError ||
+        (error instanceof DOMException && error.name === 'AbortError');
+      if (isTimeoutOrNet && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 380));
+        continue;
+      }
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error('Przekroczono czas oczekiwania na odpowiedź serwera.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Serwer zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.');
-  }
-  return payload as T;
+
+  throw new Error('Nie udało się pobrać odpowiedzi z serwera.');
 }
 
 export async function requestSoloFinale(
@@ -32,7 +80,7 @@ export async function requestSoloFinale(
   }
 ): Promise<FinaleResponse> {
   const elapsedSeconds = Math.max(1, Math.round((Date.now() - active.startedAt) / 1000));
-  const res = await fetch('/api/gm/finale', {
+  return fetchJsonWithRetry<FinaleResponse>('/api/gm/finale', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -61,7 +109,6 @@ export async function requestSoloFinale(
       actionNotes: active.actionLog,
     }),
   });
-  return readApiJson<FinaleResponse>(res);
 }
 
 export async function requestSoloTwist(active: SoloActiveState): Promise<{
@@ -81,7 +128,7 @@ export async function requestSoloTwist(active: SoloActiveState): Promise<{
   const unprotectedIds = nonBurnedIds.filter((id) => id !== active.protectedEvidenceId);
   const availableEvIds = unprotectedIds.length > 0 ? unprotectedIds : nonBurnedIds;
 
-  const res = await fetch('/api/gm/twist', {
+  const twist = await fetchJsonWithRetry<TwistResponse>('/api/gm/twist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -100,7 +147,7 @@ export async function requestSoloTwist(active: SoloActiveState): Promise<{
   });
   return {
     nextRound,
-    twist: await readApiJson<TwistResponse>(res),
+    twist,
     elapsedSeconds: Math.round((Date.now() - active.startedAt) / 1000),
   };
 }
@@ -111,7 +158,7 @@ export async function requestSoloConfront(
   npcName: string,
   evidenceId: string
 ): Promise<TwistResponse> {
-  const res = await fetch('/api/gm/twist', {
+  return fetchJsonWithRetry<TwistResponse>('/api/gm/twist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -128,7 +175,6 @@ export async function requestSoloConfront(
       npcMemory: (active.npcMemory[npcId] ?? []).slice(-3),
     }),
   });
-  return readApiJson<TwistResponse>(res);
 }
 
 export async function requestSoloInterrogate(
@@ -147,7 +193,7 @@ export async function requestSoloInterrogate(
     .filter((item) => item.isRevealed || active.revealedEvidenceIds.includes(item.id))
     .slice(0, 4)
     .map((item) => `${item.title}: ${item.description}`.slice(0, 200));
-  const res = await fetch('/api/gm/twist', {
+  return fetchJsonWithRetry<TwistResponse>('/api/gm/twist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -167,7 +213,6 @@ export async function requestSoloInterrogate(
       previousQuestions: active.dynamicAnswers.map((a) => a.question.slice(0, 140)).slice(0, 5),
     }),
   });
-  return readApiJson<TwistResponse>(res);
 }
 
 export async function requestSoloScan(
@@ -175,7 +220,7 @@ export async function requestSoloScan(
   npcId: string,
   npcName: string
 ): Promise<TwistResponse> {
-  const res = await fetch('/api/gm/twist', {
+  return fetchJsonWithRetry<TwistResponse>('/api/gm/twist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -189,7 +234,6 @@ export async function requestSoloScan(
       npcName,
     }),
   });
-  return readApiJson<TwistResponse>(res);
 }
 
 export async function requestSuspectPortrait(
@@ -199,7 +243,7 @@ export async function requestSuspectPortrait(
 ): Promise<{ suspectId: string; portraitUrl: string }> {
   const { portraitUrl: _omitPortrait, ...suspectPayload } = suspect;
   void _omitPortrait;
-  const res = await fetch('/api/gm/portrait', {
+  return fetchJsonWithRetry<{ suspectId: string; portraitUrl: string }>('/api/gm/portrait', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -210,5 +254,4 @@ export async function requestSuspectPortrait(
       state,
     }),
   });
-  return readApiJson<{ suspectId: string; portraitUrl: string }>(res);
 }

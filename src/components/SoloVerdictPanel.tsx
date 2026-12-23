@@ -1,16 +1,17 @@
 'use client';
 
 import { CheckCircle2 } from 'lucide-react';
+import { buildContradictionMatrix } from '@/src/lib/contradiction-matrix';
 import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
 import { NpcPortrait } from './NpcPortrait';
 import type { SuspectMark } from './SoloNoirPanels';
 import type { SoloActiveState } from '@/src/types/game';
 
-const MARK_BADGE: Record<SuspectMark, { label: string; cls: string }> = {
-  none: { label: 'Bez statusu', cls: 'border-zinc-700 bg-zinc-900 text-zinc-400' },
-  suspect: { label: 'Podejrzany', cls: 'border-amber-600/80 bg-amber-950/50 text-amber-200' },
-  cleared: { label: 'Oczyszczony', cls: 'border-emerald-600/80 bg-emerald-950/45 text-emerald-200' },
-  prime: { label: 'Główny cel', cls: 'border-red-600/80 bg-red-950/55 text-red-200' },
+const MARK_STATUS_STYLE: Record<SuspectMark, { label: string; cls: string }> = {
+  none: { label: 'Bez statusu', cls: 'text-zinc-500' },
+  suspect: { label: 'Podejrzany', cls: 'text-amber-300' },
+  cleared: { label: 'Oczyszczony', cls: 'text-emerald-300' },
+  prime: { label: 'Główny cel', cls: 'text-red-400' },
 };
 
 interface SoloVerdictPanelProps {
@@ -53,6 +54,13 @@ export function SoloVerdictPanel({
     abilityUsed: Boolean(active.abilityUsed),
     abilityAvailable: settings.mechanics.specialAbility,
   });
+  const matrix = buildContradictionMatrix({
+    suspects: caseData.suspects,
+    evidence: caseData.evidence,
+    revealedEvidenceIds: active.revealedEvidenceIds,
+    burnedEvidenceIds: active.burnedEvidenceIds,
+    testedPairs,
+  });
 
   return (
     <div className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-[var(--surface)] p-4">
@@ -69,24 +77,22 @@ export function SoloVerdictPanel({
         </div>
         <p className="text-xs text-zinc-300">{progress.coachingTip}</p>
         {(pinnedCards.length > 0 || crackedHits.length > 0) && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {pinnedCards.map((ev) => (
-              <span
-                key={ev.id}
-                className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono-dossier text-[10px] text-zinc-200"
-              >
-                Trop: {ev.title}
-              </span>
-            ))}
+          <div className="space-y-1 border-t border-zinc-800/80 pt-2 font-mono-dossier text-[11px]">
+            {pinnedCards.length > 0 && (
+              <div className="text-zinc-300">
+                <span className="text-zinc-500">Przypięte tropy: </span>
+                {pinnedCards.map((ev) => ev.title).join(' · ')}
+              </div>
+            )}
             {crackedHits.map((hit) => {
               const who = caseData.suspects.find((s) => s.id === hit.npcId)?.name ?? hit.npcId;
               return (
-                <span
-                  key={`${hit.npcId}-${hit.evidenceId}`}
-                  className="inline-flex items-center gap-1 rounded border border-amber-600/80 bg-amber-950/50 px-2 py-0.5 font-mono-dossier text-[10px] text-amber-200"
-                >
-                  <CheckCircle2 className="h-3 w-3" /> {who}: {hit.note}
-                </span>
+                <div key={`${hit.npcId}-${hit.evidenceId}`} className="flex items-center gap-1.5 text-amber-200">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                  <span>
+                    {who}: {hit.note}
+                  </span>
+                </div>
               );
             })}
           </div>
@@ -95,13 +101,16 @@ export function SoloVerdictPanel({
 
       {/* Matryca dedukcji */}
       <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
-        <div className="font-mono-dossier text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-          Matryca dedukcji — porównaj podejrzanych
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono-dossier text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <span>Matryca dedukcji — porównaj podejrzanych</span>
+          <span className="text-zinc-500">
+            Macierz: {matrix.testedCount}/{matrix.totalActionablePairs} par
+          </span>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {caseData.suspects.map((s) => {
             const mark = suspectMarks[s.id] ?? 'none';
-            const badge = MARK_BADGE[mark];
+            const statusStyle = MARK_STATUS_STYLE[mark];
             const npcTests = testedPairs.filter((p) => p.npcId === s.id);
             const hitCount = npcTests.filter((p) => p.outcome === 'hit').length;
             const missCount = npcTests.length - hitCount;
@@ -119,8 +128,8 @@ export function SoloVerdictPanel({
               >
                 <div className="min-w-0">
                   <div className="truncate font-display text-sm font-bold uppercase text-zinc-100">{s.name}</div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-dossier text-[9px] uppercase">
-                    <span className={`rounded border px-1.5 py-0.5 ${badge.cls}`}>{badge.label}</span>
+                  <div className={`mt-0.5 font-mono-dossier text-[10px] uppercase tracking-wider ${statusStyle.cls}`}>
+                    {statusStyle.label}
                   </div>
                 </div>
                 <div className="shrink-0 text-right font-mono-dossier text-[10px] uppercase">

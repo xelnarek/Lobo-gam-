@@ -1,5 +1,27 @@
 import type { Metadata, Viewport } from 'next';
+import { JetBrains_Mono, Oswald, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+
+const oswald = Oswald({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['500', '600', '700'],
+  variable: '--font-oswald',
+  display: 'swap',
+});
+
+const jakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans-body',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '600', '700'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
 
 export const viewport: Viewport = {
   themeColor: '#09090b',
@@ -39,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="pl"
       data-theme="prl"
+      className={`${oswald.variable} ${jakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <body suppressHydrationWarning className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased">
         {children}

@@ -67,6 +67,30 @@ export function splitSpeechText(text: string, maxLength = 220): string[] {
   return chunks.filter(Boolean);
 }
 
+export function splitSpeechAdaptive(text: string): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  const baseChunks = splitSpeechText(normalized, 460);
+  if (baseChunks.length === 0) return [];
+  const [first, ...rest] = baseChunks;
+  if (first.length <= 160) {
+    return [first, ...rest];
+  }
+  const leadParts = splitSpeechText(first, 160);
+  return [...leadParts, ...rest];
+}
+
+export interface SpeechPlaybackState {
+  status: 'idle' | 'loading' | 'playing' | 'paused';
+  engine: 'none' | 'gemini' | 'browser';
+  chunkIndex: number;
+  totalChunks: number;
+  progressPct: number;
+  hasReplayableText: boolean;
+}
+
+const TTS_CACHE_LIMIT = 24;
+
 class LoboAudioEngine {
   private ctx: AudioContext | null = null;
   private ambientGain: GainNode | null = null;
@@ -88,6 +112,41 @@ class LoboAudioEngine {
   private preferredVoiceURI = '';
   private wakeLock: WakeLockSentinel | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private speechCache = new Map<string, AudioBuffer>();
+  private inFlightTts = new Map<string, Promise<AudioBuffer | null>>();
+  private lastSpeechArgs: { text: string; rate: number; narrator: NarratorStyle } | null = null;
+  private speechStateListeners = new Set<(state: SpeechPlaybackState) => void>();
+  private speechState: SpeechPlaybackState = {
+    status: 'idle',
+    engine: 'none',
+    chunkIndex: 0,
+    totalChunks: 0,
+    progressPct: 0,
+    hasReplayableText: false,
+  };
+
+  public getSpeechState(): SpeechPlaybackState {
+    return this.speechState;
+  }
+
+  public subscribeSpeechState(listener: (state: SpeechPlaybackState) => void): () => void {
+    this.speechStateListeners.add(listener);
+    listener(this.speechState);
+    return () => {
+      this.speechStateListeners.delete(listener);
+    };
+  }
+
+  private emitSpeechState(patch: Partial<SpeechPlaybackState>): void {
+    this.speechState = {
+      ...this.speechState,
+      ...patch,
+      hasReplayableText: Boolean(this.lastSpeechArgs),
+    };
+    for (const listener of this.speechStateListeners) {
+      listener(this.speechState);
+    }
+  }
 
   public vibrate(pattern: number | number[]): void {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -537,6 +596,68 @@ class LoboAudioEngine {
         // Ignore browser-specific cancellation errors.
       }
     }
+    this.emitSpeechState({
+      status: 'idle',
+      engine: 'none',
+      chunkIndex: 0,
+      totalChunks: 0,
+      progressPct: 0,
+    });
+  }
+
+  public pauseSpeech(): void {
+    if (this.speechState.status === 'paused' || this.speechState.status === 'idle') return;
+    if (this.speechState.engine === 'gemini' && this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend().catch(() => undefined);
+      this.setDucking(false);
+      this.emitSpeechState({ status: 'paused' });
+      return;
+    }
+    if (
+      this.speechState.engine === 'browser' &&
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.speaking &&
+      !window.speechSynthesis.paused
+    ) {
+      try {
+        window.speechSynthesis.pause();
+        this.setDucking(false);
+        this.emitSpeechState({ status: 'paused' });
+      } catch {
+        // Fallback when platform speechSynthesis refuses pause
+      }
+    }
+  }
+
+  public resumeSpeech(): void {
+    if (this.speechState.status !== 'paused') return;
+    if (this.speechState.engine === 'gemini' && this.ctx) {
+      void this.ctx.resume().catch(() => undefined);
+      this.setDucking(true);
+      this.emitSpeechState({ status: 'playing' });
+      return;
+    }
+    if (
+      this.speechState.engine === 'browser' &&
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.paused
+    ) {
+      try {
+        window.speechSynthesis.resume();
+        this.setDucking(true);
+        this.emitSpeechState({ status: 'playing' });
+      } catch {
+        // Fallback when resume fails
+      }
+    }
+  }
+
+  public replayLastSpeech(onBlocked?: () => void): void {
+    if (!this.lastSpeechArgs) return;
+    const { text, rate, narrator } = this.lastSpeechArgs;
+    this.speak(text, false, onBlocked, rate, narrator);
   }
 
   private startBrowserFallback(text: string, onBlocked?: () => void): void {
@@ -547,6 +668,7 @@ class LoboAudioEngine {
     ) {
       this.speaking = false;
       this.setDucking(false);
+      this.emitSpeechState({ status: 'idle', engine: 'none', progressPct: 0 });
       onBlocked?.();
       return;
     }
@@ -554,8 +676,16 @@ class LoboAudioEngine {
     if (this.queue.length === 0) {
       this.speaking = false;
       this.setDucking(false);
+      this.emitSpeechState({ status: 'idle', engine: 'none', progressPct: 0 });
       return;
     }
+    this.emitSpeechState({
+      status: 'playing',
+      engine: 'browser',
+      chunkIndex: 1,
+      totalChunks: this.queue.length,
+      progressPct: Math.round((1 / this.queue.length) * 100),
+    });
     this.pumpQueue(onBlocked);
   }
 
@@ -579,6 +709,7 @@ class LoboAudioEngine {
     }
 
     const requestedRate = typeof rate === 'number' ? rate : 1.0;
+    this.lastSpeechArgs = { text: cleanText, rate: requestedRate, narrator };
     const tuning = NARRATOR_TUNING[narrator];
     this.activeRate = Math.max(0.75, Math.min(1.35, requestedRate * tuning.rate));
     this.activePitch = tuning.pitch;
@@ -589,6 +720,71 @@ class LoboAudioEngine {
     this.speaking = true;
     this.setDucking(true);
     void this.speakWithGeminiTts(cleanText, requestedRate, narrator, runId, onBlocked);
+  }
+
+  private makeTtsKey(text: string, narrator: NarratorStyle, rate: number): string {
+    return `${narrator}:${rate.toFixed(2)}:${text}`;
+  }
+
+  private setCachedAudioBuffer(key: string, buffer: AudioBuffer): void {
+    if (this.speechCache.has(key)) {
+      this.speechCache.delete(key);
+    } else if (this.speechCache.size >= TTS_CACHE_LIMIT) {
+      const oldestKey = this.speechCache.keys().next().value;
+      if (oldestKey) this.speechCache.delete(oldestKey);
+    }
+    this.speechCache.set(key, buffer);
+  }
+
+  private fetchChunkBuffer(
+    chunk: string,
+    narrator: NarratorStyle,
+    rate: number,
+    ctx: AudioContext,
+    parentSignal?: AbortSignal
+  ): Promise<AudioBuffer | null> {
+    const key = this.makeTtsKey(chunk, narrator, rate);
+    const cached = this.speechCache.get(key);
+    if (cached) {
+      this.speechCache.delete(key);
+      this.speechCache.set(key, cached);
+      return Promise.resolve(cached);
+    }
+    const existing = this.inFlightTts.get(key);
+    if (existing) return existing;
+
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      const timeoutSignal =
+        typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+          ? AbortSignal.timeout(9000)
+          : undefined;
+      const signal =
+        parentSignal && timeoutSignal && 'any' in AbortSignal
+          ? AbortSignal.any([parentSignal, timeoutSignal])
+          : parentSignal ?? timeoutSignal;
+
+      try {
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: chunk, narrator, rate }),
+          signal,
+        });
+        if (!response.ok) return null;
+        const audioData = await response.arrayBuffer();
+        if (audioData.byteLength < 1000) return null;
+        const decoded = await ctx.decodeAudioData(audioData.slice(0));
+        this.setCachedAudioBuffer(key, decoded);
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.inFlightTts.delete(key);
+      }
+    })();
+
+    this.inFlightTts.set(key, promise);
+    return promise;
   }
 
   private async speakWithGeminiTts(
@@ -604,44 +800,67 @@ class LoboAudioEngine {
       return;
     }
 
-    const chunks = splitSpeechText(text, 2200);
+    const chunks = splitSpeechAdaptive(text);
+    if (chunks.length === 0) {
+      this.stopSpeech();
+      return;
+    }
+
+    const controller = new AbortController();
+    this.ttsAbortController = controller;
     let completedChunks = 0;
+
+    this.emitSpeechState({
+      status: 'loading',
+      engine: 'gemini',
+      chunkIndex: 0,
+      totalChunks: chunks.length,
+      progressPct: 0,
+    });
 
     try {
       await ctx.resume();
-      for (const chunk of chunks) {
+
+      // Pre-warm chunk 0 and chunk 1 immediately for instant first audio and zero inter-chunk gaps.
+      let currentPromise = this.fetchChunkBuffer(chunks[0], narrator, rate, ctx, controller.signal);
+      if (chunks.length > 1) {
+        void this.fetchChunkBuffer(chunks[1], narrator, rate, ctx, controller.signal);
+      }
+
+      for (let i = 0; i < chunks.length; i += 1) {
+        if (runId !== this.speechRunId || !this.speaking) return;
+        const decoded = await currentPromise;
         if (runId !== this.speechRunId || !this.speaking) return;
 
-        const controller = new AbortController();
-        this.ttsAbortController = controller;
-        let response: Response;
-        try {
-          response = await fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: chunk, narrator, rate }),
-            signal: controller.signal,
-          });
-        } finally {
-          if (this.ttsAbortController === controller) this.ttsAbortController = null;
+        if (!decoded) {
+          throw new Error('Gemini TTS returned no playable clip.');
         }
 
-        if (!response.ok) {
-          throw new Error(`Gemini TTS returned HTTP ${response.status}.`);
+        if (i + 1 < chunks.length) {
+          currentPromise = this.fetchChunkBuffer(
+            chunks[i + 1],
+            narrator,
+            rate,
+            ctx,
+            controller.signal
+          );
+          if (i + 2 < chunks.length) {
+            void this.fetchChunkBuffer(chunks[i + 2], narrator, rate, ctx, controller.signal);
+          }
         }
-
-        const audioData = await response.arrayBuffer();
-        if (audioData.byteLength < 1000) {
-          throw new Error('Gemini TTS returned an empty audio clip.');
-        }
-
-        const decoded = await ctx.decodeAudioData(audioData.slice(0));
-        if (runId !== this.speechRunId || !this.speaking) return;
 
         const source = ctx.createBufferSource();
         source.buffer = decoded;
         source.connect(ctx.destination);
         this.activeTtsSource = source;
+
+        this.emitSpeechState({
+          status: 'playing',
+          engine: 'gemini',
+          chunkIndex: i + 1,
+          totalChunks: chunks.length,
+          progressPct: Math.min(95, Math.round(((i + 0.35) / chunks.length) * 100)),
+        });
 
         await new Promise<void>((resolve, reject) => {
           source.onended = () => resolve();
@@ -654,20 +873,33 @@ class LoboAudioEngine {
 
         if (this.activeTtsSource === source) this.activeTtsSource = null;
         completedChunks += 1;
+
+        this.emitSpeechState({
+          chunkIndex: completedChunks,
+          totalChunks: chunks.length,
+          progressPct: Math.round((completedChunks / chunks.length) * 100),
+        });
       }
 
       if (runId === this.speechRunId) {
+        if (this.ttsAbortController === controller) this.ttsAbortController = null;
         this.speaking = false;
         this.setDucking(false);
+        this.emitSpeechState({
+          status: 'idle',
+          engine: 'none',
+          chunkIndex: chunks.length,
+          totalChunks: chunks.length,
+          progressPct: 100,
+        });
       }
     } catch {
       if (runId !== this.speechRunId || !this.speaking) return;
-      this.ttsAbortController?.abort();
-      this.ttsAbortController = null;
+      controller.abort();
+      if (this.ttsAbortController === controller) this.ttsAbortController = null;
       this.activeTtsSource = null;
-      const fallbackText = completedChunks > 0
-        ? chunks.slice(completedChunks).join(' ')
-        : text;
+      const fallbackText =
+        completedChunks > 0 ? chunks.slice(completedChunks).join(' ') : text;
       this.startBrowserFallback(fallbackText, onBlocked);
     }
   }
@@ -676,14 +908,30 @@ class LoboAudioEngine {
     if (this.queue.length === 0) {
       this.speaking = false;
       this.setDucking(false);
+      this.emitSpeechState({
+        status: 'idle',
+        engine: 'none',
+        progressPct: 100,
+      });
       return;
     }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       this.speaking = false;
       this.setDucking(false);
+      this.emitSpeechState({ status: 'idle', engine: 'none', progressPct: 0 });
       onBlocked?.();
       return;
     }
+
+    const total = Math.max(this.speechState.totalChunks, this.queue.length);
+    const doneBefore = Math.max(0, total - this.queue.length);
+    this.emitSpeechState({
+      status: 'playing',
+      engine: 'browser',
+      chunkIndex: doneBefore + 1,
+      totalChunks: total,
+      progressPct: Math.round(((doneBefore + 0.5) / total) * 100),
+    });
 
     const sentence = this.queue.shift()!;
     const utter = new SpeechSynthesisUtterance(sentence);
@@ -707,6 +955,7 @@ class LoboAudioEngine {
       this.speaking = false;
       this.queue = [];
       this.setDucking(false);
+      this.emitSpeechState({ status: 'idle', engine: 'none', progressPct: 0 });
       if (event.error === 'not-allowed') onBlocked?.();
     };
 
@@ -716,6 +965,7 @@ class LoboAudioEngine {
     } catch {
       this.speaking = false;
       this.setDucking(false);
+      this.emitSpeechState({ status: 'idle', engine: 'none', progressPct: 0 });
       onBlocked?.();
     }
   }

@@ -1,7 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { motion } from 'motion/react';
 import { ChevronRight, Play, QrCode, RotateCcw, Smartphone, Sparkles } from 'lucide-react';
+import heroDeskImg from '@/src/assets/images/hero_noir_desk_1798042280390.jpg';
 import { GAME_MODES, getIntensityMeta, getThemeMeta, NARRATORS } from '@/src/lib/constants';
 import { StampBadge } from './DossierSvg';
 import { ThemeArtwork } from './ThemeArtwork';
@@ -62,15 +64,29 @@ export function HomeHero({
         transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         className="dossier-panel relative flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-strong)] p-4 sm:p-6 lg:col-span-7"
       >
-        <div className="brass-hairline pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true" />
+        {/* Subtle neo-noir studio desk key art layered under a calm negative-space scrim */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <Image
+            src={heroDeskImg}
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 60vw"
+            referrerPolicy="no-referrer"
+            className="object-cover object-right opacity-25 saturate-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0e] via-[#0a0a0e]/92 to-[#0a0a0e]/74" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-[#09090b]/70" />
+        </div>
+        <div className="brass-hairline pointer-events-none relative z-10 inset-x-0 top-0 h-px" aria-hidden="true" />
 
-        <div>
+        <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" />
             <button
               type="button"
               onClick={() => onOpenSettingsTab('intensity')}
-              className="inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap font-mono-dossier text-[11px] font-semibold tracking-wider text-zinc-300 transition hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap font-mono-dossier text-[11px] font-semibold tracking-wider text-zinc-200 transition hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <span className="tabular-nums" style={{ color: intensityMeta.color }}>
                 Poziom {settings.intensity}/4
@@ -81,17 +97,17 @@ export function HomeHero({
             </button>
           </div>
 
-          <h1 className="mt-3.5 text-balance font-display text-[clamp(1.85rem,4vw,3.2rem)] font-bold uppercase leading-[1.03] tracking-wide text-[var(--ink)]">
+          <h1 className="mt-3.5 max-w-2xl text-balance font-display text-[clamp(1.85rem,4vw,3.15rem)] font-bold uppercase leading-[1.03] tracking-wide text-[var(--ink)]">
             Rozpracuj spisek, zanim spłoną dowody
           </h1>
 
           <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-300">
-            Hybrydowe śledztwo na biurku 3D z czerwonymi nićmi, taliami blefów i osią czasu. Zagraj solo, w Pass &amp; Play (2–8 osób) albo w pokoju sieciowym QR (2–12 graczy).
+            Hybrydowe śledztwo na biurku 3D z macierzą sprzeczności, taliami blefów i osią czasu. Zagraj solo, w Pass &amp; Play (2–8 osób) albo w pokoju sieciowym QR (2–12 graczy).
           </p>
 
-          <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/80 pt-3.5 lg:grid">
+          <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/90 pt-3.5 lg:grid">
             <div>
-              <dt className="text-[11px] text-zinc-500">Forma rozgrywki</dt>
+              <dt className="text-[11px] text-zinc-400">Forma rozgrywki</dt>
               <dd className="mt-0.5">
                 <a
                   href="#section-modes"
@@ -103,7 +119,7 @@ export function HomeHero({
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-zinc-500">Lektor i głos</dt>
+              <dt className="text-[11px] text-zinc-400">Lektor i głos</dt>
               <dd className="mt-0.5">
                 <button
                   type="button"
@@ -116,7 +132,7 @@ export function HomeHero({
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-zinc-500">Aktywne mechaniki</dt>
+              <dt className="text-[11px] text-zinc-400">Aktywne mechaniki</dt>
               <dd className="mt-0.5">
                 <button
                   type="button"
@@ -131,12 +147,12 @@ export function HomeHero({
           </dl>
         </div>
 
-        <div className="mt-5 space-y-2.5">
+        <div className="relative z-10 mt-5 space-y-2.5">
           <button
             type="button"
             data-start="true"
             onClick={onStartSolo}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-[0.14em] text-[var(--accent-ink)] shadow-[0_10px_30px_-10px_var(--glow)] transition hover:brightness-110 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-[0.14em] text-[var(--accent-ink)] shadow-[0_12px_32px_-10px_var(--glow)] transition hover:brightness-110 active:scale-[0.99]"
           >
             <Play className="h-4 w-4 fill-current" />
             Graj solo
@@ -148,7 +164,7 @@ export function HomeHero({
                 <button
                   type="button"
                   onClick={onResumeSolo}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/25 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-950/45"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/35 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-950/55"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Kontynuuj: {savedSolo.caseData.title}</span>
@@ -158,7 +174,7 @@ export function HomeHero({
                 <button
                   type="button"
                   onClick={onOpenPassPlay}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/25 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-950/45"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/35 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-950/55"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Wznów Pass &amp; Play</span>
@@ -171,7 +187,7 @@ export function HomeHero({
             <button
               type="button"
               onClick={onOpenPassPlay}
-              className="flex min-h-[54px] flex-col items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/90 px-2 transition hover:border-[var(--accent)]"
+              className="flex min-h-[54px] flex-col items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/95 px-2 transition hover:border-[var(--accent)]"
             >
               <span className="flex items-center gap-1.5 whitespace-nowrap font-display text-sm font-bold uppercase tracking-wider text-zinc-100 sm:text-base">
                 <Smartphone className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
@@ -182,7 +198,7 @@ export function HomeHero({
             <button
               type="button"
               onClick={onCreateMulti}
-              className="flex min-h-[54px] flex-col items-center justify-center rounded-lg border border-[var(--accent)]/60 bg-zinc-900/90 px-2 transition hover:border-[var(--accent)]"
+              className="flex min-h-[54px] flex-col items-center justify-center rounded-lg border border-[var(--accent)]/60 bg-zinc-900/95 px-2 transition hover:border-[var(--accent)]"
             >
               <span className="flex items-center gap-1.5 whitespace-nowrap font-display text-sm font-bold uppercase tracking-wider text-[var(--accent)] sm:text-base">
                 <QrCode className="h-3.5 w-3.5 shrink-0" />
@@ -218,10 +234,15 @@ export function HomeHero({
         transition={{ duration: 0.28, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
         className="dossier-panel group relative hidden overflow-hidden rounded-xl border border-[var(--border-strong)] bg-zinc-950 lg:col-span-5 lg:flex lg:flex-col"
       >
-        <div className="relative min-h-[296px] flex-1">
-          <ThemeArtwork slug={effectiveTheme} className="h-full w-full" />
+        <div className="relative min-h-[320px] flex-1">
+          <ThemeArtwork
+            slug={effectiveTheme}
+            className="h-full w-full"
+            sizes="(max-width: 1024px) 100vw, 42vw"
+            priority
+          />
           <div className="brass-hairline pointer-events-none absolute inset-x-0 top-0 z-10 h-px" aria-hidden="true" />
-          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 pt-4">
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-zinc-950/80 to-transparent px-5 pb-8 pt-4">
             <span className="font-mono-dossier text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
               {previewTheme && previewTheme !== settings.theme ? 'Podgląd scenerii' : 'Wybrane akta'}
             </span>
@@ -229,7 +250,7 @@ export function HomeHero({
               {themeMeta.intensityBadge}
             </span>
           </div>
-          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 bg-gradient-to-t from-zinc-950/95 via-zinc-950/75 to-transparent px-5 pb-5 pt-14">
+          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent px-5 pb-5 pt-16">
             <div className="font-display text-3xl font-bold uppercase tracking-wide text-zinc-100">
               {effectiveTheme === 'custom' && settings.customTheme.trim()
                 ? settings.customTheme

@@ -1,12 +1,13 @@
 'use client';
 
-import { Gavel, Scale, ShieldAlert, Sparkles, Timer, Coins } from 'lucide-react';
+import { Gavel, Handshake, Scale, ShieldAlert, Sparkles, Timer, Coins } from 'lucide-react';
 import {
   COURT_REACTIONS,
   STARTING_INFLUENCE,
   type CourtReactionLabel,
 } from '@/src/lib/table-mechanics';
 import type {
+  PassPlayAlliance,
   PassPlayAuctionState,
   PassPlayLiveChallenge,
   PassPlaySideRole,
@@ -44,6 +45,29 @@ export function SideRoleCard({
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+export function AllianceDossierSection({ alliance }: { alliance: PassPlayAlliance }) {
+  return (
+    <div
+      data-testid="secret-alliance-card"
+      className="mt-2 border-t border-amber-500/25 pt-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+          <Handshake className="h-3.5 w-3.5" aria-hidden="true" />
+          Tajny sojusz · {alliance.codename}
+        </span>
+        <span className="font-mono text-[10px] font-semibold tabular-nums text-amber-400">
+          +{alliance.bonusPoints} pkt
+        </span>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-200">
+        Partner przy stole: <strong className="text-amber-300">{alliance.partnerNick}</strong>
+      </p>
+      <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{alliance.objective}</p>
     </div>
   );
 }

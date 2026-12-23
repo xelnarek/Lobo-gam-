@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ENV_LOCAL_PATH = path.resolve(process.cwd(), '.env.local');
 const ENV_EXAMPLE_PATH = path.resolve(process.cwd(), '.env.example');
@@ -81,6 +82,7 @@ function main() {
   console.log('3. Uruchom workflow „Sync app configuration to Vercel & deploy” w zakładce Actions.');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const entryFile = process.argv[1] ? path.resolve(process.argv[1]) : '';
+if (entryFile && entryFile === fileURLToPath(import.meta.url)) {
   main();
 }

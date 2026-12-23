@@ -1,6 +1,19 @@
 'use client';
 
-import { Camera, ScanSearch, Send, Swords } from 'lucide-react';
+import { useRef } from 'react';
+import {
+  Camera,
+  CheckCircle2,
+  CircleDashed,
+  Flame,
+  Grid3X3,
+  MinusCircle,
+  ScanSearch,
+  Send,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
+import { buildContradictionMatrix } from '@/src/lib/contradiction-matrix';
 import {
   getConfrontableEvidence,
   getTestedForNpc,
@@ -69,6 +82,7 @@ export function SoloSuspectsPanel({
   onDismissPortraitError,
 }: SuspectsPanelProps) {
   const { caseData, settings } = active;
+  const confrontSectionRef = useRef<HTMLDivElement>(null);
   const availableEv = getConfrontableEvidence(
     caseData.evidence,
     active.revealedEvidenceIds,
@@ -79,6 +93,22 @@ export function SoloSuspectsPanel({
   const canUseScan = settings.mechanics.specialAbility && !active.abilityUsed;
   const activeNpc = caseData.suspects.find((s) => s.id === askNpcId);
   const missingAiCount = caseData.suspects.filter((s) => !s.portraitUrl).length;
+
+  const matrix = buildContradictionMatrix({
+    suspects: caseData.suspects,
+    evidence: caseData.evidence,
+    revealedEvidenceIds: active.revealedEvidenceIds,
+    burnedEvidenceIds: active.burnedEvidenceIds,
+    testedPairs,
+  });
+
+  const handleSelectMatrixPair = (npcId: string, evidenceId: string, focusConfront = false) => {
+    onAskNpcChange(npcId);
+    onConfrontEvChange(evidenceId);
+    if (focusConfront) {
+      confrontSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -119,29 +149,32 @@ export function SoloSuspectsPanel({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         {caseData.suspects.map((npc) => {
           const memory = active.npcMemory[npc.id] ?? [];
           const selected = npc.id === askNpcId;
           const npcTests = getTestedForNpc(testedPairs, npc.id);
           const isPortraitBusy = portraitBusyId === npc.id || (portraitBusyId === 'all' && !npc.portraitUrl);
+          const hitTests = npcTests.filter((t) => t.outcome === 'hit').length;
+          const missTests = npcTests.length - hitTests;
 
           return (
             <article
               key={npc.id}
-              className={`flex flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
+              data-testid={`suspect-polaroid-${npc.id}`}
+              className={`polaroid-card flex flex-col gap-2.5 rounded-xl border p-3.5 text-left transition ${
                 selected
-                  ? 'border-[var(--accent)] bg-[var(--surface)] ring-1 ring-[var(--accent)]/60'
-                  : 'border-zinc-800 bg-[var(--surface)]/95 hover:border-zinc-600'
+                  ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60'
+                  : 'border-zinc-800/90 hover:border-zinc-600'
               }`}
             >
-              <div className="flex gap-3">
+              <div className="flex gap-3.5">
                 <button
                   type="button"
                   onClick={() => onAskNpcChange(npc.id)}
                   aria-label={`Wybierz podejrzanego: ${npc.name}`}
                   aria-pressed={selected}
-                  className="shrink-0 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                  className="polaroid-photo-well shrink-0 rounded-lg p-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
                   <NpcPortrait
                     suspect={npc}
@@ -150,7 +183,7 @@ export function SoloSuspectsPanel({
                     loading={isPortraitBusy}
                   />
                 </button>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-start justify-between gap-1.5">
                     <button
                       type="button"
@@ -173,9 +206,9 @@ export function SoloSuspectsPanel({
                       {npc.portraitUrl ? 'Odśwież AI' : 'Portret AI'}
                     </button>
                   </div>
-                  <div className="flex items-center gap-2 font-mono-dossier text-[10px] uppercase">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono-dossier text-[10px] uppercase tracking-wider">
                     <span className="text-[var(--accent)]">{npc.role}</span>
-                    {selected && <span className="text-zinc-400">· Wybrany</span>}
+                    {selected && <span className="text-zinc-400">· Na krześle</span>}
                   </div>
                   <p className="text-xs leading-snug text-zinc-300">
                     <strong className="text-zinc-100">Alibi:</strong> {npc.alibi}
@@ -183,24 +216,26 @@ export function SoloSuspectsPanel({
                   <p className="text-xs italic leading-snug text-zinc-400">„{npc.testimony}”</p>
                 </div>
               </div>
+
               {npcTests.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {npcTests.map((t) => (
-                    <span
-                      key={`${t.npcId}-${t.evidenceId}`}
-                      className={`rounded border px-2 py-0.5 font-mono-dossier text-[9px] uppercase ${
-                        t.outcome === 'hit'
-                          ? 'border-amber-600/80 bg-amber-950/50 text-amber-200'
-                          : 'border-zinc-700 bg-zinc-950 text-zinc-400'
-                      }`}
-                    >
-                      {t.outcome === 'hit' ? 'Złamane alibi' : 'Brak sprzeczności'}
+                <div className="flex flex-wrap items-center gap-3 border-t border-zinc-800/70 pt-2 font-mono-dossier text-[10px] uppercase tracking-wider">
+                  {hitTests > 0 && (
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-300">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      Złamane alibi ×{hitTests}
                     </span>
-                  ))}
+                  )}
+                  {missTests > 0 && (
+                    <span className="inline-flex items-center gap-1 text-zinc-400">
+                      <MinusCircle className="h-3 w-3" aria-hidden="true" />
+                      Brak sprzeczności ×{missTests}
+                    </span>
+                  )}
                 </div>
               )}
+
               {onSetSuspectMark && (
-                <div className="flex flex-wrap gap-1.5 border-t border-zinc-800/80 pt-2">
+                <div className="grid grid-cols-3 gap-1.5 border-t border-zinc-800/80 pt-2">
                   {SUSPECT_MARK_OPTIONS.map((opt) => {
                     const isActive = (suspectMarks[npc.id] ?? 'none') === opt.id;
                     return (
@@ -209,7 +244,7 @@ export function SoloSuspectsPanel({
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => onSetSuspectMark(npc.id, opt.id)}
-                        className={`min-h-[28px] rounded-md border px-2 py-0.5 font-mono-dossier text-[9px] uppercase transition ${
+                        className={`min-h-[30px] rounded-md border px-2 py-0.5 font-mono-dossier text-[9px] uppercase transition ${
                           isActive
                             ? opt.activeClass
                             : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
@@ -221,6 +256,7 @@ export function SoloSuspectsPanel({
                   })}
                 </div>
               )}
+
               {memory.length > 0 && (
                 <div className="space-y-1 border-t border-zinc-800/80 pt-2 font-mono-dossier text-[10px] text-amber-300/90">
                   {memory.slice(-2).map((line, i) => (
@@ -236,8 +272,152 @@ export function SoloSuspectsPanel({
         })}
       </div>
 
+      {/* Inline Macierz sprzeczności */}
+      <section
+        aria-label="Macierz sprzeczności"
+        data-testid="contradiction-matrix"
+        className="dossier-panel space-y-3 rounded-xl border border-zinc-800 bg-[var(--surface)]/95 p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-2.5">
+          <div className="space-y-0.5">
+            <h3 className="flex items-center gap-1.5 font-mono-dossier text-xs font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
+              <Grid3X3 className="h-4 w-4" aria-hidden="true" />
+              Macierz sprzeczności
+            </h3>
+            <p className="text-xs text-zinc-400">
+              Kliknij komórkę, aby połączyć odtajniony dowód z zeznaniem świadka. Sprawdzono {matrix.testedCount}/
+              {matrix.totalActionablePairs} par.
+            </p>
+          </div>
+          {matrix.recommendedPair && (
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectMatrixPair(
+                  matrix.recommendedPair!.npcId,
+                  matrix.recommendedPair!.evidenceId,
+                  true
+                )
+              }
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--accent)]/60 bg-zinc-950 px-3 font-mono-dossier text-[10px] font-bold uppercase text-[var(--accent)] transition hover:bg-zinc-900"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Sprawdź sugerowaną parę
+            </button>
+          )}
+        </div>
+
+        {matrix.rows.length === 0 ? (
+          <p className="text-xs text-zinc-400">
+            Brak odtajnionych dowodów w macierzy — odtajnij ślad lupą w zakładce Oględziny.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-zinc-800 font-mono-dossier text-[10px] uppercase tracking-wider text-zinc-400">
+                  <th className="py-2 pr-3 font-semibold">Dowód / Ślad</th>
+                  {matrix.suspects.map((npc) => {
+                    const summary = matrix.suspectSummaries.find((s) => s.npcId === npc.id);
+                    const isNpcSelected = npc.id === askNpcId;
+                    return (
+                      <th
+                        key={npc.id}
+                        className={`px-2 py-2 text-center font-semibold ${
+                          isNpcSelected ? 'text-[var(--accent)]' : 'text-zinc-300'
+                        }`}
+                      >
+                        <div>{npc.name.split(' ')[0]}</div>
+                        <div className="mt-0.5 text-[9px] font-normal text-zinc-500">
+                          {summary && summary.hitCount > 0 ? `Złamane: ${summary.hitCount}` : '0 trafień'}
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70">
+                {matrix.rows.map((row) => {
+                  const isEvSelected = row.evidence.id === confrontEvId;
+                  return (
+                    <tr key={row.evidence.id}>
+                      <td className="py-2 pr-3 align-middle">
+                        <div
+                          className={`text-xs font-medium leading-snug ${
+                            isEvSelected ? 'text-[var(--accent)]' : 'text-zinc-200'
+                          }`}
+                        >
+                          {row.evidence.title}
+                        </div>
+                        <div className="font-mono-dossier text-[9px] uppercase text-zinc-500">
+                          {row.evidence.foundAt}
+                        </div>
+                      </td>
+                      {row.cells.map((cell) => {
+                        const npcName = matrix.suspects.find((s) => s.id === cell.npcId)?.name ?? cell.npcId;
+                        const isSelectedCell = cell.npcId === askNpcId && cell.evidenceId === confrontEvId;
+                        const isRecommended =
+                          matrix.recommendedPair?.npcId === cell.npcId &&
+                          matrix.recommendedPair?.evidenceId === cell.evidenceId;
+
+                        const statusConfig =
+                          cell.status === 'hit'
+                            ? {
+                                label: 'Złamane',
+                                Icon: CheckCircle2,
+                                cls: 'border-amber-500/70 bg-amber-950/35 text-amber-200',
+                              }
+                            : cell.status === 'miss'
+                              ? {
+                                  label: 'Czysto',
+                                  Icon: MinusCircle,
+                                  cls: 'border-zinc-800 bg-zinc-950/70 text-zinc-500',
+                                }
+                              : cell.status === 'burned'
+                                ? {
+                                    label: 'Spalone',
+                                    Icon: Flame,
+                                    cls: 'border-red-900/50 bg-red-950/20 text-red-400/70',
+                                  }
+                                : {
+                                    label: isRecommended ? 'Sugerowane' : 'Sprawdź',
+                                    Icon: CircleDashed,
+                                    cls: isRecommended
+                                      ? 'border-[var(--accent)]/60 bg-zinc-950 text-[var(--accent)] hover:bg-zinc-900'
+                                      : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-600',
+                                  };
+
+                        const { Icon } = statusConfig;
+                        return (
+                          <td key={`${cell.evidenceId}-${cell.npcId}`} className="px-1.5 py-1.5 text-center align-middle">
+                            <button
+                              type="button"
+                              disabled={cell.status === 'burned'}
+                              data-testid={`matrix-cell-${cell.evidenceId}-${cell.npcId}`}
+                              aria-label={`Para: ${row.evidence.title} i ${npcName} — ${statusConfig.label}`}
+                              aria-pressed={isSelectedCell}
+                              onClick={() => handleSelectMatrixPair(cell.npcId, cell.evidenceId, false)}
+                              className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono-dossier text-[9px] uppercase transition disabled:cursor-not-allowed disabled:opacity-55 ${statusConfig.cls} ${
+                                isSelectedCell ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-zinc-950' : ''
+                              }`}
+                            >
+                              <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{statusConfig.label}</span>
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {/* Confrontation & Ability panel */}
-      <div className="space-y-2.5 rounded-xl border border-red-800/70 bg-red-950/20 p-4">
+      <div ref={confrontSectionRef} className="space-y-2.5 rounded-xl border border-red-800/70 bg-red-950/20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 font-mono-dossier text-xs font-bold uppercase text-red-400">
             <Swords className="h-4 w-4" />

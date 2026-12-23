@@ -16,6 +16,7 @@ import { SoloGameView } from './SoloGameView';
 import { ThemeGridSection } from './ThemeGridSection';
 import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import { audioEngine } from '@/src/lib/audio';
+import { fetchJsonWithRetry } from '@/src/lib/solo-api';
 import { createSvgAvatarDataUrl } from '@/src/lib/avatar';
 import { DEFAULT_SETTINGS, THEMES } from '@/src/lib/constants';
 import { generateCaseEvent } from '@/src/lib/case-events';
@@ -157,31 +158,19 @@ export function LoboApp() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/gm/intro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: cfg, players: [], pastThemes: loadPastThemes() }),
-      });
-      const payload: unknown = await res.json().catch(() => null);
-      if (!res.ok) {
-        if (res.status === 404) {
-          throw new Error(
-            'Serwerowe API gry nie jest dostępne pod tym adresem. GitHub Pages obsługuje tylko pliki statyczne — uruchom pełną aplikację Next.js na Vercel.'
-          );
-        }
-        const serverMessage =
-          payload &&
-          typeof payload === 'object' &&
-          'error' in payload &&
-          typeof payload.error === 'string'
-            ? payload.error
-            : `Serwer zwrócił błąd HTTP ${res.status}.`;
-        throw new Error(serverMessage);
-      }
+      const payload = await fetchJsonWithRetry<IntroResponse>(
+        '/api/gm/intro',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ settings: cfg, players: [], pastThemes: loadPastThemes() }),
+        },
+        { timeoutMs: 28000, retries: 1 }
+      );
       if (!payload || typeof payload !== 'object' || !('gameId' in payload)) {
         throw new Error('Serwer zwrócił niekompletne dane sprawy. Spróbuj ponownie.');
       }
-      const intro = payload as IntroResponse;
+      const intro = payload;
       pushPastTheme(intro.themeKey);
       if (intro.caseId && intro.caseId !== intro.themeKey) {
         pushPastTheme(intro.caseId);

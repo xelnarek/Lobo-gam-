@@ -810,6 +810,15 @@ export interface PassPlayCourtState {
   reactions: Array<{ nick: string; label: 'Wierzę' | 'Ściema!' | 'Zarzut!' }>;
 }
 
+export interface PassPlayAlliance {
+  id: string;
+  partnerId: string;
+  partnerNick: string;
+  codename: string;
+  objective: string;
+  bonusPoints: number;
+}
+
 export interface PassPlayPlayer {
   id: string;
   nick: string;
@@ -821,6 +830,7 @@ export interface PassPlayPlayer {
   forbiddenWord: string;
   voteTarget: string;
   sideRole?: PassPlaySideRole;
+  alliance?: PassPlayAlliance;
   influence?: number;
   stolenEvidenceCount?: number;
 }
@@ -843,6 +853,7 @@ export interface PassPlayActiveState {
   falseLeadReveal?: string;
   timeline?: string[];
   suspects?: NpcSuspect[];
+  suspectNotes?: Record<string, 'suspect' | 'cleared' | 'prime'>;
   publicEvidence?: Array<Pick<EvidenceCard, 'id' | 'title' | 'description' | 'foundAt' | 'unlockRound'>>;
   revealedEvidenceIds?: string[];
   penaltySuggestion: string;

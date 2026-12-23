@@ -2,6 +2,7 @@ import {
   SCHEMA_VERSION,
   type GameSettings,
   type PassPlayActiveState,
+  type PassPlayAlliance,
   type PassPlayPlayer,
   type ThemeSlug,
   type TwistBeat,
@@ -71,6 +72,47 @@ function makeClientGameId(seed: number): string {
     return globalThis.crypto.randomUUID();
   }
   return `pp-${seed}-${Math.floor(Math.random() * 1_000_000)}`;
+}
+
+const ALLIANCE_CODENAMES = [
+  'Pakt Cienia',
+  'Ciche Alibi',
+  'Wspólny Kryptonim',
+  'Bractwo Akt',
+];
+
+function buildAllianceForPlayer(
+  cleanNicks: readonly string[],
+  idx: number,
+  seed: number,
+  variant: PassPlayVariant
+): PassPlayAlliance | undefined {
+  if (cleanNicks.length < 2) return undefined;
+  const partnerIdx = (idx % 2 === 0 ? idx + 1 : idx - 1) % cleanNicks.length;
+  const resolvedPartnerIdx =
+    partnerIdx === idx ? (idx === 0 ? 1 : 0) : partnerIdx;
+  const partnerNick = cleanNicks[resolvedPartnerIdx];
+  const partnerId = `pp-${resolvedPartnerIdx}`;
+
+  if (variant === 'coop_npc') {
+    return {
+      id: `ally-${idx}-${resolvedPartnerIdx}`,
+      partnerId,
+      partnerNick,
+      codename: 'Pakt Detektywów',
+      objective: `Wspólnie z ${partnerNick} wskażcie prawdziwego sprawcę NPC bez rozstrzelonego głosu (+35 pkt).`,
+      bonusPoints: 35,
+    };
+  }
+
+  return {
+    id: `ally-${idx}-${resolvedPartnerIdx}`,
+    partnerId,
+    partnerNick,
+    codename: ALLIANCE_CODENAMES[(Math.abs(seed) + Math.floor(idx / 2)) % ALLIANCE_CODENAMES.length],
+    objective: `Nie głosujcie przeciwko sobie z ${partnerNick} — jeśli zachowacie lojalność i sprawa dobiegnie werdyktu, zgarniecie premię (+35 pkt).`,
+    bonusPoints: 35,
+  };
 }
 
 export function buildPassPlaySession(
@@ -172,6 +214,7 @@ export function buildPassPlaySession(
         forbiddenWord: '',
         voteTarget: '',
         sideRole: assignSideRole(safeSeed, idx),
+        alliance: buildAllianceForPlayer(cleanNicks, idx, safeSeed, 'coop_npc'),
         influence: STARTING_INFLUENCE,
         stolenEvidenceCount: 0,
       };
@@ -357,6 +400,7 @@ export function buildPassPlaySession(
           : '',
         voteTarget: '',
         sideRole: assignSideRole(safeSeed + 2, idx),
+        alliance: buildAllianceForPlayer(cleanNicks, idx, safeSeed, 'saboteur'),
         influence: STARTING_INFLUENCE,
         stolenEvidenceCount: 0,
       };
@@ -415,4 +459,37 @@ export function scorePassPlayCoopNpc(
   });
 
   return { culpritCaught, isTie, awards };
+}
+
+export function scoreAllianceBonus(
+  player: PassPlayPlayer,
+  players: readonly PassPlayPlayer[],
+  context: {
+    modeVariant: PassPlayVariant;
+    culpritId: string;
+    culpritCaught: boolean;
+    isTie: boolean;
+  }
+): number {
+  const alliance = player.alliance;
+  if (!alliance) return 0;
+  const partner = players.find((p) => p.id === alliance.partnerId);
+  if (!partner) return 0;
+
+  if (context.modeVariant === 'coop_npc') {
+    const bothCorrect =
+      context.culpritCaught &&
+      player.voteTarget === context.culpritId &&
+      partner.voteTarget === context.culpritId;
+    return bothCorrect ? alliance.bonusPoints : 0;
+  }
+
+  const betrayedEachOther =
+    player.voteTarget === partner.id || partner.voteTarget === player.id;
+  if (betrayedEachOther) return 0;
+
+  if (player.isCulprit) {
+    return !context.culpritCaught ? alliance.bonusPoints : 0;
+  }
+  return !context.isTie && context.culpritCaught ? alliance.bonusPoints : 0;
 }

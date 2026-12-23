@@ -8,29 +8,29 @@ export function HotelScene({ accent }: SceneProps) {
   return (
     <g>
       {/* Art-deco hallway perspective */}
-      <polygon points="0,0 76,78 76,222 0,300" fill="#120c0e" stroke={accent} strokeOpacity="0.22" strokeWidth="1" />
-      <polygon points="240,0 164,78 164,222 240,300" fill="#120c0e" stroke={accent} strokeOpacity="0.22" strokeWidth="1" />
+      <polygon points="0,0 76,72 76,216 0,288" fill="#140c0f" stroke={accent} strokeOpacity="0.26" strokeWidth="1" />
+      <polygon points="240,0 164,72 164,216 240,288" fill="#140c0f" stroke={accent} strokeOpacity="0.26" strokeWidth="1" />
       {/* Deep corridor vanishing floor */}
-      <polygon points="76,222 164,222 240,300 0,300" fill="#1e0b10" />
-      <line x1="100" y1="222" x2="54" y2="300" stroke={accent} strokeOpacity="0.22" strokeWidth="1" />
-      <line x1="140" y1="222" x2="186" y2="300" stroke={accent} strokeOpacity="0.22" strokeWidth="1" />
+      <polygon points="76,216 164,216 240,288 0,288" fill="#220b11" />
+      <line x1="100" y1="216" x2="54" y2="288" stroke={accent} strokeOpacity="0.28" strokeWidth="1" />
+      <line x1="140" y1="216" x2="186" y2="288" stroke={accent} strokeOpacity="0.28" strokeWidth="1" />
       {/* End-of-hall door 404 */}
-      <rect x="92" y="96" width="56" height="126" fill="#090708" stroke={accent} strokeOpacity="0.65" strokeWidth="1.4" />
-      <path d="M92,96 Q120,74 148,96" fill="none" stroke={accent} strokeOpacity="0.7" strokeWidth="1.5" />
+      <rect x="92" y="90" width="56" height="126" fill="#090708" stroke={accent} strokeOpacity="0.72" strokeWidth="1.5" />
+      <path d="M92,90 Q120,68 148,90" fill="none" stroke={accent} strokeOpacity="0.75" strokeWidth="1.5" />
       {/* Warm slit under door */}
-      <rect x="94" y="218" width="52" height="4" fill={accent} fillOpacity="0.85" />
-      <polygon points="94,222 146,222 168,264 72,264" fill={accent} fillOpacity="0.14" />
+      <rect x="94" y="212" width="52" height="4" fill={accent} fillOpacity="0.9" />
+      <polygon points="94,216 146,216 172,260 68,260" fill={accent} fillOpacity="0.18" />
       {/* Brass room number */}
-      <text x="120" y="136" textAnchor="middle" fill={accent} fontFamily="monospace" fontWeight="700" fontSize="14" letterSpacing="2">
+      <text x="120" y="130" textAnchor="middle" fill={accent} fontFamily="monospace" fontWeight="700" fontSize="14" letterSpacing="2">
         404
       </text>
       {/* Wall sconces */}
-      <circle cx="52" cy="112" r="10" fill={accent} fillOpacity="0.18" />
-      <circle cx="52" cy="112" r="3" fill={accent} />
-      <circle cx="188" cy="112" r="10" fill={accent} fillOpacity="0.18" />
-      <circle cx="188" cy="112" r="3" fill={accent} />
+      <circle cx="52" cy="108" r="11" fill={accent} fillOpacity="0.22" />
+      <circle cx="52" cy="108" r="3" fill={accent} />
+      <circle cx="188" cy="108" r="11" fill={accent} fillOpacity="0.22" />
+      <circle cx="188" cy="108" r="3" fill={accent} />
       {/* Door keyhole */}
-      <circle cx="136" cy="164" r="3" fill={accent} />
+      <circle cx="136" cy="158" r="3" fill={accent} />
     </g>
   );
 }
@@ -39,22 +39,22 @@ export function HorrorScene({ accent }: SceneProps) {
   return (
     <g>
       {/* Blood moon halo */}
-      <circle cx="120" cy="78" r="46" fill="#991b1b" fillOpacity="0.18" />
-      <circle cx="120" cy="78" r="24" fill={accent} fillOpacity="0.34" />
+      <circle cx="120" cy="72" r="48" fill="#991b1b" fillOpacity="0.22" />
+      <circle cx="120" cy="72" r="24" fill={accent} fillOpacity="0.4" />
       {/* Jagged dead pines */}
-      <path d="M0,256 L22,120 L38,220 L58,86 L74,230 L96,136 L112,240 L132,126 L152,226 L176,94 L196,224 L218,130 L240,256 Z" fill="#070808" stroke={accent} strokeOpacity="0.16" strokeWidth="0.8" />
+      <path d="M0,250 L22,116 L38,214 L58,82 L74,224 L96,130 L112,234 L132,120 L152,220 L176,88 L196,218 L218,124 L240,250 Z" fill="#070808" stroke={accent} strokeOpacity="0.2" strokeWidth="0.9" />
       {/* Tilted creepy cabin */}
-      <g transform="rotate(-2 120 200)">
-        <polygon points="120,148 76,184 164,184" fill="#100809" stroke={accent} strokeOpacity="0.38" />
-        <rect x="86" y="184" width="68" height="72" fill="#0c0708" stroke={accent} strokeOpacity="0.28" />
-        <rect x="108" y="198" width="22" height="24" fill={accent} fillOpacity="0.62" />
-        <line x1="119" y1="198" x2="119" y2="222" stroke="#0b0607" strokeWidth="2" />
+      <g transform="rotate(-2 120 194)">
+        <polygon points="120,142 76,178 164,178" fill="#100809" stroke={accent} strokeOpacity="0.44" />
+        <rect x="86" y="178" width="68" height="72" fill="#0c0708" stroke={accent} strokeOpacity="0.32" />
+        <rect x="108" y="192" width="22" height="24" fill={accent} fillOpacity="0.68" />
+        <line x1="119" y1="192" x2="119" y2="216" stroke="#0b0607" strokeWidth="2" />
       </g>
       {/* Low creeping fog */}
-      <ellipse cx="64" cy="242" rx="84" ry="18" fill="#1c1917" fillOpacity="0.45" />
-      <ellipse cx="182" cy="252" rx="90" ry="20" fill="#1c1917" fillOpacity="0.42" />
+      <ellipse cx="64" cy="236" rx="84" ry="18" fill="#1c1917" fillOpacity="0.48" />
+      <ellipse cx="182" cy="244" rx="90" ry="20" fill="#1c1917" fillOpacity="0.45" />
       {/* Red soundwave / recorder glitch line */}
-      <polyline points="20,268 78,268 88,256 98,280 108,248 118,284 128,260 138,268 220,268" fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="1.2" />
+      <polyline points="20,252 78,252 88,240 98,262 108,232 118,266 128,244 138,252 220,252" fill="none" stroke={accent} strokeOpacity="0.58" strokeWidth="1.3" />
     </g>
   );
 }
@@ -63,25 +63,25 @@ export function OccultScene({ accent }: SceneProps) {
   return (
     <g>
       {/* Arcane concentric ritual rings */}
-      <circle cx="120" cy="148" r="76" fill={accent} fillOpacity="0.06" stroke={accent} strokeOpacity="0.45" strokeWidth="1.4" />
-      <circle cx="120" cy="148" r="64" fill="none" stroke={accent} strokeOpacity="0.35" strokeDasharray="5 4" strokeWidth="1" />
-      <polygon points="120,78 180,184 60,184" fill="none" stroke={accent} strokeOpacity="0.55" strokeWidth="1.2" />
-      <polygon points="120,218 60,112 180,112" fill="none" stroke={accent} strokeOpacity="0.55" strokeWidth="1.2" />
+      <circle cx="120" cy="140" r="74" fill={accent} fillOpacity="0.08" stroke={accent} strokeOpacity="0.52" strokeWidth="1.4" />
+      <circle cx="120" cy="140" r="62" fill="none" stroke={accent} strokeOpacity="0.38" strokeDasharray="5 4" strokeWidth="1" />
+      <polygon points="120,70 180,176 60,176" fill="none" stroke={accent} strokeOpacity="0.6" strokeWidth="1.2" />
+      <polygon points="120,210 60,104 180,104" fill="none" stroke={accent} strokeOpacity="0.6" strokeWidth="1.2" />
       {/* All-seeing inner eye */}
-      <path d="M90,148 Q120,124 150,148 Q120,172 90,148 Z" fill="#120b07" stroke={accent} strokeWidth="1.5" />
-      <circle cx="120" cy="148" r="7" fill="#dc2626" fillOpacity="0.85" />
-      <circle cx="120" cy="148" r="2.5" fill="#09090b" />
-      {/* Five ritual candles */}
+      <path d="M90,140 Q120,116 150,140 Q120,164 90,140 Z" fill="#120b07" stroke={accent} strokeWidth="1.6" />
+      <circle cx="120" cy="140" r="7" fill="#dc2626" fillOpacity="0.9" />
+      <circle cx="120" cy="140" r="2.5" fill="#09090b" />
+      {/* Ritual candles */}
       {[
-        [46, 224],
-        [82, 236],
-        [158, 236],
-        [194, 224],
+        [46, 212],
+        [82, 224],
+        [158, 224],
+        [194, 212],
       ].map(([x, y]) => (
         <g key={x}>
-          <rect x={x - 3} y={y} width="6" height="22" fill="#e7e5e4" fillOpacity="0.55" />
-          <ellipse cx={x} cy={y - 6} rx="3" ry="6" fill={accent} fillOpacity="0.9" />
-          <circle cx={x} cy={y - 6} r="12" fill={accent} fillOpacity="0.16" />
+          <rect x={x - 3} y={y} width="6" height="22" fill="#e7e5e4" fillOpacity="0.62" />
+          <ellipse cx={x} cy={y - 6} rx="3.2" ry="6" fill={accent} fillOpacity="0.95" />
+          <circle cx={x} cy={y - 6} r="13" fill={accent} fillOpacity="0.2" />
         </g>
       ))}
     </g>
@@ -93,25 +93,25 @@ export function ScifiScene({ accent }: SceneProps) {
     <g>
       {/* Distant stars */}
       {[
-        [24, 34], [58, 66], [96, 22], [156, 38], [202, 54], [218, 92], [38, 128], [204, 152],
+        [24, 38], [58, 66], [96, 28], [156, 38], [202, 54], [218, 92], [38, 128], [204, 152],
       ].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i % 2 === 0 ? 1.4 : 0.9} fill="#e0f2fe" fillOpacity="0.7" />
+        <circle key={i} cx={x} cy={y} r={i % 2 === 0 ? 1.5 : 0.9} fill="#e0f2fe" fillOpacity="0.78" />
       ))}
       {/* Octagonal airlock bulkhead */}
-      <polygon points="62,48 178,48 212,82 212,198 178,232 62,232 28,198 28,82" fill="#071018" stroke={accent} strokeOpacity="0.45" strokeWidth="1.8" />
-      <circle cx="120" cy="140" r="64" fill="#0a1924" stroke={accent} strokeOpacity="0.6" strokeWidth="2" />
-      <circle cx="120" cy="140" r="46" fill="none" stroke="#e11d48" strokeOpacity="0.6" strokeDasharray="8 6" strokeWidth="2" />
+      <polygon points="62,46 178,46 212,80 212,192 178,226 62,226 28,192 28,80" fill="#071018" stroke={accent} strokeOpacity="0.52" strokeWidth="1.8" />
+      <circle cx="120" cy="136" r="64" fill="#0a1924" stroke={accent} strokeOpacity="0.68" strokeWidth="2" />
+      <circle cx="120" cy="136" r="46" fill="none" stroke="#e11d48" strokeOpacity="0.65" strokeDasharray="8 6" strokeWidth="2" />
       {/* Planet horizon inside viewport */}
       <clipPath id="scifi-port">
-        <circle cx="120" cy="140" r="40" />
+        <circle cx="120" cy="136" r="40" />
       </clipPath>
       <g clipPath="url(#scifi-port)">
-        <rect x="80" y="100" width="80" height="80" fill="#030712" />
-        <circle cx="144" cy="176" r="56" fill={accent} fillOpacity="0.24" stroke={accent} strokeWidth="1.5" />
+        <rect x="80" y="96" width="80" height="80" fill="#030712" />
+        <circle cx="144" cy="172" r="56" fill={accent} fillOpacity="0.28" stroke={accent} strokeWidth="1.5" />
       </g>
       {/* Warning oxygen bar */}
-      <rect x="76" y="210" width="88" height="6" rx="2" fill="#0f172a" stroke={accent} strokeOpacity="0.4" />
-      <rect x="78" y="212" width="26" height="2" rx="1" fill="#e11d48" />
+      <rect x="76" y="206" width="88" height="6" rx="2" fill="#0f172a" stroke={accent} strokeOpacity="0.45" />
+      <rect x="78" y="208" width="26" height="2" rx="1" fill="#e11d48" />
     </g>
   );
 }

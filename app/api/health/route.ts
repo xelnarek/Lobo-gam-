@@ -61,6 +61,7 @@ export async function GET() {
       multiplayerAvailable: firebaseConfigured,
       missingFirebaseVariables,
       sqlConfigured,
+      sqlSslEnabled: process.env.SQL_SSL === 'true',
       missingSqlVariables,
       model: getConfiguredModel(),
     },

@@ -148,30 +148,34 @@ export function WeseleScene({ accent }: SceneProps) {
 export function BiuroScene({ accent }: SceneProps) {
   return (
     <g>
+      {/* Distant skyline haze */}
+      <rect x="0" y="160" width="240" height="100" fill={accent} fillOpacity="0.05" />
       {/* Glass office skyline */}
-      <rect x="12" y="64" width="56" height="222" fill="#091015" stroke={accent} strokeOpacity="0.24" />
-      <rect x="78" y="34" width="84" height="252" fill="#081218" stroke={accent} strokeOpacity="0.34" />
-      <rect x="172" y="82" width="56" height="204" fill="#091015" stroke={accent} strokeOpacity="0.24" />
+      <rect x="12" y="64" width="56" height="222" fill="#081016" stroke={accent} strokeOpacity="0.26" />
+      <rect x="78" y="32" width="84" height="254" fill="#0a161e" stroke={accent} strokeOpacity="0.38" />
+      <rect x="172" y="78" width="56" height="208" fill="#081016" stroke={accent} strokeOpacity="0.26" />
       {/* Horizontal office blinds */}
-      <g stroke={accent} strokeOpacity="0.18" strokeWidth="0.8">
+      <g stroke={accent} strokeOpacity="0.2" strokeWidth="0.8">
         {[56, 76, 96, 116, 136, 156, 176, 196, 216].map((y) => (
           <line key={y} x1="78" y1={y} x2="162" y2={y} />
         ))}
       </g>
-      {/* Late-night lit conference floor */}
-      <rect x="86" y="118" width="68" height="16" fill={accent} fillOpacity="0.32" />
-      <rect x="22" y="146" width="36" height="10" fill={accent} fillOpacity="0.26" />
-      <rect x="184" y="118" width="30" height="10" fill={accent} fillOpacity="0.26" />
-      {/* CCTV camera bracket & glowing rec dot */}
-      <g transform="translate(178 44)">
-        <line x1="62" y1="6" x2="26" y2="12" stroke="#334155" strokeWidth="3" />
-        <polygon points="8,16 32,8 34,20 10,26" fill="#18222a" stroke={accent} strokeOpacity="0.7" strokeWidth="1" />
-        <circle cx="14" cy="20" r="2.5" fill="#ef4444" />
+      {/* Late-night lit conference floor & shredded paper silhouette */}
+      <rect x="86" y="116" width="68" height="18" fill={accent} fillOpacity="0.38" />
+      <rect x="94" y="122" width="18" height="12" fill="#050a0d" fillOpacity="0.6" />
+      <rect x="22" y="144" width="36" height="10" fill={accent} fillOpacity="0.28" />
+      <rect x="184" y="118" width="30" height="10" fill={accent} fillOpacity="0.28" />
+      {/* CCTV camera bracket & amber lens flare */}
+      <g transform="translate(176 42)">
+        <line x1="64" y1="6" x2="26" y2="12" stroke="#334155" strokeWidth="3" />
+        <polygon points="8,16 32,8 34,20 10,26" fill="#18222a" stroke={accent} strokeOpacity="0.8" strokeWidth="1.1" />
+        <circle cx="14" cy="20" r="2.6" fill="#ef4444" />
+        <polygon points="10,24 -46,104 20,116" fill={accent} fillOpacity="0.09" />
       </g>
       {/* Loading bay stripes */}
-      <g fill={accent} fillOpacity="0.22">
+      <g fill={accent} fillOpacity="0.25">
         {[82, 98, 114, 130, 146].map((x) => (
-          <polygon key={x} points={`${x},232 ${x + 8},232 ${x + 2},246 ${x - 6},246`} />
+          <polygon key={x} points={`${x},224 ${x + 8},224 ${x + 2},238 ${x - 6},238`} />
         ))}
       </g>
     </g>
@@ -182,27 +186,28 @@ export function RodScene({ accent }: SceneProps) {
   return (
     <g>
       {/* Smoky orange horizon glow */}
-      <ellipse cx="120" cy="186" rx="110" ry="60" fill="#9a3412" fillOpacity="0.26" />
+      <ellipse cx="120" cy="182" rx="115" ry="66" fill="#9a3412" fillOpacity="0.3" />
+      <ellipse cx="120" cy="196" rx="70" ry="34" fill="#ea580c" fillOpacity="0.22" />
       {/* Distant dark trees */}
       <path d="M0,210 L18,128 L34,210 L52,138 L70,210 L178,210 L194,132 L212,210 L228,144 L240,210 Z" fill="#070a07" />
       {/* Allotment wooden shed */}
-      <polygon points="120,104 48,158 192,158" fill="#12100b" stroke={accent} strokeOpacity="0.4" strokeWidth="1.2" />
-      <rect x="64" y="158" width="112" height="106" fill="#0d0e0a" stroke={accent} strokeOpacity="0.26" strokeWidth="1" />
+      <polygon points="120,98 44,154 196,154" fill="#14110b" stroke={accent} strokeOpacity="0.46" strokeWidth="1.3" />
+      <rect x="64" y="154" width="112" height="106" fill="#0d0e0a" stroke={accent} strokeOpacity="0.28" strokeWidth="1" />
       {/* Fiery glowing window */}
-      <rect x="96" y="178" width="48" height="44" fill="#ea580c" fillOpacity="0.5" stroke={accent} strokeWidth="1.2" />
-      <line x1="120" y1="178" x2="120" y2="222" stroke="#180d07" strokeWidth="2.5" />
-      <line x1="96" y1="200" x2="144" y2="200" stroke="#180d07" strokeWidth="2.5" />
+      <rect x="96" y="172" width="48" height="44" fill="#ea580c" fillOpacity="0.55" stroke={accent} strokeWidth="1.3" />
+      <line x1="120" y1="172" x2="120" y2="216" stroke="#180d07" strokeWidth="2.5" />
+      <line x1="96" y1="194" x2="144" y2="194" stroke="#180d07" strokeWidth="2.5" />
       {/* Rising flame tongues & sparks */}
-      <path d="M104,178 Q112,150 120,168 Q128,140 136,178 Z" fill="#f97316" fillOpacity="0.55" />
-      <circle cx="92" cy="122" r="2" fill={accent} fillOpacity="0.8" />
-      <circle cx="146" cy="108" r="1.8" fill="#f97316" fillOpacity="0.85" />
-      <circle cx="118" cy="84" r="1.5" fill={accent} fillOpacity="0.7" />
-      <circle cx="164" cy="134" r="1.6" fill="#fb923c" fillOpacity="0.75" />
+      <path d="M104,172 Q112,144 120,162 Q128,134 136,172 Z" fill="#f97316" fillOpacity="0.62" />
+      <circle cx="92" cy="122" r="2" fill={accent} fillOpacity="0.85" />
+      <circle cx="146" cy="108" r="1.8" fill="#f97316" fillOpacity="0.9" />
+      <circle cx="118" cy="84" r="1.5" fill={accent} fillOpacity="0.75" />
+      <circle cx="164" cy="134" r="1.6" fill="#fb923c" fillOpacity="0.8" />
       {/* Wooden picket fence */}
       <g fill="#070806">
-        <rect x="0" y="242" width="240" height="4" />
+        <rect x="0" y="238" width="240" height="4" />
         {[10, 30, 50, 186, 206, 226].map((x) => (
-          <polygon key={x} points={`${x},224 ${x + 5},216 ${x + 10},224 ${x + 10},274 ${x},274`} />
+          <polygon key={x} points={`${x},220 ${x + 5},212 ${x + 10},220 ${x + 10},268 ${x},268`} />
         ))}
       </g>
     </g>

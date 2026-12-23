@@ -114,3 +114,53 @@ test('a unanimous abstention is a no-verdict tie, not a saboteur escape result',
   assert.equal(result.isTie, true);
   assert.equal(result.culpritCaught, false);
 });
+
+test('Pass & Play assigns secret alliances and scores mutual loyalty or co-op consensus', async () => {
+  const { scoreAllianceBonus } = await import('./pass-play');
+  const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
+
+  const coop = buildPassPlaySession(settings, ['Ada', 'Borys'], 2);
+  assert.equal(coop.players[0].alliance?.partnerNick, 'Borys');
+  assert.equal(coop.players[1].alliance?.partnerNick, 'Ada');
+
+  const coopVoted = coop.players.map((p) => ({ ...p, voteTarget: coop.culpritId }));
+  assert.equal(
+    scoreAllianceBonus(coopVoted[0], coopVoted, {
+      modeVariant: 'coop_npc',
+      culpritId: coop.culpritId,
+      culpritCaught: true,
+      isTie: false,
+    }),
+    35
+  );
+
+  const sab = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina', 'Daniel'], 5);
+  assert.ok(sab.players.every((p) => Boolean(p.alliance?.partnerNick)));
+
+  const innocentA = sab.players.find((p) => !p.isCulprit && !sab.players.find((q) => q.id === p.alliance?.partnerId)?.isCulprit);
+  if (innocentA) {
+    const loyalPlayers = sab.players.map((p) => ({ ...p, voteTarget: sab.culpritId }));
+    assert.equal(
+      scoreAllianceBonus(innocentA, loyalPlayers, {
+        modeVariant: 'saboteur',
+        culpritId: sab.culpritId,
+        culpritCaught: true,
+        isTie: false,
+      }),
+      35
+    );
+
+    const betrayedPlayers = sab.players.map((p) =>
+      p.id === innocentA.id ? { ...p, voteTarget: innocentA.alliance!.partnerId } : { ...p, voteTarget: sab.culpritId }
+    );
+    assert.equal(
+      scoreAllianceBonus(betrayedPlayers.find((p) => p.id === innocentA.id)!, betrayedPlayers, {
+        modeVariant: 'saboteur',
+        culpritId: sab.culpritId,
+        culpritCaught: true,
+        isTie: false,
+      }),
+      0
+    );
+  }
+});

@@ -24,6 +24,7 @@ const _dummy = new THREE.Object3D();
 const _targetPos = new THREE.Vector3();
 const _lookAt = new THREE.Vector3();
 const _currentLook = new THREE.Vector3(0, 0.75, -0.35);
+const _scratchColor = new THREE.Color();
 
 function createWoodTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -704,29 +705,35 @@ export function NoirDesk3D({
       const pal = getThemeScenePalette(curTheme);
       const tLight = computeTensionLighting(curTension);
 
-      // Theme & tension reactive lighting
-      const lerpRate = motionOff ? 1 : delta * 2.5;
-      (scene.background as THREE.Color).lerp(new THREE.Color(pal.bgHex), lerpRate);
-      (scene.fog as THREE.FogExp2).color.lerp(new THREE.Color(pal.fogHex), lerpRate);
-      keyLight.color.lerp(new THREE.Color(pal.keyHex), lerpRate);
-      rimLight.color.lerp(new THREE.Color(pal.rimHex), lerpRate);
-      rimLight.intensity = 1.2 * tLight.rimIntensityBoost;
-      lampSpot.color.lerp(new THREE.Color(pal.lampSpotHex), lerpRate);
-      beamMat.color.lerp(new THREE.Color(pal.lampSpotHex), lerpRate);
-      dustMat.color.lerp(new THREE.Color(pal.dustHex), lerpRate);
+      // Theme & tension reactive lighting (zero-GC scratch Color reuse)
+      const lerpRate = motionOff ? 1 : delta * 2.6;
+      const fogObj = scene.fog as THREE.FogExp2;
+      (scene.background as THREE.Color).lerp(_scratchColor.setHex(pal.bgHex), lerpRate);
+      fogObj.color.lerp(_scratchColor.setHex(pal.fogHex), lerpRate);
+      fogObj.density = 0.08 + (curTension / 100) * 0.022;
+      hemi.color.lerp(_scratchColor.setHex(pal.fillSkyHex), lerpRate);
+      hemi.groundColor.lerp(_scratchColor.setHex(pal.fillGroundHex), lerpRate);
+      keyLight.color.lerp(_scratchColor.setHex(pal.keyHex), lerpRate);
+      keyLight.intensity = 2.15 + (curTension / 100) * 0.25;
+      rimLight.color.lerp(_scratchColor.setHex(pal.rimHex), lerpRate);
+      rimLight.intensity = 1.28 * tLight.rimIntensityBoost;
+      lampSpot.color.lerp(_scratchColor.setHex(pal.lampSpotHex), lerpRate);
+      beamMat.color.lerp(_scratchColor.setHex(pal.lampSpotHex), lerpRate);
+      dustMat.color.lerp(_scratchColor.setHex(pal.dustHex), lerpRate);
+      deskMat.color.lerp(_scratchColor.setHex(pal.deskHex), motionOff ? 1 : delta * 1.8);
       if (studioSoftbox) {
-        studioSoftbox.color.lerp(new THREE.Color(pal.keyHex), lerpRate);
+        studioSoftbox.color.lerp(_scratchColor.setHex(pal.keyHex), lerpRate);
       }
-      lampShadeMat.color.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
-      lampShadeMat.emissive.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
-      backWallMat.emissive.lerp(new THREE.Color(pal.rimHex), motionOff ? 1 : delta * 2.2);
-      backWallMat.emissiveIntensity = 0.28 + (tLight.rimIntensityBoost - 1) * 0.24;
+      lampShadeMat.color.lerp(_scratchColor.setHex(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
+      lampShadeMat.emissive.lerp(_scratchColor.setHex(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
+      backWallMat.emissive.lerp(_scratchColor.setHex(pal.rimHex), motionOff ? 1 : delta * 2.2);
+      backWallMat.emissiveIntensity = 0.3 + (tLight.rimIntensityBoost - 1) * 0.26;
       threadMat.emissiveIntensity = tLight.threadEmissiveIntensity;
 
       if (!motionOff) {
         const flicker = 1 + Math.sin(elapsed * 19.3) * Math.sin(elapsed * 7.1) * tLight.flickerStrength;
-        lampSpot.intensity = 10.4 * flicker;
-        beamMat.opacity = (0.058 + (tLight.rimIntensityBoost - 1) * 0.03) * Math.max(0.75, flicker);
+        lampSpot.intensity = 10.6 * flicker;
+        beamMat.opacity = (0.062 + (tLight.rimIntensityBoost - 1) * 0.032) * Math.max(0.75, flicker);
         shadePivot.rotation.z = -0.2 + Math.sin(elapsed * 0.85) * 0.015;
         reelLeft.rotation.y += delta * (0.65 + (curTension / 100) * 1.6);
         reelRight.rotation.y += delta * (0.65 + (curTension / 100) * 1.6);

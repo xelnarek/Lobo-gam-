@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generateCaseEvent, getCaseEventRevealIds, resolveCaseEventVotes } from './case-events';
+import {
+  generateCaseEvent,
+  getCaseEventRevealIds,
+  inferPolishGender,
+  resolveCaseEventVotes,
+} from './case-events';
 
 test('events are deterministic for the same case and sequence', () => {
   assert.deepEqual(generateCaseEvent('game-123', 3), generateCaseEvent('game-123', 3));
@@ -78,7 +83,7 @@ test('a chosen branch reveals only its named clue and never a burned clue', () =
   assert.ok(!getCaseEventRevealIds(evidence, selected!, 1).includes('burned'));
 });
 
-test('case chapter narration interpolates all dossier placeholders', () => {
+test('case chapter narration interpolates all dossier placeholders with female grammar agreement', () => {
   const event = generateCaseEvent('placeholder-test', 1, 'solo', {
     caseTitle: 'Teczka numer siedem',
     settingLabel: 'Archiwum',
@@ -93,14 +98,22 @@ test('case chapter narration interpolates all dossier placeholders', () => {
   });
   assert.ok(event.narration.includes('Teczka numer siedem'));
   assert.ok(event.narration.includes('Halina'));
+  assert.ok(event.narration.includes('Jej wersja brzmi:'));
   assert.equal(event.actLabel, 'AKT I · ZAWIĄZANIE');
   assert.equal(event.caseTitle, 'Teczka numer siedem');
   assert.equal(event.settingLabel, 'Archiwum');
   assert.equal(event.focusSuspectName, 'Halina');
   assert.ok(event.caseAnchor?.includes('nie przesądza o winie') || event.caseAnchor?.includes('Porównaj'));
-  assert.ok(!/\\{(?:case|suspect|other|alibi|evidence|location)\\}/.test(event.narration));
+  assert.ok(!/\\{(?:case|suspect|other|alibi|evidence|location|possessive|had|him)\\}/.test(event.narration));
 });
 
+test('inferPolishGender distinguishes female names and masculine -a exceptions', () => {
+  assert.equal(inferPolishGender('Nina Kowal'), 'f');
+  assert.equal(inferPolishGender('Katarzyna Nowak'), 'f');
+  assert.equal(inferPolishGender('Kuba Zieliński'), 'm');
+  assert.equal(inferPolishGender('Barnaba Lis'), 'm');
+  assert.equal(inferPolishGender('Jan Kurek'), 'm');
+});
 
 test('future-round evidence cannot be unlocked by an earlier investigation event', () => {
   const evidence = [

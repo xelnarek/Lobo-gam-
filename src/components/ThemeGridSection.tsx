@@ -210,8 +210,8 @@ export function ThemeGridSection({
                             }
                           : {
                               stages: '4 etapy · 10–15 min',
-                              loop: 'Oględziny dowodów, czerwone nici powiązań, mini-gra osi czasu i przesłuchanie przed werdyktem.',
-                              summary: 'Nici · Oś czasu · Blefy',
+                              loop: 'Polaroidy podejrzanych, interaktywna macierz sprzeczności, czerwone nici i przesłuchanie przed werdyktem.',
+                              summary: 'Polaroidy · Macierz · Nici',
                             };
                     return (
                       <button
@@ -269,7 +269,7 @@ export function ThemeGridSection({
                       Rozdanie · Śledztwo · Sąd · Głosowanie · Werdykt
                     </h3>
                     <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                      Tajne role specjalne z ukrytymi celami, licytacja i podkradanie dowodów, krótkie wyzwania sabotażu na czas (12–15 s) oraz dramatyczna faza mowy końcowej przed wyrokiem.
+                      Kurtyna biometryczna „Przytrzymaj, aby odkryć”, tajne sojusze między graczami, licytacja poszlak, wyzwania sabotażu i finałowa mowa końcowa.
                     </p>
                   </div>
                   <div className="flex md:col-span-4 md:justify-end">
@@ -388,7 +388,7 @@ export function ThemeGridSection({
                   whileTap={{ scale: 0.985, y: 0 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                   style={cardStyle}
-                  className={`group relative aspect-[4/5] overflow-hidden rounded-xl border text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`group relative aspect-[4/3] overflow-hidden rounded-xl border text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     active
                       ? 'shadow-[0_16px_34px_-12px_var(--card-glow)] ring-1 ring-[var(--accent)]/60'
                       : 'border-zinc-800/90 hover:border-zinc-500/80 hover:shadow-[0_16px_36px_-10px_var(--card-glow)] focus-visible:shadow-[0_16px_36px_-10px_var(--card-glow)]'

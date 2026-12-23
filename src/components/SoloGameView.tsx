@@ -996,7 +996,7 @@ export function SoloGameView({
 
         {eventBanner}
 
-        <div className="rounded-lg border border-zinc-800 bg-zinc-950/85 px-3.5 py-2 text-xs text-zinc-300">
+        <div className="border-l-2 border-[var(--accent)]/70 pl-3 py-0.5 text-xs text-zinc-400">
           <span className="font-mono-dossier text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
             Cel etapu:{' '}
           </span>

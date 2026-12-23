@@ -11,6 +11,6 @@ export default defineConfig({
     database: process.env.SQL_DB_NAME ?? '',
     user: process.env.SQL_ADMIN_USER ?? process.env.SQL_USER ?? '',
     password: process.env.SQL_ADMIN_PASSWORD ?? process.env.SQL_PASSWORD ?? '',
-    ssl: false,
+    ssl: process.env.SQL_SSL === 'true' ? { rejectUnauthorized: false } : false,
   },
 });

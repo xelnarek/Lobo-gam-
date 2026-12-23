@@ -263,7 +263,7 @@
 
 @theme inline {
   --font-display: var(--font-oswald), "Oswald", sans-serif;
-  --font-sans: var(--font-inter), "Inter", sans-serif;
+  --font-sans: var(--font-sans-body), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
 }
 
@@ -281,7 +281,8 @@ body {
 }
 
 body {
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans-body), "Plus Jakarta Sans", system-ui, sans-serif;
+  letter-spacing: 0.008em;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -665,3 +666,29 @@ body {
     0 18px 42px rgba(0, 0, 0, 0.72);
 }
 
+.polaroid-card {
+  background: linear-gradient(180deg, #1b1916 0%, #141210 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 32px -18px rgba(0, 0, 0, 0.88);
+}
+
+.polaroid-photo-well {
+  background: radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.05), #09090b 82%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+@keyframes biometricHalo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.78;
+  }
+}
+
+.biometric-halo {
+  animation: biometricHalo 2s ease-in-out infinite;
+}

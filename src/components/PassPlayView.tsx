@@ -28,6 +28,7 @@ import { getIntensityMeta, getThemeMeta } from '@/src/lib/constants';
 import { authFetch, getAuthIdToken } from '@/src/lib/firebase';
 import {
   buildPassPlaySession,
+  scoreAllianceBonus,
   scorePassPlayCoopNpc,
   type PassPlayVariant,
 } from '@/src/lib/pass-play';
@@ -47,6 +48,7 @@ import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import { CaseEventPanel } from './CaseEventPanel';
 import { StingerOverlay } from './StingerOverlay';
 import {
+  AllianceDossierSection,
   CourtroomPanel,
   EvidenceAuctionCard,
   LiveSabotageChallengeCard,
@@ -236,11 +238,12 @@ export function PassPlayView({
     holdStartRef.current = performance.now();
     if (holdRafRef.current !== null) cancelAnimationFrame(holdRafRef.current);
     const tick = (now: number) => {
-      const pct = Math.min(1, (now - holdStartRef.current) / 220);
+      const pct = Math.min(1, (now - holdStartRef.current) / 680);
       setHoldProgress(pct);
       if (pct >= 1) {
         setRevealed(true);
         audioEngine.playSfx('click', settings.sfxEnabled);
+        audioEngine.vibrate(24);
         holdRafRef.current = null;
         return;
       }
@@ -261,6 +264,8 @@ export function PassPlayView({
     const canPeekWithKey = session?.stage === 'deal' && !curtainOpen;
     if (!canPeekWithKey) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         startHold();
@@ -664,11 +669,21 @@ export function PassPlayView({
           courtTensionReactions,
           revealedEvidenceCount,
         });
-        if (sideBonus <= 0) return award;
+        const allianceBonus = scoreAllianceBonus(playerObj, updatedPlayers, {
+          modeVariant: session.modeVariant ?? 'saboteur',
+          culpritId: session.culpritId,
+          culpritCaught: scored.culpritCaught,
+          isTie: scored.isTie,
+        });
+        const totalBonus = sideBonus + allianceBonus;
+        if (totalBonus <= 0) return award;
+        const extras: string[] = [];
+        if (sideBonus > 0) extras.push(`${playerObj.sideRole?.title ?? 'Bonus'} (+${sideBonus})`);
+        if (allianceBonus > 0) extras.push(`Sojusz (+${allianceBonus})`);
         return {
           ...award,
-          points: award.points + sideBonus,
-          titleAward: `${award.titleAward} + ${playerObj.sideRole?.title ?? 'Bonus'} (+${sideBonus})`,
+          points: award.points + totalBonus,
+          titleAward: `${award.titleAward} · ${extras.join(' · ')}`,
         };
       });
 
@@ -1022,18 +1037,25 @@ export function PassPlayView({
         <div className="flex flex-1 flex-col gap-4">
           <button
             type="button"
+            data-testid="hold-to-reveal-pad"
             onPointerDown={startHold}
             onPointerUp={endHold}
             onPointerLeave={endHold}
             onPointerCancel={endHold}
             onContextMenu={(e) => e.preventDefault()}
             style={{ WebkitTouchCallout: 'none' }}
-            className="flex min-h-[280px] touch-none select-none flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-500/60 bg-zinc-900 p-5 text-center"
+            className="flex min-h-[290px] touch-none select-none flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-500/60 bg-zinc-900 p-5 text-center transition-colors hover:border-amber-400"
           >
             {!revealed ? (
               <>
                 <div className="relative mb-3 flex h-24 w-24 items-center justify-center">
-                  <svg viewBox="0 0 88 88" className="absolute inset-0 -rotate-90" aria-hidden="true">
+                  <div
+                    aria-hidden="true"
+                    className={`biometric-halo pointer-events-none absolute inset-1 rounded-full bg-amber-500/15 ${
+                      holding ? 'scale-110 bg-amber-500/25' : ''
+                    }`}
+                  />
+                  <svg viewBox="0 0 88 88" className="relative inset-0 h-24 w-24 -rotate-90" aria-hidden="true">
                     <circle cx="44" cy="44" r="38" fill="none" stroke="#27272a" strokeWidth="4" />
                     <circle
                       cx="44"
@@ -1047,29 +1069,29 @@ export function PassPlayView({
                     />
                   </svg>
                   <Fingerprint
-                    className={`h-11 w-11 transition-colors ${
+                    className={`absolute h-10 w-10 transition-colors ${
                       holding ? 'text-amber-400' : 'text-zinc-500'
                     }`}
                   />
                 </div>
                 <p className="font-display text-xl font-bold uppercase tracking-wider text-amber-400">
-                  {holding ? 'ODPIECZĘTOWUJĘ…' : 'PRZYTRZYMAJ ABY PODEJRZEĆ'}
+                  {holding
+                    ? `ODPIECZĘTOWUJĘ… ${Math.round(holdProgress * 100)}%`
+                    : 'PRZYTRZYMAJ, ABY ODKRYĆ'}
                 </p>
                 <p className="mt-1 font-mono-dossier text-[11px] text-zinc-400">
-                  Przytrzymaj ekran lub Spację, żeby podejrzeć. Puść, żeby zakryć akta.
+                  Przytrzymaj ekran lub Spację (~0,7 s), aby ujawnić akta. Puść, by zasłonić.
                 </p>
               </>
             ) : (
-              <div className="w-full space-y-2 text-left">
-                <span
-                  className={`inline-block rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                    currentPlayer.isCulprit
-                      ? 'border border-red-700 bg-red-950 text-red-400'
-                      : 'border border-amber-700 bg-amber-950 text-amber-400'
+              <div className="w-full space-y-2 text-left" data-testid="pass-play-secret-dossier">
+                <div
+                  className={`font-mono-dossier text-[10px] font-bold uppercase tracking-[0.16em] ${
+                    currentPlayer.isCulprit ? 'text-red-400' : 'text-amber-400'
                   }`}
                 >
                   {currentPlayer.roleTitle}
-                </span>
+                </div>
                 <p className="text-sm font-semibold leading-relaxed text-zinc-100">
                   {currentPlayer.secret}
                 </p>
@@ -1083,6 +1105,9 @@ export function PassPlayView({
                   <p className="font-mono text-[11px] text-red-400">
                     Zakazane słowo: „{currentPlayer.forbiddenWord}”
                   </p>
+                )}
+                {currentPlayer.alliance && (
+                  <AllianceDossierSection alliance={currentPlayer.alliance} />
                 )}
                 {currentPlayer.sideRole && (
                   <SideRoleCard
@@ -1175,24 +1200,60 @@ export function PassPlayView({
                 Podejrzani w aktach ({npcSuspects.length})
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {npcSuspects.map((suspect) => (
-                  <article
-                    key={suspect.id}
-                    className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="font-display text-sm font-bold uppercase text-zinc-100">
-                        {suspect.name}
-                      </p>
-                      <span className="truncate font-mono text-[9px] uppercase text-amber-400">
-                        {suspect.role}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                      <strong className="text-zinc-400">Alibi:</strong> {suspect.alibi}
-                    </p>
-                  </article>
-                ))}
+                {npcSuspects.map((suspect) => {
+                  const noteMark = session.suspectNotes?.[suspect.id];
+                  const toggleSuspectNote = (mark: 'suspect' | 'cleared' | 'prime') => {
+                    const prev = session.suspectNotes ?? {};
+                    const nextVal = prev[suspect.id] === mark ? undefined : mark;
+                    const nextNotes = { ...prev };
+                    if (nextVal) nextNotes[suspect.id] = nextVal;
+                    else delete nextNotes[suspect.id];
+                    setSession({ ...session, suspectNotes: nextNotes });
+                  };
+                  return (
+                    <article
+                      key={suspect.id}
+                      className="flex flex-col justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-950/80 p-3"
+                    >
+                      <div>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="font-display text-sm font-bold uppercase text-zinc-100">
+                            {suspect.name}
+                          </p>
+                          <span className="truncate font-mono text-[9px] uppercase text-amber-400">
+                            {suspect.role}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                          <strong className="text-zinc-400">Alibi:</strong> {suspect.alibi}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1 border-t border-zinc-800/80 pt-2">
+                        {(
+                          [
+                            { id: 'suspect', label: 'Podejrzany', cls: 'border-amber-500/75 bg-amber-950/50 text-amber-200' },
+                            { id: 'cleared', label: 'Oczyszczony', cls: 'border-emerald-500/75 bg-emerald-950/45 text-emerald-200' },
+                            { id: 'prime', label: 'Cel', cls: 'border-red-500/75 bg-red-950/50 text-red-200' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={noteMark === opt.id}
+                            onClick={() => toggleSuspectNote(opt.id)}
+                            className={`min-h-[28px] rounded border px-1.5 font-mono text-[9px] uppercase transition ${
+                              noteMark === opt.id
+                                ? opt.cls
+                                : 'border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           )}
@@ -1503,7 +1564,7 @@ export function PassPlayView({
 
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-              Wyniki głosowania
+              Wyniki głosowania i tajnych sojuszy
             </p>
             {session.finale.awards.map((a) => (
               <div
@@ -1516,6 +1577,41 @@ export function PassPlayView({
                 <span className="font-mono text-zinc-400">{a.points} pkt</span>
               </div>
             ))}
+            {session.players.some((p) => p.alliance) && (
+              <div className="mt-3 border-t border-zinc-800 pt-2.5">
+                <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-400/90">
+                  Ujawnione sojusze przy stole
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {session.players.map((p) => {
+                    if (!p.alliance) return null;
+                    const bonus = scoreAllianceBonus(p, session.players, {
+                      modeVariant: session.modeVariant ?? 'saboteur',
+                      culpritId: session.culpritId,
+                      culpritCaught: Boolean(session.finale?.won),
+                      isTie: Boolean(session.finale?.voteTied),
+                    });
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between rounded-md border border-zinc-800/80 bg-zinc-950/75 px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="text-zinc-300">
+                          <strong className="text-zinc-100">{p.nick}</strong> ↔ {p.alliance.partnerNick}
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] uppercase ${
+                            bonus > 0 ? 'text-emerald-400' : 'text-zinc-500'
+                          }`}
+                        >
+                          {bonus > 0 ? `+${bonus} pkt` : p.alliance.codename}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {posterUrl && (
