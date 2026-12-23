@@ -1,11 +1,9 @@
 'use client';
 
-import { Component, useSyncExternalStore, type ReactNode } from 'react';
-import { NoirDesk3D } from './NoirDesk3D';
+import { Component, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import type { ThemeSlug } from '@/src/types/game';
-
-const emptySubscribe = () => () => {};
 
 function NoirBackdropFallback() {
   return (
@@ -38,6 +36,14 @@ class SceneErrorBoundary extends Component<
   }
 }
 
+const NoirDesk3DClient = dynamic(
+  () => import('./NoirDesk3D').then((module) => module.NoirDesk3D),
+  {
+    ssr: false,
+    loading: () => <NoirBackdropFallback />,
+  }
+);
+
 interface AtmosphereCanvasProps {
   theme: ThemeSlug;
   tension?: number;
@@ -51,26 +57,16 @@ export function AtmosphereCanvas({
   stage = 'home',
   reducedMotion = false,
 }: AtmosphereCanvasProps) {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-
   return (
     <>
-      {mounted ? (
-        <SceneErrorBoundary>
-          <NoirDesk3D
-            theme={theme}
-            tension={tension}
-            stage={stage}
-            reducedMotion={reducedMotion}
-          />
-        </SceneErrorBoundary>
-      ) : (
-        <NoirBackdropFallback />
-      )}
+      <SceneErrorBoundary>
+        <NoirDesk3DClient
+          theme={theme}
+          tension={tension}
+          stage={stage}
+          reducedMotion={reducedMotion}
+        />
+      </SceneErrorBoundary>
       {/* Measured readability scrim over 3D scene (no backdrop-filter over WebGL) */}
       <div
         aria-hidden="true"
