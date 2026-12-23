@@ -67,7 +67,7 @@ export function ThemeGridSection({
           </button>
         </div>
 
-        <div className="grid grid-flow-col auto-cols-[minmax(196px,1fr)] gap-2 overflow-x-auto pb-1 sm:grid-flow-row sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-flow-col auto-cols-[minmax(196px,1fr)] gap-2 overflow-x-auto pb-1 sm:grid-flow-row sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
           {QUICK_SCENARIOS.map((sc) => (
             <button
               key={sc.id}
@@ -148,7 +148,7 @@ export function ThemeGridSection({
         </div>
 
         <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
             {filteredThemes.map((t) => {
               const active = settings.theme === t.slug;
               const cardStyle = {

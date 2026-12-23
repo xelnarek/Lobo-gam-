@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { EyeOff, Fingerprint, Plus, RotateCcw, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { BookOpen, EyeOff, Fingerprint, Plus, RotateCcw, ShieldAlert, Trash2, Users } from 'lucide-react';
 import {
   type FinaleResponse,
   type GameSettings,
@@ -124,8 +124,13 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const addNick = () => {
     const clean = nickDraft.trim();
     if (!clean || nicks.length >= 8) return;
+    if (nicks.some((nick) => nick.toLocaleLowerCase() === clean.toLocaleLowerCase())) {
+      setNotice('Każdy gracz musi mieć inny nick.');
+      return;
+    }
     setNicks((prev) => [...prev, clean.slice(0, 18)]);
     setNickDraft('');
+    setNotice('');
   };
 
   const startGame = () => {
@@ -230,7 +235,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   // Setup screen
   if (!session) {
     return (
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
+      <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-amber-500" />
@@ -245,8 +250,8 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
           </button>
         </div>
 
-        <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-          1 telefon krąży w kółko (2–8 graczy). Zero Firebase i zero kont. Każda karta wymaga przytrzymania palcem 0.35 s.
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
+          Jeden telefon, 2–8 osób, bez kont i internetu. Jedna osoba jest sabotażystą; pozostali wcielają się w świadków z różnymi informacjami. Sprawa rozwija się w trzech aktach, a na końcu każdy oddaje tajny głos.
         </p>
 
         <div className="mt-4 overflow-hidden rounded-lg border border-zinc-800">
@@ -256,6 +261,21 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
             <span className="text-red-400">
               {intensity.level}/4 · {intensity.label}
             </span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-2 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 sm:grid-cols-3">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">01 · Rozdanie</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Każdy dostaje prywatną postać, sekret i własny ślad. Ekran zasłania kartę po puszczeniu palca.</p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">02 · Dochodzenie</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Rozmawiacie, porównujecie wersje i otwieracie kolejne akta. Dowody pojawiają się stopniowo.</p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">03 · Werdykt</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Każdy wskazuje gracza albo wstrzymuje głos. Remis oznacza nierozstrzygniętą sprawę.</p>
           </div>
         </div>
 
@@ -314,7 +334,7 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   const activeTwist = session.activeTwistIndex >= 0 ? session.twists[session.activeTwistIndex] : null;
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
+    <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
       <StingerOverlay label={stinger} onDismiss={() => setStinger(null)} />
 
       <div className="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2.5">
@@ -431,11 +451,42 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
       {session.stage === 'play' && (
         <div className="flex flex-1 flex-col gap-3">
           <TensionMeter value={session.tension} />
+          <div className="rounded-xl border border-amber-700/50 bg-amber-950/15 px-4 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">{currentActLabel}</p>
+              <p className="font-mono text-[10px] tabular-nums text-zinc-500">{Math.max(1, session.activeTwistIndex + 1)}/{session.twists.length} AKTÓW</p>
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-1" aria-hidden="true">
+              {session.twists.map((beat, index) => (
+                <span key={beat.round} className={index <= session.activeTwistIndex ? 'h-1 rounded-full bg-amber-500' : 'h-1 rounded-full bg-zinc-800'} />
+              ))}
+            </div>
+          </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4">
             <p className="font-mono text-[10px] uppercase tracking-widest text-amber-500">{session.settingLabel}</p>
             <p className="mt-1 text-sm font-semibold text-zinc-100">{session.spark}</p>
             <p className="mt-2 text-xs leading-relaxed text-zinc-300">{session.narration}</p>
           </div>
+
+          {visibleEvidence.length > 0 && (
+            <section className="rounded-xl border border-emerald-900/60 bg-emerald-950/15 p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  <BookOpen className="h-3.5 w-3.5" /> Dowody dostępne dla stołu
+                </p>
+                <span className="font-mono text-[10px] text-zinc-500">{visibleEvidence.length}/{session.publicEvidence?.length ?? visibleEvidence.length}</span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {visibleEvidence.map((item) => (
+                  <article key={item.id} className="rounded-lg border border-emerald-900/40 bg-zinc-950/70 p-3">
+                    <p className="font-display text-sm font-bold uppercase text-zinc-100">{item.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">{item.description}</p>
+                    {item.foundAt && <p className="mt-1 font-mono text-[9px] uppercase tracking-wider text-zinc-500">Miejsce: {item.foundAt}</p>}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           {activeTwist && (
             <div className="rounded-xl border border-red-900/70 bg-red-950/30 p-4">
@@ -456,9 +507,10 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
             <button
               type="button"
               onClick={triggerNextTwist}
-              className="w-full rounded-lg border border-red-700/70 bg-red-950/50 py-3 font-display text-base font-bold uppercase tracking-wider text-red-300"
+              disabled={!canAdvanceAct}
+              className="w-full rounded-lg border border-red-700/70 bg-red-950/50 py-3 font-display text-base font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-950/80 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              ZWROT AKCJI ({session.activeTwistIndex + 1}/{session.twists.length})
+              {canAdvanceAct ? `OTWÓRZ AKT ${session.activeTwistIndex + 2} · UJAWNIJ ŚLAD` : 'WSZYSTKIE TRZY AKTA OTWARTE'}
             </button>
             <button
               type="button"
@@ -494,6 +546,14 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
                 </button>
               ))}
           </div>
+          <button
+            type="button"
+            onClick={() => castVote('')}
+            className="mt-auto w-full rounded-lg border border-zinc-700 bg-zinc-900 py-3 font-mono text-xs font-bold uppercase tracking-wider text-zinc-300 transition hover:border-amber-500 hover:text-amber-300"
+          >
+            WSTRZYMUJĘ SIĘ OD GŁOSU
+          </button>
+          <p className="text-center font-mono text-[10px] text-zinc-500">Puste głosy nie liczą się do werdyktu. Pozwala to rozstrzygnąć partię także przy dwóch osobach.</p>
         </div>
       )}
 
@@ -502,13 +562,24 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
         <div className="flex flex-1 flex-col gap-3">
           <div className="rounded-xl border border-amber-500/50 bg-zinc-900 p-4">
             <p className="font-mono text-[10px] uppercase tracking-widest text-amber-400">
-              {session.finale.won ? 'SPRAWA ZAMKNIĘTA' : 'SPRAWCA UCIEKŁ'}
+              {session.finale.voteTied ? 'REMIS · BRAK WERDYKTU' : session.finale.won ? 'SABOTAŻYSTA WYKRYTY' : 'SABOTAŻYSTA PRZECHYTRZYŁ EKIPĘ'}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase text-zinc-100">
-              WINNY: {session.finale.culpritName}
+              SABOTAŻYSTA: {session.finale.culpritName}
             </h2>
-            <p className="mt-2 text-xs text-zinc-300">{session.finale.truthSummary}</p>
-            <p className="mt-2 font-mono text-[11px] text-red-400">Fant / kara: {session.finale.penaltySuggestion}</p>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-300">{session.finale.truthSummary}</p>
+            {session.finale.contradiction && (
+              <p className="mt-2 border-t border-zinc-800 pt-2 text-xs leading-relaxed text-amber-200">Kluczowa sprzeczność: {session.finale.contradiction}</p>
+            )}
+            {session.finale.falseLeadReveal && (
+              <p className="mt-2 text-xs leading-relaxed text-zinc-400">Obalony fałszywy trop: {session.finale.falseLeadReveal}</p>
+            )}
+            {session.finale.timelineBullets.length > 0 && (
+              <ol className="mt-2 list-inside list-decimal space-y-1 border-t border-zinc-800 pt-2 text-xs leading-relaxed text-zinc-400">
+                {session.finale.timelineBullets.map((item) => <li key={item}>{item}</li>)}
+              </ol>
+            )}
+            <p className="mt-2 font-mono text-[11px] text-red-400">Konsekwencja wieczoru: {session.finale.penaltySuggestion}</p>
           </div>
 
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3">

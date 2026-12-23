@@ -58,7 +58,7 @@ export function HomeHero({
             </span>
           </div>
 
-          <h1 className="mt-3 text-balance font-display text-[30px] font-bold uppercase leading-[1.04] tracking-wide text-[var(--ink)] sm:text-5xl">
+          <h1 className="mt-3 text-balance font-display text-[clamp(1.75rem,4vw,3rem)] font-bold uppercase leading-[1.04] tracking-wide text-[var(--ink)]">
             Rozpracuj spisek, zanim spłoną dowody
           </h1>
 
