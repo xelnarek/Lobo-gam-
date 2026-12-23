@@ -35,11 +35,12 @@ async function run(): Promise<void> {
   const prevGemini = process.env.GEMINI_API_KEY;
   const prevFirebaseProject = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
-  // Firebase secret-unseal endpoint must fail closed when no project is configured.
+  // The committed AI Studio Firebase config supplies projectId when the env override is absent.
+  // With a configured project, a missing bearer token must be rejected before any remote JWKS request.
   delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const missingFirebase = await verifyFirebaseBearerToken(null, 'test-user');
-  assert.equal(missingFirebase.ok, false);
-  if (!missingFirebase.ok) assert.equal(missingFirebase.status, 503);
+  const missingBearer = await verifyFirebaseBearerToken(null, 'test-user');
+  assert.equal(missingBearer.ok, false);
+  if (!missingBearer.ok) assert.equal(missingBearer.status, 401);
 
   // Reject oversized bearer tokens before any remote JWKS request.
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = 'verify-engine-project';
