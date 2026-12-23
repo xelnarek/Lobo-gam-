@@ -31,9 +31,10 @@ export async function GET() {
   const aiConfigured = geminiConfigured || openaiConfigured;
   const rawAppSecret = process.env.APP_SECRET?.trim() ?? '';
   const appSecretConfigured =
-    rawAppSecret.length >= 24 &&
+    rawAppSecret.length >= 32 &&
     !/^(replace_with_|ci-only|my_|changeme|secret|test)/i.test(rawAppSecret);
-  const encryptionConfigured = Boolean(rawAppSecret || aiConfigured);
+  // AI provider keys do not replace the dedicated key used to encrypt game secrets.
+  const encryptionConfigured = appSecretConfigured;
   const missingFirebaseVariables = REQUIRED_FIREBASE_ENV.filter(
     (key) => !process.env[key]?.trim()
   );
