@@ -36,6 +36,8 @@ Po wdrożeniu lub uruchomieniu lokalnym sprawdź `GET /api/health`. Endpoint zwr
 | **Cloud SQL** | `SQL_PASSWORD` | Razem (4) | Hasło użytkownika bazy PostgreSQL |
 | **Cloud SQL** | `SQL_DB_NAME` | Razem (4) | Nazwa bazy danych PostgreSQL |
 | **Cloud SQL** | `SQL_SSL` | Nie | Flaga TLS (`true` / `false`, domyślnie `false`; ustaw `true` przy połączeniach wymagających SSL) |
+| **Cloud SQL** | `SQL_ADMIN_USER` | Razem (2) | Opcjonalne konto używane wyłącznie do uruchamiania migracji Drizzle w GitHub Actions |
+| **Cloud SQL** | `SQL_ADMIN_PASSWORD` | Razem (2) | Hasło opcjonalnego konta migracyjnego; jeśli nie podasz tej pary, migracja użyje `SQL_USER` i `SQL_PASSWORD` |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_API_KEY` | Razem (5) | Konfiguracja aplikacji Web Firebase |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Razem (5) | Domena uwierzytelniania Firebase |
 | **Firebase Multi** | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Razem (5) | Bucket Firebase |
