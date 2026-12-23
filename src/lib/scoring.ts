@@ -342,5 +342,6 @@ export function scorePassPlayVotes(players: PassPlayPlayer[], culpritId: string)
   for (const p of players) {
     if (p.voteTarget) votes[p.id] = p.voteTarget;
   }
-  return tallyMultiVotes(refs, votes, culpritId);
+  const tally = tallyMultiVotes(refs, votes, culpritId);
+  return Object.keys(votes).length === 0 ? { ...tally, isTie: true } : tally;
 }

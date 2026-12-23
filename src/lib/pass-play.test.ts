@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_SETTINGS } from './constants';
 import { buildPassPlaySession } from './pass-play';
+import { scorePassPlayVotes } from './scoring';
 
 test('Pass & Play rotates through existing cases in the same theme', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
@@ -52,4 +53,14 @@ test('Pass & Play rejects two players because hidden-role voting needs at least 
     () => buildPassPlaySession(settings, ['Ada', 'Borys'], 1),
     /co najmniej trzech różnych graczy/
   );
+});
+
+
+test('a unanimous abstention is a no-verdict tie, not a saboteur escape result', () => {
+  const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
+  const session = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina'], 4);
+  const abstentions = session.players.map((player) => ({ ...player, voteTarget: '' }));
+  const result = scorePassPlayVotes(abstentions, session.culpritId);
+  assert.equal(result.isTie, true);
+  assert.equal(result.culpritCaught, false);
 });
