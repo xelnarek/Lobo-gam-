@@ -168,7 +168,7 @@ export function loadPassPlay(): PassPlayActiveState | null {
     typeof data.gameId !== 'string' ||
     !data.gameId ||
     !Array.isArray(data.players) ||
-    data.players.length < 3 ||
+    data.players.length < 2 ||
     data.players.length > 8 ||
     !Array.isArray(data.twists)
   ) {

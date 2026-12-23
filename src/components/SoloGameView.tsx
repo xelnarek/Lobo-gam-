@@ -16,7 +16,7 @@ import {
   type SoloTabId,
 } from './SoloCaseChrome';
 import { SoloDossierBoard } from './SoloDossierBoard';
-import { SoloNotesPanel, SoloSuspectsPanel } from './SoloNoirPanels';
+import { SoloNotesPanel, SoloSuspectsPanel, type SuspectMark } from './SoloNoirPanels';
 import { SoloVerdictPanel } from './SoloVerdictPanel';
 import { SoloActionView } from './SoloSubModes';
 import { SoloInterrogateView } from './SoloInterrogateView';
@@ -43,6 +43,14 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
   const [askText, setAskText] = useState('');
   const [askApproach, setAskApproach] = useState<InterrogationApproach>('calm');
   const [confrontEvId, setConfrontEvId] = useState(caseData.evidence.find((item) => item.isRevealed)?.id ?? '');
+  const [suspectMarks, setSuspectMarks] = useState<Record<string, SuspectMark>>({});
+
+  const handleSetSuspectMark = (npcId: string, mark: SuspectMark) => {
+    setSuspectMarks((prev) => ({
+      ...prev,
+      [npcId]: prev[npcId] === mark ? 'none' : mark,
+    }));
+  };
 
   const tension = active.tension ?? settings.intensity * 8;
   const {
@@ -259,6 +267,19 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
     abilityAvailable: settings.mechanics.specialAbility,
   });
 
+  const crackedCount = (active.testedPairs ?? []).filter((p) => p.outcome === 'hit').length;
+  const hiddenCount = caseData.evidence.filter(
+    (item) => !active.revealedEvidenceIds.includes(item.id) && !item.isRevealed && !active.burnedEvidenceIds.includes(item.id) && !item.burned
+  ).length;
+  const nextObjective =
+    active.lupyLeft > 0 && hiddenCount > 0
+      ? `Odtajnij kolejny dowód w zakładce Akta (zostało lup: ${active.lupyLeft}).`
+      : crackedCount === 0
+        ? 'Przejdź do Podejrzanych i uderz dowodem w alibi, żeby złapać pierwszą sprzeczność.'
+        : investigationProgress.readinessPct < 70
+          ? 'Sprawdź pozostałych świadków i oznacz ich status (Podejrzany / Oczyszczony / Główny cel).'
+          : 'Materiał jest mocny — przejdź do Werdyktu i porównaj Matrycę dedukcji.';
+
   const boardEase = [0.16, 1, 0.3, 1] as const;
 
   return (
@@ -324,6 +345,13 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
           onExit={onExit}
         />
 
+        <div className="rounded-lg border border-zinc-800 bg-zinc-950/85 px-3.5 py-2 text-xs text-zinc-300">
+          <span className="font-mono-dossier text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
+            Twój krok:{' '}
+          </span>
+          {nextObjective}
+        </div>
+
         <SoloPhaseTabs
           tab={tab}
           evidenceCount={caseData.evidence.length - active.burnedEvidenceIds.length}
@@ -367,6 +395,8 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
               busy={busy}
               portraitBusyId={portraitBusyId}
               portraitError={portraitError}
+              suspectMarks={suspectMarks}
+              onSetSuspectMark={handleSetSuspectMark}
               onAskNpcChange={setAskNpcId}
               onConfrontEvChange={setConfrontEvId}
               onAskTextChange={setAskText}
@@ -386,6 +416,7 @@ export function SoloGameView({ active, onUpdate, onFinished, onExit }: SoloGameV
             <SoloVerdictPanel
               active={active}
               pinnedIds={pinnedIds}
+              suspectMarks={suspectMarks}
               culpritId={culpritId}
               motive={motive}
               method={method}

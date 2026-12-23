@@ -47,7 +47,7 @@ function getGeminiClient(): GoogleGenAI | null {
   if (!hasGeminiKey()) return null;
   return new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { headers: { 'User-Agent': 'lobo-game' } },
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 }
 
@@ -73,6 +73,29 @@ function getErrorStatus(err: unknown): number | undefined {
 function extractInteractionText(interaction: unknown): string {
   if (!interaction || typeof interaction !== 'object') return '';
   const rec = interaction as Record<string, unknown>;
+
+  if (typeof rec.output_text === 'string' && rec.output_text.trim().length > 0) {
+    return rec.output_text;
+  }
+
+  if (Array.isArray(rec.steps)) {
+    const texts: string[] = [];
+    for (const step of rec.steps) {
+      if (!step || typeof step !== 'object') continue;
+      const stepRec = step as Record<string, unknown>;
+      if (stepRec.type !== 'model_output' || !Array.isArray(stepRec.content)) continue;
+      for (const block of stepRec.content) {
+        if (block && typeof block === 'object') {
+          const b = block as Record<string, unknown>;
+          if (b.type === 'text' && typeof b.text === 'string') {
+            texts.push(b.text);
+          }
+        }
+      }
+    }
+    if (texts.length > 0) return texts.join('\n');
+  }
+
   if (Array.isArray(rec.outputs)) {
     const texts: string[] = [];
     for (const out of rec.outputs) {
@@ -83,6 +106,7 @@ function extractInteractionText(interaction: unknown): string {
     }
     if (texts.length > 0) return texts.join('\n');
   }
+
   if (typeof rec.text === 'string') return rec.text;
   return '';
 }

@@ -11,6 +11,14 @@ import type { InterrogationApproach } from '@/src/types/game';
 import { NpcPortrait } from './NpcPortrait';
 import type { SoloActiveState } from '@/src/types/game';
 
+export type SuspectMark = 'none' | 'suspect' | 'cleared' | 'prime';
+
+const SUSPECT_MARK_OPTIONS: Array<{ id: Exclude<SuspectMark, 'none'>; label: string; activeClass: string }> = [
+  { id: 'suspect', label: 'Podejrzany', activeClass: 'border-amber-500/80 bg-amber-950/60 text-amber-200' },
+  { id: 'cleared', label: 'Oczyszczony', activeClass: 'border-emerald-500/80 bg-emerald-950/50 text-emerald-200' },
+  { id: 'prime', label: 'Główny cel', activeClass: 'border-red-500/80 bg-red-950/60 text-red-200' },
+];
+
 interface SuspectsPanelProps {
   active: SoloActiveState;
   askNpcId: string;
@@ -22,6 +30,8 @@ interface SuspectsPanelProps {
   busy: boolean;
   portraitBusyId: string | null;
   portraitError?: string;
+  suspectMarks?: Record<string, SuspectMark>;
+  onSetSuspectMark?: (npcId: string, mark: SuspectMark) => void;
   onAskNpcChange: (id: string) => void;
   onConfrontEvChange: (id: string) => void;
   onAskTextChange: (val: string) => void;
@@ -45,6 +55,8 @@ export function SoloSuspectsPanel({
   busy,
   portraitBusyId,
   portraitError,
+  suspectMarks = {},
+  onSetSuspectMark,
   onAskNpcChange,
   onConfrontEvChange,
   onAskTextChange,
@@ -187,6 +199,28 @@ export function SoloSuspectsPanel({
                   ))}
                 </div>
               )}
+              {onSetSuspectMark && (
+                <div className="flex flex-wrap gap-1.5 border-t border-zinc-800/80 pt-2">
+                  {SUSPECT_MARK_OPTIONS.map((opt) => {
+                    const isActive = (suspectMarks[npc.id] ?? 'none') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => onSetSuspectMark(npc.id, opt.id)}
+                        className={`min-h-[28px] rounded-md border px-2 py-0.5 font-mono-dossier text-[9px] uppercase transition ${
+                          isActive
+                            ? opt.activeClass
+                            : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {memory.length > 0 && (
                 <div className="space-y-1 border-t border-zinc-800/80 pt-2 font-mono-dossier text-[10px] text-amber-300/90">
                   {memory.slice(-2).map((line, i) => (
@@ -300,6 +334,23 @@ export function SoloSuspectsPanel({
             ))}
           </select>
           <p className="text-[11px] leading-relaxed text-zinc-400">{INTERROGATION_APPROACHES[askApproach].description}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            activeNpc ? `Kto może potwierdzić Twoje alibi, ${activeNpc.name.split(' ')[0]}?` : 'Kto może potwierdzić Twoje alibi?',
+            availableEv[0] ? `Co wiesz o śladzie: „${availableEv[0].title}”?` : 'Co ukrywasz w tej sprawie?',
+            'Dlaczego zatajasz powód swojej nerwowości?',
+          ].map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              disabled={busy || active.customQuestionsUsed >= 5}
+              onClick={() => onAskTextChange(prompt.slice(0, 140))}
+              className="rounded-md border border-zinc-700/90 bg-zinc-950 px-2.5 py-1 text-left text-[11px] text-zinc-300 transition hover:border-[var(--accent)] hover:text-zinc-100 disabled:opacity-45"
+            >
+              {prompt}
+            </button>
+          ))}
         </div>
         <div className="flex gap-2">
           <input

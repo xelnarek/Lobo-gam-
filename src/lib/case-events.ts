@@ -73,6 +73,56 @@ const DECK: readonly EventTemplate[] = [
       { id: 'risk', label: 'Zastaw pułapkę na osobę z dostępem', description: 'Zostaw kontrolowany ślad i obserwuj, kto spróbuje go ruszyć.', consequence: 'Ktoś reaguje na przynętę. Zdobywasz inicjatywę, ale ryzykujesz kolejną ingerencję.', effects: { tensionDelta: 18, nervesDelta: 10, suspicionDelta: 13, scoreDelta: 45, revealEvidenceCount: 0, timeDeltaSeconds: -20 } },
     ],
   },
+  {
+    kicker: 'AWARIA / KLATKA SCHODOWA',
+    title: 'Zgaszone światło na klatce',
+    narration: 'Na kilkanaście sekund gaśnie zasilanie na głównym pionie. Gdy wraca prąd, na poręczy pojawia się wilgotny ślad rękawiczki, którego wcześniej tam nie było.',
+    detail: 'Bezpiecznik mógł wybić przypadek albo ktoś celowo kupił sobie chwilę w ciemności.',
+    options: [
+      { id: 'secure', label: 'Sprawdź tablicę rozdzielczą i zbierz ślad', description: 'Zabezpiecz odcisk oraz sprawdź, czy wyłącznik został ręcznie opuszczony.', consequence: 'Potwierdzasz celowe odcięcie zasilania i zapisujesz godzinę awarii w aktach.', effects: { tensionDelta: -3, nervesDelta: -1, suspicionDelta: -2, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: 10 } },
+      { id: 'risk', label: 'Rusz w górę po ciemku z latarką', description: 'Próbujesz zaskoczyć osobę, która jeszcze nie zdążyła zejść z półpiętra.', consequence: 'Słyszysz zamykane drzwi na ostatnim piętrze. Napięcie rośnie, ale wiesz już, dokąd pobiegł.', effects: { tensionDelta: 12, nervesDelta: 8, suspicionDelta: 9, scoreDelta: 42, revealEvidenceCount: 1, timeDeltaSeconds: -12 } },
+    ],
+  },
+  {
+    kicker: 'ALIBI / ROZBIEŻNOŚĆ TRANSPORTU',
+    title: 'Bilet kolejowy z inną godziną',
+    narration: 'W kieszeni płaszcza zostaje skasowany bilet podmiejski. Pieczątka konduktora wyprzedza deklarowaną godzinę przyjazdu świadka prawie o czterdzieści minut.',
+    detail: 'Różnica może oznaczać zwykłą pomyłkę zegarka albo zaplanowane okno na ukrycie śladów.',
+    options: [
+      { id: 'secure', label: 'Zweryfikuj rozkład jazdy i kasownik', description: 'Porównaj numer pociągu z dziennikiem dyspozytora, zanim ujawnisz sprzeczność.', consequence: 'Zyskujesz twardy zapis czasowy, którego świadek nie podważy jednym zdaniem.', effects: { tensionDelta: -4, nervesDelta: -2, suspicionDelta: -3, scoreDelta: 25, revealEvidenceCount: 1, timeDeltaSeconds: 12 } },
+      { id: 'risk', label: 'Połóż bilet na stole bez ostrzeżenia', description: 'Zaskocz podejrzanego i obserwuj jego pierwszą reakcję, zanim zdąży wymyślić wymówkę.', consequence: 'Świadek plącze się w godzinach i wymienia nazwisko kolejnej osoby ze stacji.', effects: { tensionDelta: 11, nervesDelta: 6, suspicionDelta: 10, scoreDelta: 40, revealEvidenceCount: 0, timeDeltaSeconds: -8 } },
+    ],
+  },
+  {
+    kicker: 'FINANSE / SZANTAŻ',
+    title: 'Weksel bez nazwiska wierzyciela',
+    narration: 'Pod podwójnym dnem szuflady leży podpisany weksel na wysoką kwotę. Pole wierzyciela zostało starannie wycięte nożykiem do papieru.',
+    detail: 'Cichy dług tłumaczy nerwowość, choć jeszcze nie przesądza, kto przekroczył granicę.',
+    options: [
+      { id: 'secure', label: 'Prześwietl papier i sprawdź datę wykupu', description: 'Zabezpiecz dokument bez zdradzania, że wiesz o jego istnieniu.', consequence: 'Datownik wskazuje dzień tuż przed zdarzeniem. Kolejny element układanki trafia na tablicę.', effects: { tensionDelta: 2, nervesDelta: -2, suspicionDelta: -2, scoreDelta: 22, revealEvidenceCount: 1, timeDeltaSeconds: 6 } },
+      { id: 'risk', label: 'Rozpuść plotkę o znalezionym wekslu', description: 'Zobacz, kto pierwszy przyjdzie zapytać o szczegóły dokumentu.', consequence: 'Ktoś popełnia błąd i pyta o kwotę, której nie podano publicznie.', effects: { tensionDelta: 13, nervesDelta: 7, suspicionDelta: 12, scoreDelta: 48, revealEvidenceCount: 1, timeDeltaSeconds: -14 } },
+    ],
+  },
+  {
+    kicker: 'FONOSKOPIA / TŁO NAGRANIA',
+    title: 'Dźwięk z taśmy w tle',
+    narration: 'Na starym nagraniu radiowym, między wypowiedziami świadka, słychać charakterystyczne stuknięcie drzwi lub dzwon zegara, którego nie powinno być w tamtym miejscu.',
+    detail: 'Krótki dźwięk w tle zdradza lokalizację rozmowy lepiej niż same słowa.',
+    options: [
+      { id: 'secure', label: 'Zleć oczyszczenie ścieżki i pomiar pogłosu', description: 'Spokojnie porównaj nagranie z akustyką kluczowych pomieszczeń.', consequence: 'Analiza potwierdza inne miejsce rozmowy i otwiera dostęp do nowego śladu.', effects: { tensionDelta: -2, nervesDelta: -3, suspicionDelta: -4, scoreDelta: 25, revealEvidenceCount: 1, timeDeltaSeconds: 10 } },
+      { id: 'risk', label: 'Odtwórz fragment na głos przy świadkach', description: 'Sprawdź, kto zareaguje spojrzeniem albo spróbuje zagłuszyć nagranie.', consequence: 'W pokoju zapada ciężka cisza. Jedna z osób nie wytrzymuje i prosi o przerwę.', effects: { tensionDelta: 10, nervesDelta: 6, suspicionDelta: 9, scoreDelta: 38, revealEvidenceCount: 0, timeDeltaSeconds: -6 } },
+    ],
+  },
+  {
+    kicker: 'NACISK / TELEFON Z GÓRY',
+    title: 'Polecenie szybkiego zamknięcia akt',
+    narration: 'Przełożony dzwoni z krótką sugestią: zamknij sprawę na najprostszą hipotezę jeszcze przed końcem zmiany. Oficjalny powód to oszczędność czasu i spokój w mediach.',
+    detail: 'Spełnienie prośby zdejmie z ciebie presję, ale ryzykujesz, że prawdziwy winny wyjdzie z pokoju bez szwanku.',
+    options: [
+      { id: 'secure', label: 'Poproś o polecenie na piśmie i graj na zwłokę', description: 'Formalna prośba studzi pośpiech i kupuje cenne minuty na sprawdzenie faktów.', consequence: 'Po drugiej stronie zapada milczenie. Otrzymujesz jeszcze trochę czasu na domknięcie dowodów.', effects: { tensionDelta: 4, nervesDelta: -1, suspicionDelta: 3, scoreDelta: 20, revealEvidenceCount: 1, timeDeltaSeconds: 15 } },
+      { id: 'risk', label: 'Odrzuć sugestię i zaostrz śledztwo', description: 'Otwarcie dajesz do zrozumienia, że sprawa nie zostanie zamieciona pod dywan.', consequence: 'Zyskujesz pełną swobodę ruchu i wysoką stawkę, ale zegar przyspiesza.', effects: { tensionDelta: 15, nervesDelta: 9, suspicionDelta: 14, scoreDelta: 50, revealEvidenceCount: 1, timeDeltaSeconds: -18 } },
+    ],
+  },
 ];
 
 function stableHash(value: string): number {

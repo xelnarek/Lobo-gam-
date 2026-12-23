@@ -7,10 +7,10 @@ test('events are deterministic for the same case and sequence', () => {
   assert.notEqual(generateCaseEvent('game-123', 3).id, generateCaseEvent('game-456', 3).id);
 });
 
-test('the first seven event cards rotate without repetition', () => {
-  const events = Array.from({ length: 7 }, (_, index) => generateCaseEvent('game-rotation', index + 1));
-  assert.equal(new Set(events.map((event) => event.title)).size, 7);
-  assert.equal(new Set(events.map((event) => event.id)).size, 7);
+test('all twelve event cards rotate without repetition', () => {
+  const events = Array.from({ length: 12 }, (_, index) => generateCaseEvent('game-rotation', index + 1));
+  assert.equal(new Set(events.map((event) => event.title)).size, 12);
+  assert.equal(new Set(events.map((event) => event.id)).size, 12);
 });
 
 test('multiplayer event resolution follows the majority choice', () => {

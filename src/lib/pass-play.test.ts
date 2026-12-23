@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_SETTINGS } from './constants';
-import { buildPassPlaySession } from './pass-play';
+import { buildPassPlaySession, scorePassPlayCoopNpc } from './pass-play';
 import { scorePassPlayVotes } from './scoring';
 
 test('Pass & Play rotates through existing cases in the same theme', () => {
@@ -29,7 +29,6 @@ test('the culprit receives both motive and method in the private brief', () => {
   assert.ok(culprit.secret.includes(session.method));
 });
 
-
 test('Pass & Play keeps the human saboteur consistent with the case truth', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
   const session = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina'], 3);
@@ -51,14 +50,61 @@ test('Pass & Play reveals evidence progressively across three acts', () => {
   assert.ok((session.publicEvidence ?? []).every((item) => item.unlockRound >= 1));
 });
 
-test('Pass & Play rejects two players because hidden-role voting needs at least three', () => {
+test('Pass & Play supports 2 players in co-op NPC investigation mode with distinct clue packs', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
-  assert.throws(
-    () => buildPassPlaySession(settings, ['Ada', 'Borys'], 1),
-    /co najmniej trzech różnych graczy/
-  );
+  const session = buildPassPlaySession(settings, ['Ada', 'Borys'], 2);
+  assert.equal(session.modeVariant, 'coop_npc');
+  assert.equal(session.players.length, 2);
+  assert.ok(session.players.every((player) => !player.isCulprit));
+  assert.notEqual(session.players[0].secret, session.players[1].secret);
+  assert.ok(session.players[0].roleTitle.includes('TECZKA A'));
+  assert.ok(session.players[1].roleTitle.includes('TECZKA B'));
+  assert.ok((session.suspects ?? []).length >= 3);
+  assert.ok(session.suspects?.some((suspect) => suspect.id === session.culpritId));
+  assert.ok(session.activeEvent);
 });
 
+test('Pass & Play co-op NPC voting scores consensus, split tie, and wrong accusation', () => {
+  const settings = { ...DEFAULT_SETTINGS, theme: 'classic' as const, mode: 'pass_play' as const };
+  const session = buildPassPlaySession(settings, ['Ada', 'Borys'], 1);
+  const wrongId = (session.suspects ?? []).find((s) => s.id !== session.culpritId)?.id ?? 'other';
+
+  const won = scorePassPlayCoopNpc(
+    session.players.map((p) => ({ ...p, voteTarget: session.culpritId })),
+    session.culpritId
+  );
+  assert.equal(won.culpritCaught, true);
+  assert.equal(won.isTie, false);
+
+  const tied = scorePassPlayCoopNpc(
+    [
+      { ...session.players[0], voteTarget: session.culpritId },
+      { ...session.players[1], voteTarget: wrongId },
+    ],
+    session.culpritId
+  );
+  assert.equal(tied.culpritCaught, false);
+  assert.equal(tied.isTie, true);
+
+  const missed = scorePassPlayCoopNpc(
+    session.players.map((p) => ({ ...p, voteTarget: wrongId })),
+    session.culpritId
+  );
+  assert.equal(missed.culpritCaught, false);
+  assert.equal(missed.isTie, false);
+});
+
+test('Pass & Play rejects fewer than two unique players', () => {
+  const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
+  assert.throws(
+    () => buildPassPlaySession(settings, ['Ada'], 1),
+    /co najmniej dwóch różnych graczy/
+  );
+  assert.throws(
+    () => buildPassPlaySession(settings, ['Ada', 'Ada'], 1),
+    /co najmniej dwóch różnych graczy/
+  );
+});
 
 test('a unanimous abstention is a no-verdict tie, not a saboteur escape result', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };

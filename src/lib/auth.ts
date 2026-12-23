@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import appletFirebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
 const JWK_ENDPOINT =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -66,7 +67,8 @@ export async function verifyFirebaseBearerToken(
   authHeader: string | null,
   expectedUid?: string
 ): Promise<VerifyTokenResult | VerifyTokenError> {
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+  const projectId =
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || appletFirebaseConfig.projectId || '';
   if (!projectId) {
     return {
       ok: false,
@@ -169,7 +171,8 @@ export async function verifyFirebaseRoomHost(
   const identity = await verifyFirebaseBearerToken(authHeader);
   if (!identity.ok) return identity;
 
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+  const projectId =
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || appletFirebaseConfig.projectId || '';
   if (!projectId) {
     return {
       ok: false,
@@ -182,8 +185,9 @@ export async function verifyFirebaseRoomHost(
     return { ok: false, status: 403, error: 'Nieprawidłowy kod pokoju.' };
   }
 
+  const databaseId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim() || '(default)';
   const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(roomCode)}`;
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/rooms/${encodeURIComponent(roomCode)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
 

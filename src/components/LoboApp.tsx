@@ -18,11 +18,17 @@ import { createSvgAvatarDataUrl } from '@/src/lib/avatar';
 import { DEFAULT_SETTINGS, THEMES } from '@/src/lib/constants';
 import { generateCaseEvent } from '@/src/lib/case-events';
 import {
+  authFetch,
   createRoomInFirestore,
   ensureAnonymousUid,
+  isAuthConfigured,
   isFirebaseConfigured,
   joinRoomInFirestore,
+  signInWithGoogle,
+  signOutAccount,
+  subscribeAuthState,
 } from '@/src/lib/firebase';
+import type { CloudLeaderboardItem, CloudPassPlayEntry } from './ProfileHistoryModals';
 import { isValidRoomCode } from '@/src/lib/rules';
 import {
   loadPassPlay,
@@ -81,6 +87,54 @@ export function LoboApp() {
     bestStreak: 0,
   });
   const [multiSession, setMultiSession] = useState<{ roomCode: string; uid: string } | null>(null);
+  const [authUser, setAuthUser] = useState<{ uid: string; displayName: string | null; email: string | null } | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [cloudLeaderboard, setCloudLeaderboard] = useState<CloudLeaderboardItem[]>([]);
+  const [cloudPassPlayHistory, setCloudPassPlayHistory] = useState<CloudPassPlayEntry[]>([]);
+
+  const fetchCloudArchive = async (signedIn: boolean) => {
+    try {
+      const url = signedIn ? '/api/archive' : '/api/archive?scope=leaderboard';
+      const res = signedIn ? await authFetch(url) : await fetch(url);
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        stats?: Partial<SoloStats>;
+        soloHistory?: SoloHistoryEntry[];
+        passPlayHistory?: CloudPassPlayEntry[];
+        leaderboard?: CloudLeaderboardItem[];
+      };
+      if (Array.isArray(data.leaderboard)) setCloudLeaderboard(data.leaderboard);
+      if (signedIn) {
+        if (Array.isArray(data.passPlayHistory)) setCloudPassPlayHistory(data.passPlayHistory);
+        if (Array.isArray(data.soloHistory) && data.soloHistory.length > 0) {
+          setSoloHistory((local) => {
+            const seen = new Set(local.map((entry) => entry.id));
+            const merged = [...local];
+            for (const row of data.soloHistory ?? []) {
+              if (!seen.has(row.id)) merged.push(row);
+            }
+            merged.sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+            return merged.slice(0, 50);
+          });
+        }
+        if (data.stats && typeof data.stats.played === 'number') {
+          const remoteStats = data.stats;
+          setSoloStats((local) => ({
+            schemaVersion: SCHEMA_VERSION,
+            played: Math.max(local.played, remoteStats.played ?? 0),
+            won: Math.max(local.won, remoteStats.won ?? 0),
+            bestScore: Math.max(local.bestScore, remoteStats.bestScore ?? 0),
+            totalScore: Math.max(local.totalScore, remoteStats.totalScore ?? 0),
+            currentStreak: Math.max(local.currentStreak, remoteStats.currentStreak ?? 0),
+            bestStreak: Math.max(local.bestStreak, remoteStats.bestStreak ?? 0),
+          }));
+        }
+      }
+    } catch {
+      // Cloud sync stays silent so offline play is never interrupted.
+    }
+  };
 
   const syncArchive = () => {
     setSoloHistory(loadSoloHistory());
@@ -247,10 +301,21 @@ export function LoboApp() {
 
     const unbindVoices = audioEngine.initVoicesListener();
     const unbindWake = audioEngine.bindWakeLockResume();
+    const unbindAuth = subscribeAuthState((user) => {
+      if (user && !user.isAnonymous) {
+        setAuthUser({ uid: user.uid, displayName: user.displayName, email: user.email });
+        void fetchCloudArchive(true);
+      } else {
+        setAuthUser(null);
+        setCloudPassPlayHistory([]);
+        void fetchCloudArchive(false);
+      }
+    });
     if (shouldAutoStart) queueMicrotask(() => void startSoloCase(DEFAULT_SETTINGS));
     return () => {
       unbindVoices();
       unbindWake();
+      unbindAuth();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -305,6 +370,59 @@ export function LoboApp() {
       })
     );
     setSoloStats(updateSoloStats(finale.won, finale.score));
+    if (authUser) {
+      void authFetch('/api/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'solo',
+          gameId: soloActive.gameId,
+          title: finale.caseTitle,
+          theme: soloActive.settings.theme,
+          mode: soloActive.settings.mode,
+          won: finale.won,
+          score: finale.score,
+          maxScore: finale.maxScore,
+          rankTitle: finale.rankTitle,
+          culpritName: finale.culpritName,
+          motive: finale.motive,
+          method: finale.method,
+        }),
+      })
+        .then(() => fetchCloudArchive(true))
+        .catch(() => {});
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const user = await signInWithGoogle();
+      setAuthUser({ uid: user.uid, displayName: user.displayName, email: user.email });
+      if (!nick.trim() && user.displayName) {
+        persistProfile({ nick: user.displayName.slice(0, 24) });
+      }
+      await fetchCloudArchive(true);
+    } catch (e) {
+      setAuthError(e instanceof Error ? e.message : 'Nie udało się zalogować.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleSignOut = async () => {
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await signOutAccount();
+      setAuthUser(null);
+      setCloudPassPlayHistory([]);
+    } catch {
+      setAuthError('Nie udało się wylogować.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
   const handleCreateMulti = async () => {
@@ -578,6 +696,12 @@ export function LoboApp() {
         nick={nick}
         color={color}
         avatar={avatar}
+        authUser={authUser}
+        authAvailable={isAuthConfigured()}
+        authBusy={authBusy}
+        authError={authError}
+        onSignIn={() => void handleGoogleSignIn()}
+        onSignOut={() => void handleGoogleSignOut()}
         onChange={(patch) => persistProfile(patch)}
         onClose={() => setProfileOpen(false)}
       />
@@ -586,6 +710,13 @@ export function LoboApp() {
         open={historyOpen}
         stats={soloStats}
         history={soloHistory}
+        passPlayHistory={cloudPassPlayHistory}
+        leaderboard={cloudLeaderboard}
+        signedIn={Boolean(authUser)}
+        onOpenProfile={() => {
+          setHistoryOpen(false);
+          setProfileOpen(true);
+        }}
         onClose={() => setHistoryOpen(false)}
       />
     </div>

@@ -1,7 +1,16 @@
 'use client';
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithPopup,
+  signOut,
+  type Auth,
+  type User,
+} from 'firebase/auth';
 import {
   addDoc,
   arrayUnion,
@@ -18,6 +27,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import appletFirebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 import { generateRoomCode } from './rules';
 import type {
   ActionDoc,
@@ -32,39 +42,81 @@ import type {
 const BATCH_DELETE_CHUNK = 200;
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  databaseId: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || appletFirebaseConfig.apiKey,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || appletFirebaseConfig.authDomain,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || appletFirebaseConfig.projectId,
+  storageBucket:
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || appletFirebaseConfig.storageBucket,
+  messagingSenderId:
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || appletFirebaseConfig.messagingSenderId,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || appletFirebaseConfig.appId,
+  databaseId: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || '',
 };
 
-export function isFirebaseConfigured(): boolean {
+export function isAuthConfigured(): boolean {
   return Boolean(
     firebaseConfig.apiKey &&
       firebaseConfig.authDomain &&
       firebaseConfig.projectId &&
-      firebaseConfig.appId &&
-      firebaseConfig.databaseId
+      firebaseConfig.appId
   );
+}
+
+export function isFirebaseConfigured(): boolean {
+  return Boolean(isAuthConfigured() && firebaseConfig.databaseId);
 }
 
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
 let cachedDb: Firestore | null = null;
 
-export function getFirebaseClients(): { app: FirebaseApp; auth: Auth; db: Firestore } | null {
-  if (!isFirebaseConfigured()) return null;
+function ensureAppAndAuth(): { app: FirebaseApp; auth: Auth } | null {
+  if (!isAuthConfigured()) return null;
   if (!cachedApp) {
     cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
     cachedAuth = getAuth(cachedApp);
+  }
+  return { app: cachedApp, auth: cachedAuth! };
+}
+
+export function getFirebaseAuth(): Auth | null {
+  return ensureAppAndAuth()?.auth ?? null;
+}
+
+export function getFirebaseClients(): { app: FirebaseApp; auth: Auth; db: Firestore } | null {
+  if (!isFirebaseConfigured()) return null;
+  const base = ensureAppAndAuth();
+  if (!base) return null;
+  if (!cachedDb) {
     const databaseId = firebaseConfig.databaseId;
     if (!databaseId) return null;
-    cachedDb = getFirestore(cachedApp, databaseId);
+    cachedDb = getFirestore(base.app, databaseId);
   }
-  return { app: cachedApp, auth: cachedAuth!, db: cachedDb! };
+  return { app: base.app, auth: base.auth, db: cachedDb };
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const base = ensureAppAndAuth();
+  if (!base) throw new Error('Logowanie Google nie jest skonfigurowane.');
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(base.auth, provider);
+  return cred.user;
+}
+
+export async function signOutAccount(): Promise<void> {
+  const base = ensureAppAndAuth();
+  if (!base) return;
+  await signOut(base.auth);
+}
+
+export function subscribeAuthState(callback: (user: User | null) => void): () => void {
+  const base = ensureAppAndAuth();
+  if (!base) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(base.auth, callback);
 }
 
 export async function ensureAnonymousUid(): Promise<string> {
@@ -76,9 +128,18 @@ export async function ensureAnonymousUid(): Promise<string> {
 }
 
 export async function getAuthIdToken(): Promise<string | null> {
-  const clients = getFirebaseClients();
-  if (!clients?.auth.currentUser) return null;
-  return clients.auth.currentUser.getIdToken();
+  const base = ensureAppAndAuth();
+  if (!base?.auth.currentUser) return null;
+  return base.auth.currentUser.getIdToken();
+}
+
+export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const token = await getAuthIdToken();
+  const headers = new Headers(init.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  return fetch(input, { ...init, headers });
 }
 
 export async function createRoomInFirestore(

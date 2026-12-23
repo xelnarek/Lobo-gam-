@@ -3,11 +3,20 @@
 import { CheckCircle2 } from 'lucide-react';
 import { computeInvestigationProgress } from '@/src/lib/solo-mechanics';
 import { NpcPortrait } from './NpcPortrait';
+import type { SuspectMark } from './SoloNoirPanels';
 import type { SoloActiveState } from '@/src/types/game';
+
+const MARK_BADGE: Record<SuspectMark, { label: string; cls: string }> = {
+  none: { label: 'Bez statusu', cls: 'border-zinc-700 bg-zinc-900 text-zinc-400' },
+  suspect: { label: 'Podejrzany', cls: 'border-amber-600/80 bg-amber-950/50 text-amber-200' },
+  cleared: { label: 'Oczyszczony', cls: 'border-emerald-600/80 bg-emerald-950/45 text-emerald-200' },
+  prime: { label: 'Główny cel', cls: 'border-red-600/80 bg-red-950/55 text-red-200' },
+};
 
 interface SoloVerdictPanelProps {
   active: SoloActiveState;
   pinnedIds?: string[];
+  suspectMarks?: Record<string, SuspectMark>;
   culpritId: string;
   motive: string;
   method: string;
@@ -21,6 +30,7 @@ interface SoloVerdictPanelProps {
 export function SoloVerdictPanel({
   active,
   pinnedIds = [],
+  suspectMarks = {},
   culpritId,
   motive,
   method,
@@ -81,6 +91,48 @@ export function SoloVerdictPanel({
             })}
           </div>
         )}
+      </div>
+
+      {/* Matryca dedukcji */}
+      <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
+        <div className="font-mono-dossier text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          Matryca dedukcji — porównaj podejrzanych
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {caseData.suspects.map((s) => {
+            const mark = suspectMarks[s.id] ?? 'none';
+            const badge = MARK_BADGE[mark];
+            const npcTests = testedPairs.filter((p) => p.npcId === s.id);
+            const hitCount = npcTests.filter((p) => p.outcome === 'hit').length;
+            const missCount = npcTests.length - hitCount;
+            const isSelected = s.id === culpritId;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onCulpritChange(s.id)}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition ${
+                  isSelected
+                    ? 'border-[var(--accent)] bg-zinc-900 ring-1 ring-[var(--accent)]/50'
+                    : 'border-zinc-800 bg-zinc-950 hover:border-zinc-600'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-display text-sm font-bold uppercase text-zinc-100">{s.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-dossier text-[9px] uppercase">
+                    <span className={`rounded border px-1.5 py-0.5 ${badge.cls}`}>{badge.label}</span>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right font-mono-dossier text-[10px] uppercase">
+                  <div className={hitCount > 0 ? 'font-bold text-amber-300' : 'text-zinc-500'}>
+                    Złamane: {hitCount}
+                  </div>
+                  <div className="text-zinc-500">Czysto: {missCount}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <h2 className="font-display text-2xl font-bold uppercase text-[var(--ink)]">Wydaj werdykt</h2>

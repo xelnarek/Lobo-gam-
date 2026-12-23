@@ -762,6 +762,7 @@ export interface PassPlayActiveState {
   schemaVersion: number;
   gameId: string;
   settings: GameSettings;
+  modeVariant?: 'saboteur' | 'coop_npc';
   caseTitle: string;
   settingLabel: string;
   spark: string;
@@ -774,11 +775,16 @@ export interface PassPlayActiveState {
   contradiction?: string;
   falseLeadReveal?: string;
   timeline?: string[];
+  suspects?: NpcSuspect[];
   publicEvidence?: Array<Pick<EvidenceCard, 'id' | 'title' | 'description' | 'foundAt' | 'unlockRound'>>;
   revealedEvidenceIds?: string[];
   penaltySuggestion: string;
   twists: TwistBeat[];
   activeTwistIndex: number;
+  activeEvent?: CaseEventCard | null;
+  caseEventIndex?: number;
+  eventLog?: string[];
+  roundSeconds?: number;
   stage: 'setup' | 'deal' | 'play' | 'vote' | 'finale';
   players: PassPlayPlayer[];
   currentIndex: number;
