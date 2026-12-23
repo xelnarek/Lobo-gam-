@@ -27,6 +27,7 @@ import {
   tallyMultiVotes,
 } from '../src/lib/scoring';
 import { DEFAULT_SETTINGS } from '../src/lib/constants';
+import { buildIntroUserPrompt, buildSystemPrompt } from '../src/lib/prompts';
 import { IntroResponseSchema, SCHEMA_VERSION, SolutionPayloadSchema, TwistArchetypeSchema } from '../src/types/game';
 import { importArchiveJson, loadPassPlay, loadProfile, loadSoloActive, saveProfile } from '../src/lib/storage';
 
@@ -210,6 +211,13 @@ async function run(): Promise<void> {
   assert.equal(tieRes.awards.some((a) => a.uid === 'spec'), false);
 
   assert.equal(pickHotSeatTarget([{ uid: 'spec', nick: 'Widz', isSpectator: true }, { uid: 'p1', nick: 'Ola' }], 1)?.uid, 'p1');
+
+  // Prompt guardrails: evidence must add distinct facts and story decisions must remain causal.
+  const systemPrompt = buildSystemPrompt(DEFAULT_SETTINGS);
+  const introPrompt = buildIntroUserPrompt(DEFAULT_SETTINGS, [], []);
+  assert.ok(systemPrompt.includes('Unikalność materiału:'), 'system prompt must prevent duplicate evidence functions');
+  assert.ok(systemPrompt.includes('Ciągłość decyzji:'), 'system prompt must preserve consequences across acts');
+  assert.ok(introPrompt.includes('sprawca, metoda i oś czasu pozostają niezmienne'), 'intro prompt must lock the mystery solution');
 
   // 6. Complete fallback catalog + validateMystery() + 30 twists with all 6 archetypes
   assert.ok(
