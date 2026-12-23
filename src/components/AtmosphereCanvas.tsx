@@ -1,9 +1,11 @@
 'use client';
 
-import { Component, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
+import { Component, useSyncExternalStore, type ReactNode } from 'react';
+import { NoirDesk3D } from './NoirDesk3D';
 import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import type { ThemeSlug } from '@/src/types/game';
+
+const emptySubscribe = () => () => {};
 
 function NoirBackdropFallback() {
   return (
@@ -17,11 +19,6 @@ function NoirBackdropFallback() {
     />
   );
 }
-
-const NoirDesk3DClient = dynamic(
-  () => import('./NoirDesk3D').then((module) => module.NoirDesk3D),
-  { ssr: false, loading: () => <NoirBackdropFallback /> }
-);
 
 class SceneErrorBoundary extends Component<
   { children: ReactNode },
@@ -54,23 +51,33 @@ export function AtmosphereCanvas({
   stage = 'home',
   reducedMotion = false,
 }: AtmosphereCanvasProps) {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   return (
     <>
-      <SceneErrorBoundary>
-        <NoirDesk3DClient
-          theme={theme}
-          tension={tension}
-          stage={stage}
-          reducedMotion={reducedMotion}
-        />
-      </SceneErrorBoundary>
+      {mounted ? (
+        <SceneErrorBoundary>
+          <NoirDesk3D
+            theme={theme}
+            tension={tension}
+            stage={stage}
+            reducedMotion={reducedMotion}
+          />
+        </SceneErrorBoundary>
+      ) : (
+        <NoirBackdropFallback />
+      )}
       {/* Measured readability scrim over 3D scene (no backdrop-filter over WebGL) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 42%, rgba(9,9,11,0.22) 0%, rgba(9,9,11,0.68) 100%)',
+            'radial-gradient(ellipse at 50% 38%, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.52) 66%, rgba(6,6,8,0.82) 100%), linear-gradient(180deg, rgba(9,9,11,0.48) 0%, rgba(9,9,11,0.06) 24%, rgba(9,9,11,0.14) 72%, rgba(9,9,11,0.72) 100%)',
         }}
       />
     </>

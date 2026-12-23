@@ -10,7 +10,8 @@ import { HomeHero } from './HomeHero';
 import { MultiRoomView } from './MultiRoomView';
 import { PassPlayView } from './PassPlayView';
 import { HistoryModal, ProfileModal } from './ProfileHistoryModals';
-import { SettingsDrawer } from './SettingsDrawer';
+import { MotionConfig, motion } from 'motion/react';
+import { SettingsDrawer, type SettingsTab } from './SettingsDrawer';
 import { SoloGameView } from './SoloGameView';
 import { ThemeGridSection } from './ThemeGridSection';
 import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
@@ -54,6 +55,7 @@ import {
   type SoloHistoryEntry,
   type SoloStats,
   type ThemeCategory,
+  type ThemeSlug,
 } from '@/src/types/game';
 
 export function LoboApp() {
@@ -66,10 +68,14 @@ export function LoboApp() {
   const [joinCode, setJoinCode] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ThemeCategory>('all');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('intensity');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [firebaseModalOpen, setFirebaseModalOpen] = useState(false);
   const [passPlayOpen, setPassPlayOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<'start' | 'scenarios' | 'modes' | 'themes'>('start');
+  const [previewTheme, setPreviewTheme] = useState<ThemeSlug | null>(null);
+  const [previewStage, setPreviewStage] = useState<NoirCameraStage | null>(null);
   const [savedSolo, setSavedSolo] = useState<SoloActiveState | null>(null);
   const [savedPassPlay, setSavedPassPlay] = useState<PassPlayActiveState | null>(null);
   const [loading, setLoading] = useState(false);
@@ -324,9 +330,9 @@ export function LoboApp() {
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', settings.theme);
+      document.documentElement.setAttribute('data-theme', previewTheme ?? settings.theme);
     }
-  }, [settings.theme]);
+  }, [settings.theme, previewTheme]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -492,7 +498,13 @@ export function LoboApp() {
     void startSoloCase(nextSettings);
   };
 
+  const openSettingsTab = (tab: SettingsTab) => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  };
+
   const displayAvatar = avatar || createSvgAvatarDataUrl(nick || 'Lobo', color);
+  const effectiveTheme = previewTheme ?? settings.theme;
   const currentTension = soloActive?.tension ?? settings.intensity * 8;
   const activeStage: NoirCameraStage =
     sceneStage ??
@@ -504,7 +516,7 @@ export function LoboApp() {
           ? soloActive.settings.mode === 'solo_interrogate'
             ? 'solo_podejrzani'
             : 'solo_akta'
-          : 'home');
+          : previewStage ?? 'home');
 
   if (passPlayOpen) {
     return (
@@ -532,9 +544,10 @@ export function LoboApp() {
   }
 
   return (
+    <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
     <div className="relative min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
       <AtmosphereCanvas
-        theme={settings.theme}
+        theme={effectiveTheme}
         tension={currentTension}
         stage={activeStage}
         reducedMotion={settings.reducedMotion}
@@ -622,24 +635,72 @@ export function LoboApp() {
           />
         ) : (
           <div className="space-y-6">
-            {/* Single-line header engineered so LOBO GAME never truncates at 360px */}
-            <header className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-              <div className="flex shrink-0 items-center gap-1.5">
+            <header className="sticky top-2 z-30 flex items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[#0b0b0f]/94 px-3 py-2 shadow-[0_14px_32px_-20px_rgba(0,0,0,0.9)] sm:gap-8 sm:px-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav('start');
+                  setPreviewTheme(null);
+                  setPreviewStage(null);
+                  document.getElementById('section-start')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
                 <Crosshair className="h-5 w-5 shrink-0 text-[var(--accent)]" />
-                <span className="whitespace-nowrap font-display text-base font-bold uppercase tracking-[0.08em] text-[var(--ink)] sm:text-xl sm:tracking-[0.12em]">
+                <span className="font-display text-base font-bold uppercase tracking-[0.1em] text-[var(--ink)] sm:text-xl">
                   LOBO GAME
                 </span>
-              </div>
+              </button>
+
+              <nav aria-label="Nawigacja główna" className="hidden items-center gap-5 md:flex">
+                {(
+                  [
+                    ['start', 'Start', '#section-start'],
+                    ['scenarios', 'Scenariusze', '#section-scenarios'],
+                    ['modes', 'Tryby gry', '#section-modes'],
+                    ['themes', 'Klimaty', '#section-themes'],
+                  ] as const
+                ).map(([id, label, href]) => {
+                  const active = activeNav === id;
+                  return (
+                    <a
+                      key={id}
+                      href={href}
+                      onClick={() => setActiveNav(id)}
+                      className={`noir-nav-link shrink-0 whitespace-nowrap py-1.5 text-sm font-medium ${
+                        active ? 'text-[var(--ink)]' : 'text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {label}
+                      {active && (
+                        <motion.span
+                          layoutId="top-nav-underline"
+                          transition={{ type: 'spring', stiffness: 460, damping: 38 }}
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent)]"
+                        />
+                      )}
+                    </a>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="noir-nav-link shrink-0 whitespace-nowrap py-1.5 text-sm font-medium text-zinc-400 hover:text-zinc-100"
+                >
+                  Archiwum{soloStats.played > 0 ? <span className="ml-1 font-mono-dossier text-xs tabular-nums text-[var(--accent)]">{soloStats.played}</span> : null}
+                </button>
+              </nav>
+
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setProfileOpen(true)}
                   aria-label="Profil gracza"
-                  className="flex h-10 items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 p-1 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-600 sm:pl-1 sm:pr-2.5"
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 p-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 sm:pl-1 sm:pr-2.5"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={displayAvatar} alt="Profil" className="h-7 w-7 rounded-full object-cover" />
-                  <span className="hidden max-w-[76px] truncate sm:inline">{nick || 'Gracz'}</span>
+                  <span className="hidden max-w-[78px] truncate sm:inline">{nick || 'Gracz'}</span>
                 </button>
                 <button
                   type="button"
@@ -649,8 +710,8 @@ export function LoboApp() {
                     if (nextMuted) audioEngine.stopSpeech();
                     else audioEngine.unlockAndTest(settings.ambientEnabled, false, 'crime', settings.narrator, settings.speechRate);
                   }}
-                  aria-label="Audio"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600"
+                  aria-label="Przełącz audio"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600"
                 >
                   {settings.subtitlesOnly ? <VolumeX className="h-4 w-4 text-zinc-500" /> : <Volume2 className="h-4 w-4 text-[var(--accent)]" />}
                 </button>
@@ -658,21 +719,49 @@ export function LoboApp() {
                   type="button"
                   onClick={() => setHistoryOpen(true)}
                   aria-label="Archiwum spraw"
-                  className="flex h-10 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 font-mono-dossier text-xs text-zinc-200 transition hover:border-zinc-600"
+                  className="flex h-10 shrink-0 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 font-mono-dossier text-xs tabular-nums text-zinc-200 transition hover:border-zinc-600 md:hidden"
                 >
                   <History className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {soloStats.played}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSettingsOpen(true)}
+                  onClick={() => openSettingsTab('intensity')}
                   aria-label="Ustawienia"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--accent)]/50 bg-zinc-900 text-[var(--accent)] transition hover:border-[var(--accent)]"
+                  className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--accent)]/60 bg-zinc-900 px-2.5 text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--accent)] sm:px-3"
                 >
-                  <Settings className="h-4 w-4" />
+                  <Settings className="h-4 w-4 shrink-0" />
+                  <span className="hidden sm:inline">Ustawienia</span>
                 </button>
               </div>
             </header>
+
+            <nav
+              aria-label="Skróty do sekcji"
+              className="flex gap-1.5 overflow-x-auto pb-0.5 md:hidden"
+            >
+              {(
+                [
+                  ['start', 'Start', '#section-start'],
+                  ['scenarios', 'Scenariusze', '#section-scenarios'],
+                  ['modes', 'Tryby', '#section-modes'],
+                  ['themes', 'Klimaty', '#section-themes'],
+                ] as const
+              ).map(([id, label, href]) => (
+                <a
+                  key={id}
+                  href={href}
+                  onClick={() => setActiveNav(id)}
+                  className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-md border px-3 py-2 text-xs font-medium transition ${
+                    activeNav === id
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]'
+                      : 'border-zinc-800 bg-zinc-950/90 text-zinc-300'
+                  }`}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
 
             {errorMsg && (
               <div className="rounded-lg border border-red-700 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-200">
@@ -682,6 +771,7 @@ export function LoboApp() {
 
             <HomeHero
               settings={settings}
+              previewTheme={previewTheme}
               mounted={mounted}
               savedSolo={savedSolo}
               savedPassPlay={savedPassPlay}
@@ -699,6 +789,7 @@ export function LoboApp() {
               onOpenPassPlay={() => setPassPlayOpen(true)}
               onCreateMulti={() => void handleCreateMulti()}
               onJoinMulti={() => void handleJoinMulti()}
+              onOpenSettingsTab={openSettingsTab}
             />
 
             <ThemeGridSection
@@ -706,19 +797,25 @@ export function LoboApp() {
               categoryFilter={categoryFilter}
               onCategoryChange={setCategoryFilter}
               onSettingsChange={setSettings}
+              onPreviewTheme={setPreviewTheme}
+              onPreviewStage={setPreviewStage}
               onRollHell={rollHell}
               onQuickLaunch={(next) => {
                 setSettings(next);
                 if (next.mode === 'pass_play') setPassPlayOpen(true);
                 else void startSoloCase(next);
               }}
+              onOpenPassPlay={() => setPassPlayOpen(true)}
+              onCreateMulti={() => void handleCreateMulti()}
             />
           </div>
         )}
       </main>
 
       <SettingsDrawer
+        key={settingsOpen ? `open-${settingsTab}` : 'closed'}
         open={settingsOpen}
+        initialTab={settingsTab}
         settings={settings}
         isMulti={!settings.mode.startsWith('solo')}
         onChange={setSettings}
@@ -761,5 +858,6 @@ export function LoboApp() {
         onClose={() => setHistoryOpen(false)}
       />
     </div>
+    </MotionConfig>
   );
 }

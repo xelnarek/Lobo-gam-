@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hasSqlConfig } from '@/src/db';
 import {
   getConfiguredModel,
   getConfiguredProvider,
@@ -17,6 +18,13 @@ const REQUIRED_FIREBASE_ENV = [
   'NEXT_PUBLIC_FIREBASE_DATABASE_ID',
 ] as const;
 
+const REQUIRED_SQL_ENV = [
+  'SQL_HOST',
+  'SQL_USER',
+  'SQL_PASSWORD',
+  'SQL_DB_NAME',
+] as const;
+
 export async function GET() {
   const geminiConfigured = hasGeminiKey();
   const openaiConfigured = hasOpenAiKey();
@@ -27,7 +35,12 @@ export async function GET() {
   const missingFirebaseVariables = REQUIRED_FIREBASE_ENV.filter(
     (key) => !process.env[key]?.trim()
   );
+  const missingSqlVariables = REQUIRED_SQL_ENV.filter(
+    (key) => !process.env[key]?.trim()
+  );
   const firebaseConfigured = missingFirebaseVariables.length === 0;
+  const sqlConfigured = hasSqlConfig();
+  const ttsModel = process.env.GEMINI_TTS_MODEL?.trim() || 'gemini-3.8-flash-tts';
 
   return NextResponse.json(
     {
@@ -37,10 +50,14 @@ export async function GET() {
       aiProvider: getConfiguredProvider(),
       geminiConfigured,
       openaiConfigured,
+      ttsConfigured: geminiConfigured,
+      ttsModel,
       encryptionConfigured,
       firebaseConfigured,
       multiplayerAvailable: firebaseConfigured,
       missingFirebaseVariables,
+      sqlConfigured,
+      missingSqlVariables,
       model: getConfiguredModel(),
     },
     {

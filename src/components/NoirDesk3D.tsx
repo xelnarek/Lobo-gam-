@@ -90,6 +90,109 @@ function createPaperTexture(accentHex: string): THREE.CanvasTexture {
   return tex;
 }
 
+function createCorkTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#362619';
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 4200; i += 1) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = 1 + Math.random() * 2.4;
+      const shade = Math.random();
+      ctx.fillStyle =
+        shade > 0.65
+          ? `rgba(116,80,46,${0.16 + Math.random() * 0.16})`
+          : shade > 0.25
+            ? `rgba(68,44,26,${0.22 + Math.random() * 0.18})`
+            : `rgba(22,14,8,${0.28 + Math.random() * 0.2})`;
+      ctx.fillRect(x, y, r, r);
+    }
+    ctx.fillStyle = 'rgba(12,7,4,0.45)';
+    for (let p = 0; p < 55; p += 1) {
+      ctx.beginPath();
+      ctx.arc(Math.random() * 512, Math.random() * 256, 0.9 + Math.random() * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.8, 1.2);
+  return tex;
+}
+
+function createBlotterTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#14171a';
+    ctx.fillRect(0, 0, 512, 320);
+    for (let i = 0; i < 3600; i += 1) {
+      const a = 0.03 + Math.random() * 0.05;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(255,255,255,${a * 0.5})` : `rgba(0,0,0,${a * 1.4})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 320, 1.6, 1.6);
+    }
+    const grad = ctx.createRadialGradient(256, 160, 40, 256, 160, 300);
+    grad.addColorStop(0, 'rgba(255,210,145,0.06)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 320);
+    ctx.strokeStyle = 'rgba(200,155,60,0.34)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, 484, 292);
+    ctx.strokeStyle = 'rgba(200,155,60,0.16)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(20, 20, 472, 280);
+    ctx.setLineDash([]);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createVenetianWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#0c0c10';
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 1600; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.12)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+    }
+    ctx.save();
+    ctx.rotate(-0.14);
+    for (let s = 0; s < 12; s += 1) {
+      const y = s * 28 - 20;
+      const g = ctx.createLinearGradient(0, y, 0, y + 15);
+      g.addColorStop(0, 'rgba(255,214,158,0)');
+      g.addColorStop(0.5, 'rgba(255,214,158,0.16)');
+      g.addColorStop(1, 'rgba(255,214,158,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-40, y, 620, 15);
+    }
+    ctx.restore();
+    const vg = ctx.createRadialGradient(256, 130, 80, 256, 130, 320);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(4,4,6,0.92)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, 512, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function NoirDesk3D({
   theme,
   tension = 22,
@@ -211,16 +314,29 @@ export function NoirDesk3D({
     woodTex.anisotropy = maxAniso;
     const paperTex = createPaperTexture('#b91c1c');
     paperTex.anisotropy = maxAniso;
+    const corkTex = createCorkTexture();
+    corkTex.anisotropy = maxAniso;
+    const blotterTex = createBlotterTexture();
+    blotterTex.anisotropy = maxAniso;
+    const wallTex = createVenetianWallTexture();
+    wallTex.anisotropy = maxAniso;
 
-    const disposables: Array<{ dispose: () => void }> = [envTex, woodTex, paperTex];
+    const disposables: Array<{ dispose: () => void }> = [
+      envTex,
+      woodTex,
+      paperTex,
+      corkTex,
+      blotterTex,
+      wallTex,
+    ];
     const track = <T extends { dispose: () => void }>(res: T): T => {
       disposables.push(res);
       return res;
     };
 
-    const deskMat = track(new THREE.MeshStandardMaterial({ color: initialPalette.deskHex, map: woodTex, roughness: 0.68, metalness: 0.08 }));
-    const blotterMat = track(new THREE.MeshStandardMaterial({ color: initialPalette.blotterHex, roughness: 0.88, metalness: 0.05 }));
-    const brassMat = track(new THREE.MeshPhysicalMaterial({ color: 0xc59a3f, metalness: 0.92, roughness: 0.22, clearcoat: 0.4 }));
+    const deskMat = track(new THREE.MeshStandardMaterial({ color: initialPalette.deskHex, map: woodTex, roughness: 0.62, metalness: 0.1 }));
+    const blotterMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, map: blotterTex, roughness: 0.84, metalness: 0.08 }));
+    const brassMat = track(new THREE.MeshPhysicalMaterial({ color: 0xd4a84b, metalness: 0.94, roughness: 0.2, clearcoat: 0.45 }));
     const darkMetalMat = track(new THREE.MeshStandardMaterial({ color: 0x1c1e22, metalness: 0.72, roughness: 0.44 }));
     const lampShadeMat = track(new THREE.MeshPhysicalMaterial({
       color: initialPalette.lampShadeHex,
@@ -259,17 +375,27 @@ export function NoirDesk3D({
     blotter.receiveShadow = true;
     scene.add(blotter);
 
-    // 2. Back noir wall & cork evidence board frame
+    const backWallMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: wallTex,
+        emissive: new THREE.Color(initialPalette.rimHex),
+        emissiveMap: wallTex,
+        emissiveIntensity: 0.38,
+        roughness: 0.94,
+        metalness: 0.04,
+      })
+    );
     const backWall = new THREE.Mesh(
-      track(new THREE.PlaneGeometry(18, 8.5)),
-      track(new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.95, metalness: 0.05 }))
+      track(new THREE.PlaneGeometry(19, 9.2)),
+      backWallMat
     );
     backWall.position.set(0, 3.6, -2.95);
     scene.add(backWall);
 
     const boardGroup = new THREE.Group();
     boardGroup.position.set(0.2, 2.05, -2.82);
-    const corkMat = track(new THREE.MeshStandardMaterial({ color: 0x2f2116, roughness: 0.96, metalness: 0.02 }));
+    const corkMat = track(new THREE.MeshStandardMaterial({ color: 0xcab090, map: corkTex, roughness: 0.95, metalness: 0.02 }));
     const boardBacking = new THREE.Mesh(track(new THREE.BoxGeometry(5.6, 2.6, 0.08)), corkMat);
     boardGroup.add(boardBacking);
     const frameHGeo = track(new THREE.BoxGeometry(5.84, 0.12, 0.14));
@@ -359,7 +485,23 @@ export function NoirDesk3D({
     bulb.position.y = -0.02;
     const pullChain = new THREE.Mesh(track(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6)), brassMat);
     pullChain.position.set(0.18, -0.26, 0.08);
-    shadePivot.add(shade, shadeCap, bulb, pullChain);
+    const beamMat = track(
+      new THREE.MeshBasicMaterial({
+        color: 0xffc978,
+        transparent: true,
+        opacity: 0.068,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const lampBeam = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.42, 1.95, 2.65, 24, 1, true)),
+      beamMat
+    );
+    lampBeam.position.set(0.18, -1.42, 0.14);
+    lampBeam.renderOrder = 4;
+    shadePivot.add(shade, shadeCap, bulb, pullChain, lampBeam);
     lampGroup.add(lampBase, lampCollar, lampArm, shadePivot);
     scene.add(lampGroup);
 
@@ -420,6 +562,19 @@ export function NoirDesk3D({
     gavelHandle.position.set(0.28, 0.16, 0.0);
     gavelGroup.add(soundBlock, gavelHead, gavelBand, gavelHandle);
     scene.add(gavelGroup);
+
+    const sealEnvelope = new THREE.Group();
+    sealEnvelope.position.set(-1.55, 0.032, 1.02);
+    sealEnvelope.rotation.y = 0.28;
+    const envBody = new THREE.Mesh(track(new THREE.BoxGeometry(0.92, 0.022, 0.62)), folderMat);
+    envBody.position.y = 0.011;
+    const waxSeal = new THREE.Mesh(track(new THREE.CylinderGeometry(0.085, 0.095, 0.022, 18)), crimsonPinMat);
+    waxSeal.position.set(0, 0.028, 0.03);
+    const brassRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.11, 0.012, 8, 22)), brassMat);
+    brassRing.rotation.x = Math.PI / 2;
+    brassRing.position.set(0.28, 0.026, -0.14);
+    sealEnvelope.add(envBody, waxSeal, brassRing);
+    scene.add(sealEnvelope);
 
     // 7. Instanced dust motes floating inside the lamp light
     const dustCount = 86;
@@ -513,12 +668,14 @@ export function NoirDesk3D({
       rimLight.intensity = 1.15 * tLight.rimIntensityBoost;
       lampShadeMat.color.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
       lampShadeMat.emissive.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
+      backWallMat.emissive.lerp(new THREE.Color(pal.rimHex), motionOff ? 1 : delta * 2.2);
+      backWallMat.emissiveIntensity = 0.28 + (tLight.rimIntensityBoost - 1) * 0.24;
       threadMat.emissiveIntensity = tLight.threadEmissiveIntensity;
 
-      // Subtle lamp sway + tension flicker
       if (!motionOff) {
         const flicker = 1 + Math.sin(elapsed * 19.3) * Math.sin(elapsed * 7.1) * tLight.flickerStrength;
-        lampSpot.intensity = 9.5 * flicker;
+        lampSpot.intensity = 10.2 * flicker;
+        beamMat.opacity = (0.056 + (tLight.rimIntensityBoost - 1) * 0.028) * Math.max(0.75, flicker);
         shadePivot.rotation.z = -0.2 + Math.sin(elapsed * 0.85) * 0.015;
       }
 
