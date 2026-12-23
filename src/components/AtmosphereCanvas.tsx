@@ -1,7 +1,7 @@
 'use client';
 
-import { Component, useEffect, useState, type ReactNode } from 'react';
-import { NoirDesk3D } from './NoirDesk3D';
+import { Component, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import type { NoirCameraStage } from '@/src/lib/noir-scene-config';
 import type { ThemeSlug } from '@/src/types/game';
 
@@ -17,6 +17,11 @@ function NoirBackdropFallback() {
     />
   );
 }
+
+const NoirDesk3DClient = dynamic(
+  () => import('./NoirDesk3D').then((module) => module.NoirDesk3D),
+  { ssr: false, loading: () => <NoirBackdropFallback /> }
+);
 
 class SceneErrorBoundary extends Component<
   { children: ReactNode },
@@ -49,26 +54,16 @@ export function AtmosphereCanvas({
   stage = 'home',
   reducedMotion = false,
 }: AtmosphereCanvasProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   return (
     <>
-      {mounted ? (
-        <SceneErrorBoundary>
-          <NoirDesk3D
-            theme={theme}
-            tension={tension}
-            stage={stage}
-            reducedMotion={reducedMotion}
-          />
-        </SceneErrorBoundary>
-      ) : (
-        <NoirBackdropFallback />
-      )}
+      <SceneErrorBoundary>
+        <NoirDesk3DClient
+          theme={theme}
+          tension={tension}
+          stage={stage}
+          reducedMotion={reducedMotion}
+        />
+      </SceneErrorBoundary>
       {/* Measured readability scrim over 3D scene (no backdrop-filter over WebGL) */}
       <div
         aria-hidden="true"
