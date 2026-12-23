@@ -74,12 +74,15 @@ class LoboAudioEngine {
   private ambientOscA: OscillatorNode | null = null;
   private ambientOscB: OscillatorNode | null = null;
   private currentBank: AudioBank = 'crime';
-  private baseAmbientGain = 0.036;
-  private sfxGainScale = 0.75;
+  private baseAmbientGain = 0.06;
+  private sfxGainScale = 1;
   private unlocked = false;
   private voices: SpeechSynthesisVoice[] = [];
   private speaking = false;
   private queue: string[] = [];
+  private speechRunId = 0;
+  private ttsAbortController: AbortController | null = null;
+  private activeTtsSource: AudioBufferSourceNode | null = null;
   private activeRate = 1.0;
   private activePitch = 1.0;
   private preferredVoiceURI = '';
@@ -514,6 +517,16 @@ class LoboAudioEngine {
   }
 
   public stopSpeech(): void {
+    this.speechRunId += 1;
+    this.ttsAbortController?.abort();
+    this.ttsAbortController = null;
+    try {
+      this.activeTtsSource?.stop();
+      this.activeTtsSource?.disconnect();
+    } catch {
+      // The audio source may already have ended.
+    }
+    this.activeTtsSource = null;
     this.queue = [];
     this.speaking = false;
     this.setDucking(false);
@@ -571,10 +584,92 @@ class LoboAudioEngine {
     this.activePitch = tuning.pitch;
 
     this.stopSpeech();
+    const runId = this.speechRunId;
     this.ensureContext();
     this.speaking = true;
     this.setDucking(true);
-    this.startBrowserFallback(cleanText, onBlocked);
+    void this.speakWithGeminiTts(cleanText, requestedRate, narrator, runId, onBlocked);
+  }
+
+  private async speakWithGeminiTts(
+    text: string,
+    rate: number,
+    narrator: NarratorStyle,
+    runId: number,
+    onBlocked?: () => void
+  ): Promise<void> {
+    const ctx = this.ctx ?? this.ensureContext();
+    if (!ctx) {
+      this.startBrowserFallback(text, onBlocked);
+      return;
+    }
+
+    const chunks = splitSpeechText(text, 2200);
+    let completedChunks = 0;
+
+    try {
+      await ctx.resume();
+      for (const chunk of chunks) {
+        if (runId !== this.speechRunId || !this.speaking) return;
+
+        const controller = new AbortController();
+        this.ttsAbortController = controller;
+        let response: Response;
+        try {
+          response = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: chunk, narrator, rate }),
+            signal: controller.signal,
+          });
+        } finally {
+          if (this.ttsAbortController === controller) this.ttsAbortController = null;
+        }
+
+        if (!response.ok) {
+          throw new Error(`Gemini TTS returned HTTP ${response.status}.`);
+        }
+
+        const audioData = await response.arrayBuffer();
+        if (audioData.byteLength < 1000) {
+          throw new Error('Gemini TTS returned an empty audio clip.');
+        }
+
+        const decoded = await ctx.decodeAudioData(audioData.slice(0));
+        if (runId !== this.speechRunId || !this.speaking) return;
+
+        const source = ctx.createBufferSource();
+        source.buffer = decoded;
+        source.connect(ctx.destination);
+        this.activeTtsSource = source;
+
+        await new Promise<void>((resolve, reject) => {
+          source.onended = () => resolve();
+          try {
+            source.start();
+          } catch (error) {
+            reject(error);
+          }
+        });
+
+        if (this.activeTtsSource === source) this.activeTtsSource = null;
+        completedChunks += 1;
+      }
+
+      if (runId === this.speechRunId) {
+        this.speaking = false;
+        this.setDucking(false);
+      }
+    } catch {
+      if (runId !== this.speechRunId || !this.speaking) return;
+      this.ttsAbortController?.abort();
+      this.ttsAbortController = null;
+      this.activeTtsSource = null;
+      const fallbackText = completedChunks > 0
+        ? chunks.slice(completedChunks).join(' ')
+        : text;
+      this.startBrowserFallback(fallbackText, onBlocked);
+    }
   }
 
   private pumpQueue(onBlocked?: () => void): void {
