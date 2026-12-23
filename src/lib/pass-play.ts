@@ -120,7 +120,7 @@ export function buildPassPlaySession(
     method: retarget(bp.plan.crimeMethod),
     truthSummary: retarget(bp.truthSummary),
     contradiction: retarget(bp.plan.contradiction),
-    falseLeadReveal: retarget(bp.plan.redHerring?.rebuttal || bp.rebuttal),
+    falseLeadReveal: retarget(bp.plan.redHerring?.rebuttal || bp.plan.rebuttal),
     timeline: bp.plan.timeline.map(retarget),
     publicEvidence,
     revealedEvidenceIds,

@@ -162,15 +162,24 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
   };
 
   const triggerNextTwist = () => {
-    if (!session) return;
-    const nextIdx = Math.min(session.twists.length - 1, session.activeTwistIndex + 1);
+    if (!session || session.activeTwistIndex >= Math.min(2, session.twists.length - 1)) return;
+    const nextIdx = session.activeTwistIndex + 1;
+    const actNumber = nextIdx + 1;
     const beat = session.twists[nextIdx];
+    const revealed = new Set(session.revealedEvidenceIds ?? []);
+    const evidence = session.publicEvidence ?? [];
+    const nextEvidence =
+      evidence.find((item) => item.unlockRound <= actNumber && !revealed.has(item.id)) ??
+      evidence.find((item) => !revealed.has(item.id));
+    if (nextEvidence) revealed.add(nextEvidence.id);
+
     audioEngine.playSfx('twistDrop', settings.sfxEnabled);
     setStinger(beat?.stamp || 'AMBUSH');
     setTimeout(() => setStinger(null), 1000);
     setSession({
       ...session,
       activeTwistIndex: nextIdx,
+      revealedEvidenceIds: [...revealed],
       tension: Math.min(100, session.tension + (beat?.tensionDelta ?? 15)),
     });
   };
@@ -332,6 +341,12 @@ export function PassPlayView({ settings, initialSession, onExit }: PassPlayViewP
 
   const currentPlayer = session.players[session.currentIndex];
   const activeTwist = session.activeTwistIndex >= 0 ? session.twists[session.activeTwistIndex] : null;
+  const visibleEvidence = (session.publicEvidence ?? []).filter((item) =>
+    (session.revealedEvidenceIds ?? []).includes(item.id)
+  );
+  const actLabels = ['AKT I · PIERWSZA WERSJA', 'AKT II · SPRZECZNOŚCI', 'AKT III · MOTYW I METODA'];
+  const currentActLabel = actLabels[Math.max(0, Math.min(2, session.activeTwistIndex))];
+  const canAdvanceAct = session.activeTwistIndex < Math.min(2, session.twists.length - 1);
 
   return (
     <div className="pass-play-shell mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col bg-zinc-950/95 px-4 pb-8 pt-4 text-zinc-100">
