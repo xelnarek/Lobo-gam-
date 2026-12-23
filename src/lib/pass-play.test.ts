@@ -33,10 +33,14 @@ test('the culprit receives both motive and method in the private brief', () => {
 test('Pass & Play keeps the human saboteur consistent with the case truth', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'prl' as const, mode: 'pass_play' as const };
   const session = buildPassPlaySession(settings, ['Ada', 'Borys', 'Celina'], 3);
-  assert.equal(session.culpritName, 'Ada');
-  assert.ok(session.truthSummary.includes(session.culpritName));
-  assert.ok(!session.truthSummary.includes('Halina Kowalska'));
+  const saboteur = session.players.find((player) => player.isCulprit);
+  assert.ok(saboteur);
+  assert.equal(saboteur.id, session.culpritId);
+  assert.equal(saboteur.nick, session.culpritName);
+  assert.ok(saboteur.secret.includes('To Ty jesteś sabotażystą'));
+  assert.ok(!session.truthSummary.includes('Czesław Wróbel'));
   assert.ok(session.contradiction?.includes(session.culpritName));
+  assert.ok(!session.contradiction?.includes('Czesław Wróbel'));
 });
 
 test('Pass & Play reveals evidence progressively across three acts', () => {
