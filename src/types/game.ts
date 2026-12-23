@@ -774,6 +774,8 @@ export interface SoloActiveState {
   interroFrozenRound?: number | null;
   timelineBonus?: number;
   timelineResult?: { hits: number; total: number; bonusPoints: number; perfect: boolean; verdictNote: string; revealedContradiction?: string } | null;
+  forensicsSamples?: ForensicSample[];
+  currentObjective?: RoundObjective;
   finale: FinaleResponse | null;
 }
 
@@ -835,6 +837,45 @@ export interface PassPlayPlayer {
   stolenEvidenceCount?: number;
 }
 
+export interface ForensicSample {
+  id: string;
+  evidenceId: string;
+  evidenceTitle: string;
+  category: 'odcisk' | 'balistyka' | 'podpis' | 'chemiczny' | 'cyfrowy';
+  title: string;
+  prompt: string;
+  visualClue: string;
+  options: Array<{
+    id: string;
+    label: string;
+    isMatch: boolean;
+    explanation: string;
+  }>;
+  resolved: boolean;
+  chosenOptionId?: string;
+  isCorrect?: boolean;
+}
+
+export interface RoundObjective {
+  id: string;
+  title: string;
+  targetType: 'confront' | 'matrix' | 'forensics' | 'bluff' | 'tension';
+  description: string;
+  currentCount: number;
+  targetCount: number;
+  rewardPoints: number;
+  completed: boolean;
+}
+
+export interface BluffActionCard {
+  id: 'kontralibi' | 'fantom' | 'blef_zastraszenie' | 'podrobiony_kwit' | 'tajny_mikrofilm';
+  title: string;
+  description: string;
+  tag: 'Obrona' | 'Atak' | 'Podstęp';
+  tensionCost: number;
+  effect: 'shield' | 'reveal' | 'reduce_pressure' | 'force_clue';
+}
+
 export interface PassPlayActiveState {
   schemaVersion: number;
   gameId: string;
@@ -870,5 +911,16 @@ export interface PassPlayActiveState {
   players: PassPlayPlayer[];
   currentIndex: number;
   tension: number;
+  evidenceLinks?: Array<{
+    id: string;
+    evidenceId: string;
+    suspectId: string;
+    label: 'Kłamie o godzinie' | 'Miał klucz / dostęp' | 'Motyw osobisty' | 'Fałszywy trop';
+  }>;
+  availableBluffs?: BluffActionCard[];
+  usedBluffs?: string[];
+  currentObjective?: RoundObjective;
+  forensicsSamples?: ForensicSample[];
   finale: FinaleResponse | null;
 }
+

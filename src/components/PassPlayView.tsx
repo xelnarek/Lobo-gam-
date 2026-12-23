@@ -18,10 +18,12 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  type BluffActionCard,
   type FinaleResponse,
   type GameSettings,
   type PassPlayActiveState,
 } from '@/src/types/game';
+import { DEFAULT_BLUFF_CARDS } from '@/src/lib/forensics';
 import { audioEngine } from '@/src/lib/audio';
 import { generateCaseEvent } from '@/src/lib/case-events';
 import { getIntensityMeta, getThemeMeta } from '@/src/lib/constants';
@@ -617,6 +619,43 @@ export function PassPlayView({
       },
     });
   };
+
+  const handlePlayBluffCard = (card: BluffActionCard) => {
+    if (!session) return;
+    audioEngine.playSfx('click', settings.sfxEnabled);
+    let nextTension = session.tension;
+    let nextRevealed = session.revealedEvidenceIds ?? [];
+    let logEntry = '';
+
+    if (card.id === 'kontralibi') {
+      nextTension = Math.max(0, session.tension - 15);
+      logEntry = `${session.players[actorIdx % session.players.length]?.nick} zagrywa Kontralibi: spadek napięcia o 15%`;
+    } else if (card.id === 'fantom') {
+      const unrevealed = (session.publicEvidence ?? []).find((e) => !nextRevealed.includes(e.id));
+      if (unrevealed) {
+        nextRevealed = [...nextRevealed, unrevealed.id];
+        logEntry = `${session.players[actorIdx % session.players.length]?.nick} rzuca Fantoma: ujawniono trop ${unrevealed.title}`;
+      } else {
+        nextTension = Math.max(0, session.tension - 10);
+        logEntry = `${session.players[actorIdx % session.players.length]?.nick} rzuca Fantoma przy stole`;
+      }
+    } else if (card.id === 'podrobiony_kwit') {
+      nextTension = Math.max(0, session.tension - 12);
+      logEntry = `${session.players[actorIdx % session.players.length]?.nick} podsuwa Podrobiony Kwit: czujność świadków spada`;
+    } else {
+      nextTension = Math.min(100, session.tension + 8);
+      logEntry = `${session.players[actorIdx % session.players.length]?.nick} używa karty ${card.title}`;
+    }
+
+    setSession({
+      ...session,
+      tension: nextTension,
+      revealedEvidenceIds: nextRevealed,
+      usedBluffs: [...(session.usedBluffs ?? []), card.id],
+      eventLog: [...(session.eventLog ?? []), logEntry],
+    });
+  };
+
 
   const archivePassPlaySilently = async (finishedSession: PassPlayActiveState, won: boolean) => {
     try {
@@ -1393,6 +1432,46 @@ export function PassPlayView({
                 : 'Sabotaż wszedł w życie — napięcie rośnie!'
             }
           />
+
+          <section className="rounded-xl border border-zinc-800 bg-zinc-900/78 p-3.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Karty blefu i podstępu stołu
+              </p>
+              <span className="font-mono text-[9px] text-zinc-500">
+                Aktywny: {session.players[actorIdx % session.players.length]?.nick}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {DEFAULT_BLUFF_CARDS.slice(0, 4).map((card) => {
+                const used = (session.usedBluffs ?? []).includes(card.id);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    disabled={used}
+                    onClick={() => handlePlayBluffCard(card)}
+                    className={`flex flex-col rounded-lg border p-2 text-left transition ${
+                      used
+                        ? 'border-zinc-800/40 bg-zinc-950/40 text-zinc-600 line-through'
+                        : 'border-zinc-700 bg-zinc-950/90 text-zinc-200 hover:border-amber-500'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[9px] font-mono uppercase text-amber-400">
+                      <span>{card.tag}</span>
+                      <span>{used ? 'Zużyte' : `-${card.tensionCost}%`}</span>
+                    </div>
+                    <div className="mt-1 font-display text-xs font-bold uppercase text-zinc-100">
+                      {card.title}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[10px] text-zinc-400">
+                      {card.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
           <div className="mt-auto flex flex-col gap-2">
             {session.activeEvent && (

@@ -2,10 +2,10 @@
 
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { ChevronRight, Play, QrCode, RotateCcw, Smartphone, Sparkles } from 'lucide-react';
+import { ChevronRight, Play, QrCode, RotateCcw, Smartphone, Sparkles, FolderSearch, ShieldCheck } from 'lucide-react';
 import heroDeskImg from '@/src/assets/images/hero_noir_desk_1798042280390.jpg';
 import { GAME_MODES, getIntensityMeta, getThemeMeta, NARRATORS } from '@/src/lib/constants';
-import { StampBadge } from './DossierSvg';
+import { StampBadge, WaxSealBadge } from './DossierSvg';
 import { ThemeArtwork } from './ThemeArtwork';
 import type { SettingsTab } from './SettingsDrawer';
 import type {
@@ -56,6 +56,7 @@ export function HomeHero({
   return (
     <section
       id="section-start"
+      data-testid="evidence-desk-hub"
       className="noir-anchor grid gap-4 lg:grid-cols-12 lg:items-stretch"
     >
       <motion.div
@@ -82,14 +83,17 @@ export function HomeHero({
 
         <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" />
+            <div className="flex items-center gap-2">
+              <StampBadge label="ŚCIŚLE TAJNE" tone="crimson" />
+              <WaxSealBadge label={effectiveTheme.toUpperCase().slice(0, 5)} size="sm" />
+            </div>
             <button
               type="button"
               onClick={() => onOpenSettingsTab('intensity')}
               className="inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap font-mono-dossier text-[11px] font-semibold tracking-wider text-zinc-200 transition hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <span className="tabular-nums" style={{ color: intensityMeta.color }}>
-                Poziom {settings.intensity}/4
+                Ostrość {settings.intensity}/4
               </span>
               <span aria-hidden="true" className="text-zinc-600">·</span>
               <span>{intensityMeta.label}</span>
@@ -98,16 +102,16 @@ export function HomeHero({
           </div>
 
           <h1 className="mt-3.5 max-w-2xl text-balance font-display text-[clamp(1.85rem,4vw,3.15rem)] font-bold uppercase leading-[1.03] tracking-wide text-[var(--ink)]">
-            Rozpracuj spisek, zanim spłoną dowody
+            Pulpit śledczy: rozpracuj spisek
           </h1>
 
           <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-300">
-            Hybrydowe śledztwo na biurku 3D z macierzą sprzeczności, taliami blefów i osią czasu. Zagraj solo, w Pass &amp; Play (2–8 osób) albo w pokoju sieciowym QR (2–12 graczy).
+            Teczka akt, macierz sprzeczności i laboratorium poszlak. Wybierz tryb gry i poprowadź śledztwo solo, w Pass &amp; Play lub w pokoju sieciowym.
           </p>
 
           <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/90 pt-3.5 lg:grid">
             <div>
-              <dt className="text-[11px] text-zinc-400">Forma rozgrywki</dt>
+              <dt className="text-[11px] text-zinc-400">Tryb operacyjny</dt>
               <dd className="mt-0.5">
                 <a
                   href="#section-modes"
@@ -119,7 +123,7 @@ export function HomeHero({
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-zinc-400">Lektor i głos</dt>
+              <dt className="text-[11px] text-zinc-400">Lektor i audiodeskrypcja</dt>
               <dd className="mt-0.5">
                 <button
                   type="button"
@@ -151,12 +155,14 @@ export function HomeHero({
           <button
             type="button"
             data-start="true"
+            data-testid="hero-start-solo"
             onClick={onStartSolo}
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-[0.14em] text-[var(--accent-ink)] shadow-[0_12px_32px_-10px_var(--glow)] transition hover:brightness-110 active:scale-[0.99]"
           >
             <Play className="h-4 w-4 fill-current" />
-            Graj solo
+            Otwórz akta (Solo Noir)
           </button>
+
 
           {mounted && (savedSolo || (savedPassPlay && !savedPassPlay.finale)) && (
             <div className={`grid gap-2 ${savedSolo && savedPassPlay && !savedPassPlay.finale ? 'sm:grid-cols-2' : ''}`}>

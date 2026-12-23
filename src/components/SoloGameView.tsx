@@ -26,6 +26,7 @@ import { SoloVerdictPanel } from './SoloVerdictPanel';
 import { SoloRedThreadsPanel } from './SoloRedThreadsPanel';
 import { InvestigatorCardFan } from './InvestigatorCardFan';
 import { SoloTimelineGame } from './SoloTimelineGame';
+import { SoloForensicsPanel } from './SoloForensicsPanel';
 import { SoloActionView } from './SoloSubModes';
 import { SoloInterrogateView } from './SoloInterrogateView';
 import { StingerOverlay } from './StingerOverlay';
@@ -1056,6 +1057,11 @@ export function SoloGameView({
           )}
           {tab === 'notatka' && (
             <div className="space-y-4">
+              <SoloForensicsPanel
+                active={active}
+                sfxEnabled={settings.sfxEnabled}
+                onUpdate={onUpdate}
+              />
               <SoloRedThreadsPanel
                 evidence={caseData.evidence.filter((e) => !active.burnedEvidenceIds.includes(e.id))}
                 suspects={caseData.suspects}
