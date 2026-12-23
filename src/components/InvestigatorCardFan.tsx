@@ -6,6 +6,7 @@ import {
   ChevronUp,
   FileWarning,
   Flame,
+  KeyRound,
   Radar,
   Shield,
   Snowflake,
@@ -35,14 +36,23 @@ interface InvestigatorCardFanProps {
   onDismissFeedback?: () => void;
 }
 
-const DESKTOP_ARC_ROTATIONS = [-5.5, -2.6, 0, 2.6, 5.5] as const;
-const DESKTOP_ARC_OFFSETS = [12, 4, 0, 4, 12] as const;
+function getArcPose(idx: number, total: number): { rot: number; offsetY: number } {
+  if (total <= 1) return { rot: 0, offsetY: 0 };
+  const center = (total - 1) / 2;
+  const dist = idx - center;
+  const norm = dist / Math.max(1, center);
+  return {
+    rot: Number((norm * 5.2).toFixed(2)),
+    offsetY: Math.round(norm * norm * 12),
+  };
+}
 
 function CardIcon({ id, className }: { id: TacticalAceId; className?: string }) {
   if (id === 'blef_dowod') return <FileWarning className={className} aria-hidden="true" />;
   if (id === 'zdemaskuj') return <Flame className={className} aria-hidden="true" />;
   if (id === 'zimny_pot') return <Snowflake className={className} aria-hidden="true" />;
   if (id === 'skan') return <Radar className={className} aria-hidden="true" />;
+  if (id === 'kontralibi') return <KeyRound className={className} aria-hidden="true" />;
   return <Shield className={className} aria-hidden="true" />;
 }
 
@@ -87,7 +97,7 @@ export function InvestigatorCardFan({
       ? 'border-emerald-600/70 bg-emerald-950/35 text-emerald-100'
       : feedbackTone === 'backfire'
         ? 'border-red-600/75 bg-red-950/40 text-red-100'
-        : 'border-amber-600/70 bg-amber-950/30 text-amber-100';
+        : 'border-[var(--accent)]/70 bg-[var(--accent-soft)] text-[var(--ink)]';
 
   const handleCardAction = (cardId: TacticalAceId) => {
     if (busy || normalizedUsed.includes(cardId)) return;
@@ -173,7 +183,7 @@ export function InvestigatorCardFan({
                         ? 'border-zinc-900 bg-zinc-950/60 text-zinc-500 opacity-50'
                         : isRisky
                           ? 'border-red-700/70 bg-zinc-900 text-zinc-100 hover:border-red-500'
-                          : 'border-amber-700/60 bg-zinc-900 text-zinc-100 hover:border-[var(--accent)]'
+                          : 'border-[var(--accent)]/55 bg-zinc-900 text-zinc-100 hover:border-[var(--accent)]'
                     }`}
                   >
                     <span
@@ -182,7 +192,7 @@ export function InvestigatorCardFan({
                           ? 'border-zinc-800 text-zinc-600'
                           : isRisky
                             ? 'border-red-700/70 bg-red-950/40 text-red-300'
-                            : 'border-amber-600/70 bg-amber-950/35 text-[var(--accent)]'
+                            : 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--accent)]'
                       }`}
                     >
                       {card.suit}
@@ -258,12 +268,12 @@ export function InvestigatorCardFan({
               )}
             </div>
             <span className="shrink-0 font-mono-dossier text-[10px] text-zinc-500">
-              Pewne asy (bursztyn) · Ryzykowne blefy (karmazyn)
+              Pewne asy (<span className="text-[var(--accent)]">kolor sprawy</span>) · Ryzykowne blefy (<span className="text-red-400">karmazyn</span>)
             </span>
           </div>
 
           <div
-            className="mx-auto flex max-w-4xl items-end justify-center gap-1.5 pt-2 md:gap-2.5"
+            className="mx-auto flex max-w-5xl items-end justify-center gap-1.5 pt-2 md:gap-2.5"
             role="group"
             aria-label="Karty jednorazowe"
           >
@@ -271,8 +281,7 @@ export function InvestigatorCardFan({
               const used = normalizedUsed.includes(card.id);
               const isRisky = card.risk === 'risky';
               const isHovered = hoveredId === card.id;
-              const baseRot = DESKTOP_ARC_ROTATIONS[idx] ?? 0;
-              const baseY = DESKTOP_ARC_OFFSETS[idx] ?? 0;
+              const { rot: baseRot, offsetY: baseY } = getArcPose(idx, deck.length);
 
               return (
                 <button
@@ -291,12 +300,12 @@ export function InvestigatorCardFan({
                         : 'translateY(-14px) rotate(0deg) scale(1.04)',
                     zIndex: isHovered && !used ? 25 : 10 + idx,
                   }}
-                  className={`group relative flex min-h-[146px] w-full max-w-[184px] flex-1 flex-col justify-between rounded-lg border p-3 text-left transition-transform duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`group relative flex min-h-[146px] w-full max-w-[180px] flex-1 flex-col justify-between rounded-lg border p-3 text-left transition-transform duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     used
                       ? 'cursor-not-allowed border-zinc-900 bg-zinc-950/75 text-zinc-600 opacity-50'
                       : isRisky
                         ? 'border-red-700/75 bg-gradient-to-b from-zinc-900 to-zinc-950 text-zinc-100 shadow-[0_12px_24px_rgba(0,0,0,0.48)] hover:border-red-500'
-                        : 'border-amber-700/65 bg-gradient-to-b from-zinc-900 to-zinc-950 text-zinc-100 shadow-[0_12px_24px_rgba(0,0,0,0.48)] hover:border-[var(--accent)]'
+                        : 'border-[var(--accent)]/60 bg-gradient-to-b from-zinc-900 to-zinc-950 text-zinc-100 shadow-[0_12px_24px_rgba(0,0,0,0.48),0_0_22px_-14px_var(--rim-glow)] hover:border-[var(--accent)]'
                   }`}
                 >
                   <div className="flex w-full items-start justify-between gap-1.5">

@@ -47,14 +47,13 @@ Po wdrożeniu lub uruchomieniu lokalnym sprawdź `GET /api/health`. Endpoint zwr
 
 ### Podłączenie w 3 krokach
 
-1. **Firebase (pokoje Multi 2–12 graczy):** w projekcie `gen-lang-client-0740045763` włącz **Authentication → Anonymous**, wybierz bazę Firestore `ai-studio-lobogame-62531563-a326-4b04-b2c9-73a20b56b9e3` i opublikuj plik `firestore.rules`.
-2. **Cloud SQL (PostgreSQL dla `/api/archive`):** wpisz `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` (opcjonalnie `SQL_PORT`). Tabele zdefiniowane w `src/db/schema.ts` wdrożysz lokalnie przez:
+1. **Wygeneruj silny `APP_SECRET` lokalnie i dodaj do GitHub Secrets:**
    ```bash
-   bun run db:generate
-   bun run db:migrate
+   bun run secret:generate
    ```
-   (Możesz też ustawić opcjonalne `SQL_ADMIN_USER` i `SQL_ADMIN_PASSWORD` wyłącznie dla migracji lokalnych.)
-3. **Synchronizacja i deploy:** w GitHub otwórz **Actions → Sync app configuration to Vercel & deploy → Run workflow** na gałęzi `main`.
+   Skrypt tworzy losowy klucz 256-bitowy w lokalnym `.env.local` (ignorowany przez Git) i wyświetla instrukcję dodania `APP_SECRET` do **GitHub → Repository secrets** (lub przez `gh secret set APP_SECRET`).
+2. **Firebase (pokoje Multi 2–12 graczy):** w projekcie `gen-lang-client-0740045763` włącz **Authentication → Anonymous**, wybierz bazę Firestore `ai-studio-lobogame-62531563-a326-4b04-b2c9-73a20b56b9e3` i opublikuj plik `firestore.rules`.
+3. **Cloud SQL (PostgreSQL dla `/api/archive`) i deploy:** wpisz `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` (opcjonalnie `SQL_PORT`). Tabele z `src/db/schema.ts` wdrożysz przez `bun run db:generate && bun run db:migrate`, a następnie uruchom w GitHub **Actions → Sync app configuration to Vercel & deploy → Run workflow** na gałęzi `main`.
 
 ## Lektor TTS
 

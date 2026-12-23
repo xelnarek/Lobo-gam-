@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {
   computeTensionLighting,
   getCameraPreset,
@@ -302,11 +303,20 @@ export function NoirDesk3D({
     rimLight.position.set(-4.2, 3.6, -4.5);
     scene.add(rimLight);
 
-    const lampSpot = new THREE.SpotLight(0xffcb80, 9.5, 11, Math.PI * 0.28, 0.65, 1.6);
+    const lampSpot = new THREE.SpotLight(initialPalette.lampSpotHex, 9.8, 11, Math.PI * 0.28, 0.65, 1.6);
     lampSpot.position.set(-1.95, 2.35, -0.55);
     lampSpot.target.position.set(-0.35, 0.0, 0.2);
     scene.add(lampSpot);
     scene.add(lampSpot.target);
+
+    let studioSoftbox: THREE.RectAreaLight | null = null;
+    if (!isSoftwareGl) {
+      RectAreaLightUniformsLib.init();
+      studioSoftbox = new THREE.RectAreaLight(initialPalette.keyHex, 2.4, 3.2, 1.4);
+      studioSoftbox.position.set(1.6, 3.1, 2.1);
+      studioSoftbox.lookAt(0, 0.1, 0);
+      scene.add(studioSoftbox);
+    }
 
     // Materials & procedural textures
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -576,10 +586,44 @@ export function NoirDesk3D({
     sealEnvelope.add(envBody, waxSeal, brassRing);
     scene.add(sealEnvelope);
 
-    // 7. Instanced dust motes floating inside the lamp light
-    const dustCount = 86;
+    // 7. Composite Detective Dictaphone / Reel Recorder (5 parts, reels spin with tension)
+    const recorderGroup = new THREE.Group();
+    recorderGroup.position.set(1.62, 0.032, -0.12);
+    recorderGroup.rotation.y = -0.34;
+    const recChassis = new THREE.Mesh(track(new THREE.BoxGeometry(0.74, 0.09, 0.5)), darkMetalMat);
+    recChassis.position.y = 0.045;
+    recChassis.castShadow = !isSoftwareGl;
+    const recPlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.66, 0.015, 0.42)), brassMat);
+    recPlate.position.y = 0.092;
+    const reelGeo = track(new THREE.CylinderGeometry(0.11, 0.11, 0.024, 18));
+    const reelLeft = new THREE.Mesh(reelGeo, darkMetalMat);
+    reelLeft.position.set(-0.14, 0.11, -0.02);
+    const reelRight = new THREE.Mesh(reelGeo, darkMetalMat);
+    reelRight.position.set(0.14, 0.11, -0.02);
+    const recLed = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 10, 10)), crimsonPinMat);
+    recLed.position.set(0.26, 0.105, 0.14);
+    recorderGroup.add(recChassis, recPlate, reelLeft, reelRight, recLed);
+    scene.add(recorderGroup);
+
+    // Soft contact shadows grounding key desk props
+    const contactMat = track(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36, depthWrite: false }));
+    const contactGeo = track(new THREE.CircleGeometry(0.65, 24));
+    [
+      [-1.95, 0.033, -0.58, 1.05],
+      [-0.25, 0.031, 0.45, 1.5],
+      [1.62, 0.031, -0.12, 0.78],
+    ].forEach(([cx, cy, cz, sc]) => {
+      const disc = new THREE.Mesh(contactGeo, contactMat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(cx, cy, cz);
+      disc.scale.setScalar(sc);
+      scene.add(disc);
+    });
+
+    // 8. Instanced dust motes floating inside the lamp light
+    const dustCount = 96;
     const dustGeo = track(new THREE.SphereGeometry(0.018, 6, 6));
-    const dustMat = track(new THREE.MeshBasicMaterial({ color: 0xffd599, transparent: true, opacity: 0.42 }));
+    const dustMat = track(new THREE.MeshBasicMaterial({ color: initialPalette.dustHex, transparent: true, opacity: 0.46 }));
     const dustMesh = new THREE.InstancedMesh(dustGeo, dustMat, dustCount);
     const dustSeeds = Array.from({ length: dustCount }, () => ({
       x: (Math.random() - 0.5) * 6.8,
@@ -661,11 +705,18 @@ export function NoirDesk3D({
       const tLight = computeTensionLighting(curTension);
 
       // Theme & tension reactive lighting
-      (scene.background as THREE.Color).lerp(new THREE.Color(pal.bgHex), motionOff ? 1 : delta * 2.5);
-      (scene.fog as THREE.FogExp2).color.lerp(new THREE.Color(pal.fogHex), motionOff ? 1 : delta * 2.5);
-      keyLight.color.lerp(new THREE.Color(pal.keyHex), motionOff ? 1 : delta * 2.5);
-      rimLight.color.lerp(new THREE.Color(pal.rimHex), motionOff ? 1 : delta * 2.5);
-      rimLight.intensity = 1.15 * tLight.rimIntensityBoost;
+      const lerpRate = motionOff ? 1 : delta * 2.5;
+      (scene.background as THREE.Color).lerp(new THREE.Color(pal.bgHex), lerpRate);
+      (scene.fog as THREE.FogExp2).color.lerp(new THREE.Color(pal.fogHex), lerpRate);
+      keyLight.color.lerp(new THREE.Color(pal.keyHex), lerpRate);
+      rimLight.color.lerp(new THREE.Color(pal.rimHex), lerpRate);
+      rimLight.intensity = 1.2 * tLight.rimIntensityBoost;
+      lampSpot.color.lerp(new THREE.Color(pal.lampSpotHex), lerpRate);
+      beamMat.color.lerp(new THREE.Color(pal.lampSpotHex), lerpRate);
+      dustMat.color.lerp(new THREE.Color(pal.dustHex), lerpRate);
+      if (studioSoftbox) {
+        studioSoftbox.color.lerp(new THREE.Color(pal.keyHex), lerpRate);
+      }
       lampShadeMat.color.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
       lampShadeMat.emissive.lerp(new THREE.Color(pal.lampShadeHex), motionOff ? 1 : delta * 2.2);
       backWallMat.emissive.lerp(new THREE.Color(pal.rimHex), motionOff ? 1 : delta * 2.2);
@@ -674,9 +725,11 @@ export function NoirDesk3D({
 
       if (!motionOff) {
         const flicker = 1 + Math.sin(elapsed * 19.3) * Math.sin(elapsed * 7.1) * tLight.flickerStrength;
-        lampSpot.intensity = 10.2 * flicker;
-        beamMat.opacity = (0.056 + (tLight.rimIntensityBoost - 1) * 0.028) * Math.max(0.75, flicker);
+        lampSpot.intensity = 10.4 * flicker;
+        beamMat.opacity = (0.058 + (tLight.rimIntensityBoost - 1) * 0.03) * Math.max(0.75, flicker);
         shadePivot.rotation.z = -0.2 + Math.sin(elapsed * 0.85) * 0.015;
+        reelLeft.rotation.y += delta * (0.65 + (curTension / 100) * 1.6);
+        reelRight.rotation.y += delta * (0.65 + (curTension / 100) * 1.6);
       }
 
       // Smoothly damp camera to stage preset + subtle parallax
@@ -769,6 +822,8 @@ export function NoirDesk3D({
   return (
     <div
       ref={mountRef}
+      data-theme={theme}
+      data-stage={stage}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 h-full w-full"
     />

@@ -649,6 +649,10 @@ export function PassPlayView({
         : scorePassPlayVotes(updatedPlayers, session.culpritId);
       const anyWrongVoteOrTie = scored.isTie || !scored.culpritCaught;
       const auctionWinnerId = session.auction?.closed ? session.auction.leaderId : null;
+      const courtTensionReactions = (session.court?.reactions ?? []).filter(
+        (r) => r.label === 'Ściema!' || r.label === 'Zarzut!'
+      ).length;
+      const revealedEvidenceCount = (session.revealedEvidenceIds ?? []).length;
       const enrichedAwards = scored.awards.map((award) => {
         const playerObj = updatedPlayers.find((p) => p.id === award.uid);
         if (!playerObj) return award;
@@ -657,6 +661,8 @@ export function PassPlayView({
           anyWrongVoteOrTie,
           correctVote: award.correct,
           isTie: scored.isTie,
+          courtTensionReactions,
+          revealedEvidenceCount,
         });
         if (sideBonus <= 0) return award;
         return {

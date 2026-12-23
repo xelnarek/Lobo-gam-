@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { Copy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { generateFinalePosterPng } from '@/src/lib/poster';
 import { summarizeAceOutcomes } from '@/src/lib/solo-new-mechanics';
@@ -103,29 +104,39 @@ export function FinaleView({
     }
   };
 
+  const scorePct = Math.min(100, Math.round((finale.score / Math.max(1, finale.maxScore)) * 100));
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <div className="border border-[var(--accent)] bg-[var(--surface)] p-5 sm:p-7">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      className="mx-auto max-w-5xl space-y-6 pb-16"
+    >
+      <div className="verdict-banner-glow relative overflow-hidden rounded-xl border border-[var(--accent)]/85 bg-[var(--surface)] p-5 sm:p-7">
+        <div className="brass-hairline pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true" />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <StampBadge label="ZAMKNIĘTO" tone="crimson" animate />
+              <StampBadge label={finale.won ? 'SPRAWA ZAMKNIĘTA' : 'SPRAWCA ZBIEGŁ'} tone={finale.won ? 'accent' : 'crimson'} animate />
               <StampBadge label={`POZIOM ${finale.intensity ?? 3}/4`} tone="accent" />
               {(fallbackBadge || finale.fallbackUsed) && (
                 <StampBadge label="TRYB AWARYJNY" tone="muted" />
               )}
             </div>
-            <h1 className="font-display text-3xl font-bold tracking-wide text-[var(--ink)] sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold uppercase tracking-wide text-[var(--ink)] sm:text-4xl">
               {finale.caseTitle}
             </h1>
-            <p className="font-mono-dossier text-sm text-[var(--accent)]">
-              {finale.won ? 'Sprawa rozwiązana' : 'Sprawca wymknął się'} · {finale.rankTitle}
+            <p className={`font-mono-dossier text-sm font-semibold ${finale.won ? 'text-emerald-400' : 'text-red-400'}`}>
+              {finale.won ? 'Sprawa rozwiązana' : 'Sprawca wymknął się'} · <span className="text-[var(--accent)]">{finale.rankTitle}</span>
             </p>
           </div>
-          <div className="border border-[var(--border-strong)] bg-[#0c0c10] px-5 py-3 text-right">
-            <div className="font-mono-dossier text-xs text-[var(--ink-muted)]">Wynik</div>
+          <div className="rounded-lg border border-[var(--border-strong)] bg-[#0c0c10] px-5 py-3 text-right shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+            <div className="font-mono-dossier text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+              Wynik końcowy · {scorePct}%
+            </div>
             <div className="font-display text-4xl font-bold tabular-nums text-[var(--accent)]">
-              {finale.score} <span className="text-lg text-[var(--ink-muted)]">pkt</span>
+              {finale.score} <span className="text-lg text-[var(--ink-muted)]">/ {finale.maxScore} pkt</span>
             </div>
           </div>
         </div>
@@ -350,7 +361,7 @@ export function FinaleView({
               type="button"
               onClick={() => void handleSharePng()}
               disabled={!posterBlob}
-              className="flex min-h-[48px] items-center justify-center gap-2 bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-50"
             >
               <Share2 className="h-4 w-4" />
               Udostępnij PNG
@@ -358,7 +369,7 @@ export function FinaleView({
             <button
               type="button"
               onClick={() => void handleCopyChronicle()}
-              className="flex min-h-[48px] items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--surface-2)] px-4 text-sm font-semibold text-[var(--ink)]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-4 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)]/70"
             >
               <Copy className="h-4 w-4 text-[var(--accent)]" />
               Kopiuj kronikę
@@ -366,7 +377,7 @@ export function FinaleView({
             <button
               type="button"
               onClick={onNewCase}
-              className="flex min-h-[48px] items-center justify-center gap-2 border border-[var(--accent)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--accent)]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
             >
               <RotateCcw className="h-4 w-4" />
               Nowa sprawa
@@ -374,7 +385,7 @@ export function FinaleView({
             <button
               type="button"
               onClick={onBackHome}
-              className="min-h-[44px] border border-[var(--border)] bg-transparent px-4 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              className="min-h-[44px] rounded-lg border border-[var(--border)] bg-transparent px-4 text-xs font-semibold text-[var(--ink-muted)] transition hover:border-zinc-600 hover:text-[var(--ink)]"
             >
               Powrót do menu głównego
             </button>
@@ -382,6 +393,6 @@ export function FinaleView({
           {statusMsg && <p className="text-center font-mono-dossier text-xs text-[var(--accent)]">{statusMsg}</p>}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

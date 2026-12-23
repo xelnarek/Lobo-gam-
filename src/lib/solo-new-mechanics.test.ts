@@ -76,20 +76,22 @@ test('scoreTimelineOrder awards perfect bonus and partial credit accurately', ()
 
 import {
   applyInterrogationModifiers,
+  computeActionMomentumBonus,
   getDeckForMode,
   normalizeUsedAceIds,
   summarizeAceOutcomes,
 } from './solo-new-mechanics';
 
-test('normalizeUsedAceIds maps legacy blef ID and deduplicates safely', () => {
-  assert.deepEqual(normalizeUsedAceIds(['blef', 'blef_dowod', 'skan', 'unknown']), [
+test('normalizeUsedAceIds maps legacy blef ID, accepts kontralibi, and deduplicates safely', () => {
+  assert.deepEqual(normalizeUsedAceIds(['blef', 'blef_dowod', 'skan', 'kontralibi', 'unknown']), [
     'blef_dowod',
     'skan',
+    'kontralibi',
   ]);
   const deckNoir = getDeckForMode('solo_noir');
   const deckInterro = getDeckForMode('solo_interrogate');
-  assert.equal(deckNoir.length, 5);
-  assert.equal(deckInterro.length, 5);
+  assert.equal(deckNoir.length, 6);
+  assert.equal(deckInterro.length, 6);
   assert.notEqual(deckNoir[0].activeEffect, deckInterro[0].activeEffect);
 });
 
@@ -132,4 +134,15 @@ test('summarizeAceOutcomes tallies hits, backfires, safes, and net points', () =
     { cardId: 'zimny_pot', title: 'Zimny pot', status: 'safe', note: 'Pauza', pointsDelta: 0 },
   ]);
   assert.deepEqual(summary, { total: 3, hits: 1, backfires: 1, safes: 1, netPoints: 10 });
+});
+
+test('computeActionMomentumBonus rewards composed high-impact choices', () => {
+  const bold = computeActionMomentumBonus({ nervesDelta: 8, suspicionDelta: 5, scoreDelta: 40 }, 45, 50);
+  assert.equal(bold.bonusPoints, 15);
+
+  const clean = computeActionMomentumBonus({ nervesDelta: -5, suspicionDelta: 0, scoreDelta: 20 }, 75, 80);
+  assert.equal(clean.bonusPoints, 10);
+
+  const reckless = computeActionMomentumBonus({ nervesDelta: 25, suspicionDelta: 20, scoreDelta: 40 }, 85, 70);
+  assert.equal(reckless.bonusPoints, 0);
 });

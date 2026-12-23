@@ -43,6 +43,12 @@ const SoloVerifySchema = z.discriminatedUnion('action', [
     suspectId: z.string().min(1).max(80),
   }),
   z.object({
+    action: z.literal('ace_counter_alibi'),
+    gameId: z.string().min(1).max(80),
+    solutionBlob: z.string().min(10),
+    suspectId: z.string().min(1).max(80),
+  }),
+  z.object({
     action: z.literal('threads_check'),
     gameId: z.string().min(1).max(80),
     solutionBlob: z.string().min(10),
@@ -148,6 +154,25 @@ export async function POST(req: NextRequest) {
         suspicionDelta: 14,
         pointsDelta: 0,
         mistakeDelta: 1,
+      });
+    }
+
+    if (input.action === 'ace_counter_alibi') {
+      const isCulprit = input.suspectId === solution.culpritId;
+      const lieHit = solution.plan.lieMatrix.find((entry) => entry.npcId === input.suspectId);
+      const constraint = solution.plan.physicalConstraint;
+      const cracked = Boolean(isCulprit || lieHit);
+      return NextResponse.json({
+        cracked,
+        witnessState: cracked ? ('cornered' as const) : ('calm' as const),
+        note: cracked
+          ? `Kontr-alibi trafia w mur: ${constraint} ${lieHit ? `Zgrzyt przy „${lieHit.claim}”: ${lieHit.contradictionReason}` : solution.contradiction}`
+          : `Zderzenie z ograniczeniem fizycznym (${constraint}) nie wykazuje u tej osoby luki czasowej — szukaj dalej wśród pozostałych.`,
+        memoryNote: cracked
+          ? `Kontr-alibi obnażyło zgrzyt logistyczny (${constraint}).`
+          : 'Alibi wytrzymało test ograniczenia fizycznego.',
+        tensionDelta: -6,
+        pointsDelta: 20,
       });
     }
 

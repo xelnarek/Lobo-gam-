@@ -104,6 +104,7 @@ export function SoloGameView({
     autoplayBlocked,
     setAutoplayBlocked,
     interroTimer,
+    extendInterroTimer,
     hotSeatLeft,
     setHotSeatLeft,
     roundSecondsLeft,
@@ -566,7 +567,29 @@ export function SoloGameView({
       return;
     }
 
-    // Server-verified bluff cards: blef_dowod (both modes) & zdemaskuj (solo_noir)
+    if (cardId === 'kontralibi' && isInterro) {
+      extendInterroTimer(10);
+      audioEngine.playSfx('lampClick', settings.sfxEnabled);
+      setStinger({ label: 'KONTRA!', sub: '+10 s zegara · -10% napięcia' });
+      setTimeout(() => setStinger(null), 900);
+      setAceTone('safe');
+      setAceFeedback('Kontr-alibi: zegar serii wydłużony o +10 s, a napięcie w pokoju spada o 10%.');
+      onUpdate({
+        ...active,
+        usedAces: markUsed,
+        tension: Math.max(0, tension - 10),
+        aceOutcomes: appendOutcome({
+          cardId: 'kontralibi',
+          title: 'Kontr-alibi',
+          status: 'safe',
+          note: 'Wydłużono czas na odpowiedź o +10 s (-10% napięcia).',
+          pointsDelta: 0,
+        }),
+      });
+      return;
+    }
+
+    // Server-verified bluff & logic cards: blef_dowod (both modes), zdemaskuj & kontralibi (solo_noir)
     const targetId = currentBluffTarget?.id ?? '';
     if (!targetId) {
       setErrorMsg('Brak aktywnego świadka do zagrania blefu.');
@@ -632,6 +655,59 @@ export function SoloGameView({
                 ? `${currentBluffTarget?.name ?? 'Świadek'} pękł pod naciskiem.`
                 : `${currentBluffTarget?.name ?? 'Świadek'} przejrzał blef.`,
               pointsDelta: data.pointsDelta ?? 0,
+            }),
+          });
+          return;
+        }
+
+        if (cardId === 'kontralibi') {
+          const res = await fetch('/api/gm/solo-verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'ace_counter_alibi',
+              gameId: active.gameId,
+              solutionBlob: caseData.solutionBlob,
+              suspectId: targetId,
+            }),
+          });
+          const data = (await res.json()) as {
+            cracked?: boolean;
+            witnessState?: 'cornered' | 'calm';
+            note?: string;
+            memoryNote?: string;
+            tensionDelta?: number;
+            pointsDelta?: number;
+            error?: string;
+          };
+          if (!res.ok || !data.note) {
+            setErrorMsg(data.error || 'Nie udało się zweryfikować kontr-alibi.');
+            return;
+          }
+          const hit = Boolean(data.cracked);
+          audioEngine.playSfx('lampClick', settings.sfxEnabled);
+          setStinger({ label: 'KONTRA!', sub: hit ? 'Zgrzyt logistyczny!' : 'Alibi sprawdzone' });
+          setTimeout(() => setStinger(null), 950);
+          setAceTone(hit ? 'hit' : 'safe');
+          setAceFeedback(data.note);
+          const prevMem = active.npcMemory[targetId] ?? [];
+          onUpdate({
+            ...active,
+            usedAces: markUsed,
+            tension: Math.max(0, Math.min(100, tension + (data.tensionDelta ?? -6))),
+            confrontBonus: (active.confrontBonus ?? 0) + (data.pointsDelta ?? 20),
+            npcStates: hit ? { ...active.npcStates, [targetId]: 'cornered' } : active.npcStates,
+            npcMemory: data.memoryNote
+              ? { ...active.npcMemory, [targetId]: [...prevMem, data.memoryNote].slice(-5) }
+              : active.npcMemory,
+            aceOutcomes: appendOutcome({
+              cardId: 'kontralibi',
+              title: 'Kontr-alibi',
+              status: hit ? 'hit' : 'safe',
+              note: hit
+                ? `${currentBluffTarget?.name ?? 'Świadek'} — wykryto zgrzyt logistyczny.`
+                : `${currentBluffTarget?.name ?? 'Świadek'} — sprawdzone pod kątem fizycznym.`,
+              pointsDelta: data.pointsDelta ?? 20,
             }),
           });
           return;

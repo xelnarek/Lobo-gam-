@@ -17,12 +17,12 @@ interface EvidenceCardProps {
 }
 
 function EvidenceSketch({ category, burned }: { category: EvidenceCategory; burned?: boolean }) {
-  const stroke = burned ? '#71717a' : '#f59e0b';
-  const fill = burned ? '#27272a' : '#292524';
+  const stroke = burned ? '#71717a' : 'var(--accent)';
+  const fill = burned ? '#27272a' : 'color-mix(in srgb, var(--surface-2) 85%, var(--accent) 15%)';
 
   return (
     <svg viewBox="0 0 64 48" className="h-10 w-14 shrink-0" aria-hidden="true">
-      <rect width="64" height="48" rx="4" fill="#0e0e11" stroke={stroke} strokeOpacity="0.35" />
+      <rect width="64" height="48" rx="4" fill="#0e0e11" stroke={stroke} strokeOpacity="0.4" />
       {category === 'klucz' && (
         <g stroke={stroke} strokeWidth="2.5" fill="none">
           <circle cx="20" cy="24" r="8" fill={fill} />
@@ -125,33 +125,33 @@ export function EvidenceCard({
   const tilt = pinned
     ? 'rotate-0'
     : card.id.charCodeAt(card.id.length - 1) % 2 === 0
-    ? '-rotate-[0.6deg]'
-    : 'rotate-[0.6deg]';
+      ? '-rotate-[0.55deg]'
+      : 'rotate-[0.55deg]';
 
   return (
     <article
-      className={`evidence-document group relative w-full rounded-xl border p-3.5 text-left transition duration-200 ${tilt} ${
+      className={`evidence-document group relative w-full rounded-xl border p-3.5 text-left transition-[transform,border-color,box-shadow] duration-150 ${tilt} ${
         isBurned
           ? 'border-zinc-800 bg-zinc-950/90 opacity-65'
           : pinned
-          ? 'border-[var(--accent)]/75 bg-zinc-900/95 shadow-[0_10px_28px_rgba(0,0,0,0.45)]'
-          : selected
-          ? 'border-[var(--accent)] bg-zinc-900 shadow-[0_0_24px_rgba(245,158,11,0.22)]'
-          : 'border-zinc-800 bg-[var(--surface)]/95 hover:border-[var(--accent)]/60'
+            ? 'border-[var(--accent)]/80 bg-zinc-900/95 shadow-[0_12px_30px_rgba(0,0,0,0.48),0_0_24px_-12px_var(--rim-glow)]'
+            : selected
+              ? 'border-[var(--accent)] bg-zinc-900 shadow-[0_0_26px_var(--rim-glow)]'
+              : 'border-zinc-800 bg-[var(--surface)]/95 hover:-translate-y-0.5 hover:border-[var(--accent)]/70'
       }`}
     >
       {/* Masking tape or push-pin top detail */}
       {pinned ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 left-1/2 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full border border-amber-300/70 bg-amber-600 shadow-md"
+          className="pointer-events-none absolute -top-2 left-1/2 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--ink)]/50 bg-[var(--accent)] shadow-md"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-ink)]" />
         </span>
       ) : (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 -rotate-2 border border-amber-200/15 bg-amber-100/10"
+          className="pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 -rotate-2 border border-white/15 bg-white/10"
         />
       )}
 
@@ -163,7 +163,9 @@ export function EvidenceCard({
 
       <div className="mb-2 flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono-dossier text-[9px] uppercase tracking-[0.16em] text-zinc-500">
         <span>Materiał dowodowy / {String(card.category).replace(/_/g, ' ')}</span>
-        <span className={isBurned ? 'text-red-400' : revealed ? 'text-amber-400' : 'text-zinc-500'}>{isBurned ? 'Zniszczony' : revealed ? 'Odtajniony' : 'Utajniony'}</span>
+        <span className={isBurned ? 'text-red-400' : revealed ? 'text-[var(--accent)]' : 'text-zinc-500'}>
+          {isBurned ? 'Zniszczony' : revealed ? 'Odtajniony' : 'Utajniony'}
+        </span>
       </div>
       <div className="flex items-start gap-3">
         <EvidenceSketch category={card.category} burned={isBurned} />
@@ -171,7 +173,7 @@ export function EvidenceCard({
           <div className="flex items-center justify-between gap-2">
             <h4
               className={`truncate font-mono-dossier text-xs font-bold uppercase tracking-wider ${
-                isBurned ? 'text-zinc-500 line-through' : 'text-amber-400'
+                isBurned ? 'text-zinc-500 line-through' : 'text-[var(--accent)]'
               }`}
             >
               {badgeIndex ? `${badgeIndex}. ` : ''}
@@ -195,7 +197,12 @@ export function EvidenceCard({
       </div>
 
       {!revealed && !isBurned && (
-        <div aria-hidden="true" className="pointer-events-none absolute right-3 top-12 -rotate-12 border border-amber-500/55 bg-zinc-950/90 px-2 py-1 font-mono-dossier text-[9px] font-bold tracking-[0.2em] text-amber-400/80 shadow-lg">UTAJNIONE</div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-12 -rotate-12 border border-[var(--accent)]/60 bg-zinc-950/92 px-2 py-1 font-mono-dossier text-[9px] font-bold tracking-[0.2em] text-[var(--accent)] shadow-lg"
+        >
+          UTAJNIONE
+        </div>
       )}
 
       {!isBurned && (onSelect || actionsSlot) && (
@@ -208,7 +215,7 @@ export function EvidenceCard({
               type="button"
               onClick={onSelect}
               aria-label={`Odtajnij trop lupą: ${card.title}`}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--accent)]/60 bg-amber-950/35 px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] transition hover:bg-amber-950/60"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--accent)]/65 bg-[var(--accent-soft)] px-3 font-mono-dossier text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] transition hover:border-[var(--accent)] hover:brightness-115"
             >
               {revealLabel}
             </button>

@@ -227,9 +227,13 @@ export const QUICK_SCENARIOS: Array<{
   mode: GameMode;
 }> = [
   { id: 'qs-prl', label: 'PRL: Krew przy zsypie', theme: 'prl', intensity: 3, mode: 'solo_noir' },
-  { id: 'qs-wesele', label: 'Wesele 18+: Zniknięta młoda', theme: 'wesele', intensity: 4, mode: 'pass_play' },
+  { id: 'qs-classic', label: 'Dworek: Zatrute wino', theme: 'classic', intensity: 2, mode: 'solo_noir' },
   { id: 'qs-spy', label: 'Szpieg: Martwy kurier', theme: 'spy', intensity: 3, mode: 'solo_interrogate' },
   { id: 'qs-cyber', label: 'Cyber: Zdrada zero-day', theme: 'cyber', intensity: 4, mode: 'solo_action' },
+  { id: 'qs-wesele', label: 'Wesele 18+: Zniknięta młoda', theme: 'wesele', intensity: 4, mode: 'pass_play' },
+  { id: 'qs-hotel', label: 'Hotel: Wycięte nagranie', theme: 'hotel', intensity: 3, mode: 'solo_noir' },
+  { id: 'qs-horror', label: 'Groza: Zamknięta kotłownia', theme: 'horror', intensity: 4, mode: 'solo_action' },
+  { id: 'qs-scifi', label: 'Orbita: Sabotaż chłodni', theme: 'scifi', intensity: 3, mode: 'solo_interrogate' },
 ];
 
 export const INTENSITY_META: Array<{

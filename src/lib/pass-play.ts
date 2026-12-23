@@ -12,6 +12,7 @@ import { FALLBACK_CASES_A } from './fallback-cases-a';
 import { FALLBACK_CASES_B } from './fallback-cases-b';
 import { FALLBACK_CASES_C } from './fallback-cases-c';
 import { FALLBACK_CASES_EXTRA } from './fallback-cases-extra';
+import { FALLBACK_CASES_EXTRA_B } from './fallback-cases-extra-b';
 import {
   FALLBACK_TWISTS,
   FORBIDDEN_WORD_POOL,
@@ -29,6 +30,7 @@ const CASES: FallbackCaseBlueprint[] = [
   ...FALLBACK_CASES_B,
   ...FALLBACK_CASES_C,
   ...FALLBACK_CASES_EXTRA,
+  ...FALLBACK_CASES_EXTRA_B,
 ];
 
 function pickCase(theme: ThemeSlug, seed: number): FallbackCaseBlueprint {

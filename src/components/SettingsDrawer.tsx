@@ -46,6 +46,7 @@ interface HealthSummary {
   openaiConfigured?: boolean;
   ttsConfigured?: boolean;
   ttsModel?: string;
+  appSecretConfigured?: boolean;
   firebaseConfigured?: boolean;
   sqlConfigured?: boolean;
   model?: string;
@@ -587,6 +588,7 @@ export function SettingsDrawer({
                     </div>
                     <dl className="divide-y divide-zinc-800/80 text-xs">
                       {[
+                        ['APP_SECRET (AES-256-GCM)', health?.appSecretConfigured, undefined],
                         ['Gemini AI', health?.geminiConfigured, health?.model],
                         ['OpenAI fallback', health?.openaiConfigured, undefined],
                         ['Gemini TTS (/api/tts)', health?.ttsConfigured, health?.ttsModel],

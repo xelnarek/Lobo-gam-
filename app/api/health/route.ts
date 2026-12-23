@@ -29,9 +29,11 @@ export async function GET() {
   const geminiConfigured = hasGeminiKey();
   const openaiConfigured = hasOpenAiKey();
   const aiConfigured = geminiConfigured || openaiConfigured;
-  const encryptionConfigured = Boolean(
-    process.env.APP_SECRET?.trim() || aiConfigured
-  );
+  const rawAppSecret = process.env.APP_SECRET?.trim() ?? '';
+  const appSecretConfigured =
+    rawAppSecret.length >= 24 &&
+    !/^(replace_with_|ci-only|my_|changeme|secret|test)/i.test(rawAppSecret);
+  const encryptionConfigured = Boolean(rawAppSecret || aiConfigured);
   const missingFirebaseVariables = REQUIRED_FIREBASE_ENV.filter(
     (key) => !process.env[key]?.trim()
   );
@@ -52,6 +54,7 @@ export async function GET() {
       openaiConfigured,
       ttsConfigured: geminiConfigured,
       ttsModel,
+      appSecretConfigured,
       encryptionConfigured,
       firebaseConfigured,
       multiplayerAvailable: firebaseConfigured,

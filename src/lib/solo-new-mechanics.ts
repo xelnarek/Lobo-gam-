@@ -20,7 +20,13 @@ export interface EvidenceLink {
   label: HypothesisLabel;
 }
 
-export type TacticalAceId = 'blef_dowod' | 'zdemaskuj' | 'zimny_pot' | 'skan' | 'pieczec';
+export type TacticalAceId =
+  | 'blef_dowod'
+  | 'zdemaskuj'
+  | 'zimny_pot'
+  | 'skan'
+  | 'pieczec'
+  | 'kontralibi';
 export type LegacyTacticalAceId = TacticalAceId | 'blef';
 export type AceRiskKind = 'safe' | 'risky';
 export type AceOutcomeStatus = 'hit' | 'backfire' | 'safe';
@@ -107,11 +113,30 @@ export const TACTICAL_ACES: TacticalAceMeta[] = [
     cost: 'Ochrona · 1× na sprawę',
     stamp: 'PIECZĘĆ',
   },
+  {
+    id: 'kontralibi',
+    title: 'Kontr-alibi',
+    suit: '♦',
+    risk: 'safe',
+    riskLabel: 'Pewny as',
+    effect: 'Zderza zeznania z ograniczeniem fizycznym i wyciąga twardy zgrzyt czasu.',
+    noirEffect: 'Konfrontuje alibi wybranego świadka z logistyką zbrodni (+20 pkt, -6% napięcia).',
+    interrogateEffect: 'Dodaje +10 s do zegara bieżącej serii i zbija napięcie o 10%.',
+    cost: 'Logika akt · Bezpieczny',
+    stamp: 'KONTRA!',
+  },
 ];
 
 export function normalizeUsedAceIds(used?: string[]): TacticalAceId[] {
   if (!Array.isArray(used) || used.length === 0) return [];
-  const valid = new Set<TacticalAceId>(['blef_dowod', 'zdemaskuj', 'zimny_pot', 'skan', 'pieczec']);
+  const valid = new Set<TacticalAceId>([
+    'blef_dowod',
+    'zdemaskuj',
+    'zimny_pot',
+    'skan',
+    'pieczec',
+    'kontralibi',
+  ]);
   const out = new Set<TacticalAceId>();
   for (const raw of used) {
     if (raw === 'blef') out.add('blef_dowod');
@@ -357,4 +382,20 @@ export const DARK_HUMOR_BLUFF_QUIPS = [
   'Na Twoje pytanie odpowiedź padła szybciej niż rachunek z baru. To śmierdzi wyuczonym alibi.',
   'Twarz kamienna, ale dłonie właśnie przestawiły popielniczkę trzy razy. Coś tu gryzie.',
   'Zimny spokój. Albo to niewinność, albo nerwy ze stali — sprawdź twarde kwity.',
+  'Świadek przełknął ślinę głośniej niż dzwon na wieży. Ta godzina w jego zeznaniu ma dziurę.',
+  'Uśmiech jak z katalogu, tylko oczy uciekły prosto w stronę wyjścia ewakuacyjnego.',
 ];
+
+export function computeActionMomentumBonus(
+  choice: { nervesDelta: number; suspicionDelta: number; scoreDelta: number },
+  nextNerves: number,
+  nextSuspicion: number
+): { bonusPoints: number; label: string } {
+  if (choice.scoreDelta >= 35 && nextNerves <= 60 && nextSuspicion <= 60) {
+    return { bonusPoints: 15, label: 'Zimna krew (+15 pkt)' };
+  }
+  if (choice.nervesDelta <= 0 && choice.suspicionDelta <= 0 && choice.scoreDelta > 0) {
+    return { bonusPoints: 10, label: 'Czyste rozegranie (+10 pkt)' };
+  }
+  return { bonusPoints: 0, label: '' };
+}

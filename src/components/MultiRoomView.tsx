@@ -1517,7 +1517,7 @@ export function MultiRoomView({
                   type="button"
                   disabled={inFlight}
                   onClick={() => void toggleMultiCourt(!room.courtActive)}
-                  className="min-h-[48px] border border-amber-500/70 bg-amber-950/35 px-4 text-xs font-bold uppercase text-amber-300 disabled:opacity-50"
+                  className="min-h-[48px] border border-[var(--accent)]/70 bg-[var(--accent-soft)] px-4 text-xs font-bold uppercase text-[var(--accent)] transition hover:brightness-110 disabled:opacity-50"
                 >
                   {room.courtActive ? 'Zamknij fazę Sądu' : 'Otwórz fazę Sądu'}
                 </button>

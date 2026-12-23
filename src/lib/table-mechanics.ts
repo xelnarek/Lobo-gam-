@@ -41,6 +41,24 @@ export const SIDE_ROLE_POOL: PassPlaySideRole[] = [
     goal: 'Wydaj choć 1 żeton wpływów na licytację lub akcję przy stole (+45 pkt).',
     bonusPoints: 45,
   },
+  {
+    id: 'prowokator',
+    title: 'Prowokator Sali',
+    goal: 'Wywołaj w fazie Sądu minimum 2 ostre reakcje stołu („Ściema!” lub „Zarzut!”) (+50 pkt).',
+    bonusPoints: 50,
+  },
+  {
+    id: 'archiwista',
+    title: 'Archiwista Akt',
+    goal: 'Odsłoń przy stole co najmniej 2 dowody i uniknij remisu w głosowaniu (+45 pkt).',
+    bonusPoints: 45,
+  },
+  {
+    id: 'egzekutor',
+    title: 'Egzekutor Werdyktu',
+    goal: 'Traf winnego i zainwestuj minimum 1 żeton wpływów w trakcie śledztwa (+55 pkt).',
+    bonusPoints: 55,
+  },
 ];
 
 export const LIVE_CHALLENGES_POOL: Array<Omit<PassPlayLiveChallenge, 'id' | 'status'>> = [
@@ -62,7 +80,7 @@ export const LIVE_CHALLENGES_POOL: Array<Omit<PassPlayLiveChallenge, 'id' | 'sta
     title: 'Wyciek do prasy',
     prompt: 'Tabloid właśnie drukuje nazwisko niewinnego. Złapcie przeciek zanim wyschnie tusz.',
     secondsLeft: 12,
-    defendLabel: 'Wstrzymaj druk (Sprow. fakt)',
+    defendLabel: 'Wstrzymaj druk (Sprawdź fakt)',
     failPenalty: 'Napięcie +18% — chaos na korytarzu.',
   },
   {
@@ -71,6 +89,34 @@ export const LIVE_CHALLENGES_POOL: Array<Omit<PassPlayLiveChallenge, 'id' | 'sta
     secondsLeft: 12,
     defendLabel: 'Przeszukaj stół teraz',
     failPenalty: 'Napięcie +15% i +1 punkt dla sabotażysty.',
+  },
+  {
+    title: 'Fałszywy alarm pożarowy',
+    prompt: 'Na korytarzu wyje syrena ewakuacyjna — sprawca chce opróżnić pokój przesłuchań!',
+    secondsLeft: 14,
+    defendLabel: 'Zarygluj drzwi aktami',
+    failPenalty: 'Napięcie +16% — dowód wymknął się w zamieszaniu.',
+  },
+  {
+    title: 'Podmieniona koperta',
+    prompt: 'Ktoś na stole podmienił numerowaną kopertę z dowodem na pustą kartkę!',
+    secondsLeft: 13,
+    defendLabel: 'Porównaj lak i pieczęć',
+    failPenalty: 'Napięcie +15% — zmyłka przechodzi do protokołu.',
+  },
+  {
+    title: 'Szum na linii alarmowej',
+    prompt: 'Ktoś zagłusza połączenie z centralą kryminalistyczną akurat przy odczycie wyniku!',
+    secondsLeft: 13,
+    defendLabel: 'Przepnij kabel na zapasowy kanał',
+    failPenalty: 'Napięcie +14% — opóźnienie raportu.',
+  },
+  {
+    title: 'Sabotaż zamka w sejfie',
+    prompt: 'Zamek pancernej kasety blokuje się z ułamanym kluczem w środku!',
+    secondsLeft: 15,
+    defendLabel: 'Wyciągnij klamrę przed kliknięciem',
+    failPenalty: 'Napięcie +17% — sejf zamyka się do końca rundy.',
   },
 ];
 
@@ -152,6 +198,8 @@ export function scoreSideRoleBonus(
     anyWrongVoteOrTie: boolean;
     correctVote: boolean;
     isTie: boolean;
+    courtTensionReactions?: number;
+    revealedEvidenceCount?: number;
   }
 ): number {
   const role = player.sideRole;
@@ -162,5 +210,8 @@ export function scoreSideRoleBonus(
   if (role.id === 'podwojny' && ((player.stolenEvidenceCount ?? 0) > 0 || ctx.wonAuction)) return role.bonusPoints;
   if (role.id === 'obronca' && (ctx.correctVote || ctx.isTie)) return role.bonusPoints;
   if (role.id === 'ksiegowy' && inf < STARTING_INFLUENCE) return role.bonusPoints;
+  if (role.id === 'prowokator' && (ctx.courtTensionReactions ?? 0) >= 2) return role.bonusPoints;
+  if (role.id === 'archiwista' && (ctx.revealedEvidenceCount ?? 0) >= 2 && !ctx.isTie) return role.bonusPoints;
+  if (role.id === 'egzekutor' && ctx.correctVote && inf < STARTING_INFLUENCE) return role.bonusPoints;
   return 0;
 }

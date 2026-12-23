@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "example:ai-gateway": "node --env-file=.env.local index.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "secret:generate": "tsx scripts/generate-app-secret.ts --write --gh",
+    "secret:check": "tsx scripts/generate-app-secret.ts --check"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -104,10 +104,15 @@ export function useSoloTimers(
     }
   }, [settings.roundMinutes, settings.mode, roundSecondsLeft, active.round, paused]);
 
+  const extendInterroTimer = (deltaSeconds: number) => {
+    setInterroTimer((prev) => Math.max(0, Math.min(60, prev + Math.trunc(deltaSeconds))));
+  };
+
   return {
     autoplayBlocked,
     setAutoplayBlocked,
     interroTimer,
+    extendInterroTimer,
     hotSeatLeft,
     setHotSeatLeft,
     roundSecondsLeft,

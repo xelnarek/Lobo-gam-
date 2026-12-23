@@ -6,6 +6,7 @@ import { ArrowRight, Check, Shield, Timer, Zap } from 'lucide-react';
 import { audioEngine } from '@/src/lib/audio';
 import { generateCaseEvent } from '@/src/lib/case-events';
 import { describeActionChoice } from '@/src/lib/game-stages';
+import { computeActionMomentumBonus } from '@/src/lib/solo-new-mechanics';
 import { Teleprompter } from './Teleprompter';
 import { TensionMeter } from './TensionMeter';
 import { ThemeArtwork } from './ThemeArtwork';
@@ -33,6 +34,7 @@ interface PendingOutcome {
   nextNerves: number;
   nextSuspicion: number;
   nextScore: number;
+  momentumLabel: string;
   isFinal: boolean;
 }
 
@@ -75,7 +77,8 @@ export function SoloActionView({
     const nextTension = Math.max(0, Math.min(100, tension + (ch.tensionDelta ?? 8)));
     const nextNerves = Math.max(0, Math.min(100, active.nerves + ch.nervesDelta));
     const nextSuspicion = Math.max(0, Math.min(100, active.suspicion + ch.suspicionDelta));
-    const nextScore = Math.max(0, active.actionScore + ch.scoreDelta);
+    const momentum = computeActionMomentumBonus(ch, nextNerves, nextSuspicion);
+    const nextScore = Math.max(0, active.actionScore + ch.scoreDelta + momentum.bonusPoints);
     setPendingOutcome({
       sceneTitle: scene.title,
       choice: ch,
@@ -83,6 +86,7 @@ export function SoloActionView({
       nextNerves,
       nextSuspicion,
       nextScore,
+      momentumLabel: momentum.label,
       isFinal: active.sceneIndex + 1 >= scenes.length,
     });
   };
@@ -180,11 +184,13 @@ export function SoloActionView({
         <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-950/90 px-3 py-2 font-mono-dossier">
           <div className="flex items-center justify-between text-[9px] uppercase text-zinc-500">
             <span>Nerwy</span>
-            <span className="font-bold tabular-nums text-amber-400">{displayNerves}%</span>
+            <span className={`font-bold tabular-nums ${displayNerves >= 70 ? 'text-red-400' : 'text-[var(--accent)]'}`}>
+              {displayNerves}%
+            </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-zinc-900">
             <div
-              className={`h-full transition-all duration-300 ${displayNerves >= 70 ? 'bg-red-500' : 'bg-amber-500'}`}
+              className={`h-full transition-all duration-300 ${displayNerves >= 70 ? 'bg-red-500' : 'bg-[var(--accent)]'}`}
               style={{ width: `${Math.max(0, Math.min(100, displayNerves))}%` }}
             />
           </div>
@@ -234,6 +240,11 @@ export function SoloActionView({
             </span>
           </div>
           <p className="text-sm leading-relaxed text-zinc-100">{pendingOutcome.choice.consequence}</p>
+          {pendingOutcome.momentumLabel && (
+            <p className="font-mono-dossier text-[11px] font-bold text-emerald-400">
+              Premia taktyczna: {pendingOutcome.momentumLabel}
+            </p>
+          )}
           <button
             type="button"
             disabled={busy}

@@ -24,7 +24,7 @@ export function SideRoleCard({
   return (
     <div className="mt-2 border-t border-zinc-800 pt-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Tajna rola poboczna: {role.title}
         </span>
@@ -34,7 +34,7 @@ export function SideRoleCard({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-zinc-300">{role.goal}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-        <span className="inline-flex items-center gap-1 text-amber-300">
+        <span className="inline-flex items-center gap-1 text-[var(--accent)]">
           <Coins className="h-3.5 w-3.5" aria-hidden="true" />
           Żetony wpływów: <strong className="tabular-nums text-zinc-100">{influence}</strong>
         </span>
@@ -77,7 +77,7 @@ export function EvidenceAuctionCard({
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/78 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
               <Coins className="h-3.5 w-3.5" aria-hidden="true" />
               Licytacja dowodu
             </p>
@@ -88,7 +88,7 @@ export function EvidenceAuctionCard({
           <button
             type="button"
             onClick={onStartNew}
-            className="min-h-[44px] rounded-lg border border-amber-500/70 bg-amber-950/35 px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/45"
+            className="min-h-[44px] rounded-lg border border-[var(--accent)]/65 bg-[var(--accent-soft)] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] transition hover:brightness-110"
           >
             Otwórz licytację
           </button>
@@ -103,11 +103,11 @@ export function EvidenceAuctionCard({
   return (
     <section
       aria-label="Licytacja dowodu"
-      className="rounded-xl border border-amber-700/60 bg-zinc-900/82 p-3.5"
+      className="rounded-xl border border-[var(--accent)]/55 bg-zinc-900/82 p-3.5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">
+          <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
             <Coins className="h-3.5 w-3.5" aria-hidden="true" />
             {auction.closed ? 'Licytacja zamknięta' : 'Licytacja na żywo'}
           </p>
@@ -116,7 +116,7 @@ export function EvidenceAuctionCard({
           </h3>
         </div>
         <div className="text-right font-mono text-[11px] tabular-nums">
-          <div className="text-amber-300">
+          <div className="text-[var(--accent)]">
             Stawka: <strong>{auction.currentBid}</strong> żet.
           </div>
           <div className="text-zinc-400">
@@ -148,7 +148,7 @@ export function EvidenceAuctionCard({
                   type="button"
                   disabled={nextBid1 > maxInfluence}
                   onClick={() => onBid(nextBid1)}
-                  className="min-h-[44px] flex-1 rounded-lg border border-amber-500/70 bg-amber-950/35 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/45 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] flex-1 rounded-lg border border-[var(--accent)]/65 bg-[var(--accent-soft)] px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Podbij: {nextBid1} żet.
                 </button>
@@ -156,7 +156,7 @@ export function EvidenceAuctionCard({
                   type="button"
                   disabled={nextBid2 > maxInfluence}
                   onClick={() => onBid(nextBid2)}
-                  className="min-h-[44px] flex-1 rounded-lg border border-amber-600/60 bg-zinc-950/85 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-200 transition hover:border-amber-400 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="min-h-[44px] flex-1 rounded-lg border border-[var(--accent)]/45 bg-zinc-950/85 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-200 transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Va banque: {nextBid2} żet.
                 </button>
@@ -166,7 +166,7 @@ export function EvidenceAuctionCard({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-lg bg-amber-600 px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-950 transition hover:bg-amber-500"
+                className="min-h-[44px] rounded-lg bg-[var(--accent)] px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition hover:brightness-110"
               >
                 Młotek · Zamknij
               </button>
@@ -318,16 +318,16 @@ export function CourtroomPanel({
   return (
     <section
       aria-label="Faza Sądu i mowy końcowej"
-      className="space-y-4 rounded-xl border border-amber-500/60 bg-zinc-900/82 p-4 sm:p-5"
+      className="space-y-4 rounded-xl border border-[var(--accent)]/60 bg-zinc-900/82 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 pb-3">
         <div>
-          <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">
+          <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
             <Scale className="h-4 w-4" aria-hidden="true" />
             Sala sądowa · Mowa końcowa
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-zinc-100">
-            Głos ma: <span className="text-amber-400">{speakerNick}</span>
+            Głos ma: <span className="text-[var(--accent)]">{speakerNick}</span>
           </h2>
           {typeof speakerIndex === 'number' && typeof totalSpeakers === 'number' && (
             <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 tabular-nums">
@@ -336,7 +336,13 @@ export function CourtroomPanel({
           )}
         </div>
         {typeof secondsLeft === 'number' && (
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600/50 bg-zinc-950/90 px-3 py-2 font-mono text-sm font-bold tabular-nums text-amber-300">
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-sm font-bold tabular-nums ${
+              secondsLeft <= 7
+                ? 'border-red-600/70 bg-red-950/35 text-red-300 tension-pulse'
+                : 'border-[var(--accent)]/50 bg-zinc-950/90 text-[var(--accent)]'
+            }`}
+          >
             <Gavel className="h-4 w-4" aria-hidden="true" />
             {secondsLeft}s
           </div>
@@ -355,7 +361,7 @@ export function CourtroomPanel({
               ? 'border-emerald-700/70 bg-emerald-950/25 text-emerald-300 hover:bg-emerald-900/40'
               : label === 'Ściema!'
                 ? 'border-red-700/70 bg-red-950/30 text-red-300 hover:bg-red-900/45'
-                : 'border-amber-600/70 bg-amber-950/25 text-amber-300 hover:bg-amber-900/40';
+                : 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--accent)] hover:brightness-110';
           return (
             <button
               key={label}
@@ -382,7 +388,7 @@ export function CourtroomPanel({
                     ? 'text-emerald-400'
                     : item.label === 'Ściema!'
                       ? 'text-red-400'
-                      : 'text-amber-400'
+                      : 'text-[var(--accent)]'
                 }
               >
                 {item.label}
@@ -398,7 +404,7 @@ export function CourtroomPanel({
             type="button"
             disabled={disabled}
             onClick={onNextSpeaker}
-            className="min-h-[48px] flex-1 rounded-lg border border-amber-500/70 bg-zinc-950/90 px-4 font-display text-sm font-bold uppercase tracking-wider text-amber-300 transition hover:bg-zinc-900 disabled:opacity-45"
+            className="min-h-[48px] flex-1 rounded-lg border border-[var(--accent)]/65 bg-zinc-950/90 px-4 font-display text-sm font-bold uppercase tracking-wider text-[var(--accent)] transition hover:bg-zinc-900 disabled:opacity-45"
           >
             Następny mówca
           </button>
@@ -408,7 +414,7 @@ export function CourtroomPanel({
             type="button"
             disabled={disabled}
             onClick={onFinishCourt}
-            className="min-h-[50px] flex-1 rounded-lg bg-amber-600 px-4 font-display text-base font-bold uppercase tracking-widest text-zinc-950 transition hover:bg-amber-500 disabled:opacity-45"
+            className="min-h-[50px] flex-1 rounded-lg bg-[var(--accent)] px-4 font-display text-base font-bold uppercase tracking-widest text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-45"
           >
             Przejdź do głosowania
           </button>

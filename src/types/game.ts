@@ -761,7 +761,7 @@ export interface SoloActiveState {
     suspectId: string;
     label: 'Kłamie o godzinie' | 'Miał klucz / dostęp' | 'Motyw osobisty' | 'Fałszywy trop';
   }>;
-  usedAces?: Array<'blef' | 'blef_dowod' | 'zdemaskuj' | 'zimny_pot' | 'skan' | 'pieczec'>;
+  usedAces?: Array<'blef' | 'blef_dowod' | 'zdemaskuj' | 'zimny_pot' | 'skan' | 'pieczec' | 'kontralibi'>;
   aceOutcomes?: Array<{
     cardId: string;
     title: string;
