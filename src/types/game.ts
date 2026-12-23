@@ -560,6 +560,7 @@ export const FinaleResponseSchema = z.object({
   gameId: z.string().min(1).max(80),
   caseTitle: z.string(),
   won: z.boolean(),
+  voteTied: z.boolean().optional(),
   score: z.number().int().min(0),
   maxScore: z.number().int().min(1),
   rankTitle: z.string(),
@@ -770,6 +771,11 @@ export interface PassPlayActiveState {
   motive: string;
   method: string;
   truthSummary: string;
+  contradiction?: string;
+  falseLeadReveal?: string;
+  timeline?: string[];
+  publicEvidence?: Array<Pick<EvidenceCard, 'id' | 'title' | 'description' | 'foundAt' | 'unlockRound'>>;
+  revealedEvidenceIds?: string[];
   penaltySuggestion: string;
   twists: TwistBeat[];
   activeTwistIndex: number;

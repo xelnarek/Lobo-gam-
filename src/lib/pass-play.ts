@@ -69,59 +69,122 @@ export function buildPassPlaySession(
   nicks: string[],
   seed: number = Math.floor(Date.now() / 1000)
 ): PassPlayActiveState {
-  const cleanNicks = nicks.map((n) => n.trim()).filter(Boolean).slice(0, 8);
-  const bp = pickCase(settings.theme, seed);
-  const culpritIdx = Math.abs(seed) % cleanNicks.length;
+  const cleanNicks = [...new Set(nicks.map((nick) => nick.trim()).filter(Boolean).map((nick) => nick.slice(0, 18)))].slice(0, 8);
+  if (cleanNicks.length < 3) {
+    throw new Error('Pass & Play wymaga co najmniej trzech różnych graczy.');
+  }
+
+  const safeSeed = Number.isFinite(seed) ? Math.abs(Math.trunc(seed)) : Math.floor(Date.now() / 1000);
+  const bp = pickCase(settings.theme, safeSeed);
+  const culpritIdx = safeSeed % cleanNicks.length;
   const culpritId = `pp-${culpritIdx}`;
   const culpritName = cleanNicks[culpritIdx];
+  const originalCulpritName = bp.plan.culpritName;
+  const retarget = (text: string) =>
+    originalCulpritName ? text.split(originalCulpritName).join(culpritName) : text;
+
+  const witnessSuspects = bp.suspects.filter((suspect) => suspect.id !== bp.plan.culpritId);
+  const availableSuspects = witnessSuspects.length > 0 ? witnessSuspects : bp.suspects;
+  const witnessObjectives = [
+    'Ułóż oś czasu. Pilnuj minut, miejsc i tego, kto miał dostęp.',
+    'Sprawdź, czyja wersja nie zgadza się z konkretnym dowodem.',
+    'Broń wiarygodnego świadka, ale nie ukrywaj faktów, które go obciążają.',
+    'Oddziel prawdziwy motyw od prywatnego wstydu i pobocznych długów.',
+    'Zwracaj uwagę na szczegóły. Jedna godzina może obalić całe alibi.',
+    'Zadawaj krótkie pytania. Nie zdradzaj od razu całej swojej karty.',
+    'Sprawdź fałszywy trop i znajdź dowód, który go obala.',
+  ];
+
+  const publicEvidence = bp.evidence.map((item) => ({
+    id: item.id,
+    title: item.title,
+    description: retarget(item.description),
+    foundAt: item.foundAt,
+    unlockRound: item.unlockRound,
+  }));
+  const revealedEvidenceIds = bp.evidence
+    .filter((item) => item.isRevealed && !item.burned)
+    .map((item) => item.id);
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    gameId: makeClientGameId(seed),
+    gameId: makeClientGameId(safeSeed),
     settings,
     caseTitle: bp.title,
     settingLabel: bp.settingLabel,
-    spark: bp.spark,
-    narration: bp.narration,
+    spark: retarget(bp.spark),
+    narration: retarget(bp.narration),
     culpritId,
     culpritName,
-    motive: bp.plan.motive,
-    method: bp.plan.crimeMethod,
-    truthSummary: bp.truthSummary,
-    penaltySuggestion: pickLocalPenalty(settings, seed),
-    twists: pickLocalTwists(4, seed),
+    motive: retarget(bp.plan.motive),
+    method: retarget(bp.plan.crimeMethod),
+    truthSummary: retarget(bp.truthSummary),
+    contradiction: retarget(bp.plan.contradiction),
+    falseLeadReveal: retarget(bp.plan.redHerring?.rebuttal || bp.plan.rebuttal),
+    timeline: bp.plan.timeline.map(retarget),
+    publicEvidence,
+    revealedEvidenceIds,
+    penaltySuggestion: pickLocalPenalty(settings, safeSeed),
+    twists: pickLocalTwists(3, safeSeed),
     activeTwistIndex: -1,
     stage: 'deal',
     players: cleanNicks.map((nick, idx) => {
       const isCulprit = idx === culpritIdx;
-      const suspect = bp.suspects[idx % Math.max(1, bp.suspects.length)];
+      const witnessIndex = idx < culpritIdx ? idx : idx - 1;
+      const suspect = availableSuspects[Math.max(0, witnessIndex) % availableSuspects.length];
       const privateSecret = suspect
         ? bp.plan.npcSecrets.find((item) => item.npcId === suspect.id)?.secret
         : undefined;
-      const evidence = bp.evidence[(Math.abs(seed) + idx) % Math.max(1, bp.evidence.length)];
-      const witnessPack = idx % 2 === 0 ? bp.coopClues.packA : bp.coopClues.packB;
+      const evidence = bp.evidence.length > 0
+        ? bp.evidence[(safeSeed + Math.max(0, witnessIndex)) % bp.evidence.length]
+        : undefined;
+      const contradiction = suspect
+        ? bp.plan.lieMatrix.find((item) => item.npcId === suspect.id)
+        : undefined;
+      const contradictionEvidence = contradiction
+        ? bp.evidence.find((item) => item.id === contradiction.evidenceId)
+        : undefined;
+      const witnessPack = (Math.max(0, witnessIndex) + safeSeed) % 2 === 0
+        ? bp.coopClues.packA
+        : bp.coopClues.packB;
+
+      const culpritBrief = [
+        `To Ty jesteś sabotażystą przy sprawie „${bp.title}”.`,
+        `Prawdziwa metoda: ${retarget(bp.plan.crimeMethod)}.`,
+        `Prawdziwy motyw: ${retarget(bp.plan.motive)}.`,
+        `Wiesz, co wydarzyło się naprawdę: ${retarget(bp.truthSummary)}.`,
+        'Broń swojej wersji, podważaj cudze godziny i kieruj rozmowę na wiarygodny fałszywy trop.',
+        'Nie wymyślaj nowej metody. Trzymaj się faktów z karty, bo sprzeczności Cię zdradzą.',
+      ].join(' ');
+
+      const witnessBrief = [
+        suspect ? `Postać: ${suspect.name}, ${suspect.role}.` : 'Postać: świadek sprawy.',
+        suspect ? `Twoje oficjalne alibi: ${retarget(suspect.alibi)}` : '',
+        suspect ? `Twoje zeznanie: ${retarget(suspect.testimony)}` : '',
+        privateSecret ? `Prywatny sekret: ${retarget(privateSecret)}` : '',
+        evidence ? `Twój ślad: ${retarget(evidence.title)} — ${retarget(evidence.description)}` : '',
+        contradictionEvidence ? `Pamiętasz też: ${retarget(contradictionEvidence.title)} potwierdza, że „${retarget(contradiction?.claim ?? '')}” nie trzyma się faktów.` : '',
+        witnessPack ? `Dodatkowa informacja: ${retarget(witnessPack)}` : '',
+      ].filter(Boolean).join(' ');
+
       return {
         id: `pp-${idx}`,
         nick,
-        roleTitle: isCulprit ? 'SPRAWCA / SABOTAŻYSTA' : `ŚWIADEK · ${suspect?.role || 'Z TAJEMNICĄ'}`,
+        roleTitle: isCulprit ? 'SABOTAŻYSTA / SPRAWCA' : `ŚWIADEK · ${suspect?.role || 'Z TAJEMNICĄ'}`,
         isCulprit,
-        secret: isCulprit
-          ? `To Ty stoisz za sprawą „${bp.title}”. Metoda: ${bp.plan.crimeMethod}. Motyw: ${bp.plan.motive}. Nie przyznawaj się do dostępu ani do godziny zdarzenia.`
-          : [
-              suspect ? `Znasz słaby punkt wersji: ${suspect.name} (${suspect.role}).` : '',
-              privateSecret || witnessPack,
-              evidence ? `Zwróć uwagę na ślad: ${evidence.title}.` : '',
-            ].filter(Boolean).join(' '),
+        secret: isCulprit ? culpritBrief : witnessBrief,
         objective: isCulprit
-          ? 'Przetrwaj głosowanie. Mieszaj w osi czasu, ale nie zmieniaj wersji co drugie zdanie.'
-          : `Wykorzystaj swoją własną wiedzę. Porównaj ją z innymi, ale nie pokazuj od razu wszystkich kart. ${witnessPack}`,
-        item: settings.mechanics.evidenceAndItems ? ITEM_POOL[(seed + idx) % ITEM_POOL.length] : '',
-        forbiddenWord: settings.mechanics.forbiddenWord ? FORBIDDEN_WORD_POOL[(seed + idx) % FORBIDDEN_WORD_POOL.length] : '',
+          ? 'Przechytrz stół. Odpowiadaj konkretnie, nie zmieniaj wersji i nie dopuść do połączenia dwóch kluczowych dowodów.'
+          : witnessObjectives[Math.max(0, witnessIndex) % witnessObjectives.length],
+        item: settings.mechanics.evidenceAndItems ? ITEM_POOL[(safeSeed + idx) % ITEM_POOL.length] : '',
+        forbiddenWord: settings.mechanics.forbiddenWord
+          ? FORBIDDEN_WORD_POOL[(safeSeed + idx) % FORBIDDEN_WORD_POOL.length]
+          : '',
         voteTarget: '',
       };
     }),
     currentIndex: 0,
-    tension: settings.intensity * 8,
+    tension: Math.min(88, settings.intensity * 8 + 12),
     finale: null,
   };
 }

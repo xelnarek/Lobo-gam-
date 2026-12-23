@@ -58,12 +58,12 @@ export function HomeHero({
             </span>
           </div>
 
-          <h1 className="mt-3 text-balance font-display text-[30px] font-bold uppercase leading-[1.04] tracking-wide text-[var(--ink)] sm:text-5xl">
+          <h1 className="mt-3 text-balance font-display text-[clamp(1.75rem,4vw,3rem)] font-bold uppercase leading-[1.04] tracking-wide text-[var(--ink)]">
             Rozpracuj spisek, zanim spłoną dowody
           </h1>
 
           <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-zinc-400 sm:text-sm">
-            Solo z AI lub sprawami rezerwowymi. Pass &amp; Play dla 2–8 osób na jednym telefonie albo pokój QR dla 2–12 graczy.
+            Solo z AI lub sprawami rezerwowymi. Pass &amp; Play dla 3–8 osób na jednym telefonie albo pokój QR dla 2–12 graczy.
           </p>
 
           <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/80 pt-3.5 font-mono-dossier lg:grid">

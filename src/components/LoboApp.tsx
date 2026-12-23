@@ -397,7 +397,7 @@ export function LoboApp() {
     <div className="relative min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
       <AtmosphereCanvas theme={settings.theme} tension={currentTension} reducedMotion={settings.reducedMotion} />
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5">
+      <main className="relative z-10 mx-auto w-full max-w-[1480px] px-3.5 pb-14 pt-2.5 sm:px-6 sm:pt-5 2xl:px-8 2xl:pt-8">
         {storageWarning && (
           <div
             role="alert"

@@ -99,6 +99,8 @@ export function buildSystemPrompt(settings: GameSettings): string {
     'Standard fabularny: sprawa ma wynikać z łańcucha przyczyn i skutków, nie z losowego zestawu makabrycznych rekwizytów. Metoda musi być fizycznie możliwa w podanym miejscu i czasie.',
     'Każdy podejrzany ma własny interes, konkretny powód zatajenia czegoś i wersję wydarzeń możliwą do sprawdzenia. Niewinny świadek może kłamać z innego powodu niż morderstwo lub kradzież.',
     'Każdy publiczny dowód ma mieć pochodzenie, godzinę lub kontekst oraz sensowny związek z osią czasu. Co najmniej jeden trop ma początkowo sugerować błędną wersję, ale musi dać się uczciwie obalić innym dowodem.',
+    'Kontrola logiki: sprawca, motyw, metoda, dostęp i godziny muszą opisywać to samo zdarzenie. Żaden dowód nie może potwierdzać dwóch sprzecznych wersji, a ślad nie może być dostępny przed swoim odkryciem.',
+    'Każda scena i runda muszą zmieniać stan śledztwa: ujawnić fakt, zawęzić podejrzanych, zwiększyć koszt lub stworzyć wybór. Nie wypełniaj rund samą narracją bez decyzji gracza.',
     'Zwroty akcji mają wynikać z wcześniejszych faktów, błędów lub zachowania postaci. Nie dodawaj postaci, przedmiotów ani zdarzeń, które naprawiają dziurę fabularną w ostatniej chwili.',
     'Konstrukcja akt: przygotuj 4–6 użytecznych kart. Co najmniej jedna ma wspierać motyw, jedna dostęp lub możliwość, a kolejne niezależnie potwierdzają oś czasu albo metodę. Nie twórz dowodów wyłącznie dekoracyjnych.',
     'Każdy podejrzany ma mieć odrębny głos, osobisty interes i prawdziwy powód zatajenia czegoś. Sekret niewinnego wyjaśnia jego zachowanie, ale nie unieważnia głównego rozwiązania.',
@@ -108,6 +110,7 @@ export function buildSystemPrompt(settings: GameSettings): string {
 }
 
 const MODE_STORY_GUIDES: Partial<Record<GameMode, string>> = {
+  pass_play: 'Tryb pass_play: jedna osoba przy stole jest sabotażystą, pozostali otrzymują różne postaci i prywatne informacje. Opis sprawy, prawdziwy sprawca, motyw i metoda muszą być spójne z rolą ukrytego gracza. Rozgrywka ma mieć trzy akty: pierwsze wersje, ujawnienie sprzeczności i finałowe głosowanie. Każdy akt odsłania nowy dowód, ale nie zdradza całej odpowiedzi.',
   solo_action: 'Tryb solo_action: przygotuj 3–4 sceny terenowe tworzące jedną akcję. Każda scena ma 3 różne decyzje: zabezpieczenie dowodu, bezpośrednią konfrontację i ryzykowną prowokację. Różnicuj koszty nerwów, napięcia, podejrzenia i punktów. Skutek każdej decyzji wraca w następnym epizodzie lub epilogu; nie dawaj trzech kosmetycznych parafraz.',
   solo_interrogate: 'Tryb solo_interrogate: przygotuj 3–4 rundy przesłuchań. W każdej są dokładnie 4 wypowiedzi i dokładnie 1 kłamstwo. Kłamstwo zaprzecza konkretnemu, wcześniej ujawnionemu faktowi z dowodu lub osi czasu. Pozostałe wypowiedzi są wiarygodne i różnią się treścią.',
   solo_noir: 'Tryb solo_noir: zbuduj gęste śledztwo z 4 podejrzanymi o odrębnych rolach. Każdy ma alibi, interes osobisty i sekret. Co najmniej 2 osoby mogą mieć wiarygodny pozorny motyw, ale tylko sprawca ma spójny łańcuch sposobności, metody i dowodu.',
@@ -154,6 +157,7 @@ export function buildIntroUserPrompt(
     'W solo_action każda decyzja ma mieć natychmiastowy koszt i widoczny skutek, który wraca w kolejnej scenie lub epilogu. W solo_interrogate wszystkie cztery wersje różnią się konkretnym faktem, a kłamstwo musi być wykrywalne z podanej wskazówki.',
     'W trybach wieloosobowych dopasuj sekrety, cele, pytania i informacje do dokładnej liczby oraz ról graczy. Każdy gracz dostaje inną użyteczną informację; żadna tajna wskazówka nie zdradza samodzielnie całego rozwiązania.',
     'W finale rozlicz wcześniejsze decyzje i raporty. Nie dopisuj nowego sprawcy, metody ani dowodu, którego nie było w aktach.',
+    'Przed zwróceniem JSON sprawdź spójność: każda sprzeczność wskazuje istniejącego podejrzanego i dowód; oś czasu nie przeczy alibi; fałszywy trop ma istniejący kontrdowód; finał nie wprowadza nowych faktów.',
   ]
     .filter(Boolean)
     .join('\n');

@@ -526,3 +526,85 @@ body {
   .case-event-choice { transition: none; }
   .case-event-choice:not(:disabled):hover { transform: none; }
 }
+
+
+/* LOBO responsive layout: keep the dossier legible from small phones to wide desktop displays. */
+html {
+  min-width: 320px;
+  font-size: clamp(14px, calc(13.5px + 0.16vw), 16px);
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  min-height: 100svh;
+}
+
+main {
+  width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+.pass-play-shell {
+  min-height: 100dvh;
+  min-height: 100svh;
+  width: min(100%, 64rem);
+  padding-left: max(clamp(0.75rem, 2.5vw, 2rem), env(safe-area-inset-left));
+  padding-right: max(clamp(0.75rem, 2.5vw, 2rem), env(safe-area-inset-right));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1600px) {
+  main {
+    max-width: 1480px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .pass-play-shell {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .pass-play-shell button {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-height: 720px) and (orientation: landscape) {
+  .pass-play-shell {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .pass-play-shell .min-h-\[260px\] {
+    min-height: 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
