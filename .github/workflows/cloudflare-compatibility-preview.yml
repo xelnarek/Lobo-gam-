@@ -105,7 +105,7 @@ jobs:
           for (const file of files) {
             const original = fs.readFileSync(file);
             const compressed = zlib.brotliCompressSync(original, {
-              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 }
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 }
             });
             const max = 25 * 1024 * 1024;
             if (compressed.length > max) {
