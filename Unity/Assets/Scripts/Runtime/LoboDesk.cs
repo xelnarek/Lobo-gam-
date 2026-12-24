@@ -1135,8 +1135,8 @@ namespace Lobo.UnityRuntime
                 Action(actionRow, "ODŚWIEŻ STAN", () => PollRemoteRoomNow());
                 if (isHost && _remoteRoom.Phase == "lobby")
                     Action(actionRow, "ROZPOCZNIJ GŁOSOWANIE", () => SetRemotePhase("voting"), true);
-                if (isHost && _remoteRoom.Phase == "voting")
-                    Action(actionRow, "OTWÓRZ DOGRYWKĘ", () => SetRemotePhase("runoff"));
+                if (_remoteRoom.Phase == "runoff")
+                    Text(card, "Dogrywka zdalna wymaga jeszcze synchronizacji kandydatów i wyników głosowania. W tej wersji głosowanie zdalne nie rozstrzyga remisów.", 12, false, _muted);
                 if (_remoteRoom.Phase == "voting" || _remoteRoom.Phase == "runoff")
                 {
                     var activeTargets = _remoteRoom.Players.Where(p => !p.IsSpectator).ToList();
