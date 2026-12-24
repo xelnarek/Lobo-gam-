@@ -16,6 +16,7 @@ Unity-native game client for LOBO. The current Next.js application remains the p
 - `Assets/Scripts/Services/LoboContracts.cs`: typed C# payloads for existing intro/twist/finale/unseal endpoints.
 - `Assets/Scripts/Services/LoboApiClient.cs`: same-origin HTTP bridge to the existing Next.js API. No Gemini/OpenAI key or solution key is placed in the Unity player.
 - `Assets/Scripts/Services/LoboFirebaseClient.cs`: anonymous Firebase Identity Toolkit sessions for local Pass & Play seats. The existing `/api/gm/unseal` endpoint verifies each seat's own ID token before returning that seat's secret.
+- `Assets/Scripts/Services/LoboTtsClient.cs`: server-generated Polish Gemini TTS playback for case introductions, witness responses, twists and the finale. Voice/rate/subtitles controls are in the Unity menu.
 - Local Pass & Play supports separate identities, private role reveal and per-player votes. Remote Firestore rooms and online party modes still use the existing web client; their room/session transport has not yet been ported.
 - Sample deterministic rule fixtures live only under `Tools/SmokeTests`; they are not in the Unity player and do not contain runtime answer keys.
 
@@ -44,7 +45,7 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 
 - Remote Firebase room creation/join, live multi-user room synchronization, auctions, votes over multiple devices and party/court/saboteur roles.
 - Full Cloud SQL archive/history/profile surfaces.
-- Full TTS settings and audio controls from the existing app.
+- Advanced TTS settings and full ambient/SFX mixing from the existing app. Basic server TTS narration and subtitles-only are already connected.
 - Final asset pass, cinematic animations and real WebGL build/device validation.
 
 The Next.js app and its backend must remain available until these functions have Unity equivalents and parity tests. Production routing must not switch to `/unity` before that gate is met.
