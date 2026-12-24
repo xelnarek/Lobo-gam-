@@ -68,6 +68,6 @@ test('D1 AI rate limit isolates client IPs and opens a fresh minute window', asy
     assert.equal(await enforceAiRateLimitD1(db, request('203.0.113.11'), 1_800_000_000_000), null);
     assert.equal(await enforceAiRateLimitD1(db, request('203.0.113.10'), 1_800_000_060_000), null);
     const count = sqlite.prepare('SELECT COUNT(*) AS n FROM rate_limit_buckets').get() as { n: number };
-    assert.equal(count.n, 2);
+    assert.equal(count.n, 1);
   } finally { sqlite.close(); }
 });
