@@ -40,6 +40,31 @@ namespace Lobo.UnityRuntime
         public bool HasCollision { get; set; }
     }
 
+    public sealed class LoboTimelineCollision
+    {
+        public string TimeLabel { get; set; } = "";
+        public string SuspectId { get; set; } = "";
+        public string SuspectName { get; set; } = "";
+        public string EvidenceId { get; set; } = "";
+        public string EvidenceTitle { get; set; } = "";
+        public int DeltaMinutes { get; set; }
+        public bool IsExact { get; set; }
+        public string Summary { get; set; } = "";
+    }
+
+    public sealed class LoboLabReadinessReport
+    {
+        public int Score { get; set; }
+        public int ExactCollisions { get; set; }
+        public int NearCollisions { get; set; }
+        public int UvScannedCount { get; set; }
+        public int TotalUsableEvidence { get; set; }
+        public string SuggestedSuspectId { get; set; } = "";
+        public string SuggestedEvidenceId { get; set; } = "";
+        public List<string> MissingSteps { get; set; } = new List<string>();
+        public string Summary { get; set; } = "";
+    }
+
     // Pure C# forensic laboratory, UV inspection notes, and chronological timeline analyzer.
     // Contains zero answer keys and never inspects hidden server solutions.
     public static class LoboLabEngine
@@ -324,6 +349,130 @@ namespace Lobo.UnityRuntime
                 .ThenBy(x => x.SourceKind, StringComparer.Ordinal)
                 .ThenBy(x => x.SourceLabel, StringComparer.Ordinal)
                 .ToList();
+        }
+
+        public static List<LoboTimelineCollision> FindTimelineCollisions(
+            IEnumerable<LoboTimelineEntry> timeline,
+            int windowMinutes = 15)
+        {
+            var list = (timeline ?? Array.Empty<LoboTimelineEntry>()).Where(e => e != null).ToList();
+            int maxWindow = Math.Max(0, windowMinutes);
+            var suspectEntries = list.Where(e => e.SourceKind == "suspect" && !string.IsNullOrEmpty(e.SourceId)).ToList();
+            var evidenceEntries = list.Where(e => e.SourceKind == "evidence" && !string.IsNullOrEmpty(e.SourceId)).ToList();
+
+            var bestByPair = new Dictionary<string, LoboTimelineCollision>(StringComparer.Ordinal);
+            foreach (var s in suspectEntries)
+            {
+                foreach (var e in evidenceEntries)
+                {
+                    int delta = Math.Abs(s.Minutes - e.Minutes);
+                    if (delta > maxWindow) continue;
+                    string key = s.SourceId + "|" + e.SourceId;
+                    if (bestByPair.TryGetValue(key, out var existing) && existing.DeltaMinutes <= delta)
+                        continue;
+
+                    bool exact = delta == 0;
+                    bestByPair[key] = new LoboTimelineCollision
+                    {
+                        TimeLabel = exact ? s.TimeLabel : s.TimeLabel + " ↔ " + e.TimeLabel,
+                        SuspectId = s.SourceId,
+                        SuspectName = s.SourceLabel,
+                        EvidenceId = e.SourceId,
+                        EvidenceTitle = e.SourceLabel,
+                        DeltaMinutes = delta,
+                        IsExact = exact,
+                        Summary = exact
+                            ? s.SourceLabel + " (" + s.TimeLabel + ") pokrywa się co do minuty z dowodem „" + e.SourceLabel + "”."
+                            : s.SourceLabel + " (" + s.TimeLabel + ") mieści się w oknie " + delta + " min od dowodu „" + e.SourceLabel + "” (" + e.TimeLabel + ")."
+                    };
+                }
+            }
+
+            return bestByPair.Values
+                .OrderByDescending(c => c.IsExact)
+                .ThenBy(c => c.DeltaMinutes)
+                .ThenBy(c => c.TimeLabel, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        public static LoboLabReadinessReport EvaluateDeductionReadiness(
+            IEnumerable<LoboSuspectSummary> suspects,
+            IEnumerable<LoboEvidenceSummary> evidence,
+            IEnumerable<LoboBoardThread> threads,
+            IEnumerable<LoboTimelineEntry> timeline,
+            int comparisonsDone,
+            IEnumerable<string> uvScannedIds)
+        {
+            var suspectList = (suspects ?? Array.Empty<LoboSuspectSummary>()).Where(s => s != null && !string.IsNullOrEmpty(s.Id)).ToList();
+            var usableEvidence = (evidence ?? Array.Empty<LoboEvidenceSummary>()).Where(e => e != null && e.Usable && !string.IsNullOrEmpty(e.Id)).ToList();
+            var threadList = (threads ?? Array.Empty<LoboBoardThread>()).Where(t => t != null).ToList();
+            var uvSet = new HashSet<string>(uvScannedIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+
+            int uvScanned = usableEvidence.Count(e => uvSet.Contains(e.Id));
+            var collisions = FindTimelineCollisions(timeline, 15);
+            int exactCollisions = collisions.Count(c => c.IsExact);
+            int nearCollisions = collisions.Count(c => !c.IsExact);
+
+            var pinnedPairs = new HashSet<string>(
+                threadList.Select(t => (t.SuspectId ?? "") + "|" + (t.EvidenceId ?? "")),
+                StringComparer.Ordinal);
+            var unpinnedCollision = collisions.FirstOrDefault(c => !pinnedPairs.Contains(c.SuspectId + "|" + c.EvidenceId));
+
+            var missing = new List<string>();
+            int score = 10;
+
+            if (usableEvidence.Count >= 2) score += 20;
+            else missing.Add("Odtajnij co najmniej 2 dowody w zakładce Tropy.");
+
+            if (usableEvidence.Count > 0)
+            {
+                if (uvScanned > 0) score += Math.Min(20, uvScanned * 10);
+                else missing.Add("Prześwietl przynajmniej jeden odtajniony dowód lampą UV.");
+            }
+
+            if (comparisonsDone > 0) score += Math.Min(20, comparisonsDone * 10);
+            else missing.Add("Wykonaj porównanie w Laboratorium (dowód ↔ dowód lub dowód ↔ alibi).");
+
+            if (threadList.Count > 0) score += Math.Min(20, threadList.Count * 10);
+            else missing.Add("Przypnij przynajmniej jedną czerwoną nić na tablicy 3D.");
+
+            if (collisions.Count > 0)
+            {
+                score += 10;
+                if (unpinnedCollision != null)
+                    missing.Add("Sprawdź zbieżność czasu: " + unpinnedCollision.SuspectName + " ↔ „" + unpinnedCollision.EvidenceTitle + "”.");
+            }
+
+            score = Math.Max(0, Math.Min(100, score));
+            string suggestedSuspectId = unpinnedCollision?.SuspectId
+                ?? collisions.FirstOrDefault()?.SuspectId
+                ?? suspectList.FirstOrDefault()?.Id
+                ?? "";
+            string suggestedEvidenceId = unpinnedCollision?.EvidenceId
+                ?? collisions.FirstOrDefault()?.EvidenceId
+                ?? usableEvidence.FirstOrDefault()?.Id
+                ?? "";
+
+            string summary;
+            if (score >= 80 && missing.Count == 0)
+                summary = "Kompletny materiał śledczy: dowody sprawdzone w UV, zestawione na osi czasu i przypięte na tablicy 3D.";
+            else if (score >= 55)
+                summary = "Dobry trop — warto jeszcze domknąć wskazane punkty przed złożeniem werdyktu.";
+            else
+                summary = "Materiał wymaga dalszej analizy w Laboratorium i przypięcia nici na tablicy 3D.";
+
+            return new LoboLabReadinessReport
+            {
+                Score = score,
+                ExactCollisions = exactCollisions,
+                NearCollisions = nearCollisions,
+                UvScannedCount = uvScanned,
+                TotalUsableEvidence = usableEvidence.Count,
+                SuggestedSuspectId = suggestedSuspectId,
+                SuggestedEvidenceId = suggestedEvidenceId,
+                MissingSteps = missing,
+                Summary = summary
+            };
         }
 
         private static List<string> ExtractTimes(string input)

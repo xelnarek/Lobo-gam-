@@ -50,6 +50,8 @@ const story = read("Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs");
 const save = read("Unity/Assets/Scripts/Runtime/LoboSaveStore.cs");
 const textures = read("Unity/Assets/Scripts/Runtime/LoboTextures.cs");
 const audio = read("Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs");
+const lab = read("Unity/Assets/Scripts/Runtime/LoboLabEngine.cs");
+const officeInteract = read("Unity/Assets/Scripts/Runtime/LoboOfficeInteract.cs");
 const themeTss = read("Unity/Assets/Resources/LoboTheme.tss");
 const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
 const api = read("Unity/Assets/Scripts/Services/LoboApiClient.cs");
@@ -127,11 +129,17 @@ assert.ok(story.includes("NormalizeKeyword"), "LoboStoryEngine must normalize Po
 for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewspaperEdition", "ApplyConfrontation", "MoodLabelPl"]) {
   assert.ok(story.includes(requiredStory), `LoboStoryEngine is missing ${requiredStory}`);
 }
-assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play") && save.includes("actionsRemaining"), "LoboSaveStore must checksum saves, track action budget, and exclude pass_play tokens");
+assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play") && save.includes("actionsRemaining") && save.includes("uvScannedEvidence"), "LoboSaveStore must checksum saves, track action budget, persist UV scans, and exclude pass_play tokens");
 assert.ok(save.includes("Append(payload, state.caseJson)") && save.includes("elapsedSeconds") && save.includes("interrogationRemainingSeconds"), "LoboSaveStore must protect sealed case data and resume timers");
 assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
 assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
+assert.ok(!audio.includes("BuildRainClip") && !audio.includes("_rainSource") && !shell.includes("ambient_vol") && !desk.includes("_ambientEnabled"), "ambient rain loop must stay removed from Unity audio and settings");
 assert.ok(audio.includes("UnlockOnUserGesture") && shell.includes("_audio?.UnlockOnUserGesture"), "Unity WebGL audio must unlock from the first user gesture");
+assert.ok(lab.includes("FindTimelineCollisions") && lab.includes("EvaluateDeductionReadiness"), "LoboLabEngine must analyze timeline collisions and deduction readiness");
+assert.ok(officeInteract.includes("ScanEvidenceWithUv") && officeInteract.includes("PinLabDiscoveryThread") && officeInteract.includes('case "archive":') && officeInteract.includes('case "monitor":'), "3D office props and lab panel must support UV scans, collision pinning, archive, and monitor readout");
+assert.ok(cinematic.includes('"monitor"') && desk.includes('"archive"'), "CRT monitor and archive cabinet must be tagged as interactive 3D props");
+assert.ok(auth.includes("PublishRemoteLiveTwist") && auth.includes("PublishRemoteRunoff") && auth.includes("PublishRemoteFinale") && auth.includes("PostRemotePublicEvent"), "LoboFirebaseClient must sync live twists, publicEvents, runoff candidates, and online finale");
+assert.ok(desk.includes("ResolveAndAdvanceRemoteVoting") && desk.includes("StartRemoteVotingFlow") && desk.includes("SubmitRemoteFinale"), "Unity Online room UI must support live voting, tie-breaker runoff, and shared finale");
 assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
 
 // Guard .meta files exist for every new Unity runtime script.
@@ -173,6 +181,8 @@ for (const [path, source] of [
   ["Unity/Assets/Scripts/Runtime/LoboSaveStore.cs", save],
   ["Unity/Assets/Scripts/Runtime/LoboTextures.cs", textures],
   ["Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs", audio],
+  ["Unity/Assets/Scripts/Runtime/LoboLabEngine.cs", lab],
+  ["Unity/Assets/Scripts/Runtime/LoboOfficeInteract.cs", officeInteract],
   ["Unity/Assets/Scripts/Services/LoboContracts.cs", contracts],
   ["Unity/Assets/Scripts/Services/LoboApiClient.cs", api],
   ["Unity/Assets/Scripts/Services/LoboFirebaseClient.cs", auth],

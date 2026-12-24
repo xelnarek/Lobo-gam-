@@ -19,6 +19,7 @@ namespace Lobo.UnityRuntime
         private bool _uvModeEnabled;
         private bool _usedUvLampThisCase;
         private bool _resolvedRunoffThisCase;
+        private bool _labLastWasWitness;
         private int _labComparisonsDone;
         private string _labFirstEvidenceId = "";
         private string _labSecondEvidenceId = "";
@@ -27,6 +28,7 @@ namespace Lobo.UnityRuntime
         private string _lastPropHint = "";
         private LoboCampaignState _campaign = LoboCampaignStore.CreateDefault();
         private Light _rimLight;
+        private readonly HashSet<string> _uvScannedEvidence = new HashSet<string>(StringComparer.Ordinal);
 
         private void BuildInteractiveDeskProps(Material wood, Material brass, Material paper, Material steel)
         {
@@ -110,10 +112,121 @@ namespace Lobo.UnityRuntime
 
         private void ResetLab()
         {
-            _uvModeEnabled = _usedUvLampThisCase = _resolvedRunoffThisCase = false;
+            _uvModeEnabled = _usedUvLampThisCase = _resolvedRunoffThisCase = _labLastWasWitness = false;
             _labComparisonsDone = 0;
             _labFirstEvidenceId = _labSecondEvidenceId = _labWitnessId = _lastPropHint = "";
             _labLastResult = null;
+            _uvScannedEvidence.Clear();
+        }
+
+        private List<LoboSuspectSummary> BuildSuspectSummaries()
+        {
+            return (_caseData?.suspects ?? Array.Empty<LoboSuspect>())
+                .Where(s => s != null && !string.IsNullOrEmpty(s.id))
+                .Select(s => new LoboSuspectSummary
+                {
+                    Id = s.id,
+                    Name = s.name,
+                    Role = s.role,
+                    Alibi = s.alibi,
+                    Testimony = s.testimony
+                })
+                .ToList();
+        }
+
+        private List<LoboEvidenceSummary> BuildEvidenceSummaries()
+        {
+            return (_caseData?.evidence ?? Array.Empty<LoboEvidence>())
+                .Where(e => e != null && !string.IsNullOrEmpty(e.id))
+                .Select(e => new LoboEvidenceSummary
+                {
+                    Id = e.id,
+                    Title = e.title,
+                    FoundAt = e.foundAt,
+                    Description = e.description,
+                    Usable = IsUsableEvidence(e)
+                })
+                .ToList();
+        }
+
+        private LoboLabReadinessReport EvaluateCurrentCaseReadiness(out List<LoboTimelineEntry> timeline, out List<LoboTimelineCollision> collisions)
+        {
+            var suspects = BuildSuspectSummaries();
+            var evidence = BuildEvidenceSummaries();
+            timeline = LoboLabEngine.BuildTimeline(suspects, evidence.Where(e => e.Usable));
+            collisions = LoboLabEngine.FindTimelineCollisions(timeline, 15);
+            return LoboLabEngine.EvaluateDeductionReadiness(suspects, evidence, _boardThreads, timeline, _labComparisonsDone, _uvScannedEvidence);
+        }
+
+        private bool ScanEvidenceWithUv(string evidenceId)
+        {
+            var ev = (_caseData?.evidence ?? Array.Empty<LoboEvidence>())
+                .FirstOrDefault(e => e != null && e.id == evidenceId && IsUsableEvidence(e));
+            if (ev == null) return false;
+
+            _usedUvLampThisCase = true;
+            bool isNewScan = _uvScannedEvidence.Add(ev.id);
+            string uvNote = LoboLabEngine.BuildUvNote(ToLabItem(ev));
+            if (isNewScan)
+            {
+                _actionNotes.Add("UV (" + ev.title + "): " + uvNote);
+                if (_actionNotes.Count > 40) _actionNotes.RemoveAt(0);
+            }
+            if (_campaign != null)
+            {
+                LoboCampaignStore.UnlockAchievement(_campaign, "uv_detective");
+                SaveCampaignState();
+            }
+            _status = "UV · " + ev.title + ": " + uvNote;
+            _audio?.PlayPin();
+            SaveCurrentProgress();
+            return true;
+        }
+
+        private void PinLabDiscoveryThread()
+        {
+            var witness = FindSuspect(_labWitnessId);
+            var clue = (_caseData?.evidence ?? Array.Empty<LoboEvidence>())
+                .FirstOrDefault(e => e != null && e.id == _labFirstEvidenceId && IsUsableEvidence(e));
+            if (witness == null || clue == null)
+            {
+                _status = "Wybierz odtajniony dowód A oraz świadka, aby przypiąć nić.";
+                ShowGame();
+                return;
+            }
+
+            string line = witness.name + "   /   " + clue.title + "   /   " + clue.foundAt;
+            if (!_links.Contains(line)) _links.Add(line);
+
+            string threadId = witness.id + "|" + clue.id;
+            if (!_boardThreads.Any(t => t.Id == threadId))
+            {
+                _boardThreads.Add(new LoboBoardThread
+                {
+                    Id = threadId,
+                    SuspectId = witness.id,
+                    SuspectName = witness.name,
+                    EvidenceId = clue.id,
+                    EvidenceTitle = clue.title,
+                    FoundAt = clue.foundAt,
+                    CreatedRound = _round
+                });
+            }
+
+            _selectedSuspectId = witness.id;
+            _selectedEvidenceId = clue.id;
+            _audio?.PlayPin();
+            RunBoardAnalysis();
+            RebuildDynamicThreads3D();
+            if (_boardThreads.Count >= 3 && _campaign != null)
+            {
+                LoboCampaignStore.UnlockAchievement(_campaign, "thread_master");
+                SaveCampaignState();
+            }
+            _status = "Przypięto odkrycie z Laboratorium: " + witness.name + " ↔ " + clue.title + ".";
+            SaveCurrentProgress();
+            _fileTab = 4;
+            ShowGame();
         }
 
         private void HandleSceneClick()
@@ -139,38 +252,109 @@ namespace Lobo.UnityRuntime
                     ToggleUvMode();
                     break;
                 case "lab":
+                {
+                    var readiness = EvaluateCurrentCaseReadiness(out _, out var collisions);
                     _fileTab = 3;
                     _audio?.PlayPin();
+                    _status = collisions.Count > 0
+                        ? "Laboratorium: wykryto " + collisions.Count + " zbieżności czasowych (gotowość " + readiness.Score + "%)."
+                        : "Laboratorium: gotowość analizy " + readiness.Score + "%. " + readiness.Summary;
                     ShowGame();
                     break;
+                }
                 case "evidence":
+                {
+                    int usable = UsableEvidenceCount();
+                    int revealable = (_caseData?.evidence ?? Array.Empty<LoboEvidence>())
+                        .Count(e => e != null && !_revealedEvidence.Contains(e.id)
+                            && LoboClientRules.CanRevealEvidence(e.id, e.burned, e.unlockRound, _round, _burnedEvidence));
                     _fileTab = 1;
                     _audio?.PlayPaperFlip();
+                    _status = "Pudełko dowodowe: " + usable + " odtajnionych, " + revealable + " gotowych do odtajnienia w tej rundzie.";
                     ShowGame();
                     break;
+                }
+                case "archive":
+                {
+                    var nextHidden = (_caseData?.evidence ?? Array.Empty<LoboEvidence>())
+                        .FirstOrDefault(e => e != null && !_revealedEvidence.Contains(e.id)
+                            && LoboClientRules.CanRevealEvidence(e.id, e.burned, e.unlockRound, _round, _burnedEvidence));
+                    _fileTab = 1;
+                    _audio?.PlayPaperFlip();
+                    if (nextHidden != null)
+                    {
+                        _selectedEvidenceId = nextHidden.id;
+                        _status = "Archiwum wskazuje trop do odtajnienia: „" + nextHidden.title + "” (" + nextHidden.foundAt + ").";
+                    }
+                    else
+                    {
+                        _status = "Archiwum: wszystkie dowody dostępne w rundzie " + _round + " są już odtajnione.";
+                    }
+                    ShowGame();
+                    break;
+                }
                 case "board":
                     _fileTab = 4;
+                    RunBoardAnalysis();
                     _audio?.PlayPin();
+                    _status = "Tablica 3D: spójność " + _boardAnalysis.ReadinessScore + "% · " + _boardAnalysis.Recommendation;
                     ShowGame();
                     break;
-                case "verdict":
-                    _fileTab = 5;
-                    _audio?.PlayStamp();
-                    ShowGame();
-                    break;
-                case "dispatch":
+                case "monitor":
+                {
                     _fileTab = 0;
                     _audio?.PlayAlert();
-                    _status = prop.TooltipPl;
+                    int sig = LoboClientRules.CaseSignalLevel(_heat, _suspicion, _hardcoreFailed);
+                    string sigLabel = sig == 2 ? "ALARM" : sig == 1 ? "CZUJNOŚĆ" : "STABILNY";
+                    string twistHeadline = _latestTwist != null && !string.IsNullOrWhiteSpace(_latestTwist.headline)
+                        ? _latestTwist.headline
+                        : "brak nowych zwrotów akcji";
+                    _status = "Monitor centrali [" + sigLabel + " · napięcie " + _heat + "%]: " + twistHeadline + ".";
                     ShowGame();
                     break;
+                }
+                case "verdict":
+                {
+                    var readiness = EvaluateCurrentCaseReadiness(out _, out _);
+                    _fileTab = 5;
+                    _audio?.PlayStamp();
+                    _status = "Werdykt · gotowość śledztwa " + readiness.Score + "%. " + readiness.Summary;
+                    ShowGame();
+                    break;
+                }
+                case "dispatch":
+                {
+                    _fileTab = 0;
+                    EnsureDispatchEpisode();
+                    _audio?.PlayAlert();
+                    if (_dispatchAct <= 3 && _dispatchEpisode != null)
+                    {
+                        var act = LoboStoryEngine.GetBranchingDispatchAct(_dispatchEpisode, _dispatchAct, _dispatchAct1Choice, _dispatchAct2Choice);
+                        _status = "Telefon 02:17 · Akt " + act.ActNumber + "/3: " + act.Title + ".";
+                    }
+                    else
+                    {
+                        _status = "Telefon 02:17: wątek dyżurny zakończony — zapis w aktach.";
+                    }
+                    ShowGame();
+                    break;
+                }
             }
         }
 
         private void ToggleUvMode()
         {
             _uvModeEnabled = !_uvModeEnabled;
-            if (_uvModeEnabled) _usedUvLampThisCase = true;
+            if (_uvModeEnabled)
+            {
+                _usedUvLampThisCase = true;
+                if (!string.IsNullOrEmpty(_selectedEvidenceId) && ScanEvidenceWithUv(_selectedEvidenceId))
+                {
+                    ApplyThemePalette(_theme);
+                    ShowGame();
+                    return;
+                }
+            }
             _audio?.PlayPin();
             _status = _uvModeEnabled
                 ? "Lampa UV włączona — sprawdź dopiski w zakładkach Tropy oraz Laboratorium."
@@ -215,16 +399,36 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
+            var readiness = EvaluateCurrentCaseReadiness(out var timeline, out var collisions);
+
             var headerCard = Surface(parent, "Laboratorium kryminalistyczne");
             AddStamp(headerCard, _uvModeEnabled ? "UV AKTYWNE" : "TRYB DZIENNY", _uvModeEnabled ? "teal" : "amber");
-            Text(headerCard, "Porównuj odtajnione dowody ze sobą albo z alibi świadków oraz przeglądaj oś czasu.", 13, false, _muted);
+            Text(headerCard, "Porównuj odtajnione dowody ze sobą albo z alibi świadków, skanuj ślady UV i trop kolizje godzinowe.", 13, false, _muted);
+            Meter(headerCard, "GOTOWOŚĆ ŚLEDZTWA", readiness.Score, readiness.Score >= 75 ? new Color(0.24f, 0.78f, 0.72f) : _amber);
+            Text(headerCard, readiness.Summary, 13, true, _paper);
+            if (readiness.MissingSteps.Count > 0)
+            {
+                foreach (string step in readiness.MissingSteps.Take(3))
+                    Text(headerCard, "• " + step, 12, false, _amber);
+            }
+
             var uvRow = new VisualElement();
             uvRow.style.flexDirection = FlexDirection.Row;
             uvRow.style.flexWrap = Wrap.Wrap;
             uvRow.style.alignItems = Align.Center;
             headerCard.Add(uvRow);
             Action(uvRow, _uvModeEnabled ? "WYŁĄCZ LAMPĘ UV" : "WŁĄCZ LAMPĘ UV", ToggleUvMode, _uvModeEnabled);
-            Text(uvRow, "Wykonane analizy: " + _labComparisonsDone, 12, false, _muted);
+            if (!string.IsNullOrEmpty(readiness.SuggestedEvidenceId) && !string.IsNullOrEmpty(readiness.SuggestedSuspectId))
+            {
+                Action(uvRow, "USTAW PROPONOWANĄ PARĘ", () =>
+                {
+                    _labFirstEvidenceId = readiness.SuggestedEvidenceId;
+                    _labWitnessId = readiness.SuggestedSuspectId;
+                    _audio?.PlayPin();
+                    ShowGame();
+                });
+            }
+            Text(uvRow, "Analizy: " + _labComparisonsDone + "  ·  UV: " + readiness.UvScannedCount + "/" + readiness.TotalUsableEvidence, 12, false, _muted);
             if (!string.IsNullOrWhiteSpace(_lastPropHint))
                 Text(headerCard, "Rekwizyt 3D: " + _lastPropHint, 12, false, _amber);
 
@@ -290,6 +494,7 @@ namespace Lobo.UnityRuntime
                     var a = unlockedEvidence.FirstOrDefault(e => e.id == _labFirstEvidenceId);
                     var b = unlockedEvidence.FirstOrDefault(e => e.id == _labSecondEvidenceId);
                     _labLastResult = LoboLabEngine.CompareEvidence(ToLabItem(a), ToLabItem(b));
+                    _labLastWasWitness = false;
                     if (_labLastResult.Valid) _labComparisonsDone++;
                     _audio?.PlayPin();
                     SaveCurrentProgress();
@@ -300,9 +505,20 @@ namespace Lobo.UnityRuntime
                     var a = unlockedEvidence.FirstOrDefault(e => e.id == _labFirstEvidenceId);
                     var w = suspects.FirstOrDefault(s => s.id == _labWitnessId);
                     _labLastResult = LoboLabEngine.CompareEvidenceToWitness(ToLabItem(a), ToLabItem(w));
+                    _labLastWasWitness = true;
                     if (_labLastResult.Valid) _labComparisonsDone++;
                     _audio?.PlayPin();
                     SaveCurrentProgress();
+                    ShowGame();
+                });
+                Action(btnRow, "SKAN UV DOWODU A", () =>
+                {
+                    if (!_uvModeEnabled)
+                    {
+                        _uvModeEnabled = true;
+                        ApplyThemePalette(_theme);
+                    }
+                    ScanEvidenceWithUv(_labFirstEvidenceId);
                     ShowGame();
                 });
 
@@ -312,42 +528,69 @@ namespace Lobo.UnityRuntime
                     resBox.AddToClassList("lobo-uv-panel");
                     Text(resBox, _labLastResult.VerdictLabel + " (" + _labLastResult.Confidence + "%)", 13, true, _amber);
                     Text(resBox, _labLastResult.Summary, 13, false, _paper);
+                    if (_labLastResult.Valid && _labLastWasWitness && !string.IsNullOrEmpty(_labWitnessId) && !string.IsNullOrEmpty(_labFirstEvidenceId))
+                    {
+                        Action(resBox, "PRZYPNIJ ŚLAD DO TABLICY 3D", PinLabDiscoveryThread, true);
+                    }
                     compareCard.Add(resBox);
                 }
 
                 if (_uvModeEnabled)
                 {
-                    var uvCard = Surface(parent, "Odczyty lampy UV");
+                    var uvCard = Surface(parent, "Odczyty lampy UV (" + readiness.UvScannedCount + "/" + unlockedEvidence.Count + ")");
+                    if (readiness.UvScannedCount < unlockedEvidence.Count)
+                    {
+                        Action(uvCard, "ZESKANUJ WSZYSTKIE ODTJ. UV", () =>
+                        {
+                            foreach (var ev in unlockedEvidence) ScanEvidenceWithUv(ev.id);
+                            ShowGame();
+                        }, true);
+                    }
                     foreach (var ev in unlockedEvidence)
                     {
+                        bool scanned = _uvScannedEvidence.Contains(ev.id);
                         var uvBox = new VisualElement();
                         uvBox.AddToClassList("lobo-uv-panel");
-                        Text(uvBox, ev.title, 13, true, _amber);
-                        Text(uvBox, LoboLabEngine.BuildUvNote(ToLabItem(ev)), 12, false, _paper);
+                        Text(uvBox, ev.title + (scanned ? "  ·  [PRZEŚWIETLONO UV]" : "  ·  [OCZEKUJE NA SKAN]"), 13, true, scanned ? new Color(0.42f, 0.90f, 0.72f) : _amber);
+                        if (scanned)
+                        {
+                            Text(uvBox, LoboLabEngine.BuildUvNote(ToLabItem(ev)), 12, false, _paper);
+                        }
+                        else
+                        {
+                            string evId = ev.id;
+                            Action(uvBox, "SKANUJ UV · " + ev.title, () => { ScanEvidenceWithUv(evId); ShowGame(); });
+                        }
                         uvCard.Add(uvBox);
                     }
                 }
             }
 
-            // Chronological timeline combining suspect alibis and unlocked evidence timestamps.
+            // Chronological timeline combining suspect alibis, unlocked evidence timestamps, and ±15m collisions.
             var timelineCard = Surface(parent, "Oś czasu zdarzeń");
-            var timeline = LoboLabEngine.BuildTimeline(
-                suspects.Select(s => new LoboSuspectSummary
+            if (collisions.Count > 0)
+            {
+                var colBanner = new VisualElement();
+                colBanner.AddToClassList("lobo-uv-panel");
+                Text(colBanner, "WYKRYTE KOLIZJE CZASOWE (" + collisions.Count + ")", 12, true, new Color(0.95f, 0.42f, 0.36f));
+                foreach (var c in collisions.Take(5))
                 {
-                    Id = s.id,
-                    Name = s.name,
-                    Role = s.role,
-                    Alibi = s.alibi,
-                    Testimony = s.testimony
-                }),
-                unlockedEvidence.Select(e => new LoboEvidenceSummary
-                {
-                    Id = e.id,
-                    Title = e.title,
-                    FoundAt = e.foundAt,
-                    Description = e.description,
-                    Usable = true
-                }));
+                    var row = new VisualElement();
+                    row.style.marginBottom = 4f;
+                    Text(row, (c.IsExact ? "[DOKŁADNA] " : "[OKNO ±" + c.DeltaMinutes + " MIN] ") + c.Summary, 12, c.IsExact, _paper);
+                    string sId = c.SuspectId;
+                    string eId = c.EvidenceId;
+                    Action(row, "ZESTAW W LABIE", () =>
+                    {
+                        _labFirstEvidenceId = eId;
+                        _labWitnessId = sId;
+                        _audio?.PlayPin();
+                        ShowGame();
+                    });
+                    colBanner.Add(row);
+                }
+                timelineCard.Add(colBanner);
+            }
 
             if (timeline.Count == 0)
             {

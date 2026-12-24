@@ -6,9 +6,7 @@ namespace Lobo.UnityRuntime
     // Procedural audio synthesizer using AudioClip.Create (100% WebGL compatible, zero external files).
     public sealed class LoboAudioEngine : MonoBehaviour
     {
-        private AudioSource _rainSource;
         private AudioSource _sfxSource;
-        private AudioClip _rainClip;
         private AudioClip _heartbeatClip;
         private AudioClip _typeClip;
         private AudioClip _stampClip;
@@ -18,10 +16,7 @@ namespace Lobo.UnityRuntime
         private AudioClip _alertClip;
 
         private bool _sfxEnabled = true;
-        private bool _ambientEnabled = true;
         private float _sfxVolume = 0.72f;
-        private float _ambientVolume = 0.32f;
-        private float _rainIntensity = 0.7f;
         private int _heat = 20;
         private float _nextHeartbeat;
         private bool _initialized;
@@ -35,17 +30,11 @@ namespace Lobo.UnityRuntime
             _initialized = true;
             try
             {
-                _rainSource = gameObject.AddComponent<AudioSource>();
-                _rainSource.loop = true;
-                _rainSource.playOnAwake = false;
-                _rainSource.spatialBlend = 0f;
-
                 _sfxSource = gameObject.AddComponent<AudioSource>();
                 _sfxSource.loop = false;
                 _sfxSource.playOnAwake = false;
                 _sfxSource.spatialBlend = 0f;
 
-                _rainClip = BuildRainClip();
                 _heartbeatClip = BuildHeartbeatClip();
                 _typeClip = BuildTypeClip();
                 _stampClip = BuildStampClip();
@@ -53,9 +42,6 @@ namespace Lobo.UnityRuntime
                 _pinClip = BuildPinClip();
                 _gavelClip = BuildGavelClip();
                 _alertClip = BuildAlertClip();
-
-                _rainSource.clip = _rainClip;
-                UpdateRainState();
             }
             catch (Exception error)
             {
@@ -63,15 +49,11 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        public void Configure(bool sfxEnabled, bool ambientEnabled, float sfxVolume, float ambientVolume, float rainIntensity, int heat)
+        public void Configure(bool sfxEnabled, float sfxVolume, int heat)
         {
             _sfxEnabled = sfxEnabled;
-            _ambientEnabled = ambientEnabled;
             _sfxVolume = Mathf.Clamp01(sfxVolume);
-            _ambientVolume = Mathf.Clamp01(ambientVolume);
-            _rainIntensity = Mathf.Clamp01(rainIntensity);
             _heat = Mathf.Clamp(heat, 0, 100);
-            UpdateRainState();
         }
 
         private void Update()
@@ -88,26 +70,15 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void UpdateRainState()
-        {
-            if (_rainSource == null || _rainClip == null || !_audioUnlocked) return;
-            float target = _ambientEnabled ? _ambientVolume * _rainIntensity * 0.48f : 0f;
-            _rainSource.volume = target;
-            if (target > 0.005f && !_rainSource.isPlaying) _rainSource.Play();
-            else if (target <= 0.005f && _rainSource.isPlaying) _rainSource.Pause();
-        }
-
         // Unity WebGL requires an explicit user gesture before starting audio.
         public void UnlockOnUserGesture()
         {
             if (!_initialized) Initialize();
             _audioUnlocked = true;
-            UpdateRainState();
         }
 
         public void StopAll()
         {
-            if (_rainSource != null && _rainSource.isPlaying) _rainSource.Stop();
             if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
         }
 
@@ -127,24 +98,6 @@ namespace Lobo.UnityRuntime
         {
             if (!_audioUnlocked || !_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
-        }
-
-        private static AudioClip BuildRainClip()
-        {
-            int length = SampleRate * 3;
-            var data = new float[length];
-            var rng = new System.Random(217);
-            float last = 0f;
-            for (int i = 0; i < length; i++)
-            {
-                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-                // Simple low-pass filter produces gentle muffled window rain.
-                last = last * 0.88f + white * 0.12f;
-                data[i] = Mathf.Clamp(last * 2.1f, -0.8f, 0.8f);
-            }
-            var clip = AudioClip.Create("LOBO Rain", length, 1, SampleRate, false);
-            clip.SetData(data, 0);
-            return clip;
         }
 
         private static AudioClip BuildHeartbeatClip()

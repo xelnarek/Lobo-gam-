@@ -55,6 +55,15 @@ namespace Lobo.UnityRuntime
         public bool IsSpectator;
     }
 
+    public sealed class LoboRemotePublicEvent
+    {
+        public string ActorUid = "";
+        public string ActorNick = "";
+        public string Kind = "system";
+        public string Text = "";
+        public long CreatedAt;
+    }
+
     public sealed class LoboRemoteRoomSnapshot
     {
         public string Code = "";
@@ -63,13 +72,19 @@ namespace Lobo.UnityRuntime
         public string Theme = "prl";
         public string Mode = "party_saboteur";
         public int Round = 1;
+        public int Tension = 22;
+        public int VoteRound = 1;
         public string GameId = "";
         public string CaseTitle = "";
         public string UpdateTime = "";
         public LoboIntroResponse CaseFile;
         public LoboTwistResponse LatestTwist;
+        public LoboFinaleResponse Finale;
         public List<LoboRemotePlayer> Players = new List<LoboRemotePlayer>();
+        public List<string> TieBreakerCandidates = new List<string>();
         public List<string> VotesSubmittedUids = new List<string>();
+        public Dictionary<string, string> VotesByUid = new Dictionary<string, string>(StringComparer.Ordinal);
+        public List<LoboRemotePublicEvent> PublicEvents = new List<LoboRemotePublicEvent>();
     }
 
     /// <summary>
@@ -195,6 +210,9 @@ namespace Lobo.UnityRuntime
                 + "\"hostUid\":{\"stringValue\":\"" + Esc(hostIdentity.Uid) + "\"},"
                 + "\"phase\":{\"stringValue\":\"lobby\"},"
                 + "\"round\":{\"integerValue\":\"1\"},"
+                + "\"tension\":{\"integerValue\":\"22\"},"
+                + "\"voteRound\":{\"integerValue\":\"1\"},"
+                + "\"tieBreakerCandidates\":{\"arrayValue\":{}},"
                 + "\"gameId\":{\"stringValue\":\"\"},"
                 + "\"caseTitle\":{\"stringValue\":\"\"},"
                 + "\"createdAt\":{\"integerValue\":\"" + nowMs + "\"},"
@@ -225,6 +243,7 @@ namespace Lobo.UnityRuntime
             // roster refresh is independent and must not hide a successfully created room.
             var created = new LoboRemoteRoomSnapshot {
                 Code = code, HostUid = hostIdentity.Uid, Phase = "lobby", Round = 1,
+                Tension = 22, VoteRound = 1,
                 Theme = theme ?? "prl", Mode = mode ?? "party_saboteur"
             };
             created.Players.Add(new LoboRemotePlayer { Uid = hostIdentity.Uid, Nick = cleanNick, IsHost = true });
@@ -318,7 +337,10 @@ namespace Lobo.UnityRuntime
                 GameId = ExtractStringField(roomJson, "gameId"),
                 CaseTitle = ExtractStringField(roomJson, "caseTitle"),
                 Round = ExtractIntField(roomJson, "round", 1),
-                UpdateTime = ExtractUpdateTime(roomJson)
+                Tension = ExtractIntField(roomJson, "tension", 22),
+                VoteRound = ExtractIntField(roomJson, "voteRound", 1),
+                UpdateTime = ExtractUpdateTime(roomJson),
+                TieBreakerCandidates = ExtractStringArrayField(roomJson, "tieBreakerCandidates")
             };
             string caseFile = ExtractStringField(roomJson, "unityCaseFile");
             if (!string.IsNullOrEmpty(caseFile))
@@ -337,6 +359,16 @@ namespace Lobo.UnityRuntime
                 catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
                 {
                     onError?.Invoke("Nie można odczytać komunikatu rundy.");
+                    yield break;
+                }
+            }
+            string finalePayload = ExtractStringField(roomJson, "unityFinale");
+            if (!string.IsNullOrEmpty(finalePayload))
+            {
+                try { snapshot.Finale = JsonUtility.FromJson<LoboFinaleResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(finalePayload))); }
+                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
+                {
+                    onError?.Invoke("Nie można odczytać wspólnego finału pokoju.");
                     yield break;
                 }
             }
@@ -365,6 +397,53 @@ namespace Lobo.UnityRuntime
                         IsHost = ExtractBoolField(chunk, "isHost"),
                         IsSpectator = ExtractBoolField(chunk, "isSpectator")
                     });
+                }
+            }
+
+            string eventsJson = null;
+            yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
+                "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"publicEvents\"}],\"limit\":14}}",
+                identity.IdToken, j => eventsJson = j, _ => { });
+            if (!string.IsNullOrEmpty(eventsJson))
+            {
+                var parsedEvents = new List<LoboRemotePublicEvent>();
+                foreach (Match docMatch in Regex.Matches(eventsJson, "\\\"fields\\\"\\s*:\\s*\\{([\\s\\S]*?)\\}\\s*,\\s*\\\"createTime\\\""))
+                {
+                    string chunk = docMatch.Groups[1].Value;
+                    string text = ExtractStringField(chunk, "text");
+                    if (string.IsNullOrEmpty(text)) continue;
+                    parsedEvents.Add(new LoboRemotePublicEvent
+                    {
+                        ActorUid = ExtractStringField(chunk, "actorUid"),
+                        ActorNick = ExtractStringField(chunk, "actorNick"),
+                        Kind = ExtractStringField(chunk, "kind"),
+                        Text = text,
+                        CreatedAt = ExtractLongField(chunk, "createdAt", 0)
+                    });
+                }
+                parsedEvents.Sort((a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
+                snapshot.PublicEvents = parsedEvents;
+            }
+
+            if (identity.Uid == snapshot.HostUid && (snapshot.Phase == "voting" || snapshot.Phase == "runoff"))
+            {
+                string votesJson = null;
+                yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
+                    "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"votes\"}],\"limit\":20}}",
+                    identity.IdToken, j => votesJson = j, _ => { });
+                if (!string.IsNullOrEmpty(votesJson))
+                {
+                    foreach (Match docMatch in Regex.Matches(votesJson, "\"document\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"fields\"\\s*:\\s*\\{([\\s\\S]*?)\\}\\s*,\\s*\"createTime\""))
+                    {
+                        string docName = docMatch.Groups[1].Value;
+                        string chunk = docMatch.Groups[2].Value;
+                        int slash = docName.LastIndexOf('/');
+                        string voterUid = slash >= 0 ? docName.Substring(slash + 1) : docName;
+                        if (string.IsNullOrEmpty(voterUid)) continue;
+                        string targetUid = ExtractStringField(chunk, "targetUid");
+                        snapshot.VotesByUid[voterUid] = targetUid ?? "";
+                        snapshot.VotesSubmittedUids.Add(voterUid);
+                    }
                 }
             }
 
@@ -417,12 +496,33 @@ namespace Lobo.UnityRuntime
                 onError("Nie można teraz otworzyć kolejnej rundy.");
                 yield break;
             }
+            int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
             var url = FirestoreBaseUrl() + "/rooms/" + room.Code
-                + "?updateMask.fieldPaths=round&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
+                + "?updateMask.fieldPaths=round&updateMask.fieldPaths=tension&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
                 + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
             var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
             var fields = "\"round\":{\"integerValue\":\"" + (room.Round + 1) + "\"},"
+                + "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
+                + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
+            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
+        }
+
+        public IEnumerator PublishRemoteLiveTwist(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            LoboIntroResponse dossier, LoboTwistResponse twist, Action onSuccess, Action<string> onError)
+        {
+            if (room.Phase != "round" || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError("Nie można teraz opublikować zwrotu akcji.");
+                yield break;
+            }
+            int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
+            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
+                + "?updateMask.fieldPaths=tension&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
+                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
+            var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
+            var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
+            var fields = "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
                 + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
             yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
         }
@@ -440,6 +540,113 @@ namespace Lobo.UnityRuntime
             var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + StringField("unityCaseFile", encoded) + "}}",
                 host.IdToken, _ => onSuccess(), onError);
+        }
+
+        public IEnumerator PostRemotePublicEvent(string roomCode, LoboFirebaseIdentity identity,
+            string nick, string kind, string text, Action onSuccess, Action<string> onError)
+        {
+            if (!IsValidRoomCode(roomCode) || identity == null || !HasProjectId)
+            {
+                onError?.Invoke("Brak sesji pokoju do wysłania wpisu.");
+                yield break;
+            }
+            string cleanText = (text ?? "").Trim();
+            if (string.IsNullOrEmpty(cleanText))
+            {
+                onSuccess?.Invoke();
+                yield break;
+            }
+            if (cleanText.Length > 240) cleanText = cleanText.Substring(0, 240);
+            string allowedKind = kind == "item_shown" || kind == "ability" || kind == "twist"
+                || kind == "vote" || kind == "hotseat" || kind == "sabotage" ? kind : "system";
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            string url = FirestoreBaseUrl() + "/rooms/" + roomCode.Trim().ToUpperInvariant() + "/publicEvents";
+            string body = "{\"fields\":{"
+                + StringField("actorUid", identity.Uid) + ","
+                + StringField("actorNick", SafeNick(nick)) + ","
+                + StringField("kind", allowedKind) + ","
+                + StringField("text", cleanText) + ","
+                + "\"createdAt\":{\"integerValue\":\"" + nowMs + "\"}"
+                + "}}";
+            yield return FirestoreWrite(url, "POST", body, identity.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator StartRemoteVoting(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            Action onSuccess, Action<string> onError)
+        {
+            if (room == null || host == null || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError?.Invoke("Odśwież pokój przed otwarciem głosowania.");
+                yield break;
+            }
+            var baseUrl = FirestoreBaseUrl();
+            var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
+            var writes = new List<string>();
+            foreach (var p in room.Players)
+            {
+                if (p == null || string.IsNullOrEmpty(p.Uid)) continue;
+                writes.Add("{\"delete\":\"" + Esc(roomPath + "/votes/" + p.Uid) + "\"}");
+            }
+            var roomFields = StringField("phase", "voting")
+                + ",\"voteRound\":{\"integerValue\":\"1\"}"
+                + ",\"tieBreakerCandidates\":{\"arrayValue\":{}}";
+            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":{" + roomFields
+                + "}},\"updateMask\":{\"fieldPaths\":[\"phase\",\"voteRound\",\"tieBreakerCandidates\"]},"
+                + "\"currentDocument\":{\"updateTime\":\"" + Esc(room.UpdateTime) + "\"}}");
+            yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
+                host.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator PublishRemoteRunoff(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            int nextVoteRound, IEnumerable<string> candidates, Action onSuccess, Action<string> onError)
+        {
+            if (room == null || host == null || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError?.Invoke("Odśwież pokój przed rozpoczęciem dogrywki.");
+                yield break;
+            }
+            var baseUrl = FirestoreBaseUrl();
+            var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
+            var writes = new List<string>();
+            var voterIds = new HashSet<string>(room.VotesByUid.Keys, StringComparer.Ordinal);
+            foreach (var p in room.Players)
+                if (p != null && !string.IsNullOrEmpty(p.Uid)) voterIds.Add(p.Uid);
+            foreach (string voterUid in voterIds)
+                writes.Add("{\"delete\":\"" + Esc(roomPath + "/votes/" + voterUid) + "\"}");
+
+            var candidateFields = new List<string>();
+            foreach (string c in candidates ?? Array.Empty<string>())
+            {
+                if (!string.IsNullOrWhiteSpace(c))
+                    candidateFields.Add("{\"stringValue\":\"" + Esc(c.Trim()) + "\"}");
+            }
+            string arrayValue = candidateFields.Count > 0
+                ? "{\"arrayValue\":{\"values\":[" + string.Join(",", candidateFields) + "]}}"
+                : "{\"arrayValue\":{}}";
+            var roomFields = StringField("phase", "runoff")
+                + ",\"voteRound\":{\"integerValue\":\"" + Math.Max(2, nextVoteRound) + "\"}"
+                + ",\"tieBreakerCandidates\":" + arrayValue;
+            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":{" + roomFields
+                + "}},\"updateMask\":{\"fieldPaths\":[\"phase\",\"voteRound\",\"tieBreakerCandidates\"]},"
+                + "\"currentDocument\":{\"updateTime\":\"" + Esc(room.UpdateTime) + "\"}}");
+            yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
+                host.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator PublishRemoteFinale(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            LoboFinaleResponse finale, Action onSuccess, Action<string> onError)
+        {
+            if (room == null || host == null || finale == null || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError?.Invoke("Nie można teraz opublikować finału pokoju.");
+                yield break;
+            }
+            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(finale)));
+            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
+                + "?updateMask.fieldPaths=phase&updateMask.fieldPaths=unityFinale"
+                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
+            var fields = StringField("phase", "finale") + "," + StringField("unityFinale", encoded);
+            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess?.Invoke(), onError);
         }
 
         public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,
@@ -587,6 +794,27 @@ namespace Lobo.UnityRuntime
             Match m = Regex.Match(json ?? "", "\"" + Regex.Escape(field) + "\"\\s*:\\s*\\{\\s*\"integerValue\"\\s*:\\s*\"?(-?\\d+)\"?");
             int parsed;
             return m.Success && int.TryParse(m.Groups[1].Value, out parsed) ? parsed : fallback;
+        }
+
+        private static long ExtractLongField(string json, string field, long fallback)
+        {
+            Match m = Regex.Match(json ?? "", "\"" + Regex.Escape(field) + "\"\\s*:\\s*\\{\\s*\"integerValue\"\\s*:\\s*\"?(-?\\d+)\"?");
+            long parsed;
+            return m.Success && long.TryParse(m.Groups[1].Value, out parsed) ? parsed : fallback;
+        }
+
+        private static List<string> ExtractStringArrayField(string json, string field)
+        {
+            var list = new List<string>();
+            Match outer = Regex.Match(json ?? "",
+                "\"" + Regex.Escape(field) + "\"\\s*:\\s*\\{\\s*\"arrayValue\"\\s*:\\s*\\{(?:\\s*\"values\"\\s*:\\s*\\[([\\s\\S]*?)\\])?\\s*\\}\\s*\\}");
+            if (!outer.Success || string.IsNullOrEmpty(outer.Groups[1].Value)) return list;
+            foreach (Match item in Regex.Matches(outer.Groups[1].Value, "\"stringValue\"\\s*:\\s*\"([^\"]*)\""))
+            {
+                if (!string.IsNullOrEmpty(item.Groups[1].Value))
+                    list.Add(item.Groups[1].Value);
+            }
+            return list;
         }
     }
 }

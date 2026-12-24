@@ -228,3 +228,44 @@ Check(LoboClientRules.PresentationProgress(0,.35f,true)==1f, "reduced motion res
 Check(LoboClientRules.CaseSignalLevel(20,25,false)==0 && LoboClientRules.CaseSignalLevel(65,30,false)==1 && LoboClientRules.CaseSignalLevel(30,95,false)==2, "case signal follows public pressure without answer keys");
 Check(LoboClientRules.NarrationCue("case-custom-01","scene/cus-s1")=="Narration/case-custom-01/scene/cus-s1", "prepared narration uses stable case and scene paths");
 Check(LoboClientRules.NarrationCue("../private","intro")=="" && LoboClientRules.NarrationCue("case-a","../secret")=="", "prepared narration rejects unexpected paths");
+
+// --- Forensics Lab: UV notes, timeline collisions (±15m) & deduction readiness ---
+var labSuspects = new[]
+{
+    new LoboSuspectSummary { Id = "s1", Name = "Jan", Role = "Kasjer", Alibi = "Byłem przy kasie o 02:10 i zamykałem okno.", Testimony = "Nic nie słyszałem." },
+    new LoboSuspectSummary { Id = "s2", Name = "Ewa", Role = "Kierownik", Alibi = "Wyszłam o 01:15.", Testimony = "Nie miałam klucza." }
+};
+var labEvidence = new[]
+{
+    new LoboEvidenceSummary { Id = "e1", Title = "Bilet 02:17", FoundAt = "Dworzec", Description = "Odbity o 02:17 przy kasie.", Usable = true },
+    new LoboEvidenceSummary { Id = "e2", Title = "Klucz", FoundAt = "Korytarz", Description = "Zabezpieczony o 04:00.", Usable = true }
+};
+var labTimeline = LoboLabEngine.BuildTimeline(labSuspects, labEvidence);
+var labCollisions = LoboLabEngine.FindTimelineCollisions(labTimeline, 15);
+Check(labCollisions.Count == 1 && !labCollisions[0].IsExact && labCollisions[0].DeltaMinutes == 7 && labCollisions[0].SuspectId == "s1", "timeline collision detects suspect alibi within 15 minutes of evidence");
+
+var readinessThin = LoboLabEngine.EvaluateDeductionReadiness(labSuspects, labEvidence, Array.Empty<LoboBoardThread>(), labTimeline, 0, Array.Empty<string>());
+Check(readinessThin.Score < 50 && readinessThin.MissingSteps.Count >= 3 && readinessThin.SuggestedSuspectId == "s1" && readinessThin.SuggestedEvidenceId == "e1", "thin lab state flags missing steps and suggests unpinned collision pair");
+
+var readinessFull = LoboLabEngine.EvaluateDeductionReadiness(
+    labSuspects,
+    labEvidence,
+    new[] { new LoboBoardThread { Id = "t1", SuspectId = "s1", SuspectName = "Jan", EvidenceId = "e1", EvidenceTitle = "Bilet 02:17", FoundAt = "Dworzec" } },
+    labTimeline,
+    2,
+    new[] { "e1", "e2" });
+Check(readinessFull.Score >= 90 && readinessFull.MissingSteps.Count == 0 && readinessFull.UvScannedCount == 2, "complete UV + lab comparisons + pinned collision yields high readiness");
+
+string uvHint = LoboLabEngine.BuildUvNote(new LoboLabInputItem { Id = "e1", Title = "Bilet", Category = "ticket", FoundAt = "Dworzec", Description = "Odbity o 02:17." });
+Check(uvHint.Contains("UV:") && uvHint.Contains("02:17"), "UV readout preserves evidence category insight and timestamp");
+
+var v3Save = new LoboSaveState { schemaVersion = 3, caseTitle = "Wersja3", caseJson = "{}", dispatchAct = 2, labComparisonsDone = 1 };
+v3Save.checksum = LoboSaveStore.ComputeChecksum(v3Save);
+Check(LoboSaveStore.CanResume(v3Save), "existing schema 3 saves remain readable");
+
+labSave.uvScannedEvidence = new[] { "e1", "e2" };
+LoboSaveStore.PrepareForSave(labSave);
+Check(LoboSaveStore.CanResume(labSave) && labSave.schemaVersion == 4 && labSave.uvScannedEvidence.Length == 2, "schema 4 save preserves UV scanned evidence list");
+labSave.uvScannedEvidence = new[] { "e1" };
+Check(!LoboSaveStore.CanResume(labSave), "tampering with UV scanned evidence invalidates checksum");
+

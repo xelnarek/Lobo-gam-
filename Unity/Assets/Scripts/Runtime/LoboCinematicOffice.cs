@@ -117,8 +117,17 @@ namespace Lobo.UnityRuntime
             ImportOfficeProp("Skanowane krzesło przesłuchań","chair",new Vector3(-3.28f,0f,-2.14f),1.2f,-20,new Color(.66f,.66f,.61f));
             var tv=ImportOfficeProp("Monitor centrali CRT","television",new Vector3(2.64f,.88f,1.58f),.78f,-13,new Color(.87f,.82f,.72f));
             if(tv==null) {
-                CreateBlock("Receiver casing",new Vector3(2.64f,1.2f,1.58f),new Vector3(.9f,.62f,.6f),wood);
+                var casing=CreateBlock("Receiver casing",new Vector3(2.64f,1.2f,1.58f),new Vector3(.9f,.62f,.6f),wood);
+                casing.AddComponent<BoxCollider>();
+                TagProp(casing,"monitor","Monitor centrali: sprawdź sygnał sprawy i ostatni zwrot.");
                 CreateBlock("Receiver display",new Vector3(2.64f,1.22f,1.26f),new Vector3(.76f,.47f,.03f),paper);
+            } else {
+                var monitorHit=new GameObject("LOBO Prop MonitorHit");
+                monitorHit.transform.SetParent(_decor.transform,false);
+                monitorHit.transform.position=new Vector3(2.64f,1.27f,1.58f);
+                monitorHit.transform.rotation=Quaternion.Euler(0,-13,0);
+                monitorHit.AddComponent<BoxCollider>().size=new Vector3(.95f,.78f,.68f);
+                TagProp(monitorHit,"monitor","Monitor centrali: sprawdź sygnał sprawy i ostatni zwrot.");
             }
             // Small physical indicator beside the CRT, not a distracting full-screen flash.
             var signalBase=CreateBlock("Central signal housing",new Vector3(1.95f,.97f,1.4f),new Vector3(.34f,.16f,.24f),brass);
