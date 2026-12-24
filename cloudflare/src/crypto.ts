@@ -115,7 +115,12 @@ export async function unsealJson(blob: string, aad: string, config: CryptoConfig
   combined.set(tag, ciphertext.length);
   const key = await deriveKey(config, ['decrypt']);
   const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad), tagLength: 128 },
+    {
+      name: 'AES-GCM',
+      iv: iv.buffer as ArrayBuffer,
+      additionalData: new TextEncoder().encode(aad).buffer as ArrayBuffer,
+      tagLength: 128,
+    },
     key,
     combined.buffer as ArrayBuffer
   );
