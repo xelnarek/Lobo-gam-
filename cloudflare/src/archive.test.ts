@@ -11,12 +11,13 @@ import {
   recordSoloCaseInD1,
   type D1Database,
   type D1PreparedStatement,
+  type D1Value,
 } from './archive';
 
 class SqliteStatement implements D1PreparedStatement {
-  private values: unknown[] = [];
+  private values: D1Value[] = [];
   constructor(private readonly db: DatabaseSync, private readonly sql: string) {}
-  bind(...values: unknown[]): D1PreparedStatement { this.values = values; return this; }
+  bind(...values: D1Value[]): D1PreparedStatement { this.values = values; return this; }
   async first<T>(): Promise<T | null> {
     return (this.db.prepare(this.sql).get(...(this.values as never[])) as T | undefined) ?? null;
   }
