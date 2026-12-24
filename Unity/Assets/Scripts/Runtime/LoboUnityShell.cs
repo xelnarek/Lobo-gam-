@@ -144,6 +144,9 @@ namespace Lobo.UnityRuntime
             }
 
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
+            _settings.sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
+            _settings.ambientEnabled = PlayerPrefs.GetInt("lobo.ambient", 1) == 1;
+            _settings.ambientVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.ambientVolume", _settings.ambientVolume));
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             BuildDocument();
             ShowMenu();
@@ -662,13 +665,37 @@ namespace Lobo.UnityRuntime
             });
             settingsCard.Add(subtitleToggle);
 
-            var voiceVolume = new Slider("Głośność lektora", 0f, 1f);
+            var voiceVolume = new Slider("Głośność lektora i efektów", 0f, 1f);
             voiceVolume.value = _settings.sfxVolume;
             voiceVolume.RegisterValueChangedCallback(evt => _settings.sfxVolume = evt.newValue);
             settingsCard.Add(voiceVolume);
             var speechRate = new Slider("Tempo lektora", .75f, 1.35f) { value = _settings.speechRate };
             speechRate.RegisterValueChangedCallback(evt => _settings.speechRate = evt.newValue);
             settingsCard.Add(speechRate);
+
+            var sfxToggle = new Toggle("Efekty dźwiękowe i puls") { value = _settings.sfxEnabled };
+            sfxToggle.RegisterValueChangedCallback(evt => {
+                _settings.sfxEnabled = evt.newValue;
+                PlayerPrefs.SetInt("lobo.sfx", evt.newValue ? 1 : 0);
+                PlayerPrefs.Save();
+            });
+            settingsCard.Add(sfxToggle);
+
+            var ambientToggle = new Toggle("Deszcz i dźwięk tła") { value = _settings.ambientEnabled };
+            ambientToggle.RegisterValueChangedCallback(evt => {
+                _settings.ambientEnabled = evt.newValue;
+                PlayerPrefs.SetInt("lobo.ambient", evt.newValue ? 1 : 0);
+                PlayerPrefs.Save();
+            });
+            settingsCard.Add(ambientToggle);
+
+            var ambientVolume = new Slider("Głośność tła", 0f, 1f) { value = _settings.ambientVolume };
+            ambientVolume.RegisterValueChangedCallback(evt => {
+                _settings.ambientVolume = evt.newValue;
+                PlayerPrefs.SetFloat("lobo.ambientVolume", evt.newValue);
+                PlayerPrefs.Save();
+            });
+            settingsCard.Add(ambientVolume);
 
             var still = new Toggle("Ogranicz ruch i migotanie") { value = _motionReduced };
             still.RegisterValueChangedCallback(evt => {
