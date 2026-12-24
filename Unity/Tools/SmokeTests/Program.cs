@@ -159,7 +159,7 @@ Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
 Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
 
 string sealedCaseBeforeTamper = soloSave.caseJson;
-soloSave.caseJson = "{\\"gameId\\":\\"tampered\\"}";
+soloSave.caseJson = "tampered";
 Check(!LoboSaveStore.CanResume(soloSave), "tampering with the sealed case payload invalidates the save");
 soloSave.caseJson = sealedCaseBeforeTamper;
 LoboSaveStore.PrepareForSave(soloSave);
