@@ -25,6 +25,7 @@ namespace Lobo.UnityRuntime
         private int _heat = 20;
         private float _nextHeartbeat;
         private bool _initialized;
+        private bool _audioUnlocked;
 
         private const int SampleRate = 22050;
 
@@ -73,9 +74,18 @@ namespace Lobo.UnityRuntime
             UpdateRainState();
         }
 
+        public void UnlockOnUserGesture()
+        {
+            if (!_initialized) Initialize();
+            _audioUnlocked = true;
+            UpdateRainState();
+            if (_sfxEnabled && _sfxSource != null && _pinClip != null)
+                _sfxSource.PlayOneShot(_pinClip, Mathf.Clamp01(.08f * _sfxVolume));
+        }
+
         private void Update()
         {
-            if (!_initialized || !_sfxEnabled || _heartbeatClip == null) return;
+            if (!_initialized || !_audioUnlocked || !_sfxEnabled || _heartbeatClip == null) return;
             float bpm = LoboClientRules.HeartbeatBpm(_heat);
             if (bpm <= 0f) return;
             if (Time.unscaledTime >= _nextHeartbeat)
@@ -89,7 +99,7 @@ namespace Lobo.UnityRuntime
 
         private void UpdateRainState()
         {
-            if (_rainSource == null || _rainClip == null) return;
+            if (_rainSource == null || _rainClip == null || !_audioUnlocked) return;
             float target = _ambientEnabled ? _ambientVolume * _rainIntensity * 0.48f : 0f;
             _rainSource.volume = target;
             if (target > 0.005f && !_rainSource.isPlaying) _rainSource.Play();
@@ -105,6 +115,7 @@ namespace Lobo.UnityRuntime
 
         private void PlayClip(AudioClip clip, float gain)
         {
+            if (!_audioUnlocked) UnlockOnUserGesture();
             if (!_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
         }
@@ -120,7 +131,8 @@ namespace Lobo.UnityRuntime
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
                 // Simple low-pass filter produces gentle muffled window rain.
                 last = last * 0.88f + white * 0.12f;
-                data[i] = Mathf.Clamp(last * 2.1f, -0.8f, 0.8f);
+                float edgeFade = Mathf.Min(1f, i / (SampleRate * .08f), (length - 1 - i) / (SampleRate * .08f));
+                data[i] = Mathf.Clamp(last * 2.1f, -0.8f, 0.8f) * edgeFade;
             }
             var clip = AudioClip.Create("LOBO Rain", length, 1, SampleRate, false);
             clip.SetData(data, 0);
