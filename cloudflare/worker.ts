@@ -22,6 +22,25 @@ export default {
     // Unity WebGL is a static payload. Because the Worker runs first for
     // /unity/*, explicitly hand these requests to the Workers Static Assets binding.
     if (url.pathname === "/unity" || url.pathname.startsWith("/unity/")) {
+      // The Unity WASM file exceeds the 25 MiB per-file static asset limit.
+      // CI stores it as Brotli; preserve Unity's original URL and serve the
+      // compressed payload with browser-transparent decoding.
+      if (url.pathname.endsWith(".wasm")) {
+        const compressedUrl = new URL(request.url);
+        compressedUrl.pathname += ".br";
+        const compressedRequest = new Request(compressedUrl, request);
+        const compressed = await env.ASSETS.fetch(compressedRequest);
+        if (!compressed.ok) return compressed;
+        const headers = new Headers(compressed.headers);
+        headers.set("Content-Encoding", "br");
+        headers.set("Content-Type", "application/wasm");
+        headers.delete("Content-Length");
+        return new Response(compressed.body, {
+          status: compressed.status,
+          statusText: compressed.statusText,
+          headers,
+        });
+      }
       return env.ASSETS.fetch(request);
     }
     if (url.pathname === "/api/archive") {
