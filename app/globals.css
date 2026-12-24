@@ -695,3 +695,31 @@ body {
 .biometric-halo {
   animation: biometricHalo 2s ease-in-out infinite;
 }
+
+/* Accessible neo-noir interface polish; avoid expensive full-screen effects on touch devices. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+::selection { background: var(--accent); color: var(--accent-ink); }
+.dossier-panel, .evidence-document, .suspect-dossier {
+  background-image: linear-gradient(145deg, rgba(255,255,255,.035), transparent 45%);
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dossier-panel:hover { border-color: var(--border-strong); }
+}
+@media (pointer: coarse) {
+  .film-grain { display: none; }
+  .noir-investigation-shell::before { animation: none; transform: none; }
+  .noir-investigation-shell::after { display: none; }
+  .dossier-panel, .case-folio, .evidence-document, .suspect-dossier {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 6px 16px rgba(0,0,0,.24);
+  }
+  .case-event-choice { min-height: 44px; }
+  .noir-nav-link { padding-block: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .biometric-halo, .tension-pulse { animation: none !important; }
+}
