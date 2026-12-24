@@ -9,6 +9,7 @@ on:
       - "Unity/Assets/Scripts/Services/**"
       - "Unity/Assets/Editor/**"
       - "Unity/Tools/SmokeTests/**"
+      - "scripts/verify-unity-structure.mjs"
       - ".github/workflows/unity-core-checks.yml"
   pull_request:
     paths:
@@ -40,3 +41,5 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Run deterministic investigation tests
         run: dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTests.csproj
+      - name: Verify Unity player wiring and build config
+        run: node scripts/verify-unity-structure.mjs
