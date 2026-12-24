@@ -54,10 +54,10 @@ concurrency:
 
 jobs:
   configure:
-    # Never sync deployment credentials/configuration until the actual Unity
-    # WebGL artifact exists. The build remains useful when the host is blocked.
+    # Sync deployment configuration only after the verified Unity WebGL
+    # artifact and immutable package are ready.
     needs: [webgl, release]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true))
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.config.outputs.site }}
@@ -170,7 +170,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: Publish verified WebGL package
+    name: Package verified WebGL release
     needs: webgl
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -207,7 +207,7 @@ jobs:
 
   publish:
     needs: [configure, webgl, release]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
