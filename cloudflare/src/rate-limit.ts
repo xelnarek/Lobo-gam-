@@ -22,11 +22,11 @@ export async function enforceAiRateLimitD1(
 ): Promise<Response | null> {
   const nowSeconds = Math.floor(nowMs / 1000);
   const windowStart = Math.floor(nowSeconds / WINDOW_SECONDS) * WINDOW_SECONDS;
-  const expiresAt = windowStart + WINDOW_SECONDS * 2;
+  const expiresAt = windowStart + WINDOW_SECONDS;
   const key = `${await addressHash(request)}:${windowStart}`;
 
   try {
-    await db.prepare('DELETE FROM rate_limit_buckets WHERE expires_at < ?')
+    await db.prepare('DELETE FROM rate_limit_buckets WHERE expires_at <= ?')
       .bind(nowSeconds).run();
     const row = await db.prepare(`
       INSERT INTO rate_limit_buckets (bucket_key, count, expires_at)
