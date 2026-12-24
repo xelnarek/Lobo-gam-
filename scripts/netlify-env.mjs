@@ -24,11 +24,24 @@ if (process.argv.includes("--deploy")) {
   process.exit(0);
 }
 await api("user");
+// Pin the already provisioned production project to this repository. A Netlify
+// project can be linked to the same Git repository and still be the dedicated
+// LOBO site. Never create or select a different project by a mutable name.
 const name="lobo-gam-"+id;
-const sites=await api("sites?filter=all&name="+name);
-const site=sites.find(s=>s.name===name) ?? await api("sites","POST",{name});
-if(site.name!==name || !site.account_id || !site.id || site.build_settings?.repo_url)
-  throw Error("Expected dedicated Netlify site");
+const expectedSiteId="07f24365-6999-48b4-82a0-2462324e4c3b";
+if(id!=="1506803969") throw Error("Unexpected GitHub repository ID");
+const site=await api("sites/"+expectedSiteId);
+function assertDedicatedSite(site) {
+  if(site.id!==expectedSiteId || site.name!==name || !site.account_id)
+    throw Error("Unexpected Netlify project identity");
+  const linkedRepo=site.build_settings?.repo_url;
+  if(linkedRepo) {
+    const canonical=linkedRepo.trim().toLowerCase().replace(/\/$/,"").replace(/\.git$/,"");
+    const allowed=["https://github.com/xelnarek/lobo-gam-","git@github.com:xelnarek/lobo-gam-","ssh://git@github.com/xelnarek/lobo-gam-"];
+    if(!allowed.includes(canonical)) throw Error("Netlify project is linked to a different repository");
+  }
+}
+assertDedicatedSite(site);
 appendFileSync(output,"site="+site.id+"\nurl=https://"+name+".netlify.app\n");
 console.log("Site: https://"+name+".netlify.app");
 const config=JSON.parse(readFileSync("firebase-applet-config.json","utf8"));
