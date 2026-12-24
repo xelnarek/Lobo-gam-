@@ -1,0 +1,149 @@
+name: LOBO Cloudflare Unity
+
+on:
+  push:
+    branches:
+      - main
+      - 'cloudflare-preview*'
+    paths:
+      - 'Unity/**'
+      - 'cloudflare/**'
+      - 'cloudflare.config.ts'
+      - 'vite.config.ts'
+      - 'next.config.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'app/**'
+      - 'src/**'
+      - 'public/**'
+      - '.github/workflows/cloudflare-compatibility-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-unity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Verify actual Cloudflare Worker and Unity WebGL
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      # Branches test the last previously published player without publishing it.
+      # Main may only publish the verified Unity release of that exact source commit.
+      UNITY_SOURCE_SHA: ${{ github.ref == 'refs/heads/main' && github.sha || '67a3c110b58c3a9ae7d304a9d4e3127b9de729f5' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Inspect vinext compatibility
+        run: bunx vinext check
+      - name: Validate D1 archive migration schema
+        run: node cloudflare/scripts/check-d1-schema.mjs
+      - name: Type check
+        run: bun run typecheck
+      - name: Unit tests
+        run: bunx --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
+      - name: Cloudflare adapter and game API integration tests
+        run: bunx --package=tsx@4.20.6 tsx --test cloudflare/src/*.test.ts
+      - name: Build current Next.js app as baseline
+        run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Stage exact verified player release
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="unity-webgl-${UNITY_SOURCE_SHA}"
+          mkdir -p public/unity /tmp/lobo-unity
+          BASE="https://github.com/xelnarek/Lobo-gam-/releases/download/${TAG}"
+          # Main's WebGL release is built asynchronously by a different workflow.
+          # Poll the immutable checksum, never fall back to an older commit.
+          ready=false
+          for attempt in $(seq 1 48); do
+            if curl -fsSL --max-time 10 "$BASE/LOBO-Unity-WebGL.sha256" -o /tmp/lobo-unity/LOBO-Unity-WebGL.sha256; then
+              ready=true; break
+            fi
+            sleep 15
+          done
+          if [ "$ready" != true ]; then echo "Matching WebGL release not ready"; exit 1; fi
+          curl -fsSL --retry 5 --retry-all-errors --max-time 120 "$BASE/LOBO-Unity-WebGL.zip" -o /tmp/lobo-unity/LOBO-Unity-WebGL.zip
+          (cd /tmp/lobo-unity && sha256sum -c LOBO-Unity-WebGL.sha256)
+          unzip -qo /tmp/lobo-unity/LOBO-Unity-WebGL.zip -d public/unity
+          COMMIT_REF="$UNITY_SOURCE_SHA" node scripts/prepare-unity-webgl.mjs --check
+          node cloudflare/scripts/compress-unity.mjs
+
+      - name: Build vinext Worker for Cloudflare
+        run: bun run build:vinext
+      - name: Smoke-test actual built Worker with local isolated D1
+        run: node cloudflare/scripts/smoke-worker.mjs
+
+      - name: Check isolated deployment credentials
+        id: deploy_gate
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "$CF_API_TOKEN" ] || missing+=("CLOUDFLARE_API_TOKEN")
+          [ -n "$APP_SECRET" ] || missing+=("APP_SECRET (existing value; do not rotate)")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            printf 'Cloudflare deploy is prepared but skipped. Missing repository secrets: %s\n' "${missing[*]}"
+            exit 0
+          fi
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const secret=process.env.APP_SECRET?.trim()||"";
+          if(secret.length<32||/^(replace_with_|ci-only|my_|changeme|secret|test)/i.test(secret))throw Error("A real stable APP_SECRET is required.");
+          fs.writeFileSync(".secrets.json",JSON.stringify({APP_SECRET:secret}),{mode:0o600});
+          NODE
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy existing isolated lobo-preview Worker
+        if: steps.deploy_gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 7e76c8c356171d811d9eee0bf97694b0
+        run: bunx cf deploy --prebuilt --no-provision --secrets-file .secrets.json
+
+      - name: Verify published Worker and exact Unity version
+        if: steps.deploy_gate.outputs.ready == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 7e76c8c356171d811d9eee0bf97694b0
+        run: |
+          set -euo pipefail
+          set +x
+          subdomain=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{let x=JSON.parse(s);if(!x.success||! /^[a-z0-9-]+$/.test(x.result?.subdomain||''))process.exit(1);console.log(x.result.subdomain)})")
+          url="https://lobo-preview.${subdomain}.workers.dev"
+          curl -fsSL --retry 4 --retry-all-errors "$url/unity/index.html" -o /tmp/lobo-live-index.html
+          grep -Fq '<base href="/unity/">' /tmp/lobo-live-index.html
+          curl -fsSL --retry 4 --retry-all-errors "$url/unity/unity-build.json" -o /tmp/lobo-live-build.json
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-live-build.json'));if(j.commit!==process.env.UNITY_SOURCE_SHA)process.exit(1)"
+          curl -fsSL "$url/api/health" -o /tmp/lobo-live-health.json
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-live-health.json'));if(j.engine!=='cloudflare-archive'||!j.archiveReady||j.aiGeneration!==false)process.exit(1)"
+          curl -fsSL "$url/api/gm/catalog" -o /tmp/lobo-live-catalog.json
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-live-catalog.json'));if(j.cases.length<36)process.exit(1)"
+          echo "Verified Cloudflare Unity: $url/unity/index.html"
+          echo "Verified Cloudflare Unity: $url/unity/index.html" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary deployment secrets
+        if: always()
+        run: rm -f .secrets.json
