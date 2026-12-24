@@ -19,6 +19,24 @@ on:
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
       - ".github/workflows/unity-webgl-preview.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Unity/Assets/**"
+      - "Unity/Packages/**"
+      - "Unity/ProjectSettings/**"
+      - "netlify.toml"
+      - "package.json"
+      - "bun.lock"
+      - "next.config.ts"
+      - "public/**"
+      - "netlify/database/**"
+      - "app/**"
+      - "src/**"
+      - "scripts/netlify-env.mjs"
+      - "scripts/prepare-unity-webgl.mjs"
+      - "scripts/verify-unity-hosting.test.mjs"
+      - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
     inputs:
       publish_production:
