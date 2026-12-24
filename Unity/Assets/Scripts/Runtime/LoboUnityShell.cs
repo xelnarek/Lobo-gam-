@@ -552,7 +552,7 @@ namespace Lobo.UnityRuntime
 
             var marquee = Surface(body);
             Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH     /     02:17", 12, true, _amber);
-            Text(marquee, "NOCNY DYŻUR", 34, true);
+            Text(marquee, "LOBO / NOCNY DYŻUR", 34, true);
             Text(marquee, "Na biurku leży koperta bez znaczka. W środku ktoś zostawił zdjęcie zrobione jutro.", 16);
             Text(marquee, "Zamknięte sprawy: " + PlayerPrefs.GetInt("lobo.cases",0) + "     /     Rekord: " + PlayerPrefs.GetInt("lobo.best",0), 12, false, _muted);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
@@ -579,16 +579,19 @@ namespace Lobo.UnityRuntime
                 }, _mode == modeId);
                 modeButton.style.flexGrow = 1;
                 modeButton.style.flexBasis = Length.Percent(LoboClientRules.TwoColumns(_width,_panelSettings.scale) ? 45 : 90);
-                modeButton.style.minHeight = 58;
+                modeButton.style.minHeight = 68;
+                modeButton.style.fontSize = 16;
             }
 
             Text(modeCard, Briefing(), 15, false, _paper);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
-            Action(body, "OTWÓRZ AKTA   /   " + _modeLabels[Array.IndexOf(_modeIds, _mode)].ToUpperInvariant(), StartNewCase, true);
+            var startButton = Action(body, "OTWÓRZ AKTA   /   " + _modeLabels[Array.IndexOf(_modeIds, _mode)].ToUpperInvariant(), StartNewCase, true);
+            startButton.style.minHeight = 64;
+            startButton.style.fontSize = 17;
             var connectionCard = Surface(body,"Tryby online");
             Text(connectionCard,"9 trybów sieciowych pozostaje w kliencie webowym podczas migracji. Tryby Unity powyżej nie wymagają zmiany ekranu.",13,false,_muted);
-            Action(connectionCard,"OTWÓRZ POKOJE I TRYBY ONLINE",() => Application.OpenURL(_api.ApiBaseUrl));
+            Action(connectionCard,"OTWÓRZ POKOJE I TRYBY ONLINE",() => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
             Action(body, _options ? "ZWIŃ USTAWIENIA" : "ŚWIAT, NARRATOR I USTAWIENIA", () => { _options = !_options; ShowMenu(); });
             if (!_options) return;
 
