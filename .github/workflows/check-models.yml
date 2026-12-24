@@ -1,9 +1,6 @@
 name: Check Gemini model availability
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/unity-engine-foundation]
-    paths: ['.github/workflows/check-models.yml']
 permissions: {}
 jobs:
   verify:

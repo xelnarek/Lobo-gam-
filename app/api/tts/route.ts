@@ -81,6 +81,7 @@ function extractAudioBase64(interaction: unknown): string | undefined {
   if (!interaction || typeof interaction !== 'object') return undefined;
   const rec = interaction as {
     output_audio?: { data?: unknown };
+    outputs?: Array<{ type?: string; data?: unknown }>;
     steps?: Array<{
       type?: unknown;
       content?: Array<{ type?: unknown; data?: unknown }>;
@@ -91,6 +92,10 @@ function extractAudioBase64(interaction: unknown): string | undefined {
     return rec.output_audio.data;
   }
 
+  if (Array.isArray(rec.outputs)) {
+    const audio = rec.outputs.find(part => part?.type === 'audio' && typeof part.data === 'string');
+    if (typeof audio?.data === 'string' && audio.data.length) return audio.data;
+  }
   if (Array.isArray(rec.steps)) {
     for (let i = rec.steps.length - 1; i >= 0; i -= 1) {
       const step = rec.steps[i];
@@ -206,6 +211,7 @@ export async function POST(req: NextRequest) {
       });
     } catch (err) {
       const status = getErrorStatus(err);
+      console.warn("Narration request failed", { model, status: status ?? "unknown" });
       if (status === 429) {
         lastStatus = 429;
         break;

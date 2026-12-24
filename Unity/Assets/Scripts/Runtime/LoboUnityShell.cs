@@ -135,6 +135,7 @@ namespace Lobo.UnityRuntime
                 _firebase.Configure(JsonUtility.FromJson<LoboFirebasePublicConfig>(firebaseConfig.text));
             }
 
+            _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             BuildDocument();
             ShowMenu();
@@ -431,6 +432,8 @@ namespace Lobo.UnityRuntime
             _body.style.alignSelf = _screen == "menu" ? Align.FlexStart : Align.Center;
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
             _body.style.paddingTop = 12;
+            _body.style.paddingBottom = 36;
+            _body.verticalScroller.style.width = 11;
             _body.style.paddingLeft = 12;
             _body.style.paddingRight = 12;
 
@@ -615,7 +618,11 @@ namespace Lobo.UnityRuntime
 
             var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
             subtitleToggle.value = _settings.subtitlesOnly;
-            subtitleToggle.RegisterValueChangedCallback(evt => _settings.subtitlesOnly = evt.newValue);
+            subtitleToggle.RegisterValueChangedCallback(evt => {
+                _settings.subtitlesOnly = evt.newValue;
+                PlayerPrefs.SetInt("lobo.captions",evt.newValue ? 1 : 0);
+                PlayerPrefs.Save();
+            });
             settingsCard.Add(subtitleToggle);
 
             var voiceVolume = new Slider("Głośność lektora", 0f, 1f);
@@ -810,7 +817,7 @@ namespace Lobo.UnityRuntime
             _hardcoreFailed = false;
             _startedAt = Time.realtimeSinceStartup;
             _screen = "game";
-            _status = _caseData.fallbackUsed ? "Sprawa awaryjna: " + _caseData.fallbackReason : "Akta wygenerowane. Każda czynność zostawia ślad.";
+            _status = _caseData.fallbackUsed ? "Sprawa z archiwum. Zacznij od dowodów i sprawdź alibi świadków." : "Akta wygenerowane. Każda czynność zostawia ślad.";
             ShowGame();
             SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration);
         }
@@ -846,8 +853,6 @@ namespace Lobo.UnityRuntime
             Text(hero, _caseData.title, 30, true, _paper);
             Text(hero, _caseData.spark, 15, true, _amber);
             if (_fileTab == 0) Text(hero, _caseData.narration, 15, false, _paper);
-            if (_caseData.fallbackUsed)
-                Text(hero, "TRYB ZAPASOWY AI: " + _caseData.fallbackReason, 10, false, new Color(0.95f, 0.62f, 0.30f));
 
             var stats = new VisualElement();
             stats.style.flexDirection = FlexDirection.Row;
@@ -1555,7 +1560,11 @@ namespace Lobo.UnityRuntime
                 _narrator,
                 _settings.speechRate,
                 _settings.sfxVolume,
-                error => Debug.LogWarning(error)));
+                error => {
+                    _settings.subtitlesOnly = true;
+                    _status = "Lektor niedostępny. Dalsza część sprawy będzie wyświetlana z napisami.";
+                    Debug.LogWarning("Narration unavailable, switching to captions.");
+                }));
         }
 
         private void UnsealModalClose()

@@ -53,7 +53,7 @@ The Next.js app and its backend must remain available until these functions have
 
 ## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` na gałęzi `feat/unity-engine-foundation` publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Przy zmianach wyłącznie w Next.js uruchom workflow ręcznie, jeśli jest dostępny na domyślnej gałęzi.
+Workflow `.github/workflows/unity-webgl-preview.yml` na gałęzi `main` publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Zmiany w app i src także uruchamiają publikację.
 
 W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 

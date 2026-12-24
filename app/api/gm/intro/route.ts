@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
         pastThemes,
         roomCode,
         gameId,
-        reason: aiResult.reason,
+        reason: 'Generowanie AI jest chwilowo niedostępne. Otwierasz gotową sprawę z archiwum.',
       });
       return NextResponse.json(fb);
     }
