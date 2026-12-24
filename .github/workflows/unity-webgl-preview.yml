@@ -2,12 +2,16 @@ name: LOBO Netlify
 
 on:
   push:
-    branches: [feat/unity-engine-foundation]
+    branches: [main]
     paths:
       - "Unity/Assets/**"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
       - "netlify.toml"
+      - "package.json"
+      - "bun.lock"
+      - "next.config.ts"
+      - "public/**"
       - "netlify/database/**"
       - "app/**"
       - "src/**"
@@ -163,4 +167,5 @@ jobs:
           curl -fsSI "$URL/unity/Build/unity.wasm" | grep -iq 'content-type: application/wasm'
           curl -fsSL "$URL/api/health" | jq -e '{encryptionConfigured,geminiConfigured,openaiConfigured,firebaseConfigured,sqlConfigured,ttsConfigured} | ., all'
           curl -fsSL "$URL/api/archive?scope=leaderboard" | jq -e '.leaderboard | type == "array"'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/archive")" = 401
           echo "$URL/ and $URL/unity/" >> "$GITHUB_STEP_SUMMARY"

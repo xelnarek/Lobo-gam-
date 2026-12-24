@@ -46,7 +46,7 @@ export function getConfiguredModel(): string {
 function getGeminiClient(): GoogleGenAI | null {
   if (!hasGeminiKey()) return null;
   return new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
+    apiKey: process.env.GEMINI_API_KEY?.trim(),
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 }
@@ -353,6 +353,7 @@ export async function callGeminiStructured<T>(
         ? await callGeminiProvider(params)
         : await callOpenAiProvider(params);
     if (result.ok) return result;
+    console.warn("Case generation unavailable", { provider, rateLimited: Boolean(result.rateLimited) });
     lastError = result;
   }
 

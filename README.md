@@ -4,17 +4,19 @@ Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja wyko
 
 ## Uruchom aplikację
 
-**[LOBO GAME — otwórz działającą aplikację](https://lobo-gam.vercel.app)**
+[Graj w LOBO](https://lobo-gam-1506803969.netlify.app/) · [Biuro 3D w Unity](https://lobo-gam-1506803969.netlify.app/unity/)
 
-Pełna wersja działa na Vercel (GitHub Pages obsługuje wyłącznie pliki statyczne i nie uruchamia endpointów `POST /api/gm/*`, `POST /api/tts` ani `/api/archive`).
+Strona główna obsługuje wszystkie 13 trybów, w tym pokoje sieciowe. Każdy tryb ma osobną zagadkę z cyklu „02:17”. W biurze 3D są trzy tryby solo i lokalny Pass & Play. Notatnik i głosy działają w obrębie bieżącej rozgrywki.
+
+GitHub Actions publikuje zmiany aplikacji z `main` przez workflow **LOBO Netlify**. Netlify przechowuje odrębny klucz szyfrowania i bazę PostgreSQL. Zachowaj klucz przy kolejnych wdrożeniach. Do tej bazy nie przeniesiono wcześniejszej historii z innych serwerów. Migracje są w `netlify/database/migrations`. Szczegóły konfiguracji są w [instrukcji Unity](Unity/README.md).
 
 ## Szybka diagnostyka połączeń
 
 Po wdrożeniu lub uruchomieniu lokalnym sprawdź `GET /api/health`. Endpoint zwraca wyłącznie statusy boolean (`geminiConfigured`, `openaiConfigured`, `ttsConfigured`, `firebaseConfigured`, `sqlConfigured`) oraz nazwy brakujących zmiennych — **nigdy wartości kluczy ani haseł**. Te same statusy zobaczysz w grze w menu **Ustawienia → System**.
 
-## Pełna synchronizacja sekretów: GitHub → Vercel
+## Opcjonalne wdrożenie na Vercel
 
-> **Bezpieczeństwo:** Żadne prawdziwe klucze API, tokeny Vercel ani hasła bazy SQL nie są zapisywane w kodzie ani w repozytorium Git. Dodajesz je jednorazowo w **GitHub → Settings → Secrets and variables → Actions → Repository secrets**, a workflow `.github/workflows/sync-vercel-secrets.yml` automatycznie przekazuje je bezpiecznie do Vercel (Production i Preview) bez wypisywania ich w logach.
+> **Bezpieczeństwo:** Żadne prawdziwe klucze API, tokeny Vercel ani hasła bazy SQL nie są zapisywane w kodzie ani w repozytorium Git. Dodajesz je jednorazowo w **GitHub → Settings → Secrets and variables → Actions → Repository secrets**, a workflow `.github/workflows/sync-vercel-secrets.yml` po ręcznym uruchomieniu przekazuje je do Vercel (Production i Preview) bez wypisywania ich w logach.
 
 ### Tabela sekretów repozytorium GitHub
 
