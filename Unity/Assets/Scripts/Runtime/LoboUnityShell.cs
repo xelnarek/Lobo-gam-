@@ -405,6 +405,7 @@ namespace Lobo.UnityRuntime
             _root.style.paddingBottom = 18f;
 
             var top = new VisualElement();
+            top.AddToClassList("lobo-topbar");
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
             top.style.justifyContent = Justify.SpaceBetween;
@@ -469,6 +470,7 @@ namespace Lobo.UnityRuntime
         private VisualElement Surface(VisualElement parent, string title = null)
         {
             var card = new VisualElement();
+            card.AddToClassList("lobo-card");
             card.style.backgroundColor = _panel;
             card.style.paddingLeft = 18f;
             card.style.paddingRight = 18f;
@@ -517,6 +519,7 @@ namespace Lobo.UnityRuntime
         private Button Action(VisualElement parent, string label, Action callback, bool primary = false)
         {
             var button = new Button(callback);
+            button.AddToClassList("lobo-chip");
             button.text = label;
             button.style.minHeight = 48f;
             button.style.whiteSpace = WhiteSpace.Normal;
@@ -1064,6 +1067,8 @@ namespace Lobo.UnityRuntime
                     if (suspect == null) continue;
                     bool selected = _selectedSuspectId == suspect.id;
                     var item = new VisualElement();
+                    item.AddToClassList("lobo-suspect-card");
+                    if (selected) item.AddToClassList("lobo-suspect-card--selected");
                     item.style.flexDirection = FlexDirection.Row;
                     item.style.alignItems = Align.Center;
                     item.style.justifyContent = Justify.SpaceBetween;
