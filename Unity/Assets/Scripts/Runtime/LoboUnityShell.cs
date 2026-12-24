@@ -173,13 +173,10 @@ namespace Lobo.UnityRuntime
                 {
                     float nx = (x / (float)(size - 1) - 0.5f) * 2f;
                     float ny = (y / (float)(size - 1) - 0.5f) * 2f;
-                    float distance = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny) * 0.72f);
-                    float vignette = 1f - distance * 0.62f;
-                    float warm = Mathf.Exp(-((nx - 0.62f) * (nx - 0.62f) * 5f + (ny + 0.24f) * (ny + 0.24f) * 4f));
-                    int noise = UnityEngine.Random.Range(-3, 4);
-                    byte red = (byte)Mathf.Clamp(Mathf.RoundToInt((8f + warm * 7f + noise) * vignette), 0, 255);
-                    byte green = (byte)Mathf.Clamp(Mathf.RoundToInt((9f + warm * 3f + noise) * vignette), 0, 255);
-                    byte blue = (byte)Mathf.Clamp(Mathf.RoundToInt((13f + noise) * vignette), 0, 255);
+                    int noise = UnityEngine.Random.Range(-2, 3);
+                    byte red = (byte)Mathf.Clamp(9 + noise, 0, 255);
+                    byte green = (byte)Mathf.Clamp(10 + noise, 0, 255);
+                    byte blue = (byte)Mathf.Clamp(14 + noise, 0, 255);
                     pixels[y * size + x] = new Color32(red, green, blue, 255);
                 }
             }
@@ -261,15 +258,28 @@ namespace Lobo.UnityRuntime
                 photo.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? -4f : 4f));
             }
 
-            for (int i = 0; i < 5; i++)
+            Vector3[] threadStarts =
             {
-                float x = -2.2f + i * 1.1f;
-                GameObject thread = CreateBlock(
-                    "Red thread " + i,
-                    new Vector3(x, 3.37f + Mathf.Sin(i) * 0.35f, 2.69f),
-                    new Vector3(1.13f, 0.026f, 0.018f),
-                    red);
-                thread.transform.rotation = Quaternion.Euler(0f, 0f, 16f + i * 7f);
+                new Vector3(-2.55f, 3.95f, 2.68f),
+                new Vector3(-2.2f, 2.85f, 2.68f),
+                new Vector3(-1.25f, 3.72f, 2.68f),
+                new Vector3(0.1f, 2.88f, 2.68f),
+                new Vector3(1.05f, 3.9f, 2.68f)
+            };
+            Vector3[] threadEnds =
+            {
+                new Vector3(2.45f, 2.86f, 2.68f),
+                new Vector3(2.25f, 3.92f, 2.68f),
+                new Vector3(2.7f, 3.15f, 2.68f),
+                new Vector3(-2.55f, 3.55f, 2.68f),
+                new Vector3(-2.7f, 2.95f, 2.68f)
+            };
+
+            for (int i = 0; i < threadStarts.Length; i++)
+            {
+                CreateThreadLine("Red evidence thread " + i, threadStarts[i], threadEnds[i], red);
+                CreateEvidencePin("Brass pin start " + i, threadStarts[i], brass);
+                CreateEvidencePin("Brass pin end " + i, threadEnds[i], brass);
             }
 
             var key = new GameObject("Noir key light");
@@ -310,6 +320,32 @@ namespace Lobo.UnityRuntime
 
             var frame = CreateBlock("Desk lamp shade", new Vector3(3.2f, 2.9f, -0.4f), new Vector3(0.55f, 0.22f, 0.55f), brass);
             frame.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
+        }
+
+        private void CreateThreadLine(string name, Vector3 start, Vector3 end, Material material)
+        {
+            var lineObject = new GameObject(name);
+            var line = lineObject.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.positionCount = 2;
+            line.SetPosition(0, start);
+            line.SetPosition(1, end);
+            line.startWidth = 0.018f;
+            line.endWidth = 0.014f;
+            line.numCapVertices = 4;
+            line.alignment = LineAlignment.View;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = material;
+        }
+
+        private void CreateEvidencePin(string name, Vector3 position, Material material)
+        {
+            GameObject pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            pin.name = name;
+            pin.transform.position = position;
+            pin.transform.localScale = new Vector3(0.075f, 0.075f, 0.055f);
+            pin.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private Material MakeMaterial(Color color, Color emission)
