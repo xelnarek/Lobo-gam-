@@ -1,36 +1,36 @@
 # LOBO Unity client
 
-This directory is the start of the Unity migration. It is intentionally separate from the current Next.js production application.
+Unity-native game client for LOBO. The current Next.js application remains the production backend and rollback until a Unity WebGL build has been compiled, exercised on desktop/mobile and checked for feature parity.
 
 ## Target
 
-- Unity Editor: **6000.6.12f1 (Unity 6.7 LTS)**
-- First target: WebGL 2, hosted by the existing Vercel project
-- Later targets: Android and Windows
-- Existing Next.js app remains the backend host for Gemini/OpenAI, Firebase, account/session APIs, TTS and archives.
+- Editor: **6000.6.12f1 (Unity 6.7)**.
+- First player target: WebGL 2, served from the existing Vercel project's `public/unity`.
+- Later targets: Android and Windows.
+- Existing Next.js endpoints continue to own Gemini/OpenAI generation, sealed solutions, confrontation checks, final scoring, Firebase token verification, TTS and archives.
 
-## What is in this first migration slice
+## Unity client currently implemented
 
-- `Assets/Scripts/Core/CaseDomain.cs`: Unity-independent C# investigation domain.
-- `Assets/Scripts/Runtime/LoboUnityEntry.cs`: playable IMGUI prototype with actions, suspects, interviews, evidence, timeline, forensic checks and a three-part verdict. Each decision starts unselected.
-- `Assets/Scripts/Services/LoboApiClient.cs`: thin HTTP bridge for the existing `/api/gm/intro`, `/api/gm/twist` and `/api/gm/finale` endpoints. It never contains Gemini/OpenAI server keys.
-- `Tools/SmokeTests`: .NET 8 regression harness for the deterministic domain rules.
-- `Assets/Editor/LoboBuild.cs`: Unity menu command `LOBO > Build > WebGL`, outputs to repository `public/unity`.
+- `Assets/Scripts/Runtime/LoboUnityShell.cs`: runtime UI Toolkit shell, responsive menu, case view, suspect/evidence panels, interrogations, scans, confrontations, action-scene choices, interrogation-round choices and server-scored verdict.
+- A generated 3D noir room: evidence desk, pinned board, red threads, paper files, amber point light, light flicker and floating dust.
+- `Assets/Scripts/Services/LoboContracts.cs`: typed C# payloads for existing intro/twist/finale/unseal endpoints.
+- `Assets/Scripts/Services/LoboApiClient.cs`: same-origin HTTP bridge to the existing Next.js API. No Gemini/OpenAI key or solution key is placed in the Unity player.
+- `Assets/Scripts/Services/LoboFirebaseClient.cs`: anonymous Firebase Identity Toolkit sessions for local Pass & Play seats. The existing `/api/gm/unseal` endpoint verifies each seat's own ID token before returning that seat's secret.
+- Local Pass & Play supports separate identities, private role reveal and per-player votes. Remote Firestore rooms and online party modes still use the existing web client; their room/session transport has not yet been ported.
+- Sample deterministic rule fixtures live only under `Tools/SmokeTests`; they are not in the Unity player and do not contain runtime answer keys.
 
-This is a vertical slice, not yet a full port of the existing game. The sample case and its answer key are development fixtures only; the verdict must become server-authoritative before any release build. The API bridge accepts JSON payloads, but Unity does not yet build the full typed requests or display the AI responses. Current production scenarios, AI generation, login/Firebase identity, multiplayer, sealed solution handling, archive and TTS are not yet integrated into the Unity UI. Do not remove or replace the existing React app until those integrations and scenario-parity checks are complete.
-
-## Open in Unity
+## Build in Unity
 
 1. Install Unity Hub.
-2. Install Editor version `6000.6.12f1` and add **Web Build Support**.
+2. Install Editor `6000.6.12f1` and **Web Build Support**.
 3. In Unity Hub choose **Add > Add project from disk** and select this `Unity` directory.
-4. Open scene `Assets/Scenes/LOBO.unity`.
-5. Press Play to run the local vertical slice.
-6. Use **LOBO > Build > WebGL** to generate a static build in `../public/unity`.
+4. Open `Assets/Scenes/LOBO.unity`.
+5. Press Play to run the runtime shell.
+6. Use **LOBO > Build > WebGL** to output a build to `../public/unity`.
 
-The Unity editor/IL2CPP WebGL build must be run on a machine with the Unity Editor and Web Build Support installed. The .NET smoke tests do not need a Unity license or editor.
+The current menu build is deliberately marked Development while API parity, role privacy and full Unity Editor/WebGL validation are completed. Do not publish it as the final release build yet. The build script targets uncompressed WebGL output and Vercel has matching MIME headers for WebAssembly, JavaScript and data files. Unity requires a correct `application/wasm` response type for WebAssembly streaming, and compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
 
-## Test the domain rules
+## Test the domain fixtures
 
 From the repository root:
 
@@ -38,11 +38,13 @@ From the repository root:
 dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTests.csproj
 ```
 
-## Rollout plan
+These .NET tests exercise only the deterministic sample rules. They do not replace opening the project in Unity Editor or building and testing a real WebGL player.
 
-1. Replace the local sample answer key with server-authoritative sealed solutions and a verdict submission.
-2. Migrate the current scenario schemas and AI intro/twist/finale payloads into typed C# contracts.
-3. Connect Firebase authentication/session identity and room state; keep all privileged secrets on the server.
-4. Port the core game screens, accessibility, narration and TTS behavior.
-5. Build and verify WebGL on desktop and mobile browsers; compare generated cases and outcomes with the current app.
-6. Only then change the production entry route. The existing React app remains a rollback path until the replacement proves parity.
+## Not yet ported to the Unity client
+
+- Remote Firebase room creation/join, live multi-user room synchronization, auctions, votes over multiple devices and party/court/saboteur roles.
+- Full Cloud SQL archive/history/profile surfaces.
+- Full TTS settings and audio controls from the existing app.
+- Final asset pass, cinematic animations and real WebGL build/device validation.
+
+The Next.js app and its backend must remain available until these functions have Unity equivalents and parity tests. Production routing must not switch to `/unity` before that gate is met.
