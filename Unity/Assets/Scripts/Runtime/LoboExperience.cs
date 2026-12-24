@@ -44,6 +44,7 @@ namespace Lobo.UnityRuntime
                 StopCoroutine(_experiencePump);
                 _experiencePump = null;
             }
+            _experienceAudio?.StopAll();
         }
 
         private Coroutine _experiencePump;
