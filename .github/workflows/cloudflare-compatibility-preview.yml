@@ -94,16 +94,16 @@ jobs:
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl --silent --show-error --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
+            if curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
               echo "vinext Worker preview returned HTTP 200"
               break
             fi
             sleep 2
           done
           test -s /tmp/lobo-home.html
-          curl --silent --show-error --fail http://127.0.0.1:4173/unity/index.html -o /tmp/lobo-unity.html
+          curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/unity/index.html -o /tmp/lobo-unity.html
           grep -Fq '<base href="/unity/">' /tmp/lobo-unity.html
-          curl --silent --show-error --fail http://127.0.0.1:4173/unity/unity-build.json -o /tmp/lobo-unity-build.json
+          curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/unity/unity-build.json -o /tmp/lobo-unity-build.json
           node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-unity-build.json','utf8')); if(j.commit !== '67a3c110b58c3a9ae7d304a9d4e3127b9de729f5') process.exit(1); console.log('Unity WebGL preview commit:',j.commit)"
           echo "vinext Worker and Unity WebGL static assets returned HTTP 200"
           cat /tmp/lobo-vinext-preview.log
