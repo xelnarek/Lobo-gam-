@@ -11,8 +11,10 @@ export interface D1Result<T = unknown> {
   meta?: { changes?: number };
 }
 
+export type D1Value = string | number | null | ArrayBuffer | ArrayBufferView;
+
 export interface D1PreparedStatement {
-  bind(...values: unknown[]): D1PreparedStatement;
+  bind(...values: D1Value[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
   run(): Promise<D1Result>;
@@ -88,10 +90,6 @@ interface PassPlayRow {
 const DEFAULT_STATS = {
   played: 0, won: 0, bestScore: 0, totalScore: 0, currentStreak: 0, bestStreak: 0,
 };
-
-function iso(value: string | Date): string {
-  return value instanceof Date ? value.toISOString() : value;
-}
 
 function dateIso(value: string): string {
   const date = new Date(value);
