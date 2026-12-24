@@ -1149,6 +1149,12 @@ namespace Lobo.UnityRuntime
             else
             {
                 Text(card, "Wybrany świadek: " + suspect.name + " — " + suspect.role, 12, true, _amber);
+                if (_witnessStates.TryGetValue(suspect.id ?? "", out var witnessState))
+                {
+                    Text(card, "NASTAWIENIE: " + LoboStoryEngine.MoodLabelPl(witnessState.Mood)
+                        + "  /  STRES " + witnessState.Stress + "%", 12, true, _amber);
+                    Text(card, LoboStoryEngine.MoodHintPl(witnessState.Mood), 12, false, _muted);
+                }
                 var question = new TextField("Pytanie do świadka");
                 question.value = _question;
                 question.maxLength = 140;
@@ -1305,6 +1311,31 @@ namespace Lobo.UnityRuntime
                         OnApiError("Serwer zwrócił niekompletną odpowiedź."); return;
                     }
                     if (consumesAction) SpendInvestigationAction(label);
+                    if (!string.IsNullOrWhiteSpace(request.npcId))
+                    {
+                        if (!_witnessStates.TryGetValue(request.npcId, out var witnessState))
+                        {
+                            witnessState = LoboStoryEngine.CreateWitnessState(request.npcId, _witnessStates.Count);
+                            _witnessStates[request.npcId] = witnessState;
+                        }
+                        if (request.type == "interrogate")
+                        {
+                            if (!string.IsNullOrWhiteSpace(_latestTwist.npcNewState))
+                                witnessState.LastServerState = _latestTwist.npcNewState;
+                            LoboStoryEngine.ApplyApproach(witnessState, request.interrogationApproach);
+                        }
+                        else if (request.type == "confront")
+                        {
+                            LoboStoryEngine.ApplyConfrontation(
+                                witnessState, _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(_latestTwist.npcNewState))
+                        {
+                            witnessState.LastServerState = _latestTwist.npcNewState;
+                            witnessState.Mood = LoboStoryEngine.ComputeMood(
+                                witnessState.Stress, witnessState.Hits, witnessState.Misses, witnessState.LastServerState);
+                        }
+                    }
                     if (request.type == "interrogate" && !string.IsNullOrWhiteSpace(request.question))
                     {
                         _previousQuestions.Add(request.question.Trim());
