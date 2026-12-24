@@ -60,6 +60,30 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
           # No production secrets are injected into this compatibility-only workflow.
 
+      - name: Copy verified Unity WebGL release into Cloudflare static assets
+        shell: bash
+        env:
+          UNITY_SOURCE_SHA: 67a3c110b58c3a9ae7d304a9d4e3127b9de729f5
+        run: |
+          set -euo pipefail
+          TAG="unity-webgl-${UNITY_SOURCE_SHA}"
+          mkdir -p public/unity /tmp/lobo-unity
+          curl --fail --location --silent --show-error \
+            "https://github.com/xelnarek/Lobo-gam-/releases/download/${TAG}/LOBO-Unity-WebGL.sha256" \
+            -o /tmp/lobo-unity/LOBO-Unity-WebGL.sha256
+          curl --fail --location --silent --show-error \
+            "https://github.com/xelnarek/Lobo-gam-/releases/download/${TAG}/LOBO-Unity-WebGL.zip" \
+            -o /tmp/lobo-unity/LOBO-Unity-WebGL.zip
+          (cd /tmp/lobo-unity && sha256sum -c LOBO-Unity-WebGL.sha256)
+          unzip -q /tmp/lobo-unity/LOBO-Unity-WebGL.zip -d public/unity
+          node -e "const fs=require('fs'); const p='public/unity/unity-build.json'; const j=JSON.parse(fs.readFileSync(p,'utf8')); if(j.commit !== process.env.UNITY_SOURCE_SHA) process.exit(1); console.log('Verified Unity source:',j.commit)"
+          test -n "$(find public/unity -type f -name '*.loader.js' -print -quit)"
+          test -n "$(find public/unity -type f -name '*.wasm' -print -quit)"
+          test -n "$(find public/unity -type f -name '*.data' -print -quit)"
+          echo "Unity WebGL copied into public/unity:"
+          du -sh public/unity
+          # The server-only LOBO-Archive-Engine.mjs is intentionally not downloaded.
+
       - name: Build vinext Worker for Cloudflare
         run: bun run build:vinext
 
