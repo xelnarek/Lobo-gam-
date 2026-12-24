@@ -22,7 +22,9 @@ namespace Lobo.UnityEditor
                 scenes = new[] { "Assets/Scenes/LOBO.unity" },
                 locationPathName = outputPath,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.None
+                // Development-only until the verdict is verified against the
+                // server-sealed solution. Never ship this sample build.
+                options = BuildOptions.Development | BuildOptions.AllowDebugging
             };
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
