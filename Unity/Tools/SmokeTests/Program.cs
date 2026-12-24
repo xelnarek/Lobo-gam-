@@ -67,6 +67,9 @@ Check(!LoboClientRules.CanRequestTwist(0,5,true), "failed case cannot trigger ad
 Check(LoboClientRules.CanScan(0,true,false) && !LoboClientRules.CanScan(1,true,false), "scan is a single-use special ability");
 Check(!LoboClientRules.CanScan(0,false,false), "disabled special ability remains disabled");
 Check(LoboClientRules.AdvanceRound(5)==6 && LoboClientRules.AdvanceRound(6)==6, "round never exceeds server bounds");
+Check(LoboClientRules.MaxInterrogationQuestions == 5, "interrogation history is capped at five prior questions");
+Check(!LoboClientRules.CanUseEvidence("clue",false,1,1,null,null), "missing reveal history cannot unlock evidence");
+Check(LoboClientRules.CanRevealEvidence("clue",false,1,1,null), "missing burned history does not crash or block a valid clue");
 Check(LoboClientRules.StartingActionBudget == 12, "investigation starts with twelve deliberate actions");
 Check(LoboClientRules.CanSpendActions(1,1) && !LoboClientRules.CanSpendActions(0,1), "action budget blocks free repeated actions");
 Check(LoboClientRules.SpendActions(12,1) == 11 && LoboClientRules.SpendActions(0,1) == 0, "action spending cannot become negative");
