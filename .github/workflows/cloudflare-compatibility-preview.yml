@@ -122,6 +122,11 @@ jobs:
 
       - name: Smoke-test built Worker preview
         shell: bash
+        env:
+          # Dummy-only credentials for local startup; this smoke test makes no AI calls.
+          APP_SECRET: ci-only-not-a-production-secret
+          GEMINI_API_KEY: ci-only-no-external-ai-calls
+          OPENAI_API_KEY: ci-only-no-external-ai-calls
         run: |
           bun run start:vinext -- --host 127.0.0.1 --port 4173 > /tmp/lobo-vinext-preview.log 2>&1 &
           PREVIEW_PID=$!
