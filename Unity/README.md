@@ -55,7 +55,7 @@ The Next.js app and its backend must remain available until these functions have
 
 ## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Build uruchamia się dla PR kierowanych do `main` oraz po pushu na `main`. PR i zwykły push nie publikują wersji live. Produkcyjne wdrożenie wymaga świadomego `workflow_dispatch` z parametrem `publish_production=true`; dopiero ten tryb może konfigurować i publikować projekt Netlify.
+Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Pull requesty do `main` tylko budują i walidują klienta. Push na `main` po przejściu builda publikuje zweryfikowaną wersję produkcyjną na przypisanym projekcie Netlify. Dodatkowe ręczne wdrożenie można uruchomić przez `workflow_dispatch` z `publish_production=true`.
 
 W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 
@@ -67,7 +67,7 @@ Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. P
 
 Bezpośredni build Netlify sprawdza `public/unity/unity-build.json` (commit i skróty SHA-256). Jeżeli katalog nie istnieje, pobiera publiczną paczkę z wydania `unity-webgl-<commit>` utworzonego przez GitHub Actions. Publikacja nie może użyć samego Next.js ani WebGL z innego commita. Przy braku paczki build kończy się błędem bez nadpisywania produkcji.
 
-Aby nie zużywać kredytów produkcyjnych na każdy commit, publikacja live uruchamia się wyłącznie po świadomym `workflow_dispatch` z `publish_production=true`. Zwykły push buduje i pakuje zweryfikowany WebGL; podgląd draft nie przełącza wersji live, ale może być niedostępny, jeśli Netlify wstrzymało wszystkie deploye z powodu wykorzystania limitu.
+Każdy push na `main`, który zmienia pliki objęte filtrami workflow, zużywa kredyty produkcyjne Netlify i publikuje nowy build Unity WebGL dopiero po weryfikacji artefaktu. Pull requesty nie zmieniają produkcji. Ręczne `workflow_dispatch` z `publish_production=true` pozostaje dostępne do ponownego wdrożenia. Podgląd draft nie przełącza wersji live.
 
 ### Expanded Unity investigation
 
