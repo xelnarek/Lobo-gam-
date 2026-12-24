@@ -1,7 +1,12 @@
 import type {NextConfig} from 'next';
 
+const isVinextBuild = process.env.VINEXT_BUILD === '1';
+
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  // The standalone Node.js output is for the existing Next.js/Vercel build.
+  // vinext produces Cloudflare Build Output itself and must not run Next's
+  // standalone-output finalizer against the Vite/Cloudflare directory.
+  ...(isVinextBuild ? {} : { output: 'standalone' as const }),
   serverExternalPackages: ['pg', 'firebase-admin'],
   reactStrictMode: true,
   devIndicators: false,
