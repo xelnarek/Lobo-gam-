@@ -17,7 +17,28 @@ namespace Lobo.UnityEditor
 
             Directory.CreateDirectory(outputPath);
 
-            // Vercel serves the Unity player as static files. Development builds
+            // The scene is created at runtime. Keep both Standard shader variants
+            // in the WebGL build even when the editor scene has no mesh renderers.
+            var standard = Shader.Find("Standard");
+            if (standard == null) throw new BuildFailedException("Missing Standard shader");
+            foreach (string name in new[] { "LoboSurface", "LoboGlow" })
+            {
+                string path = "Assets/Resources/" + name + ".mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null)
+                {
+                    mat = new Material(standard);
+                    if (name == "LoboGlow")
+                    {
+                        mat.EnableKeyword("_EMISSION");
+                        mat.SetColor("_EmissionColor", Color.white);
+                    }
+                    AssetDatabase.CreateAsset(mat, path);
+                }
+            }
+            AssetDatabase.SaveAssets();
+
+            // Netlify serves static player files. Development builds
             // are uncompressed; keep release builds on the same safe MIME path
             // until the host is configured for pre-compressed .br/.gz assets.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;

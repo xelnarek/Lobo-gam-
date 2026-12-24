@@ -1,5 +1,7 @@
 'use client';
 
+import { NightFile } from './NightFile';
+
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Eye, LogOut, ShieldAlert, Trash2, Users } from 'lucide-react';
@@ -1200,6 +1202,7 @@ export function MultiRoomView({
           <div className="overflow-hidden rounded-lg border border-zinc-800">
             <ThemeArtwork slug={room.settings.theme} className="h-28 w-full" />
           </div>
+          {room.gameId && <NightFile key={room.gameId} mode={room.settings.mode} gameId={room.gameId} />}
           <TensionMeter value={room.tension ?? room.settings.intensity * 8} />
           <Teleprompter
             headline={room.activeTwist?.headline || `Runda ${room.round}/${room.settings.rounds}`}

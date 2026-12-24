@@ -14,7 +14,7 @@ namespace Lobo.UnityRuntime
     public sealed class LoboApiClient : MonoBehaviour
     {
         [SerializeField] private string apiBaseOverride = "";
-        [SerializeField] private int requestTimeoutSeconds = 35;
+        [SerializeField] private int requestTimeoutSeconds = 65;
 
         public string ApiBaseUrl
         {

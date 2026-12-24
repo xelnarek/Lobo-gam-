@@ -136,9 +136,11 @@ namespace Lobo.UnityRuntime
             }
 
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
-            BuildNoirEnvironment();
             BuildDocument();
             ShowMenu();
+            // The interface remains usable if optional scene art fails on a device.
+            try { BuildNoirEnvironment(); }
+            catch (Exception error) { Debug.LogException(error); }
         }
 
         private void Update()
@@ -358,9 +360,8 @@ namespace Lobo.UnityRuntime
 
         private Material MakeMaterial(Color color, Color emission)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            var material = new Material(shader);
+            var source = Resources.Load<Material>(emission.maxColorComponent > .001f ? "LoboGlow" : "LoboSurface");
+            var material = source != null ? new Material(source) : new Material(Shader.Find("Standard"));
             material.color = color;
             if (emission.maxColorComponent > 0.001f)
             {
@@ -627,7 +628,7 @@ namespace Lobo.UnityRuntime
                 _motionReduced = evt.newValue;
                 PlayerPrefs.SetInt("lobo.still", _motionReduced ? 1 : 0);
                 PlayerPrefs.Save();
-                if (_motionReduced) _dust.Pause(); else _dust.Play();
+                if (_dust != null) { if (_motionReduced) _dust.Pause(); else _dust.Play(); }
             });
             settingsCard.Add(still);
         }
@@ -671,6 +672,8 @@ namespace Lobo.UnityRuntime
             if (_busy) return;
             if (_mode == "pass_play")
             {
+                for (int i=0; i<_seats.Count; i++)
+                    _seats[i].Name = string.IsNullOrWhiteSpace(_seats[i].Name) ? "Gracz " + (i+1) : _seats[i].Name.Trim();
                 if (_seats.Count < 2)
                 {
                     _status = "BŁĄD: Pass & Play wymaga co najmniej dwóch graczy.";
