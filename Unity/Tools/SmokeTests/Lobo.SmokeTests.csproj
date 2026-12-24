@@ -5,7 +5,4 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="../../Assets/Scripts/Core/CaseDomain.cs" Link="CaseDomain.cs" />
-  </ItemGroup>
 </Project>
