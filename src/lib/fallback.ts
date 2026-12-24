@@ -150,7 +150,7 @@ export function buildFallbackIntro(params: {
       };
       sealedSecrets[p.uid] = sealPlayerSecret(payload, roomOrSolo);
     });
-  } else if (params.settings.mode === 'party_coop' && activePlayers.length >= 3) {
+  } else if (params.settings.mode === 'party_coop' && activePlayers.length >= 2) {
     const suspects = bp.suspects;
     activePlayers.forEach((p, idx) => {
       const suspect = suspects[idx % Math.max(1, suspects.length)];

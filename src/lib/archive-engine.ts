@@ -47,7 +47,7 @@ export async function archiveRoute(route:string, raw:unknown, auth:string|null) 
       if(roomCode){
         const verified=await verifyFirebaseRoomHost(auth,roomCode);
         if(!verified.ok) return fail(verified.status,verified.error);
-        if(settings.mode.startsWith('duo_')?active.length!==2:active.length<(settings.mode==='party_court'?4:3)) return fail(400,'Nieprawidłowa liczba aktywnych graczy.');
+        if(settings.mode.startsWith('duo_')?active.length!==2:active.length<2) return fail(400,'Nieprawidłowa liczba aktywnych graczy.');
       }
       if(settings.mode==='pass_play'&&(active.length<2||new Set(active.map(p=>p.uid)).size!==active.length)) return fail(400,'Wymagane są osobne miejsca graczy.');
       let presetId=input.presetId;

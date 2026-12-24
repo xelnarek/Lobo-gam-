@@ -63,7 +63,7 @@ Check(!LoboClientRules.CanCommitActionScene(2, 2, 4, 95, false, false), "burned 
 Check(!LoboClientRules.CanCommitActionScene(2, 2, 4, 40, true, false), "busy action choices cannot be replayed");
 Check(LoboClientRules.ProgressPercent(3, 5) == 60 && LoboClientRules.ProgressPercent(7, 5) == 100 && LoboClientRules.ProgressPercent(0,0) == 0, "mode progress is bounded and safe with missing scenes");
 Check(LoboClientRules.ActionRiskLevel(-3, -2, 0) == 0 && LoboClientRules.ActionRiskLevel(22, 0, 0) == 2, "public decision impacts produce clear risk labels without using score");
-Check(LoboClientRules.OnlineMinimumPlayers("duo_coop") == 2 && LoboClientRules.OnlineMinimumPlayers("party_court") == 4 && LoboClientRules.OnlineMinimumPlayers("party_saboteur") == 3, "online minimum player count is shared with the lobby");
+Check(LoboClientRules.OnlineMinimumPlayers("duo_coop") == 2 && LoboClientRules.OnlineMinimumPlayers("party_court") == 2 && LoboClientRules.OnlineMinimumPlayers("party_saboteur") == 2, "online minimum player count is shared with the lobby");
 Check(LoboClientRules.CanCommitInterrogationRound(0,0,3,true,false) && !LoboClientRules.CanCommitInterrogationRound(0,0,3,false,false) && !LoboClientRules.CanCommitInterrogationRound(0,1,3,true,false), "unstarted rounds and stale answer callbacks cannot advance the interview");
 Check(LoboClientRules.CanStartPrivateVoting(4,4) && !LoboClientRules.CanStartPrivateVoting(4,3), "private voting waits for each player's role");
 Check(LoboClientRules.CanCommitPrivateVote(1,1,4,true,false) && !LoboClientRules.CanCommitPrivateVote(0,1,4,true,false) && !LoboClientRules.CanCommitPrivateVote(1,1,4,false,false), "private vote commits only once for the current voter");

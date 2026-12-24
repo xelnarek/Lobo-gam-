@@ -134,7 +134,7 @@ namespace Lobo.UnityRuntime
             => started && !busy && expected == current && current >= 0 && current < total;
 
         public static int OnlineMinimumPlayers(string mode)
-            => mode != null && mode.StartsWith("duo_",StringComparison.Ordinal) ? 2 : mode == "party_double" || mode == "party_court" ? 4 : 3;
+            => 2;
 
         public static bool CanStartPrivateVoting(int total, int rolesRead) => total > 0 && rolesRead >= total;
 

@@ -103,6 +103,14 @@ test('private roles require a valid identity for the same seat; host checks use 
   assert.equal((await archiveRoute('gm/unseal',role,token('b'))).status,403);
   const online={settings:{mode:'duo_coop',theme:'custom'},roomCode:'ABCDE',players};
   assert.equal((await archiveRoute('gm/intro',online,token('b'))).status,403);
+  for (const mode of ['duo_coop','duo_duel','duo_blackmail','party_saboteur','party_liars','party_chain','party_coop','party_double','party_court']) {
+    const request={...online,settings:{...online.settings,mode}};
+    assert.equal((await archiveRoute('gm/intro',{...request,players:players.slice(0,1)},token('a'))).status,400,mode+' rejects one player');
+    const two=await archiveRoute('gm/intro',request,token('a'));
+    assert.equal(two.status,200,mode+' accepts two players');
+    const dossier=IntroResponseSchema.parse(two.body);
+    assert.deepEqual(Object.keys(dossier.sealedSecrets).sort(),['a','b'],mode+' deals both roles');
+  }
   const room=await archiveRoute('gm/intro',online,token('a'));
   assert.equal(room.status,200);
   const d=IntroResponseSchema.parse(room.body);
