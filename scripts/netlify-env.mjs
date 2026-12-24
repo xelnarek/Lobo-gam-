@@ -1,3 +1,4 @@
+import {randomBytes} from "node:crypto";
 import {appendFileSync,readFileSync} from "node:fs";
 const {NETLIFY_AUTH_TOKEN:raw,GITHUB_REPOSITORY_ID:id,GITHUB_OUTPUT:output} = process.env;
 // Accept a pasted shell assignment, quoted value or Authorization header.
@@ -32,7 +33,7 @@ appendFileSync(output,"site="+site.id+"\nurl=https://"+name+".netlify.app\n");
 console.log("Site: https://"+name+".netlify.app");
 const config=JSON.parse(readFileSync("firebase-applet-config.json","utf8"));
 const vars={};
-for(const key of ["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_TTS_MODEL","OPENAI_API_KEY","OPENAI_MODEL","AI_PROVIDER","APP_SECRET","SQL_HOST","SQL_PORT","SQL_DB_NAME","SQL_USER","SQL_PASSWORD","SQL_SSL","UPSTASH_REDIS_REST_URL","UPSTASH_REDIS_REST_TOKEN"]) {
+for(const key of ["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_TTS_MODEL","OPENAI_API_KEY","OPENAI_MODEL","AI_PROVIDER","SQL_HOST","SQL_PORT","SQL_DB_NAME","SQL_USER","SQL_PASSWORD","SQL_SSL","UPSTASH_REDIS_REST_URL","UPSTASH_REDIS_REST_TOKEN"]) {
   if(process.env[key]) vars[key]=process.env[key];
 }
 for(const field of ["projectId","apiKey","authDomain","appId","storageBucket","messagingSenderId","databaseId"]) {
@@ -42,7 +43,11 @@ for(const field of ["projectId","apiKey","authDomain","appId","storageBucket","m
 const path="accounts/"+site.account_id+"/env";
 const query="?site_id="+site.id;
 const existing=await api(path+query);
-if(!vars.APP_SECRET && !existing.some(v=>v.key==="APP_SECRET")) throw Error("Missing APP_SECRET");
+// Netlify owns its own persistent key. Never rotate it during deployment.
+if (!existing.some(v=>v.key==="APP_SECRET")) {
+  vars.APP_SECRET=randomBytes(32).toString("base64");
+  console.log("Initializing a dedicated Netlify game key");
+}
 const create=[];
 for(const [key,value] of Object.entries(vars)) {
   const entry={key,values:[{context:"all",value}]};
