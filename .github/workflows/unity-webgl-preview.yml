@@ -34,10 +34,11 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           missing=()
-          [ -n "$UNITY_LICENSE" ] || missing+=("UNITY_LICENSE")
+          [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ] || missing+=("UNITY_LICENSE (Personal) or UNITY_SERIAL (Professional)")
           [ -n "$UNITY_EMAIL" ] || missing+=("UNITY_EMAIL")
           [ -n "$UNITY_PASSWORD" ] || missing+=("UNITY_PASSWORD")
           [ -n "$VERCEL_TOKEN" ] || missing+=("VERCEL_TOKEN")
@@ -61,6 +62,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           projectPath: Unity
           unityVersion: 6000.6.12f1
