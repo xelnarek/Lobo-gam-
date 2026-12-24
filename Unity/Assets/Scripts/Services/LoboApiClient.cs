@@ -1,0 +1,110 @@
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace Lobo.UnityRuntime
+{
+    /// <summary>
+    /// Thin client for the existing Next.js game API.
+    /// No Gemini/OpenAI/Firebase admin secrets belong in the Unity player.
+    /// Solo endpoints are public; room endpoints pass a Firebase ID token.
+    /// </summary>
+    public sealed class LoboApiClient : MonoBehaviour
+    {
+        [SerializeField] private string apiBaseOverride = "";
+        [SerializeField] private int requestTimeoutSeconds = 35;
+
+        public string ApiBaseUrl
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(apiBaseOverride))
+                    return apiBaseOverride.TrimEnd('/') + "/";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (!string.IsNullOrWhiteSpace(Application.absoluteURL))
+                {
+                    var current = new Uri(Application.absoluteURL);
+                    return current.GetLeftPart(UriPartial.Authority) + "/";
+                }
+#endif
+                return "https://lobo-gam.vercel.app/";
+            }
+        }
+
+        public IEnumerator CreateCase(
+            string introRequestJson,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            yield return PostJson("api/gm/intro", introRequestJson, onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator RequestTwist(
+            string twistRequestJson,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            yield return PostJson("api/gm/twist", twistRequestJson, onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator SubmitFinale(
+            string finaleRequestJson,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            yield return PostJson("api/gm/finale", finaleRequestJson, onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator PostJson(
+            string relativePath,
+            string json,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                onError?.Invoke("Brak danych żądania.");
+                yield break;
+            }
+
+            string normalizedPath = (relativePath ?? string.Empty).TrimStart('/');
+            string url = new Uri(new Uri(ApiBaseUrl), normalizedPath).ToString();
+            byte[] body = Encoding.UTF8.GetBytes(json);
+
+            using (var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
+            {
+                request.uploadHandler = new UploadHandlerRaw(body);
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.timeout = Mathf.Clamp(requestTimeoutSeconds, 5, 90);
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("Accept", "application/json");
+
+                if (!string.IsNullOrWhiteSpace(firebaseIdToken))
+                    request.SetRequestHeader("Authorization", "Bearer " + firebaseIdToken.Trim());
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    string detail = request.downloadHandler != null
+                        ? request.downloadHandler.text
+                        : string.Empty;
+                    string message = string.IsNullOrWhiteSpace(detail)
+                        ? request.error
+                        : detail;
+                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    yield break;
+                }
+
+                onSuccess?.Invoke(request.downloadHandler.text);
+            }
+        }
+    }
+}
