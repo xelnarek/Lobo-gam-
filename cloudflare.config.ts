@@ -3,6 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "lobo-preview",
+    workersDev: true,
     entrypoint: "./cloudflare/worker.ts",
     compatibilityDate: "2026-12-24",
     // Cloudflare optimizes placement against D1 and external AI/auth backends.
