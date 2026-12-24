@@ -148,9 +148,9 @@ namespace Lobo.UnityRuntime
         {
             var palette = LoboThemePalettes.Get(themeId);
             var tex = new Texture2D(64, 36, TextureFormat.RGBA32, false);
-            Color top = LoboThemePalettes.ToColor(palette.FogHex);
+            Color top = new Color(palette.Fog.R, palette.Fog.G, palette.Fog.B);
             Color bottom = Color.Lerp(top, Color.black, 0.55f);
-            Color glow = LoboThemePalettes.ToColor(palette.AccentHex);
+            Color glow = new Color(palette.Accent.R, palette.Accent.G, palette.Accent.B);
             for (int y = 0; y < 36; y++)
             {
                 float ty = y / 35f;
