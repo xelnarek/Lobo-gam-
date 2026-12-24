@@ -124,6 +124,8 @@ export const EvidenceCategorySchema = z.enum([
   'badge',
   'ticket',
   'flask',
+  'raport',
+  'przedmiot',
 ]);
 export type EvidenceCategory = z.infer<typeof EvidenceCategorySchema>;
 
