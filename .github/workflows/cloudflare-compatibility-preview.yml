@@ -3,7 +3,7 @@ name: Cloudflare compatibility preview
 on:
   push:
     branches:
-      - cloudflare-preview
+      - 'cloudflare-preview*'
   pull_request:
     branches:
       - main
