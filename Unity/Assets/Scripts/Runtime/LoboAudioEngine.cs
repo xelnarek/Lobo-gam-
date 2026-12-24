@@ -25,6 +25,7 @@ namespace Lobo.UnityRuntime
         private int _heat = 20;
         private float _nextHeartbeat;
         private bool _initialized;
+        private bool _audioUnlocked;
 
         private const int SampleRate = 22050;
 
@@ -75,7 +76,7 @@ namespace Lobo.UnityRuntime
 
         private void Update()
         {
-            if (!_initialized || !_sfxEnabled || _heartbeatClip == null) return;
+            if (!_initialized || !_audioUnlocked || !_sfxEnabled || _heartbeatClip == null) return;
             float bpm = LoboClientRules.HeartbeatBpm(_heat);
             if (bpm <= 0f) return;
             if (Time.unscaledTime >= _nextHeartbeat)
@@ -89,11 +90,30 @@ namespace Lobo.UnityRuntime
 
         private void UpdateRainState()
         {
-            if (_rainSource == null || _rainClip == null) return;
+            if (_rainSource == null || _rainClip == null || !_audioUnlocked) return;
             float target = _ambientEnabled ? _ambientVolume * _rainIntensity * 0.48f : 0f;
             _rainSource.volume = target;
             if (target > 0.005f && !_rainSource.isPlaying) _rainSource.Play();
             else if (target <= 0.005f && _rainSource.isPlaying) _rainSource.Pause();
+        }
+
+        // Unity WebGL requires an explicit user gesture before starting audio.
+        public void UnlockOnUserGesture()
+        {
+            if (!_initialized) Initialize();
+            _audioUnlocked = true;
+            UpdateRainState();
+        }
+
+        public void StopAll()
+        {
+            if (_rainSource != null && _rainSource.isPlaying) _rainSource.Stop();
+            if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
+        }
+
+        private void OnDisable()
+        {
+            StopAll();
         }
 
         public void PlayTypewriter() => PlayClip(_typeClip, 0.22f);
@@ -105,7 +125,7 @@ namespace Lobo.UnityRuntime
 
         private void PlayClip(AudioClip clip, float gain)
         {
-            if (!_sfxEnabled || _sfxSource == null || clip == null) return;
+            if (!_audioUnlocked || !_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
         }
 
