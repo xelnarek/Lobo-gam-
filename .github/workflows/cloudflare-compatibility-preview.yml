@@ -59,3 +59,22 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           # No production secrets are injected into this compatibility-only workflow.
+
+      - name: Build vinext Worker for Cloudflare
+        run: bun run build:vinext
+
+      - name: Smoke-test built Worker preview
+        shell: bash
+        run: |
+          bun run start:vinext -- --host 127.0.0.1 --port 4173 > /tmp/lobo-vinext-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --show-error --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
+              echo "vinext Worker preview returned HTTP 200"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lobo-vinext-preview.log
+          exit 1
