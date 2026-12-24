@@ -76,7 +76,7 @@ test('rejects invalid signatures, unknown key IDs, malformed tokens and absent b
     [`Bearer ${badKid}`, [jwk]],
     ['Bearer a.b.c', [jwk]],
     [null, [jwk]],
-  ] as const) {
+  ]) {
     const result = await verifyFirebaseIdToken(authorization, {
       projectId, nowSeconds: now, jwks: keys,
     });
