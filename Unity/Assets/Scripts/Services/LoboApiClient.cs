@@ -113,9 +113,7 @@ namespace Lobo.UnityRuntime
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    string detail = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
-                    string message = string.IsNullOrWhiteSpace(detail) ? request.error : detail;
-                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    onError?.Invoke(LoboClientRules.ApiFailureMessage(request.responseCode));
                     yield break;
                 }
 
@@ -144,9 +142,7 @@ namespace Lobo.UnityRuntime
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    string detail = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
-                    string message = string.IsNullOrWhiteSpace(detail) ? request.error : detail;
-                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    onError?.Invoke(LoboClientRules.ApiFailureMessage(request.responseCode));
                     yield break;
                 }
 
@@ -186,13 +182,7 @@ namespace Lobo.UnityRuntime
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    string detail = request.downloadHandler != null
-                        ? request.downloadHandler.text
-                        : string.Empty;
-                    string message = string.IsNullOrWhiteSpace(detail)
-                        ? request.error
-                        : detail;
-                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    onError?.Invoke(LoboClientRules.ApiFailureMessage(request.responseCode));
                     yield break;
                 }
 

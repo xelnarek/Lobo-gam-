@@ -185,7 +185,7 @@ export async function verifyFirebaseRoomHost(
     return { ok: false, status: 403, error: 'Nieprawidłowy kod pokoju.' };
   }
 
-  const databaseId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim() || '(default)';
+  const databaseId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim() || appletFirebaseConfig.databaseId || '(default)';
   const url =
     `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/rooms/${encodeURIComponent(roomCode)}`;
   const controller = new AbortController();

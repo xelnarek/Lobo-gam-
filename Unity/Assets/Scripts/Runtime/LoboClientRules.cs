@@ -384,6 +384,19 @@ namespace Lobo.UnityRuntime
             return 1;
         }
 
+        public static float NavigationCellWidth(float width, int columns, float gap)
+            => Math.Max(0f, (float)Math.Floor((width - Math.Max(0, columns - 1) * gap - 1f) / Math.Max(1, columns)));
+
+        public static string ApiFailureMessage(long status)
+        {
+            if (status == 429) return "Osiągnięto limit zapytań. Odczekaj chwilę i spróbuj ponownie.";
+            if (status == 0 || status >= 500) return "Centrala jest chwilowo niedostępna. Postęp gry pozostaje zapisany.";
+            if (status == 401 || status == 403) return "Brak ważnego dostępu. Połącz się ponownie z centralą.";
+            if (status == 409) return "Te akta nie odpowiadają dostępnej wersji. Zapis pozostaje bez zmian.";
+            if (status == 404) return "Wybrana funkcja nie jest teraz dostępna.";
+            return "Nie udało się przetworzyć czynności. Sprawdź dane i spróbuj ponownie.";
+        }
+
         public static int MenuNavigationColumns(float contentWidth)
         {
             if (contentWidth >= 650f) return 6;

@@ -8,6 +8,7 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private VisualElement _interrogationTimerFill;
+        private VisualElement _gameNav;
         private Label _privateVoteTimerLabel;
         private VisualElement _privateVoteTimerFill;
 
@@ -22,6 +23,7 @@ namespace Lobo.UnityRuntime
         private void DrawGameNavigation()
         {
             var bar = new VisualElement();
+            _gameNav = bar;
             bar.style.flexDirection = FlexDirection.Row;
             bar.style.flexWrap = Wrap.Wrap;
             bar.style.flexShrink = 0;
@@ -35,9 +37,12 @@ namespace Lobo.UnityRuntime
             for (int i = 0; i < labels.Length; i++)
             {
                 int current = i;
-                buttons[i] = Action(bar, (i == _fileTab ? "• " : "") + labels[i], () => SwitchGameTab(current), i == _fileTab);
-                buttons[i].style.minHeight = 38;
-                buttons[i].style.marginRight = 3;
+                buttons[i] = Action(bar, labels[i], () => SwitchGameTab(current), i == _fileTab);
+                buttons[i].style.minHeight = 44;
+                buttons[i].style.marginLeft = 0;
+                buttons[i].style.marginTop = 0;
+                buttons[i].style.marginRight = 0;
+
                 buttons[i].style.marginBottom = 4;
                 buttons[i].style.paddingLeft = buttons[i].style.paddingRight = 2;
                 buttons[i].style.fontSize = 13;
@@ -46,11 +51,16 @@ namespace Lobo.UnityRuntime
                 if (i == _fileTab) { buttons[i].style.borderBottomWidth = 3; buttons[i].style.borderBottomColor = _paper; }
             }
             bar.RegisterCallback<GeometryChangedEvent>(evt => {
-                int columns = evt.newRect.width >= 650 ? 6 : 3;
-                float width = Mathf.Max(30, evt.newRect.width / columns - 5);
-                foreach (var b in buttons) b.style.width = width;
+                int columns = LoboClientRules.MenuNavigationColumns(evt.newRect.width);
+                float width = LoboClientRules.NavigationCellWidth(evt.newRect.width, columns, 4f);
+                for (int i = 0; i < buttons.Length; i++) {
+                    buttons[i].style.width = width;
+                    buttons[i].style.minWidth = 0;
+                    buttons[i].style.marginRight = i % columns == columns - 1 ? 0f : 4f;
+                }
             });
             _root.Insert(_root.IndexOf(_body), bar);
+            FrameOffice();
         }
 
         private VisualElement AddProgress(VisualElement parent, string label, int complete, int total, Color color)

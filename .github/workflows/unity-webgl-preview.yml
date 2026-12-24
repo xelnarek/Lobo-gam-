@@ -18,6 +18,7 @@ on:
       - "scripts/netlify-env.mjs"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
+      - "scripts/vercel-unity/**"
       - ".github/workflows/unity-webgl-preview.yml"
   pull_request:
     branches: [main]
@@ -36,6 +37,7 @@ on:
       - "scripts/netlify-env.mjs"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
+      - "scripts/vercel-unity/**"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
     inputs:
@@ -185,6 +187,15 @@ jobs:
           name: LOBO-Unity-WebGL
           path: public/unity
       - run: node scripts/prepare-unity-webgl.mjs --check
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Package server-only deterministic archive
+        run: |
+          bunx --package=esbuild@0.27.0 esbuild src/lib/archive-engine.ts --bundle --platform=node --format=esm --minify --outfile=/tmp/LOBO-Archive-Engine.mjs
+          LOBO_ARCHIVE_ENGINE=/tmp/LOBO-Archive-Engine.mjs node --test scripts/vercel-unity/gateway.test.mjs
+          (cd /tmp && sha256sum LOBO-Archive-Engine.mjs > LOBO-Archive-Engine.sha256)
       - name: Create immutable commit-specific package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -193,15 +204,15 @@ jobs:
           TAG="unity-webgl-${GITHUB_SHA}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             mkdir -p /tmp/lobo-existing
-            gh release download "$TAG" --pattern 'LOBO-Unity-WebGL*' --dir /tmp/lobo-existing
-            (cd /tmp/lobo-existing && sha256sum -c LOBO-Unity-WebGL.sha256)
+            gh release download "$TAG" --pattern 'LOBO-Unity-WebGL*' --pattern 'LOBO-Archive-Engine*' --dir /tmp/lobo-existing
+            (cd /tmp/lobo-existing && sha256sum -c LOBO-Unity-WebGL.sha256 && sha256sum -c LOBO-Archive-Engine.sha256)
             unzip -p /tmp/lobo-existing/LOBO-Unity-WebGL.zip unity-build.json | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha'
           else
             (cd public/unity && zip -q -r /tmp/LOBO-Unity-WebGL.zip .)
             (cd /tmp && sha256sum LOBO-Unity-WebGL.zip > LOBO-Unity-WebGL.sha256)
-            gh release create "$TAG" /tmp/LOBO-Unity-WebGL.zip /tmp/LOBO-Unity-WebGL.sha256 \
+            gh release create "$TAG" /tmp/LOBO-Unity-WebGL.zip /tmp/LOBO-Unity-WebGL.sha256 /tmp/LOBO-Archive-Engine.mjs /tmp/LOBO-Archive-Engine.sha256 \
               --target "$GITHUB_SHA" --title "LOBO Unity WebGL ${GITHUB_SHA:0:7}" \
-              --notes "Verified WebGL player for source commit ${GITHUB_SHA}. Requires the LOBO Next.js backend." \
+              --notes "Verified WebGL player for source commit ${GITHUB_SHA}. Includes a server-only deterministic archive engine for Vercel. Never place the engine in public/unity." \
               --prerelease --latest=false
           fi
 

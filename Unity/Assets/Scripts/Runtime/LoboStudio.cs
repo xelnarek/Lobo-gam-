@@ -41,6 +41,9 @@ namespace Lobo.UnityRuntime
             _tourButton.style.flexGrow = 0;
             _tourButton.style.marginBottom = 0;
             _tourButton.style.minHeight = 38;
+            _tourButton.style.marginRight = 0;
+            _tourButton.style.fontSize = IsCompactDevice ? 12 : 14;
+            _tourButton.style.paddingLeft = _tourButton.style.paddingRight = IsCompactDevice ? 8 : 13;
             _tourButton.style.display = _busy || _showSecret || _ballotOpen ? DisplayStyle.None : DisplayStyle.Flex;
             FrameOffice();
         }
@@ -58,7 +61,7 @@ namespace Lobo.UnityRuntime
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.94f);
             // Menu uses its own theme illustration and doesn't waste phone height.
             _body.style.marginTop = 0;
-            foreach(var menuPiece in new[]{_menuNav,_menuFooter})
+            foreach(var menuPiece in new[]{_menuNav,_menuFooter,_gameNav})
             {
                 if(menuPiece==null) continue;
                 menuPiece.style.display=_tour?DisplayStyle.None:DisplayStyle.Flex;

@@ -416,23 +416,28 @@ namespace Lobo.UnityRuntime
         private VisualElement NewRoot()
         {
             _root.Clear();
-            _menuNav = _menuFooter = null;
+            _menuNav = _menuFooter = _gameNav = null;
             _root.style.flexDirection = FlexDirection.Column;
-            _root.style.paddingLeft = 10f;
-            _root.style.paddingRight = 10f;
-            _root.style.paddingTop = 10f;
-            _root.style.paddingBottom = 10f;
+            float inset = IsCompactDevice ? 5f : 10f;
+            _root.style.paddingLeft = _root.style.paddingRight = _root.style.paddingTop = _root.style.paddingBottom = inset;
 
             var top = new VisualElement();
             top.AddToClassList("lobo-topbar");
             top.style.flexWrap = Wrap.Wrap;
             top.style.flexShrink = 0;
+            if (IsCompactDevice) {
+                top.style.paddingTop = top.style.paddingBottom = 5;
+                top.style.paddingLeft = top.style.paddingRight = 7;
+                top.style.marginBottom = 5;
+            }
 
             var brandWrap = new VisualElement();
             var brand = new Label("LOBO  /  TAJNE AKTA");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _screen=="menu"?MenuAccent:_amber;
-            brand.style.fontSize = 18f;
+            brand.style.fontSize = IsCompactDevice ? 15f : 18f;
+            brandWrap.style.flexShrink = 1;
+            brandWrap.style.minWidth = 0;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
             brandWrap.Add(brand);
 
@@ -440,6 +445,7 @@ namespace Lobo.UnityRuntime
             _themeTagLabel = new Label(p.District.ToUpperInvariant() + "  /  " + p.StampCode);
             _themeTagLabel.style.color = _muted;
             _themeTagLabel.style.fontSize = 10f;
+            _themeTagLabel.style.whiteSpace = WhiteSpace.Normal;
             brandWrap.Add(_themeTagLabel);
             top.Add(brandWrap);
 
@@ -463,20 +469,21 @@ namespace Lobo.UnityRuntime
             _body.style.width = Length.Percent(100);
             _body.style.alignSelf = Align.Center;
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
-            _body.style.paddingTop = 12;
-            _body.style.paddingBottom = 36;
-            _body.verticalScroller.style.width = 9;
+            _body.style.paddingTop = IsCompactDevice ? 6 : 12;
+            _body.style.paddingBottom = IsCompactDevice ? 12 : 36;
+            _body.verticalScroller.style.width = IsCompactDevice ? 5 : 9;
             _body.verticalScroller.lowButton.style.display = DisplayStyle.None;
             _body.verticalScroller.highButton.style.display = DisplayStyle.None;
             _body.verticalScroller.style.backgroundColor = new Color(.05f,.08f,.1f);
-            _body.style.paddingLeft = 12;
-            _body.style.paddingRight = 12;
+            _body.style.paddingLeft = _body.style.paddingRight = IsCompactDevice ? 5 : 12;
 
             _interrogationTimerLabel = null; _interrogationTimerFill = null;
             _privateVoteTimerLabel = null; _privateVoteTimerFill = null;
             _vignette = new VisualElement();
             _vignette.pickingMode = PickingMode.Ignore;
             _vignette.AddToClassList("lobo-vignette");
+            float vignetteWidth = IsCompactDevice ? 3f : 10f;
+            _vignette.style.borderLeftWidth = _vignette.style.borderRightWidth = _vignette.style.borderTopWidth = _vignette.style.borderBottomWidth = vignetteWidth;
             _root.Add(_vignette);
 
             InstallOfficeView(top);
@@ -488,11 +495,9 @@ namespace Lobo.UnityRuntime
             var card = new VisualElement();
             var themePanel=(_activePalette??LoboThemePalettes.Get(_theme)).Panel;
             card.style.backgroundColor = new Color(themePanel.R,themePanel.G,themePanel.B,.96f);
-            card.style.paddingLeft = 18f;
-            card.style.paddingRight = 18f;
-            card.style.paddingTop = 15f;
-            card.style.paddingBottom = 15f;
-            card.style.marginBottom = 12f;
+            card.style.paddingLeft = card.style.paddingRight = IsCompactDevice ? 10f : 18f;
+            card.style.paddingTop = card.style.paddingBottom = IsCompactDevice ? 9f : 15f;
+            card.style.marginBottom = IsCompactDevice ? 7f : 12f;
             card.style.borderTopWidth = 1f;
             card.style.borderBottomWidth = 1f;
             card.style.borderLeftWidth = 1f;
@@ -549,6 +554,7 @@ namespace Lobo.UnityRuntime
             button.style.paddingRight = 13f;
             button.style.paddingTop = 8f;
             button.style.paddingBottom = 8f;
+            button.style.marginLeft = 0f;
             button.style.marginRight = 7f;
             button.style.marginBottom = 7f;
             Color primaryColor=_screen=="menu"?MenuAccent:_amber;
@@ -582,7 +588,7 @@ namespace Lobo.UnityRuntime
         private readonly string[] _menuTitles = { "Nocny dyżur", "Archiwum scenariuszy", "Kampania", "Pokoje online", "Profil śledczego", "Ustawienia" };
         private readonly string[] _menuCaptions = {
             "Wybierz tryb, klimat i otwórz akta. Możesz wznowić zapisaną sprawę.",
-            "Wybieraj gotowe sprawy lub uruchom nowy scenariusz generowany przez AI.",
+            "Otwórz gotową sprawę z katalogu lub wylosuj scenariusz.",
             "Odkrywaj kolejne akty, awansuj i zdobywaj osiągnięcia.",
             "Dołącz po kodzie lub utwórz pokój. Tryby specjalistyczne dostępne także w kliencie webowym.",
             "Twoja historia, ranga i najlepsze wyniki w centrali.",
@@ -982,7 +988,7 @@ namespace Lobo.UnityRuntime
         {
             _tts.Stop();
             _busy = true;
-            _status = string.IsNullOrEmpty(_presetId) ? "AI układa sprawę i zamyka rozwiązanie w kopercie…" : "Centrala otwiera wybrany scenariusz…";
+            _status = string.IsNullOrEmpty(_presetId) ? "Centrala otwiera akta i pieczętuje rozwiązanie…" : "Centrala otwiera wybrany scenariusz…";
             _settings.reducedMotion = _motionReduced;
             ShowMenu();
             _settings.mode = _mode;
@@ -1170,6 +1176,7 @@ namespace Lobo.UnityRuntime
                 else if (_mode == "pass_play") DrawPassAndPlay(body);
             }
             var hero = Surface(body);
+            if (_fileTab != 0 && IsCompactDevice) { hero.style.paddingTop = hero.style.paddingBottom = 6; }
             if (_fileTab == 0 && _mode == "solo_noir") DrawMenuIllustration(hero);
             var heroLine = new VisualElement();
             heroLine.style.flexDirection = FlexDirection.Row;
@@ -1181,7 +1188,7 @@ namespace Lobo.UnityRuntime
             Text(heroLine, "SPRAWA  /  " + (_caseData.settingLabel ?? _themeLabels[Array.IndexOf(_themeIds, _theme)]).ToUpperInvariant(), 10, true, _amber);
             Text(heroLine, "AKTA " + (_caseData.caseId ?? "").ToUpperInvariant(), 10, false, _muted);
 
-            Text(hero, _caseData.title, _fileTab == 0 ? 30 : 22, true, _paper);
+            Text(hero, _caseData.title, _fileTab == 0 ? 27 : 17, true, _paper);
             if (_fileTab == 0) Text(hero, _caseData.spark, 15, true, _amber);
             if (_fileTab == 0) Text(hero, _caseData.narration, 15, false, _paper);
 
@@ -1189,14 +1196,18 @@ namespace Lobo.UnityRuntime
             stats.style.flexDirection = FlexDirection.Row;
             stats.style.flexWrap = Wrap.Wrap;
             hero.Add(stats);
-            StatChip(stats, "RUNDA", _round.ToString());
-            StatChip(stats, "AKCJE ŚLEDCZE", _actionsRemaining + "/" + LoboClientRules.StartingActionBudget);
-            StatChip(stats, "NAPIĘCIE", _heat + "%");
-            StatChip(stats, "PUNKTY", _score.ToString());
-            StatChip(stats, "DOWODY", UsableEvidenceCount() + "/" + (_caseData.evidence == null ? 0 : _caseData.evidence.Length));
-            if (_fileTab == 0) StatChip(stats, "ZWROTY", _twistsUsed + "/" + _settings.rounds);
-            if (_fileTab == 0) DrawMeter(hero,"NAPIĘCIE",_heat,new Color(.90f,.44f,.24f));
-            DrawModeProgress(hero);
+            if (_fileTab == 0) {
+                StatChip(stats, "RUNDA", _round.ToString());
+                StatChip(stats, "AKCJE ŚLEDCZE", _actionsRemaining + "/" + LoboClientRules.StartingActionBudget);
+                StatChip(stats, "NAPIĘCIE", _heat + "%");
+                StatChip(stats, "PUNKTY", _score.ToString());
+                StatChip(stats, "DOWODY", UsableEvidenceCount() + "/" + (_caseData.evidence == null ? 0 : _caseData.evidence.Length));
+                StatChip(stats, "ZWROTY", _twistsUsed + "/" + _settings.rounds);
+                DrawMeter(hero,"NAPIĘCIE",_heat,new Color(.90f,.44f,.24f));
+                DrawModeProgress(hero);
+            } else {
+                Text(stats, "RUNDA " + _round + "  ·  AKCJE " + _actionsRemaining + "  ·  NAPIĘCIE " + _heat + "%",13,true,_muted);
+            }
             if(_mode=="solo_action" && _fileTab == 0) {
                 DrawMeter(hero,"NERWY",_nerves,new Color(.76f,.63f,.29f));
                 DrawMeter(hero,"PODEJRZENIA",_suspicion,new Color(.92f,.27f,.24f));
@@ -1404,13 +1415,33 @@ namespace Lobo.UnityRuntime
         private void DrawInvestigativeActions(VisualElement parent)
         {
             var card = Surface(parent, "Czynności śledcze");
+            var witnessList = (_caseData.suspects ?? Array.Empty<LoboSuspect>()).Where(s => s != null).ToList();
+            var witnessLabels = new List<string> { "— wybierz świadka —" };
+            witnessLabels.AddRange(witnessList.Select(s => s.name + " · " + s.role));
+            int selected = witnessList.FindIndex(s => s.id == _selectedSuspectId) + 1;
+            Text(card, "Świadek", 13, true, _muted);
+            var witnessPicker = new DropdownField(witnessLabels, selected);
+            witnessPicker.style.minHeight = 42;
+            witnessPicker.RegisterValueChangedCallback(evt => {
+                int index = witnessLabels.IndexOf(evt.newValue) - 1;
+                _selectedSuspectId = index >= 0 ? witnessList[index].id : "";
+                _question = "";
+                SaveCurrentProgress(); ShowGame();
+            });
+            card.Add(witnessPicker);
             LoboSuspect suspect = FindSuspect(_selectedSuspectId);
             if (suspect == null)
                 Text(card, "Wybierz świadka, aby rozpocząć przesłuchanie, skan lub konfrontację.", 12, false, _muted);
             else
             {
                 Text(card, "Wybrany świadek: " + suspect.name + " — " + suspect.role, 12, true, _amber);
-                var question = new TextField("Pytanie do świadka");
+                Text(card,"Pytanie do świadka",13,true,_muted);
+                var question = new TextField();
+                question.multiline = true;
+                question.style.minHeight = 66;
+                question.style.width = Length.Percent(100);
+                question.style.marginLeft = question.style.marginRight = 0;
+                question.style.whiteSpace = WhiteSpace.Normal;
                 question.value = _question;
                 question.maxLength = 140;
                 question.RegisterValueChangedCallback(evt => _question = evt.newValue);
@@ -1419,7 +1450,9 @@ namespace Lobo.UnityRuntime
                 var approachLabels = new List<string> { "Spokojnie", "Presja", "Blef" };
                 var approachIds = new[] { "calm", "pressure", "bluff" };
                 int approachIndex = Math.Max(0, Array.IndexOf(approachIds, _approach));
-                var approach = new DropdownField("Taktyka", approachLabels, approachIndex);
+                Text(card,"Taktyka",13,true,_muted);
+                var approach = new DropdownField(approachLabels, approachIndex);
+                approach.style.minHeight = 42;
                 approach.RegisterValueChangedCallback(evt =>
                 {
                     int index = approachLabels.IndexOf(evt.newValue);
@@ -1617,7 +1650,23 @@ namespace Lobo.UnityRuntime
                     if (_latestTwist != null)
                         SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
                 },
-                OnApiError));
+                message => {
+                    if (request.type == "interrogate" && _mode.StartsWith("solo_", StringComparison.Ordinal)) {
+                        var witness = FindSuspect(request.npcId);
+                        if (witness != null) {
+                            _busy = false;
+                            _latestTwist = new LoboTwistResponse {
+                                headline = "Zapisane zeznanie: " + witness.name, stamp = "AKTA LOKALNE",
+                                narration = "Centrala niedostępna. Odczytano zeznanie zapisane w aktach.",
+                                detail = "Nie uzyskano nowej informacji i nie zużyto akcji.",
+                                npcAnswer = (witness.testimony + " " + witness.alibi).Trim(), fallbackUsed = true
+                            };
+                            _status = "Zapis zachowany. Odczyt zeznania bez kosztu akcji.";
+                            SaveCurrentProgress(); ShowGame(); return;
+                        }
+                    }
+                    OnApiError(message);
+                }));
         }
 
         private void ApplyTwistResponse(LoboTwistResponse response)
@@ -2135,7 +2184,7 @@ namespace Lobo.UnityRuntime
 
         private void SpeakNarration(string text)
         {
-            if (_tts == null || _api == null || !_settings.audioEnabled || _settings.subtitlesOnly)
+            if (_tts == null || _api == null || !_settings.audioEnabled || _settings.subtitlesOnly || IsVercelArchiveCase())
                 return;
             if (string.IsNullOrWhiteSpace(text)) return;
 

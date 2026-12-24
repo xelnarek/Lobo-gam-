@@ -216,3 +216,8 @@ Check(!LoboSaveStore.CanResume(labSave), "UV state is covered by the save checks
 var oldSave = new LoboSaveState { schemaVersion = 2, caseTitle = "Archiwum", caseJson = "{}", fileTab = 4 };
 oldSave.checksum = LoboSaveStore.ComputeChecksum(oldSave);
 Check(LoboSaveStore.CanResume(oldSave), "existing schema 2 cases remain readable");
+
+Check(LoboClientRules.ApiFailureMessage(503).Contains("niedostępna") && !LoboClientRules.ApiFailureMessage(503).Contains("503"), "service quota error is presented as a readable game message");
+Check(LoboClientRules.ApiFailureMessage(429).Contains("limit"), "request limit has an actionable message");
+Check(LoboClientRules.NavigationCellWidth(330,3,4)*3+8<=330, "three mobile navigation cells plus spacing fit exactly");
+Check(LoboClientRules.NavigationCellWidth(330,3,4)>100, "mobile cells use the available width");

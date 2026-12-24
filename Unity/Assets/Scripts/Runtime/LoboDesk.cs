@@ -109,7 +109,7 @@ namespace Lobo.UnityRuntime
                 _vignette.style.borderTopColor =
                 _vignette.style.borderBottomColor =
                 _vignette.style.borderLeftColor =
-                _vignette.style.borderRightColor = new Color(0.55f, 0.08f, 0.07f, Mathf.Clamp01(targetAlpha));
+                _vignette.style.borderRightColor = new Color(0.55f, 0.08f, 0.07f, Mathf.Clamp01(targetAlpha * (IsCompactDevice ? .35f : .65f)));
             }
 
             if (_rainMaterial != null && !_motionReduced)
@@ -1005,7 +1005,7 @@ namespace Lobo.UnityRuntime
             var filtered = _catalogEntries.Where(c => string.IsNullOrEmpty(_theme) || c.theme == _theme).ToList();
             if (filtered.Count == 0)
             {
-                Text(card, "Brak gotowych akt dla świata „" + _theme + "”. Generacja AI utworzy nową sprawę.", 12, false, _muted);
+                Text(card, "Brak gotowych akt dla świata „" + _theme + "”. Wylosuj sprawę z katalogu lub wybierz inny świat.", 12, false, _muted);
                 return;
             }
 
@@ -1041,7 +1041,14 @@ namespace Lobo.UnityRuntime
 
         private void DrawCloudArchivePanel(VisualElement parent)
         {
-            var card = Surface(parent, "Profil, Historia i Ranking (Cloud SQL)");
+            var local = Surface(parent, "Prywatny profil na tym urządzeniu");
+            Text(local, "ZAMKNIĘTE AKTA: " + PlayerPrefs.GetInt("lobo.cases",0) + "  ·  REKORD: " + PlayerPrefs.GetInt("lobo.best",0) + " pkt", 15, true, _amber);
+            if (_campaign != null) {
+                Text(local, "Zwycięstwa: " + _campaign.totalCasesWon + "  ·  Najlepsza seria: " + _campaign.bestStreak, 13, false, _paper);
+                foreach(var title in (_campaign.recentCaseTitles ?? Array.Empty<string>()).Take(4)) Text(local,title,13,false,_muted);
+            }
+            Text(local,"Nowe sprawy z archiwum Vercel zapisują wynik i kampanię lokalnie; nie są wpisywane do rankingu starej centrali.",13,false,_muted);
+            var card = Surface(parent, "Ranking i historia starej centrali");
             if (_cloudArchiveLoading)
             {
                 Text(card, "Pobieranie danych z Cloud SQL…", 13, false, _muted);
@@ -1139,7 +1146,7 @@ namespace Lobo.UnityRuntime
 
         private void SaveFinaleToCloudArchive()
         {
-            if (_cloudIdentity == null || _finale == null || _caseData == null) return;
+            if (_cloudIdentity == null || _finale == null || _caseData == null || IsVercelArchiveCase()) return;
             string payload;
             if (_mode == "pass_play")
             {
@@ -1694,6 +1701,9 @@ namespace Lobo.UnityRuntime
             _theme = s.theme;
             _narrator = s.narrator;
             _customTheme = s.customTheme;
+            _settings.mode = _mode; _settings.theme = _theme; _settings.narrator = _narrator;
+            _settings.customTheme = _theme == "custom" ? _customTheme : "";
+            _settings.apiUsage = "ultra";
             _round = s.round;
             _actionsRemaining = Mathf.Clamp(s.actionsRemaining, 0, LoboClientRules.StartingActionBudget);
             _actionsSpent = Mathf.Clamp(s.actionsSpent, 0, LoboClientRules.StartingActionBudget);
@@ -1778,6 +1788,70 @@ namespace Lobo.UnityRuntime
             RunBoardAnalysis();
             _audio?.PlayPaperFlip();
             ShowGame();
+            TryRecoverArchivedSave();
+        }
+
+        private bool IsVercelArchiveCase()
+            => _caseData != null && !string.IsNullOrEmpty(_caseData.gameId) && _caseData.gameId.StartsWith("va-", StringComparison.Ordinal);
+
+        [Serializable]
+        private sealed class ArchiveRecoveryRequest
+        {
+            public LoboGameSettings settings;
+            public string caseId, title;
+            public LoboSuspect[] suspects;
+            public LoboEvidence[] evidence;
+            public LoboActionScene[] actionScenes;
+            public LoboInterrogationRound[] interrogationRounds;
+        }
+
+        [Serializable]
+        private sealed class ArchiveRecoveryResponse
+        {
+            public string gameId, solutionBlob;
+        }
+
+        private void TryRecoverArchivedSave()
+        {
+            if (_busy || IsVercelArchiveCase() || _caseData == null || !_caseData.fallbackUsed ||
+                !_mode.StartsWith("solo_", StringComparison.Ordinal) || !new Uri(_api.ApiBaseUrl).Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase)) return;
+            var saved = _caseData;
+            var request = new ArchiveRecoveryRequest {
+                settings = _settings, caseId = saved.caseId, title = saved.title,
+                suspects = saved.suspects, evidence = saved.evidence,
+                actionScenes = saved.actionScenes, interrogationRounds = saved.interrogationRounds
+            };
+            float recoveryStarted = Time.realtimeSinceStartup;
+            float remaining = _interrogationDeadline >= 0f ? Mathf.Max(0f, _interrogationDeadline - recoveryStarted) : -1f;
+            _interrogationDeadline = -1f;
+            void RestoreClock() {
+                _startedAt += Time.realtimeSinceStartup - recoveryStarted;
+                if (remaining >= 0f) _interrogationDeadline = Time.realtimeSinceStartup + remaining;
+            }
+            _busy = true;
+            _status = "Sprawdzanie zgodności zapisanych akt z nowym archiwum…";
+            ShowGame();
+            StartCoroutine(_api.PostJson("api/gm/recover", JsonUtility.ToJson(request), json => {
+                _busy = false;
+                RestoreClock();
+                ArchiveRecoveryResponse recovery = null;
+                try { recovery = JsonUtility.FromJson<ArchiveRecoveryResponse>(json); } catch (Exception) {}
+                if (ReferenceEquals(_caseData, saved) && recovery != null &&
+                    !string.IsNullOrEmpty(recovery.gameId) && recovery.gameId.StartsWith("va-", StringComparison.Ordinal) &&
+                    !string.IsNullOrEmpty(recovery.solutionBlob)) {
+                    // Only the encrypted envelope changes. All existing decisions, timers, evidence and notes remain.
+                    saved.gameId = recovery.gameId;
+                    saved.solutionBlob = recovery.solutionBlob;
+                    _status = "Odzyskano zgodne akta. Możesz kontynuować bez AI.";
+                    SaveCurrentProgress();
+                } else _status = "Nie potwierdzono zgodności akt. Twój zapis pozostał bez zmian.";
+                ShowGame();
+            }, _ => {
+                _busy = false;
+                RestoreClock();
+                _status = "Nie udało się przenieść pieczęci. Zapis i postęp pozostają bez zmian.";
+                ShowGame();
+            }));
         }
 
         private void ClearSavedCase()
