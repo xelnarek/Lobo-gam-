@@ -71,12 +71,13 @@ test('rejects invalid signatures, unknown key IDs, malformed tokens and absent b
   const [header, payload, signature] = valid.split('.');
   const invalidSignature = `${header}.${payload}.${b64url('not-a-signature')}`;
   const badKid = valid.replace('test-key-1', 'other-key');
-  for (const [authorization, keys] of [
-    [`Bearer ${invalidSignature}`, [jwk]],
-    [`Bearer ${badKid}`, [jwk]],
-    ['Bearer a.b.c', [jwk]],
-    [null, [jwk]],
-  ]) {
+  const cases: Array<{ authorization: string | null; keys: JsonWebKey[] }> = [
+    { authorization: `Bearer ${invalidSignature}`, keys: [jwk] },
+    { authorization: `Bearer ${badKid}`, keys: [jwk] },
+    { authorization: 'Bearer a.b.c', keys: [jwk] },
+    { authorization: null, keys: [jwk] },
+  ];
+  for (const { authorization, keys } of cases) {
     const result = await verifyFirebaseIdToken(authorization, {
       projectId, nowSeconds: now, jwks: keys,
     });
