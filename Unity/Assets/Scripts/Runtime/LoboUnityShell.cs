@@ -783,13 +783,16 @@ namespace Lobo.UnityRuntime
                     Text(item, evidence.category + " • " + evidence.foundAt, 9, false, _muted);
                     if (revealed) Text(item, evidence.description, 11, false, _muted);
 
-                    Action(item, revealed ? "WYBRANO" : "ODTAJNIJ DOWÓD", () =>
+                    Button evidenceButton = Action(item, revealed ? "WYBRANO" : "ODTAJNIJ DOWÓD", () =>
                     {
-                        if (burned) return;
+                        if (burned || _round < Mathf.Max(1, evidence.unlockRound)) return;
                         if (!_revealedEvidence.Contains(evidence.id)) _revealedEvidence.Add(evidence.id);
                         _selectedEvidenceId = evidence.id;
                         ShowGame();
                     }, revealed);
+                    evidenceButton.SetEnabled(!burned && _round >= Mathf.Max(1, evidence.unlockRound));
+                    if (!revealed && _round < Mathf.Max(1, evidence.unlockRound))
+                        Text(item, "Dostępne od rundy " + evidence.unlockRound, 9, false, _muted);
                 }
             }
 
@@ -1161,7 +1164,7 @@ namespace Lobo.UnityRuntime
             var request = new LoboUnsealRequest
             {
                 kind = "secret",
-                sealed = seat.SealedRole,
+                @sealed = seat.SealedRole,
                 roomCode = "solo",
                 gameId = _caseData.gameId,
                 uid = seat.Identity.Uid
@@ -1297,7 +1300,7 @@ namespace Lobo.UnityRuntime
             };
 
             string json = JsonUtility.ToJson(request);
-            json = json.Replace("\"votes\":\"\"", "\"votes\":" + BuildVotesJson());
+            json = json.Replace("\"votes\":\"{}\"", "\"votes\":" + BuildVotesJson());
             json = StripEmptyOptional(json);
 
             _busy = true;
