@@ -74,12 +74,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f public/unity/index.html
+          grep -Fq '<base href="/unity/">' public/unity/index.html
+          test -n "$(find public/unity -type f -name '*.loader.js' -print -quit)"
           test -n "$(find public/unity -type f -name '*.wasm' -print -quit)"
           test -n "$(find public/unity -type f -name '*.data' -print -quit)"
           echo "Unity WebGL build created:"
           du -sh public/unity
           find public/unity -maxdepth 3 -type f | head -50
+
+      - name: Upload Unity WebGL build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOBO-Unity-WebGL
+          path: public/unity
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Set up Node and Bun
         uses: actions/setup-node@v4
@@ -132,11 +141,3 @@ jobs:
           curl --fail --silent --show-error --retry 8 --retry-delay 5 "$PREVIEW_URL/unity" -o /tmp/unity-index.html
           grep -q 'UnityLoader\|createUnityInstance\|unity-canvas' /tmp/unity-index.html
           echo "Unity WebGL entry returned HTTP 200 and contains Unity player bootstrap."
-
-      - name: Upload Unity WebGL build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: LOBO-Unity-WebGL
-          path: public/unity
-          if-no-files-found: error
-          retention-days: 14
