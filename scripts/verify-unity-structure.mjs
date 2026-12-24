@@ -44,6 +44,11 @@ assert.ok(desk.includes("_api.CreateCase(StripEmptyOptional(JsonUtility.ToJson(r
 assert.ok(auth.includes('":runQuery"') && !auth.includes('"/players?pageSize=20"'), "native roster must use authorized structured query rather than listDocuments");
 const tts = read("Unity/Assets/Scripts/Services/LoboTtsClient.cs");
 const build = read("Unity/Assets/Editor/LoboBuild.cs");
+const webBridge = read("Unity/Assets/Plugins/WebGL/LoboViewport.jslib");
+assert.ok(build.includes("PlayerInvite.js.txt") && webBridge.includes("LoboOpenRoomInvite") && desk.includes("LoboOpenRoomInvite(_remoteRoom.Code)"), "room invites must be bridged to the native browser controls");
+assert.ok(shell.includes("DrawActiveRoomBanner(_root)") && desk.includes("KOD: " + '"'), "room code must be visible outside the scrolling lobby");
+const creation = auth.slice(auth.indexOf("IEnumerator CreateRemoteRoom"), auth.indexOf("IEnumerator JoinRemoteRoom"));
+assert.ok(creation.includes("onSuccess?.Invoke(created)") && !creation.includes("yield return FetchRemoteRoom"), "successful creation must show the code even if roster refresh is delayed");
 
 for (const required of [
   "UnityEngine.UIElements",

@@ -72,6 +72,7 @@ namespace Lobo.UnityRuntime
         [DllImport("__Internal")] private static extern int LoboWebResolutionMode();
         [DllImport("__Internal")] private static extern int LoboSaveWebResolutionMode(int mode);
         [DllImport("__Internal")] private static extern void LoboRestartWebPlayer();
+        [DllImport("__Internal")] private static extern int LoboOpenRoomInvite(string code);
         #endif
 
         private void ScalePanel()
@@ -1175,6 +1176,7 @@ namespace Lobo.UnityRuntime
             var card = Surface(parent, "Pokoje online");
             Text(card, "Poczekalnia Unity · zaproś znajomych kodem lub linkiem. Pełne tryby i finały online są dostępne w kliencie web.", 13, false, _muted);
             AddStamp(card, _firebase.HasProjectId && _firebase.IsConfigured ? "FIREBASE · GOTOWY DO POŁĄCZENIA" : "FIREBASE · BRAK KONFIGURACJI", "teal");
+            if (!string.IsNullOrEmpty(_remoteStatus)) Text(card, _remoteStatus, 14, true, _amber);
             var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
             nickField.RegisterValueChangedCallback(evt => _remoteNickInput = evt.newValue);
             card.Add(nickField);
@@ -1199,11 +1201,16 @@ namespace Lobo.UnityRuntime
             else
             {
                 bool isHost = _remoteIdentity != null && _remoteRoom.HostUid == _remoteIdentity.Uid;
-                AddStamp(card, "POKÓJ " + _remoteRoom.Code, "teal");
-                string invite = _api.ApiBaseUrl.TrimEnd('/') + "/unity/index.html?room=" + _remoteRoom.Code;
+                Text(card, "KOD TWOJEGO POKOJU", 14, true, _paper);
+                var codeLabel = Text(card, _remoteRoom.Code, 38, true, new Color(.73f, 1f, .9f));
+                codeLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                codeLabel.style.flexShrink = 0;
+                codeLabel.style.backgroundColor = new Color(.025f,.14f,.15f);
+                codeLabel.style.paddingTop = 8; codeLabel.style.paddingBottom = 8;
+                string invite = RemoteInviteUrl(_remoteRoom.Code);
                 var inviteField = new TextField("Link zaproszenia Unity") { value = invite, isReadOnly = true };
                 card.Add(inviteField);
-                Action(card, "KOPIUJ LINK", () => { GUIUtility.systemCopyBuffer = invite; _remoteStatus = "Link zaproszenia skopiowany (kod: " + _remoteRoom.Code + ")."; ShowMenu(); });
+                Action(card, "KOPIUJ / UDOSTĘPNIJ ZAPROSZENIE", OpenRemoteInvite, true);
                 Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 13, true, _amber);
                 foreach (var pl in _remoteRoom.Players)
                     Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
@@ -1214,7 +1221,7 @@ namespace Lobo.UnityRuntime
                 card.Add(actionRow);
                 Action(actionRow, "ODŚWIEŻ STAN", () => PollRemoteRoomNow());
                 if (isHost && _remoteRoom.Phase == "lobby")
-                    Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true).SetEnabled(!_remoteBusy);
+                    Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true).SetEnabled(!_remoteBusy && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
                 if (_remoteRoom.CaseFile != null)
                 {
                     var dossier = _remoteRoom.CaseFile;
@@ -1279,9 +1286,40 @@ namespace Lobo.UnityRuntime
                 Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
             }
 
-            if (!string.IsNullOrEmpty(_remoteStatus))
-                Text(card, _remoteStatus, 12, false, _amber);
             Action(card, "OTWÓRZ PEŁNY KLIENT WEB (9 TRYBÓW)", () => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
+        }
+
+        private string RemoteInviteUrl(string code)
+        {
+            return _api.ApiBaseUrl.TrimEnd('/') + "/unity/index.html?room=" + code;
+        }
+
+        private void OpenRemoteInvite()
+        {
+            if (_remoteRoom == null || !LoboFirebaseClient.IsValidRoomCode(_remoteRoom.Code)) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (LoboOpenRoomInvite(_remoteRoom.Code) == 1) return;
+            _remoteStatus = "Otwórz pole linku i skopiuj ręcznie lub udostępnij kod " + _remoteRoom.Code + ".";
+#else
+            try { GUIUtility.systemCopyBuffer = RemoteInviteUrl(_remoteRoom.Code); _remoteStatus = "Link zaproszenia skopiowany."; }
+            catch (Exception) { _remoteStatus = "Skopiuj link ręcznie lub podaj kod " + _remoteRoom.Code + "."; }
+#endif
+            ShowMenu();
+        }
+
+        private void DrawActiveRoomBanner(VisualElement parent)
+        {
+            if (_screen != "menu" || _menuSection != 3 || _remoteRoom == null) return;
+            var bar = new VisualElement();
+            bar.style.flexDirection = FlexDirection.Row; bar.style.flexWrap = Wrap.Wrap;
+            bar.style.justifyContent = Justify.SpaceBetween; bar.style.alignItems = Align.Center;
+            bar.style.flexShrink = 0; bar.style.backgroundColor = new Color(.035f,.15f,.16f);
+            bar.style.paddingLeft = 12; bar.style.paddingRight = 5; bar.style.paddingTop = 4;
+            bar.style.marginBottom = 6;
+            var label = Text(bar, "KOD: " + _remoteRoom.Code, 23, true, new Color(.73f,1f,.9f));
+            label.style.flexShrink = 0;
+            Action(bar, "ZAPROŚ", OpenRemoteInvite, true);
+            parent.Add(bar);
         }
 
         private void EnsureRemoteIdentity(Action<LoboFirebaseIdentity> onReady)
@@ -1303,7 +1341,7 @@ namespace Lobo.UnityRuntime
                 _remoteStatus = "Tworzenie pokoju w Firestore…";
                 ShowMenu();
                 StartCoroutine(_firebase.CreateRemoteRoom(id, _remoteNickInput, _theme, _onlineModes[_onlineModeIndex],
-                    snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; _remoteStatus = "Pokój utworzony. Udostępnij kod: " + snap.Code; ShowMenu(); },
+                    snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 1f; _remoteStatus = "Pokój utworzony. Udostępnij kod: " + snap.Code; _menuSection = 3; _remotePanelOpen = true; ShowMenu(); OpenRemoteInvite(); },
                     err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
             });
         }

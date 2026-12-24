@@ -451,6 +451,7 @@ namespace Lobo.UnityRuntime
 
             _root.Add(top);
             if (_screen == "menu" && !_busy) DrawMenuNavigation(_root);
+            DrawActiveRoomBanner(_root);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;

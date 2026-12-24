@@ -69,3 +69,57 @@ test('resolution respects mode-specific pixel budgets',()=>{
   }
   assert.equal(scale(0,0,0,0),1);
 });
+
+// Native web clipboard requires a browser click, not a Unity canvas callback.
+const inviteScript=readFileSync(new URL('../Unity/Assets/Editor/PlayerInvite.js.txt',import.meta.url),'utf8');
+function inviteContext({clip,legacy=false}={}) {
+  const context={window:{location:{origin:'https://lobo-unity.vercel.app'}},navigator:{clipboard:clip},document:{execCommand:()=>legacy},URL};
+  runInNewContext(inviteScript,context);
+  return context;
+}
+test('valid room is exposed as a direct Unity invite on the current origin',()=>{
+  const {window}=inviteContext();
+  assert.equal(window.loboRoomInviteUrl('ABCDE'),'https://lobo-unity.vercel.app/unity/index.html?room=ABCDE');
+  assert.equal(window.loboRoomInviteUrl('O111X'),'');
+  assert.equal(window.loboRoomInviteUrl('<img>'),'');
+});
+test('copy reports success only after clipboard promise resolves',async()=>{
+  let captured='';
+  const {window}=inviteContext({clip:{writeText:async text=>{captured=text;}}});
+  const field={value:'ABCDE',focus(){},select(){},setSelectionRange(){}};
+  assert.equal(await window.loboCopyRoomInvite(field),true);
+  assert.equal(captured,'ABCDE');
+});
+test('blocked clipboard selects the field for manual copying without false success',async()=>{
+  let selected=false;
+  const {window}=inviteContext({clip:{writeText:async()=>{throw new Error('denied');}}});
+  const field={value:'ABCDE',focus(){},select(){selected=true;},setSelectionRange(){}};
+  assert.equal(await window.loboCopyRoomInvite(field),false);
+  assert.equal(selected,true);
+});
+test('legacy clipboard fallback is allowed when browser confirms copy',async()=>{
+  const {window}=inviteContext({legacy:true});
+  const field={value:'ABCDE',focus(){},select(){},setSelectionRange(){}};
+  assert.equal(await window.loboCopyRoomInvite(field),true);
+});
+test('native invite presents code, link and independent copy controls', async()=>{
+  const nodes=[];
+  function element(tag){
+    const handlers={};
+    return {tag,children:[],handlers,appendChild(child){this.children.push(child);},setAttribute(){},addEventListener(type,fn){handlers[type]=fn;},showModal(){this.open=true;},close(){this.open=false;},remove(){this.removed=true;},focus(){},select(){},setSelectionRange(){}};
+  }
+  let copied='';
+  const context={window:{location:{origin:'https://lobo-unity.vercel.app'}},URL,navigator:{clipboard:{writeText:async text=>{copied=text;}}},document:{getElementById:()=>null,createElement:element,body:{appendChild(n){nodes.push(n);}}}};
+  runInNewContext(inviteScript,context);
+  assert.equal(context.window.loboOpenRoomInvite('ABCDE'),true);
+  assert.equal(nodes[0].open,true);
+  const inputs=nodes[0].children.filter(e=>e.tag==='input');
+  assert.equal(inputs[0].value,'ABCDE');
+  assert.equal(inputs[1].value,'https://lobo-unity.vercel.app/unity/index.html?room=ABCDE');
+  const linkButton=nodes[0].children.find(e=>e.textContent==='Kopiuj link');
+  await linkButton.handlers.click();
+  assert.equal(copied,inputs[1].value);
+  assert.equal(nodes[0].children.find(e=>e.className==='lobo-invite-status').textContent,'Link skopiowany.');
+  nodes[0].children.find(e=>e.textContent==='Wróć do gry').handlers.click();
+  assert.equal(nodes[0].removed,true);
+});

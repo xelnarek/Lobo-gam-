@@ -12,5 +12,9 @@ mergeInto(LibraryManager.library, {
       return 1;
     } catch (_) { return 0; }
   },
-  LoboRestartWebPlayer: function () { window.location.reload(); }
+  LoboRestartWebPlayer: function () { window.location.reload(); },
+  LoboOpenRoomInvite: function (codePtr) {
+    try { return window.loboOpenRoomInvite(UTF8ToString(codePtr)) ? 1 : 0; }
+    catch (_) { return 0; }
+  }
 });

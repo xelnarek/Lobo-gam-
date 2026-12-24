@@ -221,7 +221,14 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
 
-            yield return FetchRemoteRoom(code, hostIdentity, onSuccess, onError);
+            // The room and host membership are both confirmed. Expose the code immediately;
+            // roster refresh is independent and must not hide a successfully created room.
+            var created = new LoboRemoteRoomSnapshot {
+                Code = code, HostUid = hostIdentity.Uid, Phase = "lobby", Round = 1,
+                Theme = theme ?? "prl", Mode = mode ?? "party_saboteur"
+            };
+            created.Players.Add(new LoboRemotePlayer { Uid = hostIdentity.Uid, Nick = cleanNick, IsHost = true });
+            onSuccess?.Invoke(created);
         }
 
         public IEnumerator JoinRemoteRoom(
