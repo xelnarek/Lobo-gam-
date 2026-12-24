@@ -19,7 +19,7 @@ namespace Lobo.UnityRuntime
         {
             _width = Screen.width;
             _height = Screen.height;
-            _panelSettings.scale = Mathf.Clamp(Mathf.Min(_width / 368f, Mathf.Max(1f, _height / 850f)), .72f, 3f);
+            _panelSettings.scale = Mathf.Clamp(Mathf.Min(_width / 368f, _height / 620f), .65f, 2f);
         }
 
         private void UpdateRoom()
@@ -92,7 +92,7 @@ namespace Lobo.UnityRuntime
         {
             var witness=FindSuspect(_selectedSuspectId);
             var clue=_caseData.evidence?.FirstOrDefault(e=>e.id==_selectedEvidenceId);
-            if(witness==null || clue==null || _burnedEvidence.Contains(clue.id)) return;
+            if(witness==null || clue==null || clue.burned || _burnedEvidence.Contains(clue.id) || clue.unlockRound > _round || !_revealedEvidence.Contains(clue.id)) return;
             string line=witness.name+"   /   "+clue.title+"   /   "+clue.foundAt;
             if(!_links.Contains(line)) _links.Add(line);
             _fileTab=3;
@@ -113,7 +113,7 @@ namespace Lobo.UnityRuntime
             board.Add(note);
             Text(board,"Notatka pozostaje na tym urządzeniu do końca sprawy. Jest widoczna dla osób przy stole.",12,false,_muted);
             var log=Surface(parent,"Dziennik czynności");
-            foreach(string entry in _actionNotes.AsEnumerable().Reverse()) Text(log,entry);
+            foreach(string entry in _actionNotes.AsEnumerable().Reverse().Take(40)) Text(log,entry);
         }
 
         private void DrawDispatch(VisualElement parent)
