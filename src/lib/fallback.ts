@@ -61,9 +61,10 @@ export function ensureSoloActionSceneDepth(
   const secondaryClue = publicEvidence[1] ?? primaryClue;
   const firstWitness = blueprint.suspects[0];
   const secondWitness = blueprint.suspects[1] ?? firstWitness;
-  const firstName = firstWitness?.name ?? 'świadek';
-  const secondName = secondWitness?.name ?? 'drugi świadek';
-  const firstVersion = firstWitness?.alibi ?? firstWitness?.testimony ?? 'wersja wymaga potwierdzenia';
+  const firstName = (firstWitness?.name ?? 'świadek').slice(0, 30);
+  const secondName = (secondWitness?.name ?? 'drugi świadek').slice(0, 30);
+  const firstVersion = (firstWitness?.alibi || firstWitness?.testimony || 'wersja wymaga potwierdzenia').slice(0, 70);
+  const settingName = blueprint.settingLabel.slice(0, 55);
   const clueTitle = primaryClue?.title ?? 'pierwszy zabezpieczony ślad';
   const cluePlace = primaryClue?.foundAt || blueprint.settingLabel;
   const secondClueTitle = secondaryClue?.title ?? clueTitle;
@@ -73,7 +74,7 @@ export function ensureSoloActionSceneDepth(
     {
       id: baseId + '-s4',
       title: 'Oś czasu zaczyna pękać',
-      narration: 'W aktach miejsca „' + blueprint.settingLabel + '” zestawiasz wersję ' + firstName +
+      narration: 'W aktach „' + settingName + '” zestawiasz wersję ' + firstName +
         ' („' + firstVersion.slice(0, 110) + '”) z dotychczas zabezpieczonym materiałem. Nie każda rozbieżność oznacza winę.',
       choices: [
         { id: 'A', label: 'Porównujesz godziny z protokołem', consequence: 'Oddzielasz potwierdzony czas od przypuszczeń i zapisujesz lukę do sprawdzenia.', nervesDelta: -3, tensionDelta: -2, suspicionDelta: -3, scoreDelta: 30 },
@@ -95,7 +96,7 @@ export function ensureSoloActionSceneDepth(
     {
       id: baseId + '-s6',
       title: 'Ostatnie potwierdzenie',
-      narration: 'Przed zamknięciem akt musisz zdecydować, czy materiał z miejsca „' + cluePlace +
+      narration: 'Przed zamknięciem akt musisz zdecydować, czy materiał z miejsca „' + cluePlace.slice(0, 55) +
         '” wystarcza do mocnej konfrontacji, czy potrzebuje jeszcze jednego niezależnego potwierdzenia.',
       choices: [
         { id: 'A', label: 'Zabezpieczasz pełny łańcuch dowodowy', consequence: 'Oryginał, kopia i kolejność zdarzeń trafiają do protokołu. To najpewniejsza podstawa werdyktu.', nervesDelta: -4, tensionDelta: -4, suspicionDelta: -5, scoreDelta: 40 },
@@ -105,9 +106,17 @@ export function ensureSoloActionSceneDepth(
     },
   ];
 
+  const usedIds = new Set(scenes.map((scene) => scene.id));
   for (const scene of additional) {
     if (scenes.length >= 6) break;
-    scenes.push({ ...scene, id: baseId + '-s' + (scenes.length + 1) });
+    let suffix = scenes.length + 1;
+    let id = baseId + '-s' + suffix;
+    while (usedIds.has(id)) {
+      suffix += 1;
+      id = baseId + '-s' + suffix;
+    }
+    usedIds.add(id);
+    scenes.push({ ...scene, id });
   }
   return scenes;
 }
