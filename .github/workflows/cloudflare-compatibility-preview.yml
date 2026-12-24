@@ -155,9 +155,12 @@ jobs:
           test -s /tmp/lobo-home.html
           # The CI APP_SECRET is deliberately a placeholder, so health must report
           # encryption as unavailable while still proving the dynamic API route runs.
-          HEALTH_STATUS=$(curl --max-time 8 --silent --show-error -o /tmp/lobo-health.json -w '%{http_code}' http://127.0.0.1:4173/api/health)
-          if [ "$HEALTH_STATUS" != "503" ]; then
-            echo "Health endpoint returned unexpected HTTP status: $HEALTH_STATUS"
+          set +e
+          HEALTH_STATUS=$(curl --max-time 15 --silent --show-error -o /tmp/lobo-health.json -w '%{http_code}' http://127.0.0.1:4173/api/health)
+          HEALTH_CURL_EXIT=$?
+          set -e
+          if [ "$HEALTH_CURL_EXIT" -ne 0 ] || [ "$HEALTH_STATUS" != "503" ]; then
+            echo "Health endpoint request failed or returned unexpected HTTP status: ${HEALTH_STATUS:-no-status} (curl exit: $HEALTH_CURL_EXIT)"
             echo "Health response body:"
             cat /tmp/lobo-health.json 2>/dev/null || true
             echo
