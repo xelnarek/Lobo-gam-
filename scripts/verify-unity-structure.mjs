@@ -73,8 +73,6 @@ for (const requiredExperience of [
   "DrawNewspaperEditionCard",
 ]) {
   assert.ok(experience.includes(requiredExperience), `Unity experience runtime is missing ${requiredExperience}`);
-}{
-  assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
 }
 
 for (const requiredDesk of [
