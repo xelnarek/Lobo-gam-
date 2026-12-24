@@ -68,3 +68,9 @@ Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. P
 Bezpośredni build Netlify sprawdza `public/unity/unity-build.json` (commit i skróty SHA-256). Jeżeli katalog nie istnieje, pobiera publiczną paczkę z wydania `unity-webgl-<commit>` utworzonego przez GitHub Actions. Publikacja nie może użyć samego Next.js ani WebGL z innego commita. Przy braku paczki build kończy się błędem bez nadpisywania produkcji.
 
 Aby nie zużywać kredytów produkcyjnych na każdy commit, publikacja live uruchamia się wyłącznie po świadomym `workflow_dispatch` z `publish_production=true`. Zwykły push buduje i pakuje zweryfikowany WebGL; podgląd draft nie przełącza wersji live, ale może być niedostępny, jeśli Netlify wstrzymało wszystkie deploye z powodu wykorzystania limitu.
+
+### Expanded Unity investigation
+
+The in-client scenario archive loads the server's public catalog, with pagination and a world filter. Selecting a curated case skips AI intro generation; solutions and interrogation keys remain sealed on the server. Six new chronicles cover PRL, hotel, spy, cyberpunk, science fiction and classic crime. The mandatory Solo Action scenes and timed Solo Interrogate rounds advance independently of the twelve optional investigation actions, so using up evidence/interview actions never prevents a finale. Time limits depend on difficulty (50/40/30/20 seconds). The finale shows server-scored interrogation feedback.
+
+The runtime room uses baked procedural concrete, walnut, cork, aged paper, skyline and portrait textures, mixed lighting for all thirteen themes, contextual camera framing and tension meters. Automatic, performance and cinematic profiles adjust shadows, antialiasing and particles; reduced-motion mode disables flicker/drift. Profiles persist on the device. Actual frame rates depend on hardware.

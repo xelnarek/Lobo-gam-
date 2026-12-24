@@ -77,4 +77,10 @@ Check(!LoboClientRules.CanSpendActions(3,0) && !LoboClientRules.CanSpendActions(
 Check(LoboClientRules.UiScale(844,390)>=.8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390,LoboClientRules.UiScale(390,844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920,LoboClientRules.UiScale(1920,1080)), "desktop uses two columns");
+Check(!LoboClientRules.CanFinalizeSolo("solo_action",1,3,40,0,0,false), "action mode cannot skip unplayed scenes");
+Check(LoboClientRules.CanFinalizeSolo("solo_action",3,3,90,0,0,false), "action mode completes without suspect selection");
+Check(LoboClientRules.CanFinalizeSolo("solo_action",1,3,95,0,0,false), "burned cover ends action mode");
+Check(!LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,1,3,false), "interrogation requires all rounds");
+Check(LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,3,3,false), "interrogation completes with all sealed answers");
+Check(LoboClientRules.InterrogationSeconds(4)==20 && LoboClientRules.InterrogationSeconds(1)==50, "difficulty governs interrogation timer");
 Console.WriteLine("LOBO Unity core smoke checks: OK");

@@ -60,10 +60,24 @@ namespace Lobo.UnityRuntime
     public sealed class LoboIntroRequest
     {
         public LoboGameSettings settings;
+        public string presetId = "";
         public LoboPlayerSummary[] players = new LoboPlayerSummary[0];
         public string[] pastThemes = new string[0];
         public string roomCode;
     }
+
+    [Serializable]
+    public sealed class LoboCatalogEntry
+    {
+        public string id;
+        public string theme;
+        public string title;
+        public string spark;
+        public string settingLabel;
+    }
+
+    [Serializable]
+    public sealed class LoboCatalogResponse { public LoboCatalogEntry[] cases = new LoboCatalogEntry[0]; }
 
     [Serializable]
     public sealed class LoboSuspect
@@ -265,6 +279,9 @@ namespace Lobo.UnityRuntime
     }
 
     [Serializable]
+    public sealed class LoboInterrogationFeedback { public int round; public bool correct; public string reason; }
+
+    [Serializable]
     public sealed class LoboFinaleResponse
     {
         public string gameId;
@@ -285,6 +302,7 @@ namespace Lobo.UnityRuntime
         public string penaltySuggestion;
         public string chronicleText;
         public LoboScoreLine[] breakdown = new LoboScoreLine[0];
+        public LoboInterrogationFeedback[] interrogationFeedback = new LoboInterrogationFeedback[0];
         public bool fallbackUsed;
     }
 

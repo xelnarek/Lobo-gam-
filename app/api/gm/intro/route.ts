@@ -19,7 +19,7 @@ import { CryptoConfigError, sealPlayerSecret, sealSolution } from '@/src/lib/cry
 import { verifyFirebaseRoomHost } from '@/src/lib/auth';
 import { validateMystery } from '@/src/lib/deduction-validator';
 import { ABILITY_POOL, FORBIDDEN_WORD_POOL, ITEM_POOL } from '@/src/lib/fallback-extras';
-import { buildFallbackIntro, pickHotSeatQuestions, pickPenalty } from '@/src/lib/fallback';
+import { ALL_FALLBACK_CASES, buildFallbackIntro, pickHotSeatQuestions, pickPenalty } from '@/src/lib/fallback';
 import { callGeminiStructured } from '@/src/lib/gemini';
 import { readBoundedJson } from '@/src/lib/http-guard';
 import { enforceAiRateLimit } from '@/src/lib/rate-limit';
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { settings, players, pastThemes, roomCode } = parsed.data;
+  const { settings, players, pastThemes, roomCode, presetId } = parsed.data;
   if (roomCode) {
     const hostAuth = await verifyFirebaseRoomHost(req.headers.get('authorization'), roomCode);
     if (!hostAuth.ok) {
@@ -98,6 +98,12 @@ export async function POST(req: NextRequest) {
   const roomOrSolo = roomCode || 'solo';
 
   try {
+    if (presetId) {
+      if (!ALL_FALLBACK_CASES.some(c => c.id === presetId && c.theme === settings.theme)) {
+        return NextResponse.json({error:'Nie znaleziono scenariusza dla wybranego świata.'},{status:400});
+      }
+      return NextResponse.json(buildFallbackIntro({settings:effectiveSettings,players,pastThemes,roomCode,gameId,presetId,reason:'Wybrany scenariusz z archiwum LOBO.'}));
+    }
     const aiResult = await callGeminiStructured({
       systemInstruction: buildSystemPrompt(effectiveSettings),
       userPrompt: buildIntroUserPrompt(effectiveSettings, activePlayers, pastThemes),

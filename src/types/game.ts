@@ -395,6 +395,7 @@ export const PlayerSummaryInputSchema = z.object({
 export type PlayerSummaryInput = z.infer<typeof PlayerSummaryInputSchema>;
 
 export const IntroRequestSchema = z.object({
+  presetId: z.string().min(1).max(80).optional(),
   settings: GameSettingsSchema,
   players: z.array(PlayerSummaryInputSchema).max(12).default([]),
   pastThemes: z.array(z.string().max(100)).max(20).default([]),

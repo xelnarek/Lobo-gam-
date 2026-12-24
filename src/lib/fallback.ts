@@ -20,6 +20,7 @@ import { FALLBACK_CASES_B } from './fallback-cases-b';
 import { FALLBACK_CASES_C } from './fallback-cases-c';
 import { FALLBACK_CASES_EXTRA } from './fallback-cases-extra';
 import { FALLBACK_CASES_EXTRA_B } from './fallback-cases-extra-b';
+import { FALLBACK_CASES_UNITY } from './fallback-cases-unity';
 import {
   ABILITY_POOL,
   FALLBACK_TWISTS,
@@ -40,6 +41,7 @@ export const ALL_FALLBACK_CASES: FallbackCaseBlueprint[] = [
   ...FALLBACK_CASES_C,
   ...FALLBACK_CASES_EXTRA,
   ...FALLBACK_CASES_EXTRA_B,
+  ...FALLBACK_CASES_UNITY,
 ];
 
 function pickCase(theme: ThemeSlug, pastThemes: readonly string[] = [], seed: number): FallbackCaseBlueprint {
@@ -107,11 +109,13 @@ export function buildFallbackIntro(params: {
   gameId?: string;
   reason?: string;
   seed?: number;
+  presetId?: string;
 }): IntroResponse {
   const gameId = params.gameId ?? crypto.randomUUID();
   const roomOrSolo = params.roomCode || 'solo';
   const seed = params.seed ?? Math.floor(Date.now() / 1000);
-  const bp = pickCase(params.settings.theme, params.pastThemes ?? [], seed);
+  const bp = params.presetId ? ALL_FALLBACK_CASES.find(c => c.id === params.presetId && c.theme === params.settings.theme) : pickCase(params.settings.theme, params.pastThemes ?? [], seed);
+  if (!bp) throw new Error("Nie znaleziono scenariusza dla wybranego świata.");
   const activePlayers = getActivePlayers(params.players);
   const isParty =
     !params.settings.mode.startsWith('solo_') &&

@@ -40,6 +40,16 @@ namespace Lobo.UnityRuntime
         public static bool CanScan(int used, bool enabled, bool failed)
             => enabled && !failed && used < ScanLimit;
 
+        public static bool CanFinalizeSolo(string mode, int actionIndex, int actionTotal, int suspicion, int answers, int questionTotal, bool failed)
+        {
+            if (failed) return true;
+            if (mode == "solo_action") return suspicion >= 95 || actionTotal > 0 && actionIndex >= actionTotal;
+            if (mode == "solo_interrogate") return questionTotal > 0 && answers >= questionTotal;
+            return true;
+        }
+
+        public static int InterrogationSeconds(int intensity) => 50 - (Math.Max(1,Math.Min(4,intensity))-1)*10;
+
         public static int AdvanceRound(int currentRound) => Math.Max(1, Math.Min(6,currentRound + 1));
 
         public static float UiScale(int width, int height)

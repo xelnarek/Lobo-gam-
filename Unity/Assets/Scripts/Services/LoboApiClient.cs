@@ -34,6 +34,17 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        public IEnumerator GetCatalog(Action<string> onSuccess, Action<string> onError)
+        {
+            using (var request = UnityWebRequest.Get(new Uri(new Uri(ApiBaseUrl), "api/gm/catalog").ToString())) {
+                request.timeout = 20;
+                request.SetRequestHeader("Accept", "application/json");
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success) onSuccess?.Invoke(request.downloadHandler.text);
+                else onError?.Invoke("Archiwum scenariuszy jest chwilowo niedostępne.");
+            }
+        }
+
         public IEnumerator CreateCase(
             string introRequestJson,
             Action<string> onSuccess,

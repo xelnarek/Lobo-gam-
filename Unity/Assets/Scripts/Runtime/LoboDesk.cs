@@ -26,6 +26,7 @@ namespace Lobo.UnityRuntime
         {
             if (_width != Screen.width || _height != Screen.height) {
                 ScalePanel();
+                ApplyGraphics();
                 // Recreate the responsive columns only when the viewport changes.
                 if (_screen == "menu") ShowMenu();
                 else if (_screen == "game" && !_busy && !_showSecret && !_ballotOpen) ShowGame();
@@ -33,13 +34,11 @@ namespace Lobo.UnityRuntime
             }
             if (_office == null) return;
             float t = _motionReduced ? 0f : Time.unscaledTime;
-            bool menu = _screen == "menu";
-            Vector3 eye = menu ? new Vector3(3.75f, 2.45f, -5.3f) : new Vector3(-1.3f, 2.75f, -6.5f);
+            CameraComposition(out Vector3 eye,out Vector3 focus);
             eye.x += Mathf.Sin(t * .22f) * .17f;
             eye.y += Mathf.Sin(t * .34f) * .04f;
             float blend = _motionReduced ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f);
             _office.transform.position = Vector3.Lerp(_office.transform.position, eye, blend);
-            Vector3 focus = menu ? new Vector3(-1.6f,2.25f,1.8f) : new Vector3(.3f,2.8f,2f);
             _office.transform.rotation = Quaternion.Slerp(_office.transform.rotation,
                 Quaternion.LookRotation(focus - _office.transform.position), blend);
 
@@ -51,7 +50,7 @@ namespace Lobo.UnityRuntime
             camera.backgroundColor = new Color(.014f,.039f,.069f);
             if (!camera.GetComponent<AudioListener>()) camera.gameObject.AddComponent<AudioListener>();
             Material steel = MakeMaterial(new Color(.035f,.055f,.066f), Color.black);
-            Material glass = MakeMaterial(new Color(.06f,.15f,.2f),new Color(.05f,.24f,.32f));
+            Material glass = CityMaterial();
             Material light = MakeMaterial(new Color(1f,.75f,.39f),new Color(1f,.52f,.16f));
             CreateBlock("Back wall",new Vector3(0,3,3.8f),new Vector3(22,9,.2f),steel);
             CreateBlock("Night window",new Vector3(5.5f,3.25f,3.55f),new Vector3(3.2f,4.7f,.1f),glass);
@@ -65,9 +64,7 @@ namespace Lobo.UnityRuntime
             }
             for(int i=0;i<6;i++) {
                 float x=-2.55f+i*1.02f, y=3.25f+(i%2)*.18f;
-                CreateBlock("Contact print", new Vector3(x,y+.06f,2.74f),new Vector3(.43f,.44f,.012f),steel);
-                CreateBlock("Portrait",new Vector3(x,y+.11f,2.72f),new Vector3(.14f,.18f,.012f),paper);
-                CreateBlock("Coat",new Vector3(x,y-.10f,2.72f),new Vector3(.29f,.10f,.012f),paper);
+                CreateBlock("Contact print", new Vector3(x,y+.06f,2.74f),new Vector3(.43f,.52f,.012f),ContactPrint(i));
                 CreateBlock("Index",new Vector3(x,y-.24f,2.72f),new Vector3(.32f,.022f,.012f),steel);
             }
             // Simple static silhouettes add depth without adding runtime physics.
