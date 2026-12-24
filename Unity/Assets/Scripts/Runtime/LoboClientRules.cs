@@ -10,20 +10,29 @@ namespace Lobo.UnityRuntime
         public const int LocalSeatLimit = 8;
         public const int ScanLimit = 1; // matches the existing web special ability
         public const int MaxConfrontMistakes = 20;
+        public const int MaxInterrogationQuestions = 5;
+        public const int StartingActionBudget = 12;
 
         public static bool CanUseEvidence(string id, bool burned, int unlockRound, int currentRound,
             IEnumerable<string> revealed, IEnumerable<string> burnedIds)
         {
             return !string.IsNullOrEmpty(id) && !burned && currentRound >= Math.Max(1, unlockRound)
-                && revealed.Contains(id) && !burnedIds.Contains(id);
+                && revealed != null && revealed.Contains(id)
+                && (burnedIds == null || !burnedIds.Contains(id));
         }
 
         public static bool CanRevealEvidence(string id, bool burned, int unlockRound, int currentRound,
             IEnumerable<string> burnedIds)
         {
             return !string.IsNullOrEmpty(id) && !burned && currentRound >= Math.Max(1, unlockRound)
-                && !burnedIds.Contains(id);
+                && (burnedIds == null || !burnedIds.Contains(id));
         }
+
+        public static bool CanSpendActions(int remaining, int cost)
+            => cost > 0 && remaining >= cost;
+
+        public static int SpendActions(int remaining, int cost)
+            => CanSpendActions(remaining, cost) ? remaining - cost : remaining;
 
         public static bool CanRequestTwist(int used, int configuredRounds, bool failed)
             => !failed && used < Math.Max(2, Math.Min(5, configuredRounds));

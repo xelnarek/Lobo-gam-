@@ -1,6 +1,6 @@
 # LOBO Unity client
 
-Unity-native game client for LOBO. The current Next.js application remains the production backend and rollback until a Unity WebGL build has been compiled, exercised on desktop/mobile and checked for feature parity.
+Unity-native game client for LOBO. Unity WebGL is the game client entry point; the existing Next.js application remains the API/backend for case generation, sealed solutions, scoring, Firebase and narration. The legacy web client remains available for functions not yet ported to Unity.
 
 ## Target
 
@@ -12,6 +12,8 @@ Unity-native game client for LOBO. The current Next.js application remains the p
 ## Unity client currently implemented
 
 - `Assets/Scripts/Runtime/LoboUnityShell.cs`: runtime UI Toolkit shell, responsive menu, case view, suspect/evidence panels, interrogations, scans, confrontations, action-scene choices, interrogation-round choices and server-scored verdict.
+- Investigation pacing: each case starts with **12 actions**. Revealing a new item of evidence, interrogating, scanning, confronting, requesting a twist, choosing an action-scene branch or using the desk dispatch spends one action. Already revealed evidence can be selected without a cost. Witness questions are capped at five per case and the current question is no longer duplicated in its own history.
+- `02:17 / Wątek poboczny`: Unity includes the mode-specific Night Shift riddle for noir, action, interrogation and local Pass & Play. It has a one-shot answer, optional hint and (for a correct answer) a press/seal ending. This side file does not alter the main case score or timer.
 - A generated 3D noir room: evidence desk, pinned board, red threads, paper files, amber point light, light flicker and floating dust.
 - `Assets/Scripts/Services/LoboContracts.cs`: typed C# payloads for existing intro/twist/finale/unseal endpoints.
 - `Assets/Scripts/Services/LoboApiClient.cs`: same-origin HTTP bridge to the existing Next.js API. No Gemini/OpenAI key or solution key is placed in the Unity player.
@@ -29,7 +31,7 @@ Unity-native game client for LOBO. The current Next.js application remains the p
 5. Press Play to run the runtime shell.
 6. Use **LOBO > Build > WebGL** to output a build to `../public/unity`.
 
-The WebGL preview is built without debugging. Production gameplay remains in Next.js until feature parity is verified. Netlify serves uncompressed WebAssembly as `application/wasm`. Compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
+The WebGL player is built without debugging and served at `/unity/`; the Next.js API remains authoritative for case generation, sealed answers, confrontation checks and final scoring. The legacy web client is retained for online rooms and modes not yet ported to Unity (open it with `?client=web`). Netlify serves uncompressed WebAssembly as `application/wasm`. Compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
 
 ## Test the domain fixtures
 
@@ -53,7 +55,7 @@ The Next.js app and its backend must remain available until these functions have
 
 ## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` najpierw kompiluje i zapisuje niezależny artefakt WebGL. Dopiero po sukcesie kompilacji konfiguruje właściwy projekt Netlify i publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Zmiany w app i src także uruchamiają publikację.
+Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Build uruchamia się dla PR kierowanych do `main` oraz po pushu na `main`. PR i zwykły push nie publikują wersji live. Produkcyjne wdrożenie wymaga świadomego `workflow_dispatch` z parametrem `publish_production=true`; dopiero ten tryb może konfigurować i publikować projekt Netlify.
 
 W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 
