@@ -13,10 +13,10 @@ namespace Lobo.UnityRuntime
         private CaseSession _session;
         private Vector2 _scroll;
         private string _message = "Wybierz miejsce oględzin. Czas jest ograniczony — nie da się sprawdzić wszystkiego.";
-        private string _selectedSuspect = "adrian";
-        private string _selectedEvidence = "access_log";
-        private string _selectedMethod = CaseSession.CorrectMethod;
-        private string _selectedMotive = CaseSession.CorrectMotive;
+        private string _selectedSuspect = "";
+        private string _selectedEvidence = "";
+        private string _selectedMethod = "";
+        private string _selectedMotive = "";
 
         private static readonly string[] SuspectIds = { "adrian", "lena", "roman" };
         private static readonly string[] Methods =
@@ -150,7 +150,13 @@ namespace Lobo.UnityRuntime
         private void DrawInterrogation()
         {
             SuspectRecord suspect = _session.GetSuspect(_selectedSuspect);
-            if (suspect == null) return;
+            if (suspect == null)
+            {
+                GUILayout.Space(8);
+                GUILayout.Label("3. PRZESŁUCHANIE", SectionStyle());
+                GUILayout.Label("Najpierw wybierz świadka. Każde podejście zużywa jednostkę czasu.", WrapStyle());
+                return;
+            }
             GUILayout.Space(8);
             GUILayout.Label("3. PRZESŁUCHANIE: " + suspect.Name.ToUpperInvariant(), SectionStyle());
             GUILayout.Label(suspect.LastStatement, WrapStyle());
@@ -191,7 +197,9 @@ namespace Lobo.UnityRuntime
         {
             GUILayout.Space(8);
             GUILayout.Label("5. WERDYKT — WYBÓR MA KONSEKWENCJE", SectionStyle());
-            GUILayout.Label("Podejrzany: " + _selectedSuspect, SmallStyle());
+            GUILayout.Label("Podejrzany: " + (string.IsNullOrEmpty(_selectedSuspect) ? "nie wybrano" : _selectedSuspect), SmallStyle());
+            GUILayout.Label("Metoda: " + (string.IsNullOrEmpty(_selectedMethod) ? "nie wybrano" : _selectedMethod), SmallStyle());
+            GUILayout.Label("Motyw: " + (string.IsNullOrEmpty(_selectedMotive) ? "nie wybrano" : _selectedMotive), SmallStyle());
             GUILayout.BeginHorizontal();
             for (int i = 0; i < Methods.Length; i++)
             {
@@ -206,7 +214,17 @@ namespace Lobo.UnityRuntime
                 ActionButton(_selectedMotive == motive ? "✓ " + motive : motive, () => _selectedMotive = motive);
             }
             GUILayout.EndHorizontal();
-            ActionButton("ZŁÓŻ WERDYKT", () => Run(_session.SubmitVerdict(_selectedSuspect, _selectedMethod, _selectedMotive)));
+            ActionButton("ZŁÓŻ WERDYKT", () =>
+            {
+                if (string.IsNullOrEmpty(_selectedSuspect) ||
+                    string.IsNullOrEmpty(_selectedMethod) ||
+                    string.IsNullOrEmpty(_selectedMotive))
+                {
+                    _message = "Werdykt wymaga trzech osobnych decyzji: sprawcy, metody i motywu.";
+                    return;
+                }
+                Run(_session.SubmitVerdict(_selectedSuspect, _selectedMethod, _selectedMotive));
+            });
         }
 
         private void DrawFinalReport()
@@ -223,10 +241,10 @@ namespace Lobo.UnityRuntime
             {
                 _session = new CaseSession();
                 _message = "Nowa sprawa. Tym razem nie spal dowodów.";
-                _selectedSuspect = "adrian";
-                _selectedEvidence = "access_log";
-                _selectedMethod = CaseSession.CorrectMethod;
-                _selectedMotive = CaseSession.CorrectMotive;
+                _selectedSuspect = "";
+                _selectedEvidence = "";
+                _selectedMethod = "";
+                _selectedMotive = "";
             });
         }
 
