@@ -864,6 +864,20 @@ namespace Lobo.UnityRuntime
             _interrogationDeadline = -1; _interrogationTimerLabel = null;
             _nerves = 20;
             _links.Clear();
+            _storyThreads.Clear();
+            _witnessStates.Clear();
+            if (_threadRoot != null) { Destroy(_threadRoot); _threadRoot = null; }
+            foreach (var portrait in _portraitCache.Values)
+                if (portrait != null) Destroy(portrait);
+            _portraitCache.Clear();
+            _dispatchEpisode = null;
+            _experienceCaseKey = "";
+            _dispatchAct = 1;
+            _dispatchSummary = "";
+            _dispatchPressLine = "";
+            _sabotageUsed = 0;
+            _nextAutosave = 0f;
+            _experienceBody = null;
             _revealedEvidence.Clear();
             _fileTab = 0;
             foreach (var e in _caseData.evidence ?? new LoboEvidence[0])
