@@ -31,6 +31,23 @@ namespace Lobo.UnityRuntime
         public string Summary { get; set; } = "";
     }
 
+    public enum LoboTableRoleKind
+    {
+        Investigator = 0,
+        Mole = 1,
+        Archivist = 2,
+        Courier = 3,
+        Shadow = 4
+    }
+
+    public sealed class LoboTableRoleInfo
+    {
+        public LoboTableRoleKind Kind { get; set; }
+        public string Label { get; set; } = "";
+        public string AbilityTitle { get; set; } = "";
+        public string AbilitySummary { get; set; } = "";
+    }
+
     // Shared by the real Unity player and the .NET regression suite.
     public static class LoboClientRules
     {
@@ -207,6 +224,97 @@ namespace Lobo.UnityRuntime
                         : "Większość głosów wskazuje jednego podejrzanego (" + max + " głosy)."
             };
         }
+
+        public static readonly LoboTableRoleInfo[] TableRoles =
+        {
+            new LoboTableRoleInfo
+            {
+                Kind = LoboTableRoleKind.Investigator,
+                Label = "Śledczy",
+                AbilityTitle = "Szybkie Śledztwo",
+                AbilitySummary = "Jednorazowo odzyskuje +1 akcję i obniża napięcie o 8%."
+            },
+            new LoboTableRoleInfo
+            {
+                Kind = LoboTableRoleKind.Mole,
+                Label = "Kret",
+                AbilityTitle = "Cicha Infiltracja",
+                AbilitySummary = "Podnosi napięcie o 10% i może namieszać w podejrzeniach."
+            },
+            new LoboTableRoleInfo
+            {
+                Kind = LoboTableRoleKind.Archivist,
+                Label = "Archiwista",
+                AbilityTitle = "Wgląd w Akta",
+                AbilitySummary = "Natychmiast odtajnia kolejny ukryty dowód bez kosztu akcji."
+            },
+            new LoboTableRoleInfo
+            {
+                Kind = LoboTableRoleKind.Courier,
+                Label = "Kurier",
+                AbilityTitle = "Wiadomość 02:17",
+                AbilitySummary = "Obniża karę czasową o 15 s i porządkuje tempo rundy."
+            },
+            new LoboTableRoleInfo
+            {
+                Kind = LoboTableRoleKind.Shadow,
+                Label = "Cień",
+                AbilityTitle = "Zasłona Dymna",
+                AbilitySummary = "Redukuje napięcie przy stole o 12% i tonuje podejrzenia."
+            }
+        };
+
+        public static LoboTableRoleInfo GetTableRole(LoboTableRoleKind kind)
+        {
+            foreach (var role in TableRoles)
+                if (role.Kind == kind) return role;
+            return TableRoles[0];
+        }
+
+        public static LoboTableRoleKind[] AssignTableRoles(int seatCount, int seed)
+        {
+            int count = Math.Max(0, Math.Min(LocalSeatLimit, seatCount));
+            var result = new LoboTableRoleKind[count];
+            if (count == 0) return result;
+
+            var pool = new List<LoboTableRoleKind>
+            {
+                LoboTableRoleKind.Investigator,
+                LoboTableRoleKind.Mole,
+                LoboTableRoleKind.Archivist,
+                LoboTableRoleKind.Courier,
+                LoboTableRoleKind.Shadow
+            };
+
+            // Deterministic Fisher-Yates shuffle without System.Random bias across seats.
+            int s = Math.Abs(seed == int.MinValue ? 41 : seed);
+            for (int i = 0; i < count; i++)
+            {
+                if (i == 0)
+                {
+                    result[i] = LoboTableRoleKind.Investigator;
+                    continue;
+                }
+                if (i == 1)
+                {
+                    result[i] = LoboTableRoleKind.Mole;
+                    continue;
+                }
+                int pick = (s + i * 7 + i * i) % (pool.Count - 2);
+                result[i] = pool[2 + pick];
+            }
+
+            // Rotate slightly based on seed so seat 0 isn't always Investigator.
+            int shift = s % count;
+            if (shift == 0) return result;
+            var rotated = new LoboTableRoleKind[count];
+            for (int i = 0; i < count; i++)
+                rotated[(i + shift) % count] = result[i];
+            return rotated;
+        }
+
+        public static bool CanUseRoleAbility(bool alreadyUsed, bool failed, bool hasActiveSeat)
+            => hasActiveSeat && !failed && !alreadyUsed;
 
         public static float UiScale(int width, int height)
         {

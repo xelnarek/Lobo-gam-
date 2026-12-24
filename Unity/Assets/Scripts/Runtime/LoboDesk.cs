@@ -34,13 +34,13 @@ namespace Lobo.UnityRuntime
         private bool _options, _ballotOpen, _nightFileHintUsed;
         private bool _introActive;
         private bool _catalogLoaded, _catalogLoading;
-        private bool _sfxEnabled = true, _ambientEnabled = true;
+        private bool _sfxEnabled = true;
         private bool _cloudArchiveOpen, _cloudArchiveLoading;
         private bool _remotePanelOpen, _remoteBusy;
 
         private string _notebook = "", _dispatch = "", _nightFileChoice = "", _nightFileResolution = "";
         private string _presetId = "", _catalogError = "";
-        private string _dispatchAct1Choice = "", _dispatchAct2Choice = "", _dispatchPressLine = "", _dispatchSummary = "";
+        private string _dispatchAct1Choice = "", _dispatchAct2Choice = "", _dispatchAct3Choice = "", _dispatchPressLine = "", _dispatchSummary = "";
         private string _sabotageHint = "";
         private string _savedSummary = "";
         private string _cloudArchiveError = "";
@@ -94,6 +94,7 @@ namespace Lobo.UnityRuntime
             UpdateAudioConfig();
             UpdateVoteClock();
             UpdateRemoteRoomPoll();
+            HandleSceneClick();
 
             if (_vignette != null)
             {
@@ -133,6 +134,12 @@ namespace Lobo.UnityRuntime
                 focus = new Vector3(0.4f, 2.2f, 1.5f);
             }
             else if (_screen == "game" && _fileTab == 3)
+            {
+                // Close framing over the desk magnifier & dossiers for the forensic lab.
+                eye = new Vector3(0.4f, 2.35f, -5.6f);
+                focus = new Vector3(0.05f, 1.05f, 0.2f);
+            }
+            else if (_screen == "game" && _fileTab == 4)
             {
                 // Pull closer to the cork evidence board when reviewing red threads.
                 eye = new Vector3(0f, 3.45f, -4.4f);
@@ -267,10 +274,19 @@ namespace Lobo.UnityRuntime
         {
             if (_activePalette == null) _activePalette = LoboThemePalettes.Get(_theme);
             if (_keyLight != null)
-                _keyLight.color = new Color(_activePalette.KeyLight.R, _activePalette.KeyLight.G, _activePalette.KeyLight.B);
+            {
+                Color keyCol = new Color(_activePalette.KeyLight.R, _activePalette.KeyLight.G, _activePalette.KeyLight.B);
+                _keyLight.color = _uvModeEnabled ? Color.Lerp(keyCol, new Color(0.42f, 0.30f, 0.96f), 0.72f) : keyCol;
+            }
+            if (_rimLight != null)
+            {
+                _rimLight.color = _uvModeEnabled ? new Color(0.58f, 0.36f, 1f) : new Color(0.50f, 0.68f, 0.96f);
+                _rimLight.intensity = _uvModeEnabled ? 2.6f : 1.45f;
+            }
             if (_lampLight != null)
             {
-                _lampLight.color = new Color(_activePalette.LampLight.R, _activePalette.LampLight.G, _activePalette.LampLight.B);
+                Color lampCol = new Color(_activePalette.LampLight.R, _activePalette.LampLight.G, _activePalette.LampLight.B);
+                _lampLight.color = _uvModeEnabled ? Color.Lerp(lampCol, new Color(0.62f, 0.44f, 1f), 0.55f) : lampCol;
                 float baseIntensity = 1.42f + (_heat / 100f) * 0.35f;
                 if (_motionReduced)
                 {
@@ -288,8 +304,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAudioConfig()
         {
             if (_audio == null) return;
-            float rain = _activePalette != null ? _activePalette.RainIntensity : 0.7f;
-            _audio.Configure(_sfxEnabled, _ambientEnabled, _settings.sfxVolume, _ambientVolume, rain, _heat);
+            _audio.Configure(_sfxEnabled, _settings.sfxVolume, _heat);
         }
 
         private void DressRoom(Camera camera, Material brass, Material paper, Material wood)
@@ -450,8 +465,13 @@ namespace Lobo.UnityRuntime
             _audio?.PlayPin();
             RunBoardAnalysis();
             RebuildDynamicThreads3D();
+            if (_boardThreads.Count >= 3 && _campaign != null)
+            {
+                LoboCampaignStore.UnlockAchievement(_campaign, "thread_master");
+                SaveCampaignState();
+            }
             SaveCurrentProgress();
-            _fileTab = 3;
+            _fileTab = 4;
             ShowGame();
         }
 
@@ -590,17 +610,17 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
-            if (_dispatchAct >= 3 || _dispatch.Length > 0 && _dispatchAct >= 3)
+            if (_dispatchAct >= 4)
             {
-                AddStamp(card, "ARCHIWUM 02:17", "amber");
+                AddStamp(card, "ARCHIWUM 02:17–02:51", "amber");
                 Text(card, string.IsNullOrEmpty(_dispatchSummary) ? _dispatch : _dispatchSummary, 14, false, _paper);
                 if (!string.IsNullOrEmpty(_dispatchPressLine))
-                    Text(card, "DOPISKEM DO PRASY: " + _dispatchPressLine, 12, true, _amber);
+                    Text(card, "DOPISEK DO PRASY: " + _dispatchPressLine, 12, true, _amber);
                 return;
             }
 
-            LoboDispatchAct act = _dispatchAct == 1 ? _dispatchEpisode.Act1 : _dispatchEpisode.Act2;
-            AddStamp(card, "AKT " + act.ActNumber + " / 2", _dispatchAct == 1 ? "amber" : "teal");
+            LoboDispatchAct act = LoboStoryEngine.GetBranchingDispatchAct(_dispatchEpisode, _dispatchAct, _dispatchAct1Choice, _dispatchAct2Choice);
+            AddStamp(card, "AKT " + act.ActNumber + " / 3", _dispatchAct == 1 ? "amber" : (_dispatchAct == 2 ? "teal" : "red"));
             Text(card, act.Title, 16, true, _amber);
             Text(card, act.Scene, 14, false, _paper);
 
@@ -634,13 +654,22 @@ namespace Lobo.UnityRuntime
                         : _dispatchSummary + " " + current.Outcome;
                     _dispatch = _dispatchSummary;
                     if (_dispatchAct == 1) _dispatchAct1Choice = current.Id;
-                    else _dispatchAct2Choice = current.Id;
+                    else if (_dispatchAct == 2) _dispatchAct2Choice = current.Id;
+                    else
+                    {
+                        _dispatchAct3Choice = current.Id;
+                        if (_campaign != null)
+                        {
+                            LoboCampaignStore.UnlockAchievement(_campaign, "dispatch_archivist");
+                            SaveCampaignState();
+                        }
+                    }
                     _dispatchAct++;
                     _actionNotes.Add("02:17 — " + current.Stamp + ": " + current.Outcome);
                     _audio?.PlayStamp();
                     SaveCurrentProgress();
                     ShowGame();
-                }, _dispatchAct == 2);
+                }, _dispatchAct >= 2);
                 if (_dispatchAct == 1) btn.SetEnabled(_actionsRemaining > 0);
             }
         }
@@ -813,6 +842,12 @@ namespace Lobo.UnityRuntime
             if (res.NeedsRunoff)
             {
                 _runoffRound++;
+                _resolvedRunoffThisCase = true;
+                if (_campaign != null)
+                {
+                    LoboCampaignStore.UnlockAchievement(_campaign, "runoff_judge");
+                    SaveCampaignState();
+                }
                 _runoffCandidates.Clear();
                 _runoffCandidates.AddRange(res.Leaders);
                 _currentVoterIndex = 0;
@@ -1486,6 +1521,11 @@ namespace Lobo.UnityRuntime
                     actionSceneIndex = _actionSceneIndex,
                     interrogationRoundIndex = _interrogationRoundIndex,
                     dispatchAct = _dispatchAct,
+                    dispatchAct1Choice = _dispatchAct1Choice,
+                    dispatchAct2Choice = _dispatchAct2Choice,
+                    dispatchAct3Choice = _dispatchAct3Choice,
+                    labComparisonsDone = _labComparisonsDone,
+                    uvModeEnabled = _uvModeEnabled,
                     dispatchSummary = _dispatchSummary,
                     dispatchPressLine = _dispatchPressLine,
                     selectedSuspectId = _selectedSuspectId,
@@ -1585,6 +1625,12 @@ namespace Lobo.UnityRuntime
             _actionSceneIndex = s.actionSceneIndex;
             _interrogationRoundIndex = s.interrogationRoundIndex;
             _dispatchAct = s.dispatchAct;
+            _dispatchAct1Choice = s.dispatchAct1Choice ?? "";
+            _dispatchAct2Choice = s.dispatchAct2Choice ?? "";
+            _dispatchAct3Choice = s.dispatchAct3Choice ?? "";
+            _labComparisonsDone = s.labComparisonsDone;
+            _uvModeEnabled = s.uvModeEnabled;
+            _usedUvLampThisCase = s.uvModeEnabled;
             _dispatchSummary = s.dispatchSummary ?? "";
             _dispatchPressLine = s.dispatchPressLine ?? "";
             _dispatch = _dispatchSummary;

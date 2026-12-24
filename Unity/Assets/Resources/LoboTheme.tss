@@ -178,3 +178,81 @@
     border-width: 2px;
     border-color: #f5a648;
 }
+
+.lobo-hero-art {
+    height: 156px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border-width: 1px;
+    border-color: rgba(245, 166, 72, 0.35);
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.lobo-hero-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    padding: 14px 16px;
+    justify-content: flex-end;
+    background-color: rgba(6, 10, 14, 0.56);
+}
+
+.lobo-ev-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.lobo-ev-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    margin-right: 10px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgba(245, 166, 72, 0.35);
+}
+
+.lobo-uv-panel {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border-left-width: 3px;
+    border-left-color: #7c6cf6;
+    background-color: rgba(42, 34, 96, 0.34);
+}
+
+.lobo-timeline-row {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    background-color: rgba(16, 20, 26, 0.85);
+    border-left-width: 2px;
+    border-left-color: rgba(245, 166, 72, 0.55);
+}
+
+.lobo-timeline-time {
+    min-width: 58px;
+    margin-right: 10px;
+    color: #f5a648;
+    -unity-font-style: bold;
+}
+
+.lobo-achievement-card {
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(14, 18, 24, 0.72);
+}
+
+.lobo-achievement-card--unlocked {
+    border-color: rgba(245, 166, 72, 0.65);
+    background-color: rgba(54, 38, 16, 0.45);
+}
+

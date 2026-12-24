@@ -93,11 +93,13 @@ namespace Lobo.UnityRuntime
     public sealed class LoboDispatchEpisode
     {
         public string CaseKey { get; set; } = "";
+        public string ThemeId { get; set; } = "prl";
         public string StampCode { get; set; } = "02:17";
         public string LeadWitnessName { get; set; } = "";
         public string AnchorEvidenceTitle { get; set; } = "";
         public LoboDispatchAct Act1 { get; set; } = new LoboDispatchAct();
         public LoboDispatchAct Act2 { get; set; } = new LoboDispatchAct();
+        public LoboDispatchAct Act3 { get; set; } = new LoboDispatchAct();
     }
 
     public sealed class LoboNewspaperEdition
@@ -312,9 +314,10 @@ namespace Lobo.UnityRuntime
                 "Pod lampą pojawia się drugi ślad — odwrotna strona zdjęcia zaczyna się rozmywać."
             };
 
-            return new LoboDispatchEpisode
+            var episode = new LoboDispatchEpisode
             {
                 CaseKey = key,
+                ThemeId = palette.Id,
                 StampCode = palette.StampCode,
                 LeadWitnessName = witness,
                 AnchorEvidenceTitle = clue,
@@ -384,6 +387,148 @@ namespace Lobo.UnityRuntime
                             Outcome = "Kładziesz teczkę w stalowej szafie. Nikt przy stole nie dowie się, co zniknęło o 02:34.",
                             PressLine = "Kluczowy załącznik z 02:34 trafił do tajnego archiwum."
                         }
+                    }
+                }
+            };
+            episode.Act3 = GetBranchingDispatchAct(episode, 3, "", "");
+            return episode;
+        }
+
+        public static LoboDispatchAct GetBranchingDispatchAct(
+            LoboDispatchEpisode episode,
+            int actNumber,
+            string act1ChoiceId,
+            string act2ChoiceId)
+        {
+            if (episode == null) return new LoboDispatchAct();
+            if (actNumber <= 1) return episode.Act1;
+
+            var palette = LoboThemePalettes.Get(episode.ThemeId);
+            string witness = string.IsNullOrWhiteSpace(episode.LeadWitnessName) ? "nieznajomy świadek" : episode.LeadWitnessName;
+            string clue = string.IsNullOrWhiteSpace(episode.AnchorEvidenceTitle) ? "koperta bez stempla" : episode.AnchorEvidenceTitle;
+
+            if (actNumber == 2)
+            {
+                if (act1ChoiceId == "lamp")
+                {
+                    return new LoboDispatchAct
+                    {
+                        ActNumber = 2,
+                        Title = "02:34 · Akt II — Odbicie w świetle",
+                        Scene = "Prześwietlenie odbitki poruszyło całą dzielnicę „" + palette.District + "”. Na biurku czeka drugi list z ostrzeżeniem dla " + witness + ".",
+                        Choices = new[]
+                        {
+                            new LoboDispatchChoice
+                            {
+                                Id = "press",
+                                Label = "OPUBLIKUJ W PORANNYM WYDANIU",
+                                Hint = "+28 pkt · +10% podejrzeń",
+                                HeatDelta = 9,
+                                SuspicionDelta = 10,
+                                ScoreDelta = 28,
+                                Stamp = "PRZECIEK",
+                                Outcome = "Redakcja „" + palette.NewspaperName + "” drukuje wzmiankę o „" + clue + "”. Ktoś po drugiej stronie miasta zaczyna biec.",
+                                PressLine = "Ujawniona odbitka z 02:17 trafiła na czołówkę porannego wydania."
+                            },
+                            new LoboDispatchChoice
+                            {
+                                Id = "trace",
+                                Label = "ZAPISZ ŚLAD DO AKTA III",
+                                Hint = "+15 pkt · −6% napięcia",
+                                HeatDelta = -6,
+                                SuspicionDelta = -4,
+                                ScoreDelta = 15,
+                                Stamp = "REJESTR",
+                                Outcome = "Porządkujesz kolejność podpisów i przygotowujesz zasadzkę na ostatni sygnał o 02:51.",
+                                PressLine = "Śledczy połączył nocne odbitki w spójną sekwencję dowodową."
+                            }
+                        }
+                    };
+                }
+
+                if (act1ChoiceId == "seal")
+                {
+                    return new LoboDispatchAct
+                    {
+                        ActNumber = 2,
+                        Title = "02:34 · Akt II — Cisza w korytarzu",
+                        Scene = "Ukryta koperta nie wzbudziła alarmu. Pod drzwiami pojawia się jednak wizytówka związana z „" + clue + "”.",
+                        Choices = new[]
+                        {
+                            new LoboDispatchChoice
+                            {
+                                Id = "lock",
+                                Label = "ZABEZPIECZ W SEJFIE WYDZIAŁU",
+                                Hint = "−10% napięcia · −8% podejrzeń",
+                                HeatDelta = -10,
+                                SuspicionDelta = -8,
+                                ScoreDelta = 16,
+                                Stamp = "ARCHIWUM",
+                                Outcome = "Kładziesz wizytówkę obok oryginału — wróg wciąż nie wie, ile już widzisz.",
+                                PressLine = "Teczka z godziny 02:34 pozostała niejawna aż do finału."
+                            },
+                            new LoboDispatchChoice
+                            {
+                                Id = "call",
+                                Label = "ODDZWON NA NUMER Z KOPERTY",
+                                Hint = "Odkrywa trop · +11% napięcia",
+                                HeatDelta = 11,
+                                NervesDelta = 5,
+                                ScoreDelta = 22,
+                                RevealNextEvidence = true,
+                                Stamp = "NAMIAR",
+                                Outcome = "W słuchawce słyszysz szept: „Szukaj między " + witness + " a rejestrem wejść”. Linia urywa się.",
+                                PressLine = "Nocne połączenie zwrotne odsłoniło dodatkowy załącznik."
+                            }
+                        }
+                    };
+                }
+
+                return episode.Act2;
+            }
+
+            // Act 3 — branches dynamically based on Act 1 + Act 2 choices.
+            string branchScene;
+            if (act1ChoiceId == "lamp" && act2ChoiceId == "press")
+                branchScene = "02:51 · Miasto nie śpi. Po przecieku w „" + palette.NewspaperName + "” na portiernię trafia ostatni telegram podpisany pseudonimem związanym z " + witness + ".";
+            else if (act1ChoiceId == "seal" && act2ChoiceId == "lock")
+                branchScene = "02:51 · W archiwum panuje absolutna cisza. Dopiero teraz zauważasz znak wodny łączący „" + clue + "” ze sprawą sprzed roku.";
+            else if (act2ChoiceId == "call")
+                branchScene = "02:51 · Namierzone połączenie kończy się dwie przecznice od „" + palette.District + "”. Trzymasz w ręku ostatnią kartę przed świtem.";
+            else
+                branchScene = "02:51 · Nocna zmiana dobiega końca. Nad biurkiem zostaje wybór: domknąć sprawę twardym dowodem czy zachować ostatni trop w tajemnicy.";
+
+            return new LoboDispatchAct
+            {
+                ActNumber = 3,
+                Title = "02:51 · Akt III — Ostatni podpis",
+                Scene = branchScene,
+                Choices = new[]
+                {
+                    new LoboDispatchChoice
+                    {
+                        Id = "protocol",
+                        Label = "DOŁĄCZ DO PROTOKOŁU SĄDOWEGO",
+                        Hint = "+35 pkt · oficjalny epilog",
+                        HeatDelta = 4,
+                        SuspicionDelta = -4,
+                        ScoreDelta = 35,
+                        Stamp = "PROTOKÓŁ",
+                        Outcome = "Pieczętujesz trzeci załącznik numerem sprawy. Ten trop nie zniknie przed rozprawą.",
+                        PressLine = "Pełny łańcuch 02:17–02:51 został włączony do oficjalnego protokołu śledztwa."
+                    },
+                    new LoboDispatchChoice
+                    {
+                        Id = "whisper",
+                        Label = "PRZEKAŻ ODTWORZENIE PROKURATOROWI",
+                        Hint = "+24 pkt · −12% napięcia · trop",
+                        HeatDelta = -12,
+                        NervesDelta = -8,
+                        ScoreDelta = 24,
+                        RevealNextEvidence = true,
+                        Stamp = "POUFNE",
+                        Outcome = "W pokoju zapada ulga. Prokuratura potwierdza autentyczność dowodu „" + clue + "” o świcie.",
+                        PressLine = "Poufny załącznik z 02:51 przesądził o wiarygodności materiału przed świtem."
                     }
                 }
             };

@@ -10,5 +10,7 @@
     <Compile Include="../../Assets/Scripts/Runtime/LoboThemePalettes.cs" Link="LoboThemePalettes.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboStoryEngine.cs" Link="LoboStoryEngine.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboSaveStore.cs" Link="LoboSaveStore.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/LoboLabEngine.cs" Link="LoboLabEngine.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/LoboCampaignStore.cs" Link="LoboCampaignStore.cs" />
   </ItemGroup>
 </Project>

@@ -62,6 +62,12 @@ namespace Lobo.UnityEditor
                     $"errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
             }
 
+            string coverSource = Path.Combine(Application.dataPath, "Resources", "Art", "unity_loading_cover.jpg");
+            if (File.Exists(coverSource))
+            {
+                File.Copy(coverSource, Path.Combine(outputPath, "cover.jpg"), true);
+            }
+
             // The /unity rewrite has no trailing slash. Resolve Build and
             // TemplateData relative to the player directory on both URLs.
             string index = Path.Combine(outputPath, "index.html");
