@@ -64,20 +64,19 @@ jobs:
           projectPath: Unity
           unityVersion: 6000.6.12f1
           targetPlatform: WebGL
-          buildsPath: build
-          buildName: WebGL
+          projectPath: Unity
+          buildMethod: Lobo.UnityEditor.LoboBuild.BuildWebGl
 
-      - name: Stage WebGL files for Vercel
+      - name: Verify Unity Editor build output
         shell: bash
         run: |
           set -euo pipefail
-          test -f build/WebGL/index.html
-          mkdir -p public/unity
-          cp -a build/WebGL/. public/unity/
           test -f public/unity/index.html
-          echo "Unity WebGL files staged:"
+          test -n "$(find public/unity -type f -name '*.wasm' -print -quit)"
+          test -n "$(find public/unity -type f -name '*.data' -print -quit)"
+          echo "Unity WebGL build created:"
           du -sh public/unity
-          find public/unity -maxdepth 2 -type f | head -40
+          find public/unity -maxdepth 3 -type f | head -50
 
       - name: Set up Node and Bun
         uses: actions/setup-node@v4
