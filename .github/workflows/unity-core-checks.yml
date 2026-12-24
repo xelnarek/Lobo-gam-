@@ -5,11 +5,17 @@ on:
     branches: [main, feat/unity-engine-foundation]
     paths:
       - "Unity/Assets/Scripts/Core/**"
+      - "Unity/Assets/Scripts/Runtime/**"
+      - "Unity/Assets/Scripts/Services/**"
+      - "Unity/Assets/Editor/**"
       - "Unity/Tools/SmokeTests/**"
       - ".github/workflows/unity-core-checks.yml"
   pull_request:
     paths:
       - "Unity/Assets/Scripts/Core/**"
+      - "Unity/Assets/Scripts/Runtime/**"
+      - "Unity/Assets/Scripts/Services/**"
+      - "Unity/Assets/Editor/**"
       - "Unity/Tools/SmokeTests/**"
       - ".github/workflows/unity-core-checks.yml"
   workflow_dispatch:
