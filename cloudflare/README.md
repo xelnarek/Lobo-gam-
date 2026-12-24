@@ -25,13 +25,13 @@ This directory contains isolated Cloudflare migration assets. It is not the prod
 
 ## Validation
 
-CI checks the original Next.js build, vinext compatibility, TypeScript, unit tests, D1 migration schema, D1 archive API, Firebase token verification, AES-GCM compatibility, D1 rate limiting, and built Worker runtime smoke. Main deploys only the already-provisioned isolated `lobo-preview` Worker (no provisioning) after all checks pass and a matching Unity release exists. The live smoke checks the public manifest, health and catalog. Node/Miniflare tests do not prove full live multiplayer.
+CI checks the original Next.js build, vinext compatibility, TypeScript, unit tests, D1 migration schema, D1 archive API, Firebase token verification, AES-GCM compatibility, D1 rate limiting, and built Worker runtime smoke. Main deploys only the isolated `lobo-preview` Worker with the already-provisioned D1 database (no resource provisioning) after all checks pass and a matching Unity release exists. The live smoke checks the public manifest, health and catalog. Node/Miniflare tests do not prove full live multiplayer.
 
 ## Remaining migration gates
 
-1. Configure the existing stable `APP_SECRET` and scoped `CLOUDFLARE_API_TOKEN` in GitHub repository secrets; no Gemini or OpenAI key is needed. The workflow never prints secrets.
+1. Configure the scoped `CLOUDFLARE_API_TOKEN` in GitHub. Deployment first checks only the names of remote secret bindings, and preserves an existing encrypted `APP_SECRET` without reading or replacing it. If missing, an existing stable GitHub `APP_SECRET` can be supplied. A new random key may be initialized only when the Worker has never been deployed and the isolated D1 archive is proven empty. Otherwise deployment fails closed until the original key is restored. No paid AI key is needed; secret values are never logged.
 2. Merge only after branch runtime checks pass; Main builds its own WebGL release. CI waits for this release rather than publishing an older player.
-3. Publish only the already-provisioned isolated `lobo-preview` Worker and verify the actual D1 binding and secret.
+3. Publish only the isolated `lobo-preview` Worker and verify the actual D1 binding and secret.
 4. Test full online multiplayer across two authenticated clients separately, including private roles and invite links. Local tests do not prove complete online lifecycle.
 5. Keep existing production records untouched; only consider migration after backup, data import validation, and rollback testing.
 

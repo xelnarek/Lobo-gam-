@@ -17,6 +17,9 @@ on:
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
       - "scripts/vercel-unity/**"
+      - "cloudflare/**"
+      - "cloudflare.config.ts"
+      - ".github/workflows/cloudflare-compatibility-preview.yml"
       - ".github/workflows/unity-webgl-preview.yml"
   pull_request:
     branches: [main]
@@ -34,6 +37,9 @@ on:
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
       - "scripts/vercel-unity/**"
+      - "cloudflare/**"
+      - "cloudflare.config.ts"
+      - ".github/workflows/cloudflare-compatibility-preview.yml"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
 
