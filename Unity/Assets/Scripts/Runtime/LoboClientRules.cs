@@ -117,6 +117,30 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        public static int ProgressPercent(int completed, int total)
+            => total <= 0 ? 0 : (int)Math.Round(100.0 * Math.Max(0, Math.Min(completed, total)) / total);
+
+        public static bool CanCommitActionScene(int expected, int current, int total, int suspicion, bool busy, bool failed)
+            => !busy && !failed && expected == current && current >= 0 && current < total && suspicion < 95;
+
+        public static int ActionRiskLevel(int nervesDelta, int tensionDelta, int suspicionDelta)
+        {
+            int pressure = Math.Max(0, Math.Min(100, nervesDelta)) + Math.Max(0, Math.Min(100, tensionDelta))
+                + Math.Max(0, Math.Min(100, suspicionDelta));
+            return pressure >= 20 ? 2 : pressure >= 8 ? 1 : 0;
+        }
+
+        public static bool CanCommitInterrogationRound(int expected, int current, int total, bool started, bool busy)
+            => started && !busy && expected == current && current >= 0 && current < total;
+
+        public static int OnlineMinimumPlayers(string mode)
+            => mode != null && mode.StartsWith("duo_",StringComparison.Ordinal) ? 2 : mode == "party_double" || mode == "party_court" ? 4 : 3;
+
+        public static bool CanStartPrivateVoting(int total, int rolesRead) => total > 0 && rolesRead >= total;
+
+        public static bool CanCommitPrivateVote(int expected, int current, int total, bool ballotOpen, bool busy)
+            => ballotOpen && !busy && expected == current && current >= 0 && current < total;
+
         public static int InterrogationSeconds(int intensity) => 50 - (Math.Max(1, Math.Min(4, intensity)) - 1) * 10;
 
         public static int AdvanceRound(int currentRound) => Math.Max(1, Math.Min(6, currentRound + 1));

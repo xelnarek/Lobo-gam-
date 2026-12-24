@@ -28,6 +28,11 @@ assert.ok(vercel.headers.some((item) => item.source === "/unity/index.html" && i
 assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.source.includes(".js") || item.source.includes(".data")).every((item) => item.headers?.some((header) => header.key === "Cache-Control" && !header.value.includes("immutable"))), "Unity assets with stable filenames must not be cached as immutable");
 
 const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
+const gameplayPresentation = read("Unity/Assets/Scripts/Runtime/LoboGameplayPresentation.cs");
+assert.ok(gameplayPresentation.includes("_root.Insert(_root.IndexOf(_body), bar)"), "gameplay sections must stay outside scrolling case content");
+assert.ok(shell.includes("DrawPrivateVoteCurtain(body)") && shell.indexOf("DrawPrivateVoteCurtain(body)") < shell.indexOf("DrawGameNavigation();"), "private ballot must suppress public case controls");
+assert.ok(shell.includes("CanCommitActionScene(index") && shell.includes("_interrogationTimerFill.style.width"), "scene guards and live timer must be wired");
+assert.ok(existsSync("Unity/Assets/Scripts/Runtime/LoboGameplayPresentation.cs.meta"), "new gameplay presentation Unity metadata must exist");
 const desk = read("Unity/Assets/Scripts/Runtime/LoboDesk.cs");
 const rules = read("Unity/Assets/Scripts/Runtime/LoboClientRules.cs");
 const palettes = read("Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs");

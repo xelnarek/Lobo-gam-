@@ -838,23 +838,38 @@ namespace Lobo.UnityRuntime
         private void UpdateVoteClock()
         {
             if (_screen != "game" || _mode != "pass_play" || !_ballotOpen || _voteDeadline < 0f) return;
+            int remaining = Mathf.Max(0, Mathf.CeilToInt(_voteDeadline - Time.realtimeSinceStartup));
             if (Time.realtimeSinceStartup >= _voteDeadline)
             {
-                _voteDeadline = -1f;
-                if (_currentVoterIndex < _seats.Count)
-                {
-                    _seats[_currentVoterIndex].VoteTarget = "";
-                    _currentVoterIndex++;
-                }
-                _ballotOpen = false;
-                _status = "Czas na głos minął — pusta karta przekazana dalej.";
-                _audio?.PlayAlert();
-                ShowGame();
+                CommitPrivateVote(_currentVoterIndex, "", true);
+                return;
             }
+            if (_privateVoteTimerLabel != null) {
+                _privateVoteTimerLabel.text = "ZEGAR GŁOSU: " + remaining + " s";
+                _privateVoteTimerLabel.style.color = remaining <= 5 ? new Color(.98f,.35f,.2f) : _amber;
+            }
+            if (_privateVoteTimerFill != null)
+                _privateVoteTimerFill.style.width = Length.Percent(LoboClientRules.ProgressPercent(remaining,_voteTimerPresetSeconds));
+        }
+
+        private void CommitPrivateVote(int expectedIndex, string targetUid, bool timedOut = false)
+        {
+            if (_screen != "game" || _mode != "pass_play" || !LoboClientRules.CanCommitPrivateVote(expectedIndex,_currentVoterIndex,_seats.Count,_ballotOpen,_busy)) return;
+            if (_voteDeadline >= 0f && Time.realtimeSinceStartup >= _voteDeadline) { targetUid = ""; timedOut = true; }
+            if (!string.IsNullOrEmpty(targetUid) && (!_seats.Any(s=>s.Identity!=null && s.Identity.Uid==targetUid) || (_runoffCandidates.Count>0 && !_runoffCandidates.Contains(targetUid)))) return;
+            _seats[_currentVoterIndex].VoteTarget = targetUid ?? "";
+            _currentVoterIndex++;
+            _ballotOpen = false;
+            _voteDeadline = -1f;
+            _showSecret = false;
+            _status = timedOut ? "Czas na głos minął. Pusta karta została zapieczętowana." : "Głos zapieczętowany. Przekaż urządzenie następnej osobie.";
+            if (timedOut) _audio?.PlayAlert(); else _audio?.PlayStamp();
+            ShowGame();
         }
 
         private void ResolvePassPlayBallot()
         {
+            if (_busy || _ballotOpen || _currentVoterIndex < _seats.Count || !LoboClientRules.CanStartPrivateVoting(_seats.Count,_seats.Count(s=>s.IsRevealed))) return;
             var allowed = _runoffCandidates.Count > 0
                 ? _runoffCandidates
                 : _seats.Where(s => s.Identity != null).Select(s => s.Identity.Uid).ToList();
@@ -887,12 +902,18 @@ namespace Lobo.UnityRuntime
         {
             if (_runoffRound > 0)
                 AddStamp(card, "DOGRYWKA " + _runoffRound + " / " + LoboClientRules.MaxRunoffRounds, "amber");
-            Text(card, "Zapieczętowane głosy: " + _currentVoterIndex + " / " + _seats.Count, 14, true, _amber);
+            int rolesRead = _seats.Count(s=>s.IsRevealed);
+            if (!LoboClientRules.CanStartPrivateVoting(_seats.Count,rolesRead)) {
+                AddProgress(card,"Przeczytane koperty: " + rolesRead + " / " + _seats.Count,rolesRead,_seats.Count,new Color(.61f,.9f,.73f));
+                Text(card,"Najpierw wszyscy gracze otwierają swoje role. Dopiero wtedy urna będzie dostępna.",14,false,_paper);
+                return;
+            }
+            AddProgress(card,"Zapieczętowane głosy: " + _currentVoterIndex + " / " + _seats.Count,_currentVoterIndex,_seats.Count,new Color(.61f,.9f,.73f));
 
-            if (!string.IsNullOrEmpty(_sabotageHint))
+            if (!_ballotOpen && !string.IsNullOrEmpty(_sabotageHint))
                 Text(card, _sabotageHint, 12, true, new Color(0.95f, 0.48f, 0.36f));
 
-            if (LoboClientRules.CanSabotage(_sabotageUsed, _settings.mechanics.silentSabotage, _hardcoreFailed, _seats.Count > 0))
+            if (!_ballotOpen && LoboClientRules.CanSabotage(_sabotageUsed, _settings.mechanics.silentSabotage, _hardcoreFailed, _seats.Count > 0))
             {
                 var sabRow = new VisualElement();
                 sabRow.style.flexDirection = FlexDirection.Row;
@@ -909,11 +930,13 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
-            Seat voter = _seats[_currentVoterIndex];
+            int voterIndex = _currentVoterIndex;
+            Seat voter = _seats[voterIndex];
             if (!_ballotOpen)
             {
                 Action(card, "GŁOSUJE: " + voter.Name + "   /   OTWÓRZ KARTĘ", () =>
                 {
+                    if (_busy || _ballotOpen || voterIndex != _currentVoterIndex) return;
                     _ballotOpen = true;
                     _currentSeatIndex = _currentVoterIndex;
                     _voteDeadline = _voteTimerPresetSeconds > 0 ? Time.realtimeSinceStartup + _voteTimerPresetSeconds : -1f;
@@ -923,8 +946,11 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
-            if (_voteTimerPresetSeconds > 0 && _voteDeadline > 0f)
-                Text(card, "ZEGAR GŁOSU: " + Mathf.Max(0, Mathf.CeilToInt(_voteDeadline - Time.realtimeSinceStartup)) + " s", 14, true, _amber);
+            if (_voteTimerPresetSeconds > 0 && _voteDeadline > 0f) {
+                int remaining = Mathf.Max(0, Mathf.CeilToInt(_voteDeadline - Time.realtimeSinceStartup));
+                _privateVoteTimerLabel = Text(card, "ZEGAR GŁOSU: " + remaining + " s", 16, true, _amber);
+                _privateVoteTimerFill = AddProgress(card,"POZOSTAŁY CZAS",remaining,_voteTimerPresetSeconds,new Color(.61f,.9f,.73f));
+            }
 
             var eligible = _runoffCandidates.Count > 0
                 ? _seats.Where(s => s.Identity != null && _runoffCandidates.Contains(s.Identity.Uid)).ToList()
@@ -935,18 +961,12 @@ namespace Lobo.UnityRuntime
             card.Add(vote);
             var commit = Action(card, "ZAPIECZĘTUJ I PRZEKAŻ", () =>
             {
-                if (vote.index <= 0) return;
-                voter.VoteTarget = eligible[vote.index - 1].Identity.Uid;
-                _currentVoterIndex++;
-                _ballotOpen = false;
-                _voteDeadline = -1f;
-                _showSecret = false;
-                _status = "Głos zapisany. Przekaż urządzenie.";
-                _audio?.PlayStamp();
-                ShowGame();
+                if (vote.index <= 0 || vote.index > eligible.Count) return;
+                CommitPrivateVote(voterIndex, eligible[vote.index - 1].Identity?.Uid);
             }, true);
             commit.SetEnabled(false);
             vote.RegisterValueChangedCallback(evt => commit.SetEnabled(vote.index > 0));
+            Action(card,"ODDAJ PUSTĄ KARTĘ",()=>CommitPrivateVote(voterIndex,""));
         }
 
         private void DrawArchive(VisualElement parent)
@@ -1171,6 +1191,12 @@ namespace Lobo.UnityRuntime
             return index < 0 ? "Pokój online" : _onlineModeLabels[index];
         }
 
+        private string OnlinePlayerRequirement(string mode)
+        {
+            int minimum = LoboClientRules.OnlineMinimumPlayers(mode);
+            return mode != null && mode.StartsWith("duo_",StringComparison.Ordinal) ? "Dokładnie 2 graczy aktywnych" : "Od " + minimum + " do 12 graczy aktywnych";
+        }
+
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
@@ -1184,9 +1210,10 @@ namespace Lobo.UnityRuntime
             if (_remoteRoom == null)
             {
                 var modeField = new DropdownField("Tryb pokoju", _onlineModeLabels, _onlineModeIndex);
-                modeField.RegisterValueChangedCallback(_ => _onlineModeIndex = modeField.index);
                 modeField.SetEnabled(!_remoteBusy);
                 card.Add(modeField);
+                var requirement = Text(card, OnlinePlayerRequirement(_onlineModes[_onlineModeIndex]), 14, true, _amber);
+                modeField.RegisterValueChangedCallback(_ => { _onlineModeIndex = Mathf.Clamp(modeField.index,0,_onlineModes.Length-1); requirement.text = OnlinePlayerRequirement(_onlineModes[_onlineModeIndex]); });
                 var codeField = new TextField("Kod pokoju (5 znaków)") { maxLength = 5, value = _remoteRoomCodeInput };
                 codeField.RegisterValueChangedCallback(evt => _remoteRoomCodeInput = (evt.newValue ?? "").ToUpperInvariant());
                 card.Add(codeField);
@@ -1211,7 +1238,8 @@ namespace Lobo.UnityRuntime
                 var inviteField = new TextField("Link zaproszenia Unity") { value = invite, isReadOnly = true };
                 card.Add(inviteField);
                 Action(card, "KOPIUJ / UDOSTĘPNIJ ZAPROSZENIE", OpenRemoteInvite, true);
-                Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 13, true, _amber);
+                Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 15, true, _amber);
+                Text(card, OnlinePlayerRequirement(_remoteRoom.Mode), 13, false, _muted);
                 foreach (var pl in _remoteRoom.Players)
                     Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
 
@@ -1403,7 +1431,7 @@ namespace Lobo.UnityRuntime
             }
             var players = room.Players.Where(p => !p.IsSpectator).Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray();
             bool duo = room.Mode.StartsWith("duo_", StringComparison.Ordinal);
-            int minimum = duo ? 2 : room.Mode == "party_double" || room.Mode == "party_court" ? 4 : 3;
+            int minimum = LoboClientRules.OnlineMinimumPlayers(room.Mode);
             if (players.Length < minimum || players.Length > (duo ? 2 : 12))
             {
                 RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + minimum + " do 12 osób.");

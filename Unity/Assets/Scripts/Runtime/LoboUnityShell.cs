@@ -115,11 +115,11 @@ namespace Lobo.UnityRuntime
         private Light _lampLight;
         private float _flickerSeed;
         private Texture2D _grainTexture;
-        private readonly Color _amber = new Color(.98f,.65f,.28f);
-        private readonly Color _paper = new Color(0.88f, 0.85f, 0.78f);
+        private Color _amber => _activePalette == null ? new Color(.98f,.65f,.28f) : Color.Lerp(new Color(_activePalette.Accent.R,_activePalette.Accent.G,_activePalette.Accent.B),Color.white,.20f);
+        private Color _paper => _activePalette == null ? new Color(.88f,.85f,.78f) : Color.Lerp(new Color(_activePalette.Paper.R,_activePalette.Paper.G,_activePalette.Paper.B),Color.white,.12f);
         private readonly Color _panel = new Color(.042f,.077f,.094f,.92f);
         private readonly Color _panelRaised = new Color(0.09f, 0.092f, 0.103f, 0.98f);
-        private readonly Color _muted = new Color(.71f,.76f,.76f);
+        private Color _muted => _activePalette == null ? new Color(.71f,.76f,.76f) : Color.Lerp(new Color(_activePalette.Muted.R,_activePalette.Muted.G,_activePalette.Muted.B),Color.white,.20f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureRuntime()
@@ -472,7 +472,8 @@ namespace Lobo.UnityRuntime
             _body.style.paddingLeft = 12;
             _body.style.paddingRight = 12;
 
-            _interrogationTimerLabel = null;
+            _interrogationTimerLabel = null; _interrogationTimerFill = null;
+            _privateVoteTimerLabel = null; _privateVoteTimerFill = null;
             _vignette = new VisualElement();
             _vignette.pickingMode = PickingMode.Ignore;
             _vignette.AddToClassList("lobo-vignette");
@@ -486,7 +487,7 @@ namespace Lobo.UnityRuntime
         {
             var card = new VisualElement();
             var themePanel=(_activePalette??LoboThemePalettes.Get(_theme)).Panel;
-            card.style.backgroundColor = _screen=="menu"?new Color(themePanel.R,themePanel.G,themePanel.B,.97f):_panel;
+            card.style.backgroundColor = new Color(themePanel.R,themePanel.G,themePanel.B,.96f);
             card.style.paddingLeft = 18f;
             card.style.paddingRight = 18f;
             card.style.paddingTop = 15f;
@@ -1036,6 +1037,17 @@ namespace Lobo.UnityRuntime
                 seat.VoteTarget = "";
             }
 
+            // Refuse an incomplete mode payload before drawing a game with no legal finish.
+            if ((_mode == "pass_play" && (_seats.Count < 2 || _seats.Any(s => s.Identity == null || string.IsNullOrEmpty(s.SealedRole))))
+                || (_mode == "solo_action" && (_caseData.actionScenes == null || _caseData.actionScenes.Length == 0 || _caseData.actionScenes.Any(s => s == null || s.choices == null || !s.choices.Any(c=>c!=null))))
+                || (_mode == "solo_interrogate" && (_caseData.interrogationRounds == null || _caseData.interrogationRounds.Length == 0 || _caseData.interrogationRounds.Take(5).Any(r => r == null || r.statements == null || r.statements.Length < 2))))
+            {
+                _caseData = null;
+                _status = "BŁĄD: centrala nie dostarczyła pełnego zestawu scen, zeznań lub ról dla wybranego trybu. Wybierz nową sprawę.";
+                ShowMenu();
+                return;
+            }
+
             _usedThemes.Add(string.IsNullOrEmpty(_caseData.themeKey) ? _theme : _caseData.themeKey);
             if (_usedThemes.Count > 20) _usedThemes.RemoveAt(0);
             _currentSeatIndex = _currentVoterIndex = 0; _ballotOpen = false;
@@ -1137,7 +1149,12 @@ namespace Lobo.UnityRuntime
                 Action(curtain, skill.Label + " / " + skill.AbilityTitle, ApplyTableRoleAbility)
                     .SetEnabled(!current.AbilityUsed && !_hardcoreFailed);
                 Text(curtain,"Po przeczytaniu ukryj rolę i przekaż urządzenie następnej osobie.",14,false,_muted);
-                Action(curtain,"ZAMKNIJ KOPERTĘ I PRZEKAŻ",()=>{ _showSecret=false; ShowGame(); },true);
+                Action(curtain,"ZAMKNIJ KOPERTĘ I PRZEKAŻ",()=>{ _showSecret=false; _currentSeatIndex=(_currentSeatIndex+1)%_seats.Count; ShowGame(); },true);
+                return;
+            }
+            if (_mode == "pass_play" && _ballotOpen && _currentVoterIndex < _seats.Count)
+            {
+                DrawPrivateVoteCurtain(body);
                 return;
             }
             if (_introActive && _mode != "pass_play")
@@ -1145,18 +1162,27 @@ namespace Lobo.UnityRuntime
                 DrawIntroSequence(body);
                 return;
             }
+            if (!_busy) DrawGameNavigation();
+            // Fixed-round modes get their actual challenge before the lengthy case file.
+            if (!_busy && (!_hardcoreFailed || _mode == "pass_play") && _fileTab == 0) {
+                if (_mode == "solo_action") DrawActionScene(body);
+                else if (_mode == "solo_interrogate") DrawInterrogationRound(body);
+                else if (_mode == "pass_play") DrawPassAndPlay(body);
+            }
             var hero = Surface(body);
+            if (_fileTab == 0 && _mode == "solo_noir") DrawMenuIllustration(hero);
             var heroLine = new VisualElement();
             heroLine.style.flexDirection = FlexDirection.Row;
             heroLine.style.justifyContent = Justify.SpaceBetween;
             heroLine.style.alignItems = Align.Center;
+            heroLine.style.flexWrap = Wrap.Wrap;
             hero.Add(heroLine);
 
             Text(heroLine, "SPRAWA  /  " + (_caseData.settingLabel ?? _themeLabels[Array.IndexOf(_themeIds, _theme)]).ToUpperInvariant(), 10, true, _amber);
             Text(heroLine, "AKTA " + (_caseData.caseId ?? "").ToUpperInvariant(), 10, false, _muted);
 
-            Text(hero, _caseData.title, 30, true, _paper);
-            Text(hero, _caseData.spark, 15, true, _amber);
+            Text(hero, _caseData.title, _fileTab == 0 ? 30 : 22, true, _paper);
+            if (_fileTab == 0) Text(hero, _caseData.spark, 15, true, _amber);
             if (_fileTab == 0) Text(hero, _caseData.narration, 15, false, _paper);
 
             var stats = new VisualElement();
@@ -1168,9 +1194,10 @@ namespace Lobo.UnityRuntime
             StatChip(stats, "NAPIĘCIE", _heat + "%");
             StatChip(stats, "PUNKTY", _score.ToString());
             StatChip(stats, "DOWODY", UsableEvidenceCount() + "/" + (_caseData.evidence == null ? 0 : _caseData.evidence.Length));
-            StatChip(stats, "ZWROTY", _twistsUsed + "/" + _settings.rounds);
-            DrawMeter(hero,"NAPIĘCIE",_heat,new Color(.90f,.44f,.24f));
-            if(_mode=="solo_action") {
+            if (_fileTab == 0) StatChip(stats, "ZWROTY", _twistsUsed + "/" + _settings.rounds);
+            if (_fileTab == 0) DrawMeter(hero,"NAPIĘCIE",_heat,new Color(.90f,.44f,.24f));
+            DrawModeProgress(hero);
+            if(_mode=="solo_action" && _fileTab == 0) {
                 DrawMeter(hero,"NERWY",_nerves,new Color(.76f,.63f,.29f));
                 DrawMeter(hero,"PODEJRZENIA",_suspicion,new Color(.92f,.27f,.24f));
             }
@@ -1185,25 +1212,12 @@ namespace Lobo.UnityRuntime
             }
 
             if (_busy) return;
-            var tabs = new VisualElement();
-            tabs.style.flexDirection = FlexDirection.Row;
-            tabs.style.flexWrap = Wrap.Wrap;
-            body.Add(tabs);
-            string[] sections = { "Akta", "Tropy", "Świadkowie", "Laboratorium", "Notatnik", "Werdykt" };
-            for (int i = 0; i < sections.Length; i++)
-            {
-                int target = i;
-                Action(tabs, sections[i], () => { _showSecret = false; _ballotOpen = false; _fileTab = target; ShowGame(); }, i == _fileTab);
-            }
             if (_hardcoreFailed && _mode != "pass_play") { DrawVerdict(body); return; }
             if (_fileTab == 0)
             {
-                if (_mode == "pass_play") DrawPassAndPlay(body);
-                if (_mode == "solo_action") DrawActionScene(body);
-                if (_mode == "solo_interrogate") DrawInterrogationRound(body);
                 DrawDispatch(body);
                 DrawNightFile(body);
-                Action(body, "BADAJ DOWODY", () => { _showSecret = false; _fileTab = 1; ShowGame(); }, true);
+                Action(body, "BADAJ DOWODY", () => SwitchGameTab(1), true);
             }
             if (_fileTab == 1) DrawEvidenceAndSuspects(body);
             if (_fileTab == 2) {
@@ -1218,14 +1232,16 @@ namespace Lobo.UnityRuntime
                 var confirm = Surface(NewRoot(), "Porzucić sprawę?");
                 Text(confirm, "Utracisz bieżące postępy i notatki.");
                 Action(confirm, "WRÓĆ DO ŚLEDZTWA", ShowGame, true);
-                Action(confirm, "PORZUĆ SPRAWĘ", () => { _tts.Stop(); _caseData = null; _status = ""; _showSecret = false; ShowMenu(); });
+                Action(confirm, "PORZUĆ SPRAWĘ", () => { _tts.Stop(); if (_mode != "pass_play") ClearSavedCase(); _caseData = null; _status = ""; _showSecret = false; ShowMenu(); });
             });
         }
 
         private void StatChip(VisualElement parent, string label, string value)
         {
             var chip = new VisualElement();
-            chip.style.backgroundColor = new Color(0.12f, 0.105f, 0.085f);
+            chip.style.backgroundColor = Color.Lerp(new Color(.07f,.10f,.12f),_amber,.075f);
+            chip.style.borderBottomWidth = 2;
+            chip.style.borderBottomColor = Color.Lerp(_amber,new Color(.07f,.10f,.12f),.50f);
             chip.style.paddingLeft = 12f;
             chip.style.paddingRight = 12f;
             chip.style.paddingTop = 8f;
@@ -1264,19 +1280,27 @@ namespace Lobo.UnityRuntime
                     bool revealed = IsUsableEvidence(evidence);
                     string prefix = revealed ? "ODTAJNIONY" : "ZABEZPIECZONY";
                     if (burned) prefix = "SPALONY";
+                    bool locked = !burned && _round < Mathf.Max(1,evidence.unlockRound);
+                    if (locked) prefix = "ZABLOKOWANY";
+                    Color stateColor = burned ? new Color(.93f,.42f,.35f) : revealed ? new Color(.48f,.9f,.75f) : locked ? _muted : _amber;
                     var item = new VisualElement();
-                    item.style.paddingTop = 8f;
-                    item.style.paddingBottom = 8f;
-                    item.style.marginBottom = 6f;
-                    item.style.borderBottomWidth = 1f;
-                    item.style.borderBottomColor = new Color(1f, 1f, 1f, 0.07f);
+                    item.style.paddingTop = item.style.paddingBottom = 10;
+                    item.style.paddingLeft = item.style.paddingRight = 10;
+                    item.style.marginBottom = 8;
+                    item.style.borderLeftWidth = 3;
+                    item.style.borderLeftColor = stateColor;
+                    item.style.backgroundColor = Color.Lerp(new Color(.045f,.07f,.09f,.95f),stateColor,_selectedEvidenceId == evidence.id ? .16f : .055f);
+                    item.style.borderTopLeftRadius = item.style.borderTopRightRadius = item.style.borderBottomLeftRadius = item.style.borderBottomRightRadius = 7;
                     evidenceCard.Add(item);
-                    var icon = new Image { image = LoboIcons.GetCategoryIcon(evidence.category) };
-                    icon.style.width = icon.style.height = 32;
-                    item.Add(icon);
-                    Text(item, evidence.title + "  /  " + prefix, 12, true, burned ? new Color(0.75f, 0.32f, 0.25f) : _paper);
-                    Text(item, evidence.category + " • " + evidence.foundAt, 9, false, _muted);
-                    if (revealed) Text(item, evidence.description, 11, false, _muted);
+                    var heading = new VisualElement(); heading.style.flexDirection = FlexDirection.Row; heading.style.alignItems = Align.Center;
+                    item.Add(heading);
+                    var icon = new Image { image = LoboIcons.GetCategoryIcon(evidence.category), pickingMode = PickingMode.Ignore };
+                    icon.style.width = icon.style.height = 38; icon.style.flexShrink=0; icon.style.marginRight=10; heading.Add(icon);
+                    var headingText = new VisualElement(); headingText.style.flexGrow=1; headingText.style.flexShrink=1; headingText.style.minWidth=0; heading.Add(headingText);
+                    Text(headingText, prefix, 13, true, stateColor);
+                    Text(headingText, evidence.title, 16, true, _paper);
+                    Text(item, evidence.category + " • " + evidence.foundAt, 13, false, _muted);
+                    if (revealed) Text(item, evidence.description, 15, false, _paper);
 
                     bool canReveal = LoboClientRules.CanRevealEvidence(evidence.id,evidence.burned,evidence.unlockRound,_round,_burnedEvidence);
                     Button evidenceButton = Action(item, _selectedEvidenceId == evidence.id ? "WYBRANO" : revealed ? "WYBIERZ" : "ODTAJNIJ DOWÓD  /  1 AKCJA", () =>
@@ -1288,11 +1312,14 @@ namespace Lobo.UnityRuntime
                             _revealedEvidence.Add(evidence.id);
                         }
                         _selectedEvidenceId = evidence.id;
+                        _status = revealed ? "Wybrano dowód: " + evidence.title : "Odtajniono: " + evidence.title;
+                        SaveCurrentProgress();
                         ShowGame();
                     }, _selectedEvidenceId == evidence.id);
                     evidenceButton.SetEnabled(canReveal && (revealed || _actionsRemaining > 0));
-                    if (!revealed && _round < Mathf.Max(1, evidence.unlockRound))
-                        Text(item, "Dostępne od rundy " + evidence.unlockRound, 9, false, _muted);
+                    if (burned) Text(item, "Materiał utracony · nie można użyć w konfrontacji", 13, false, stateColor);
+                    else if (locked) Text(item, "Dostępne od rundy " + evidence.unlockRound, 13, false, _muted);
+                    else if (!revealed && _actionsRemaining <= 0) Text(item,"Brak akcji na odtajnienie.",13,false,_muted);
                 }
             }
 
@@ -1367,9 +1394,8 @@ namespace Lobo.UnityRuntime
                     Action(item, selected ? "WYBRANY" : "KARTOTEKA", () =>
                     {
                         _selectedSuspectId = suspect.id;
-                        _fileTab = 2;
                         _audio?.PlayPaperFlip();
-                        ShowGame();
+                        SwitchGameTab(2);
                     }, selected);
                 }
             }
@@ -1635,6 +1661,8 @@ namespace Lobo.UnityRuntime
         private void DrawActionScene(VisualElement parent)
         {
             var card = Surface(parent, "Scena decyzyjna");
+            DrawMenuIllustration(card);
+            if (_actionSceneIndex > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
             if (_caseData.actionScenes == null || _caseData.actionScenes.Length == 0)
             {
                 Text(card, "Serwer nie dostarczył scen akcji dla tej sprawy.", 11, false, _muted);
@@ -1653,8 +1681,12 @@ namespace Lobo.UnityRuntime
                 foreach (LoboActionChoice choice in scene.choices)
                 {
                     if (choice == null) continue;
-                    Action(card, choice.id + "  /  " + choice.label, () =>
+                    int risk = LoboClientRules.ActionRiskLevel(choice.nervesDelta,choice.tensionDelta,choice.suspicionDelta);
+                    var decision = Surface(card);
+                    Text(decision,risk == 2 ? "WYSOKIE RYZYKO" : risk == 1 ? "UMIARKOWANE RYZYKO" : "NIŻSZE RYZYKO",13,true,risk == 2 ? new Color(.98f,.44f,.34f) : risk == 1 ? _amber : new Color(.57f,.9f,.72f));
+                    Action(decision, choice.label, () =>
                     {
+                        if (_screen != "game" || _mode != "solo_action" || _caseData?.actionScenes == null || !LoboClientRules.CanCommitActionScene(index,_actionSceneIndex,_caseData.actionScenes.Length,_suspicion,_busy,_hardcoreFailed)) return;
                         _heat = Mathf.Clamp(_heat + choice.tensionDelta, 0, 100);
                         _suspicion = Mathf.Clamp(_suspicion + choice.suspicionDelta, 0, 100);
                         _score = Mathf.Clamp(_score + choice.scoreDelta,0,1000);
@@ -1684,21 +1716,34 @@ namespace Lobo.UnityRuntime
             if (_interrogationRoundIndex >= InterrogationTotal) { Text(card,"Wszystkie zeznania zapisane."); Action(card,"RAPORT KOŃCOWY",()=>{_fileTab = 5;ShowGame();},true); return; }
             int index = _interrogationRoundIndex;
             var round = _caseData.interrogationRounds[index];
-            if (_interrogationDeadline < 0) _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
-            Text(card,"RUNDA " + round.round + " / " + InterrogationTotal,16,true,_amber);
+            Text(card,"RUNDA " + (index + 1) + " / " + InterrogationTotal,18,true,_amber);
+            if (_interrogationDeadline < 0)
+            {
+                if (index > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
+                Text(card,"Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s na przeczytanie tropu i wybór zeznania. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
+                Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
+                    if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
+                    _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
+                    SaveCurrentProgress();
+                    ShowGame();
+                },true);
+                return;
+            }
             _interrogationTimerLabel = Text(card,"CZAS: " + Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)) + " s",16,true,_amber);
-            Text(card,round.evidenceHint,15,true);
+            int totalSeconds = LoboClientRules.InterrogationSeconds(_settings.intensity);
+            _interrogationTimerFill = AddProgress(card,"POZOSTAŁY CZAS",Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)),totalSeconds,new Color(.48f,.88f,.95f));
+            Text(card,round.evidenceHint,17,true);
             var statements = round.statements ?? new string[0];
             for(int i=0;i<Math.Min(4,statements.Length);i++) {
                 int choice=i; string statement=statements[i];
-                Action(card,((char)('A'+i))+"  /  "+statement,()=>CompleteInterrogation(index,choice,statement),true);
+                Action(card,((char)('A'+i))+"  /  "+statement,()=>CompleteInterrogation(index,choice,statement));
             }
         }
 
         private void CompleteInterrogation(int index,int answer,string note)
         {
-            if (_screen!="game" || _mode!="solo_interrogate" || _busy || index!=_interrogationRoundIndex || index>=InterrogationTotal) return;
-            if (_interrogationDeadline>0 && Time.realtimeSinceStartup>=_interrogationDeadline) {answer=-1;note="Czas minął";}
+            if (_screen!="game" || _mode!="solo_interrogate" || !LoboClientRules.CanCommitInterrogationRound(index,_interrogationRoundIndex,InterrogationTotal,_interrogationDeadline>=0,_busy)) return;
+            if (_interrogationDeadline>=0 && Time.realtimeSinceStartup>=_interrogationDeadline) {answer=-1;note="Czas minął";}
             _interrogationChoices.Add(answer);
             _interrogationRoundIndex++;
             _interrogationDeadline=-1;
@@ -1720,6 +1765,10 @@ namespace Lobo.UnityRuntime
                 string value="CZAS: "+left+" s";
                 if(_interrogationTimerLabel.text!=value) _interrogationTimerLabel.text=value;
                 _interrogationTimerLabel.style.color=left<=5?new Color(.98f,.35f,.2f):_amber;
+            }
+            if (_interrogationTimerFill != null) {
+                _interrogationTimerFill.style.width=Length.Percent(LoboClientRules.ProgressPercent(left,LoboClientRules.InterrogationSeconds(_settings.intensity)));
+                _interrogationTimerFill.style.backgroundColor=left<=5?new Color(.98f,.35f,.2f):new Color(.48f,.88f,.95f);
             }
         }
 
@@ -1860,6 +1909,7 @@ namespace Lobo.UnityRuntime
             {
                 int index = suspectLabels.IndexOf(evt.newValue);
                 _selectedSuspectId = index > 0 ? suspectIds[index] : "";
+                SaveCurrentProgress();
             });
             card.Add(suspectSelect);
 
@@ -1869,6 +1919,7 @@ namespace Lobo.UnityRuntime
             methodSelect.RegisterValueChangedCallback(evt =>
             {
                 _selectedMethod = evt.newValue.StartsWith("—") ? "" : evt.newValue;
+                SaveCurrentProgress();
             });
             card.Add(methodSelect);
 
@@ -1878,6 +1929,7 @@ namespace Lobo.UnityRuntime
             motiveSelect.RegisterValueChangedCallback(evt =>
             {
                 _selectedMotive = evt.newValue.StartsWith("—") ? "" : evt.newValue;
+                SaveCurrentProgress();
             });
             card.Add(motiveSelect);
 
