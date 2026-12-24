@@ -1,4 +1,4 @@
-name: Unity WebGL preview
+name: LOBO Netlify
 
 on:
   push:
@@ -7,7 +7,8 @@ on:
       - "Unity/Assets/**"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
-      - "Unity/README.md"
+      - "netlify.toml"
+      - "scripts/netlify-env.mjs"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
 
@@ -19,8 +20,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy-preview:
-    name: Build Unity WebGL and publish Vercel preview
+  configure:
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.config.outputs.site }}
+      url: ${{ steps.config.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: config
+        run: node scripts/netlify-env.mjs
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          AI_PROVIDER: ${{ secrets.AI_PROVIDER }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          GEMINI_TTS_MODEL: ${{ secrets.GEMINI_TTS_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_FIREBASE_DATABASE_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_DATABASE_ID }}
+          SQL_HOST: ${{ secrets.SQL_HOST }}
+          SQL_PORT: ${{ secrets.SQL_PORT }}
+          SQL_USER: ${{ secrets.SQL_USER }}
+          SQL_PASSWORD: ${{ secrets.SQL_PASSWORD }}
+          SQL_DB_NAME: ${{ secrets.SQL_DB_NAME }}
+          SQL_SSL: ${{ secrets.SQL_SSL }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+
+  webgl:
+    needs: configure
+    name: Build Unity WebGL
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -35,16 +73,14 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           missing=()
           [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ] || missing+=("UNITY_LICENSE (Personal) or UNITY_SERIAL (Professional)")
           [ -n "$UNITY_EMAIL" ] || missing+=("UNITY_EMAIL")
           [ -n "$UNITY_PASSWORD" ] || missing+=("UNITY_PASSWORD")
-          [ -n "$VERCEL_TOKEN" ] || missing+=("VERCEL_TOKEN")
           if [ "${#missing[@]}" -gt 0 ]; then
             printf 'Missing GitHub repository secrets: %s\n' "${missing[*]}"
-            echo "Configure a Unity license and Vercel token before running this workflow."
+            echo "Configure a Unity license before running this workflow."
             exit 1
           fi
 
@@ -90,54 +126,38 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Set up Node and Bun
-        uses: actions/setup-node@v4
+  publish:
+    needs: [configure, webgl]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 24
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: LOBO-Unity-WebGL
+          path: public/unity
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-
-      - name: Link Vercel project
+      - run: bun install --frozen-lockfile
+      - run: npm install --global netlify-cli@23
+      - name: Publish Next.js with Unity
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          mkdir -p .vercel
-          printf '{"projectId":"prj_0gtL5x3n4ymnG59tUqfGpTzoOXhB","orgId":"team_EK5r6MALaTYQnjG8LkRLEBSz"}\n' > .vercel/project.json
-          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" --scope=kapi-kluska
-
-      - name: Build Vercel preview output
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ needs.configure.outputs.site }}
+        run: netlify deploy --build --prod
+      - name: Verify public routes
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          bun install --frozen-lockfile
-          vercel build --token="$VERCEL_TOKEN" --scope=kapi-kluska
-
-      - name: Deploy preview only
-        id: deploy
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        shell: bash
+          URL: ${{ needs.configure.outputs.url }}
         run: |
           set -euo pipefail
-          vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN" --scope=kapi-kluska | tee /tmp/vercel-deploy.log
-          url="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' /tmp/vercel-deploy.log | tail -1)"
-          if [ -z "$url" ]; then
-            echo "Could not extract Vercel preview URL from deploy output."
-            exit 1
-          fi
-          echo "preview_url=$url" >> "$GITHUB_OUTPUT"
-          echo "Unity WebGL preview: $url/unity" >> "$GITHUB_STEP_SUMMARY"
-          echo "Unity WebGL preview: $url/unity"
-
-      - name: Verify the Unity WebGL entry
-        env:
-          PREVIEW_URL: ${{ steps.deploy.outputs.preview_url }}
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --retry 8 --retry-delay 5 "$PREVIEW_URL/unity" -o /tmp/unity-index.html
-          grep -q 'UnityLoader\|createUnityInstance\|unity-canvas' /tmp/unity-index.html
-          echo "Unity WebGL entry returned HTTP 200 and contains Unity player bootstrap."
+          curl -fsSL --retry 5 "$URL/" -o /tmp/game.html
+          curl -fsSL --retry 5 "$URL/unity/" -o /tmp/player.html
+          grep -q 'createUnityInstance' /tmp/player.html
+          curl -fsSL "$URL/unity/Build/unity.loader.js" -o /tmp/loader.js
+          curl -fsSI "$URL/unity/Build/unity.wasm" | grep -iq 'content-type: application/wasm'
+          curl -fsSL "$URL/api/health" | jq -e '{encryptionConfigured,geminiConfigured,openaiConfigured,firebaseConfigured,sqlConfigured,ttsConfigured} | ., all'
+          echo "$URL/ and $URL/unity/" >> "$GITHUB_STEP_SUMMARY"
