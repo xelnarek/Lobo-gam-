@@ -1,0 +1,7 @@
+# Next.js assets are content-hashed and safe to cache for a year.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Unity build filenames are stable across releases; keep browser cache short.
+/unity/Build/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
