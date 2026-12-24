@@ -1,0 +1,26 @@
+name: Check LOBO production access
+on:
+  push:
+    branches: [feat/unity-engine-foundation]
+    paths: ['.github/workflows/netlify-access.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Netlify site access settings
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const endpoint="https://api.netlify.com/api/v1/sites/07f24365-6999-48b4-82a0-2462324e4c3b";
+          const headers={Authorization:"Bearer "+process.env.NETLIFY_AUTH_TOKEN.trim()};
+          const response=await fetch(endpoint,{headers,redirect:"error"});
+          if (!response.ok) throw Error("Site settings HTTP "+response.status);
+          const site=await response.json();
+          if(site.name!=="lobo-gam-1506803969") throw Error("Unexpected site");
+          for(const [key,value] of Object.entries(site)){
+            if(!/login|access|protec|password|sso|visitor|public|private|auth/.test(key)) continue;
+            console.log("Setting",key,typeof value==="boolean" || ["all","none","non-production","production","deploy-previews"].includes(value) ? value : value===null ? "unset" : typeof value==="object"?Object.keys(value):typeof value);
+          }
+          JS
