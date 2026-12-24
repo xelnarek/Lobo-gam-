@@ -84,6 +84,39 @@ jobs:
           du -sh public/unity
           # The server-only LOBO-Archive-Engine.mjs is intentionally not downloaded.
 
+      - name: Brotli-compress Unity WebAssembly for Workers asset-size limit
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import zlib from "node:zlib";
+          const root = "public/unity";
+          const files = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(file);
+              else if (file.endsWith(".wasm")) files.push(file);
+            }
+          }
+          walk(root);
+          if (!files.length) throw new Error("Unity WebAssembly file was not found");
+          for (const file of files) {
+            const original = fs.readFileSync(file);
+            const compressed = zlib.brotliCompressSync(original, {
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 }
+            });
+            const max = 25 * 1024 * 1024;
+            if (compressed.length > max) {
+              throw new Error(`Brotli asset still exceeds 25 MiB: ${file} (${compressed.length} bytes)`);
+            }
+            fs.writeFileSync(file + ".br", compressed);
+            fs.unlinkSync(file);
+            console.log(`Brotli: ${file} ${original.length} -> ${compressed.length} bytes`);
+          }
+          NODE
+
       - name: Build vinext Worker for Cloudflare
         run: bun run build:vinext
 
