@@ -83,4 +83,68 @@ Check(LoboClientRules.CanFinalizeSolo("solo_action",1,3,95,0,0,false), "burned c
 Check(!LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,1,3,false), "interrogation requires all rounds");
 Check(LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,3,3,false), "interrogation completes with all sealed answers");
 Check(LoboClientRules.InterrogationSeconds(4)==20 && LoboClientRules.InterrogationSeconds(1)==50, "difficulty governs interrogation timer");
+
+Check(LoboClientRules.HeartbeatBpm(20) == 0 && LoboClientRules.HeartbeatBpm(100) <= 112,
+    "procedural heartbeat is gated by pressure and has a safe upper bound");
+Check(LoboClientRules.VignetteAlpha(-10, -10) == 0f && LoboClientRules.VignetteAlpha(100, 100) <= .24f,
+    "vignette intensity stays within rendering limits");
+Check(LoboClientRules.CanSabotage(0, true, false, true) && !LoboClientRules.CanSabotage(1, true, false, true)
+    && !LoboClientRules.CanSabotage(0, true, false, false),
+    "sabotage is one-shot and restricted to its enabled local mode");
+int sabotageHeat = 40, sabotageSuspicion = 20, sabotageScore = 30;
+LoboClientRules.ApplySabotage(ref sabotageHeat, ref sabotageSuspicion, ref sabotageScore);
+Check(sabotageHeat == 52 && sabotageSuspicion == 28 && sabotageScore == 20,
+    "sabotage applies bounded, deterministic state changes");
+var resolvedVote = LoboClientRules.ResolveVotes(
+    new[]{new KeyValuePair<string,string>("p1","npc-a"),new KeyValuePair<string,string>("p2","npc-a"),new KeyValuePair<string,string>("p3","npc-b")},
+    new[]{"npc-a","npc-b"});
+Check(resolvedVote == "npc-a", "ballot resolves a unique candidate leader");
+Check(LoboClientRules.ResolveVotes(
+    new[]{new KeyValuePair<string,string>("p1","npc-a"),new KeyValuePair<string,string>("p2","npc-b")},
+    new[]{"npc-a","npc-b"}) == "", "tied ballot never invents a winner");
+
+var witness = LoboStoryEngine.CreateWitnessState("suspect-1", 3);
+int calmStress = witness.Stress;
+LoboStoryEngine.ApplyApproach(witness, "pressure");
+Check(witness.QuestionsAsked == 1 && witness.Stress > calmStress,
+    "witness state tracks questioning pressure");
+LoboStoryEngine.ApplyConfrontation(witness, "hit", "cracked");
+Check(witness.Hits == 1 && witness.Mood == LoboWitnessMood.Cracked,
+    "verified confrontation updates witness mood and memory state");
+
+var boardThread = new LoboBoardThread
+{
+    Id = "suspect-1::evidence-1", SuspectId = "suspect-1", SuspectName = "Jan",
+    EvidenceId = "evidence-1", EvidenceTitle = "Log wejścia", FoundAt = "22:17"
+};
+var boardReport = LoboStoryEngine.AnalyzeBoard(
+    new[]{boardThread},
+    new[]{new LoboSuspectSummary{Id="suspect-1",Name="Jan",Alibi="Byłem poza budynkiem o 22:17."}},
+    new[]{new LoboEvidenceSummary{Id="evidence-1",Title="Log wejścia",FoundAt="22:17",Usable=true}});
+Check(boardReport.TotalThreads == 1 && boardReport.TimeMatches > 0 && boardReport.ReadinessScore > 0,
+    "board analysis correlates witness timelines with revealed evidence");
+var dispatchEpisode = LoboStoryEngine.BuildDispatchEpisode("case-217","prl","Jan","Log wejścia");
+Check(dispatchEpisode.Act1.Choices.Length == 2 && dispatchEpisode.Act2.Choices.Length == 2,
+    "dispatch episode has two meaningful decision acts");
+var newspaper = LoboStoryEngine.BuildNewspaperEdition("prl","Nocny dyżur",true,false,"Jan","Inspektor","Sprawa zamknięta.","",180,300);
+Check(!string.IsNullOrWhiteSpace(newspaper.Masthead) && !string.IsNullOrWhiteSpace(newspaper.Headline),
+    "case finale creates a theme-specific newspaper edition");
+
+var validSave = new LoboSaveState
+{
+    caseJson = "{\"solutionBlob\":\"sealed\"}",
+    caseId = "case-217", caseTitle = "Nocny dyżur", mode = "solo_noir",
+    round = 2, heat = 44, actionsRemaining = 7, actionsSpent = 5
+};
+LoboSaveStore.PrepareForSave(validSave);
+Check(LoboSaveStore.CanResume(validSave), "valid solo save passes schema and checksum validation");
+validSave.caseJson = "{\"solutionBlob\":\"tampered\"}";
+Check(!LoboSaveStore.CanResume(validSave), "save checksum covers the sealed case payload");
+var passPlaySave = new LoboSaveState
+{
+    caseJson = "{\"solutionBlob\":\"sealed\"}", caseTitle = "Stół", mode = "pass_play"
+};
+LoboSaveStore.PrepareForSave(passPlaySave);
+Check(!LoboSaveStore.CanResume(passPlaySave), "Pass & Play identities are never restored from an offline save");
+
 Console.WriteLine("LOBO Unity core smoke checks: OK");
