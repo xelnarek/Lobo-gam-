@@ -3,7 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "lobo-preview",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./cloudflare/worker.ts",
     compatibilityDate: "2026-12-24",
     assets: {
       htmlHandling: "none",
