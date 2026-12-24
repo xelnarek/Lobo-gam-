@@ -11,6 +11,7 @@ on:
       - "bun.lock"
       - "next.config.ts"
       - "vercel.json"
+      - "vercel.json"
       - "public/**"
       - "app/**"
       - "src/**"
@@ -40,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  # PR validation must not replace a queued main release build.
+  # New main builds supersede stale releases; each PR keeps its own build.
   group: lobo-unity-webgl-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
   cancel-in-progress: true
 
