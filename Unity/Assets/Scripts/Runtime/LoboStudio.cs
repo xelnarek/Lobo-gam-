@@ -50,7 +50,7 @@ namespace Lobo.UnityRuntime
             if (_body == null || _tourButton == null) return;
             float w = _width / Mathf.Max(.1f, _panelSettings.scale);
             float h = _height / Mathf.Max(.1f, _panelSettings.scale);
-            bool split = w >= 900f && !_showSecret && !_ballotOpen;
+            bool split = w >= 820f && !_showSecret && !_ballotOpen;
             _framing = !_tour && split ? (_screen == "menu" ? .48f : .57f) : 0f;
             _body.style.display = _tour ? DisplayStyle.None : DisplayStyle.Flex;
             _body.style.alignSelf = split ? Align.FlexEnd : Align.Center;
