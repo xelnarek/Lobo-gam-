@@ -103,6 +103,9 @@ namespace Lobo.UnityRuntime
         private Light _keyLight;
         private Light _lampLight;
         private float _flickerSeed;
+        private float _scanLineOffset;
+        private Texture2D _grainTexture;
+        private VisualElement _scanLine;
         private readonly Color _amber = new Color(0.82f, 0.48f, 0.19f);
         private readonly Color _paper = new Color(0.88f, 0.85f, 0.78f);
         private readonly Color _panel = new Color(0.055f, 0.058f, 0.067f, 0.96f);
@@ -147,10 +150,48 @@ namespace Lobo.UnityRuntime
                     _lampLight.intensity = 1.35f + flicker * 0.14f;
                 }
             }
+
+            if (_scanLine != null && !_motionReduced)
+            {
+                _scanLineOffset = Mathf.Repeat(Time.unscaledTime * 34f, Mathf.Max(1f, Screen.height + 6f));
+                _scanLine.style.top = _scanLineOffset;
+            }
+        }
+
+        private Texture2D CreateNoirGrain()
+        {
+            const int size = 192;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            texture.name = "LOBO subtle film grain";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Bilinear;
+
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x / (float)(size - 1) - 0.5f) * 2f;
+                    float ny = (y / (float)(size - 1) - 0.5f) * 2f;
+                    float distance = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny) * 0.72f);
+                    float vignette = 1f - distance * 0.62f;
+                    float warm = Mathf.Exp(-((nx - 0.62f) * (nx - 0.62f) * 5f + (ny + 0.24f) * (ny + 0.24f) * 4f));
+                    int noise = UnityEngine.Random.Range(-3, 4);
+                    byte red = (byte)Mathf.Clamp(Mathf.RoundToInt((8f + warm * 7f + noise) * vignette), 0, 255);
+                    byte green = (byte)Mathf.Clamp(Mathf.RoundToInt((9f + warm * 3f + noise) * vignette), 0, 255);
+                    byte blue = (byte)Mathf.Clamp(Mathf.RoundToInt((13f + noise) * vignette), 0, 255);
+                    pixels[y * size + x] = new Color32(red, green, blue, 255);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         private void BuildDocument()
         {
+            _grainTexture = CreateNoirGrain();
             _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
             _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             _panelSettings.referenceResolution = new Vector2Int(1920, 1080);
@@ -159,6 +200,7 @@ namespace Lobo.UnityRuntime
             _root = _document.rootVisualElement;
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = new Color(0.018f, 0.019f, 0.024f, 0.25f);
+            _root.style.backgroundImage = Background.FromTexture2D(_grainTexture);
             _root.style.color = _paper;
         }
 
@@ -339,6 +381,16 @@ namespace Lobo.UnityRuntime
             _body.style.paddingLeft = 4f;
             _body.style.paddingRight = 4f;
             _root.Add(_body);
+
+            _scanLine = new VisualElement();
+            _scanLine.pickingMode = PickingMode.Ignore;
+            _scanLine.style.position = Position.Absolute;
+            _scanLine.style.left = 0f;
+            _scanLine.style.right = 0f;
+            _scanLine.style.height = 1f;
+            _scanLine.style.backgroundColor = new Color(_amber.r, _amber.g, _amber.b, 0.11f);
+            _scanLine.style.top = 0f;
+            _root.Add(_scanLine);
             return _body;
         }
 
