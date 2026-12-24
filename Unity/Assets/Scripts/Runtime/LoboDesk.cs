@@ -1093,10 +1093,27 @@ namespace Lobo.UnityRuntime
             StartCoroutine(_api.SaveArchive(payload, _ => { _cloudArchiveData = null; }, _ => { }, _cloudIdentity.IdToken));
         }
 
+        private readonly string[] _onlineModes = {
+            "duo_coop", "duo_duel", "duo_blackmail", "party_saboteur", "party_liars",
+            "party_chain", "party_coop", "party_double", "party_court"
+        };
+        private readonly List<string> _onlineModeLabels = new List<string> {
+            "Kooperacja we dwoje", "Pojedynek", "Wojna szantażystów", "Sabotażysta",
+            "Każdy kłamie", "Łańcuch szantażu", "Kooperacja ekipy", "Podwójna gra", "Sąd kapturowy"
+        };
+        private int _onlineModeIndex = 3;
+        private LoboPlayerSecret _onlineRole;
+
+        private string OnlineModeLabel(string id)
+        {
+            int index = Array.IndexOf(_onlineModes, id);
+            return index < 0 ? "Pokój online" : _onlineModeLabels[index];
+        }
+
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
-            var card = Surface(parent, "Pokoje zdalne Firebase (wiele urządzeń)");
-            Action(card, _remotePanelOpen ? "ZWIŃ POKOJE FIREBASE" : "OTWÓRZ POKOJE ONLINE (FIREBASE)", () =>
+            var card = Surface(parent, "Pokoje online");
+            Action(card, _remotePanelOpen ? "ZWIŃ POKOJE" : "OTWÓRZ POKOJE ONLINE", () =>
             {
                 _remotePanelOpen = !_remotePanelOpen;
                 ShowMenu();
@@ -1109,6 +1126,10 @@ namespace Lobo.UnityRuntime
 
             if (_remoteRoom == null)
             {
+                var modeField = new DropdownField("Tryb pokoju", _onlineModeLabels, _onlineModeIndex);
+                modeField.RegisterValueChangedCallback(_ => _onlineModeIndex = modeField.index);
+                modeField.SetEnabled(!_remoteBusy);
+                card.Add(modeField);
                 var codeField = new TextField("Kod pokoju (5 znaków)") { maxLength = 5, value = _remoteRoomCodeInput };
                 codeField.RegisterValueChangedCallback(evt => _remoteRoomCodeInput = (evt.newValue ?? "").ToUpperInvariant());
                 card.Add(codeField);
@@ -1124,7 +1145,7 @@ namespace Lobo.UnityRuntime
             {
                 bool isHost = _remoteIdentity != null && _remoteRoom.HostUid == _remoteIdentity.Uid;
                 AddStamp(card, "POKÓJ " + _remoteRoom.Code, "teal");
-                Text(card, "Faza: " + _remoteRoom.Phase.ToUpperInvariant() + "  ·  Runda: " + _remoteRoom.Round + "  ·  Gracze: " + _remoteRoom.Players.Count, 13, true, _amber);
+                Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 13, true, _amber);
                 foreach (var pl in _remoteRoom.Players)
                     Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
 
@@ -1134,7 +1155,32 @@ namespace Lobo.UnityRuntime
                 card.Add(actionRow);
                 Action(actionRow, "ODŚWIEŻ STAN", () => PollRemoteRoomNow());
                 if (isHost && _remoteRoom.Phase == "lobby")
-                    Action(actionRow, "ROZPOCZNIJ GŁOSOWANIE", () => SetRemotePhase("voting"), true);
+                    Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true).SetEnabled(!_remoteBusy);
+                if (_remoteRoom.CaseFile != null)
+                {
+                    var dossier = _remoteRoom.CaseFile;
+                    Text(card, dossier.title, 24, true, _paper);
+                    Text(card, dossier.spark, 16, true, _amber);
+                    Text(card, dossier.narration, 15, false, _paper);
+                    foreach (var witness in dossier.suspects ?? Array.Empty<LoboSuspect>())
+                        if (witness != null) Text(card, witness.name + " — " + witness.alibi, 14, false, _paper);
+                    foreach (var clue in dossier.evidence ?? Array.Empty<LoboEvidence>())
+                        if (clue != null && clue.isRevealed && !clue.burned && clue.unlockRound <= _remoteRoom.Round)
+                            Text(card, clue.title + " — " + clue.description, 14, false, _paper);
+                    if (_remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator))
+                    {
+                        if (_onlineRole == null)
+                            Action(card, "OTWÓRZ SWOJĄ KOPERTĘ", OpenOnlineRole).SetEnabled(!_remoteBusy);
+                        else
+                        {
+                            Text(card, _onlineRole.roleTitle, 18, true, _amber);
+                            Text(card, _onlineRole.objective, 14, false, _paper);
+                            Text(card, _onlineRole.secret, 14, false, _paper);
+                            Text(card, _onlineRole.clue, 14, false, _paper);
+                            Action(card, "ZAMKNIJ KOPERTĘ", () => { _onlineRole = null; ShowMenu(); });
+                        }
+                    }
+                }
                 if (_remoteRoom.Phase == "runoff")
                     Text(card, "Dogrywka zdalna wymaga jeszcze synchronizacji kandydatów i wyników głosowania. W tej wersji głosowanie zdalne nie rozstrzyga remisów.", 12, false, _muted);
                 if (_remoteRoom.Phase == "voting" || _remoteRoom.Phase == "runoff")
@@ -1152,7 +1198,7 @@ namespace Lobo.UnityRuntime
                         }, true);
                     }
                 }
-                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _remoteStatus = ""; ShowMenu(); });
+                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
             }
 
             if (!string.IsNullOrEmpty(_remoteStatus))
@@ -1178,7 +1224,7 @@ namespace Lobo.UnityRuntime
                 _remoteBusy = true;
                 _remoteStatus = "Tworzenie pokoju w Firestore…";
                 ShowMenu();
-                StartCoroutine(_firebase.CreateRemoteRoom(id, _remoteNickInput, _theme, "party_3plus",
+                StartCoroutine(_firebase.CreateRemoteRoom(id, _remoteNickInput, _theme, _onlineModes[_onlineModeIndex],
                     snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; _remoteStatus = "Pokój utworzony. Udostępnij kod: " + snap.Code; ShowMenu(); },
                     err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
             });
@@ -1202,7 +1248,18 @@ namespace Lobo.UnityRuntime
             if (_remoteRoom == null || _remoteIdentity == null || _remoteBusy) return;
             _remoteBusy = true;
             StartCoroutine(_firebase.FetchRemoteRoom(_remoteRoom.Code, _remoteIdentity,
-                snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; if (_screen == "menu" && _remotePanelOpen) ShowMenu(); },
+                snap =>
+                {
+                    var previous = _remoteRoom;
+                    _remoteBusy = false;
+                    _remoteRoom = snap;
+                    _remotePollAt = Time.realtimeSinceStartup + 4f;
+                    if (previous.GameId != snap.GameId) _onlineRole = null;
+                    bool changed = previous.UpdateTime != snap.UpdateTime
+                        || !previous.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator))
+                            .SequenceEqual(snap.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator)));
+                    if (changed && _screen == "menu" && _remotePanelOpen) ShowMenu();
+                },
                 err => { _remoteBusy = false; _remoteStatus = err; }));
         }
 
@@ -1216,12 +1273,89 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void SetRemotePhase(string phase)
+        private void StartRemoteInvestigation()
         {
-            if (_remoteRoom == null || _remoteIdentity == null) return;
-            StartCoroutine(_firebase.UpdateRemoteRoomPhase(_remoteRoom.Code, _remoteIdentity, phase, _remoteRoom.Round, _caseData?.title ?? "",
-                () => { _remoteStatus = "Zmieniono fazę: " + phase; PollRemoteRoomNow(); },
-                err => { _remoteStatus = err; ShowMenu(); }));
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room == null || host == null || room.HostUid != host.Uid || room.Phase != "lobby") return;
+            if (Array.IndexOf(_onlineModes, room.Mode) < 0)
+            {
+                RemoteInvestigationFailed("Ten pokój używa starszego ustawienia. Utwórz pokój z wybranym trybem.");
+                return;
+            }
+            var players = room.Players.Where(p => !p.IsSpectator).Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray();
+            bool duo = room.Mode.StartsWith("duo_", StringComparison.Ordinal);
+            int minimum = duo ? 2 : room.Mode == "party_double" || room.Mode == "party_court" ? 4 : 3;
+            if (players.Length < minimum || players.Length > (duo ? 2 : 12))
+            {
+                RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + minimum + " do 12 osób.");
+                return;
+            }
+            var request = new LoboIntroRequest
+            {
+                roomCode = room.Code,
+                players = players,
+                settings = new LoboGameSettings { mode = room.Mode, theme = room.Theme, voteStyle = "tajne" }
+            };
+            _remoteBusy = true;
+            _remoteStatus = "Przygotowywanie wspólnych akt…";
+            ShowMenu();
+            StartCoroutine(_api.CreateCase(JsonUtility.ToJson(request), json =>
+            {
+                var dossier = JsonUtility.FromJson<LoboIntroResponse>(json);
+                if (dossier == null || string.IsNullOrEmpty(dossier.gameId) || string.IsNullOrEmpty(dossier.solutionBlob))
+                {
+                    RemoteInvestigationFailed("Serwer nie zwrócił kompletnych akt.");
+                    return;
+                }
+                var roles = ExtractStringMap(json, "sealedSecrets");
+                var playerIds = new HashSet<string>(players.Select(p => p.uid), StringComparer.Ordinal);
+                if (roles.Keys.Any(uid => !playerIds.Contains(uid)))
+                {
+                    RemoteInvestigationFailed("Role nie pasują do listy graczy.");
+                    return;
+                }
+                StartCoroutine(_firebase.PublishRemoteCase(room, host, dossier, roles, () =>
+                {
+                    _remoteBusy = false;
+                    _remoteStatus = "Wspólne akta są gotowe.";
+                    PollRemoteRoomNow();
+                }, RemoteInvestigationFailed));
+            }, RemoteInvestigationFailed, host.IdToken));
+        }
+
+        private void RemoteInvestigationFailed(string message)
+        {
+            _remoteBusy = false;
+            _remoteStatus = message;
+            ShowMenu();
+        }
+
+        private void OpenOnlineRole()
+        {
+            if (_remoteBusy || _remoteRoom?.CaseFile == null || _remoteIdentity == null) return;
+            var room = _remoteRoom;
+            var identity = _remoteIdentity;
+            _remoteBusy = true;
+            StartCoroutine(_firebase.FetchOwnRemoteRole(room.Code, identity, room.GameId, sealedRole =>
+            {
+                var request = new LoboUnsealRequest
+                {
+                    kind = "secret", @sealed = sealedRole, roomCode = room.Code,
+                    gameId = room.GameId, uid = identity.Uid
+                };
+                StartCoroutine(_api.PostJson("api/gm/unseal", JsonUtility.ToJson(request), json =>
+                {
+                    _onlineRole = JsonUtility.FromJson<LoboUnsealResponse>(json)?.secret;
+                    if (_onlineRole == null) RemoteInvestigationFailed("Nie udało się otworzyć koperty.");
+                    else
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "";
+                        ShowMenu();
+                    }
+                }, RemoteInvestigationFailed, identity.IdToken));
+            }, RemoteInvestigationFailed));
         }
 
         private void SubmitRemoteVoteFlow(string targetUid)

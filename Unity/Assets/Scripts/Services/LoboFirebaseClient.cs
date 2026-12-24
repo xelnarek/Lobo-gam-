@@ -61,10 +61,12 @@ namespace Lobo.UnityRuntime
         public string HostUid = "";
         public string Phase = "lobby";
         public string Theme = "prl";
-        public string Mode = "party_3plus";
+        public string Mode = "party_saboteur";
         public int Round = 1;
         public string GameId = "";
         public string CaseTitle = "";
+        public string UpdateTime = "";
+        public LoboIntroResponse CaseFile;
         public List<LoboRemotePlayer> Players = new List<LoboRemotePlayer>();
         public List<string> VotesSubmittedUids = new List<string>();
     }
@@ -197,12 +199,12 @@ namespace Lobo.UnityRuntime
                 + "\"createdAt\":{\"integerValue\":\"" + nowMs + "\"},"
                 + "\"settings\":{\"mapValue\":{\"fields\":{"
                 + "\"theme\":{\"stringValue\":\"" + Esc(theme ?? "prl") + "\"},"
-                + "\"mode\":{\"stringValue\":\"" + Esc(mode ?? "party_3plus") + "\"},"
+                + "\"mode\":{\"stringValue\":\"" + Esc(mode ?? "party_saboteur") + "\"},"
                 + "\"voteStyle\":{\"stringValue\":\"tajne\"}"
                 + "}}}}}";
 
             string roomErr = null;
-            yield return FirestoreWrite(roomUrl, "PATCH", roomBody, hostIdentity.IdToken, _ => { }, e => roomErr = e);
+            yield return FirestoreWrite(roomUrl + "?currentDocument.exists=false", "PATCH", roomBody, hostIdentity.IdToken, _ => { }, e => roomErr = e);
             if (!string.IsNullOrEmpty(roomErr))
             {
                 onError?.Invoke(roomErr);
@@ -293,12 +295,28 @@ namespace Lobo.UnityRuntime
                 Mode = ExtractStringField(roomJson, "mode"),
                 GameId = ExtractStringField(roomJson, "gameId"),
                 CaseTitle = ExtractStringField(roomJson, "caseTitle"),
-                Round = ExtractIntField(roomJson, "round", 1)
+                Round = ExtractIntField(roomJson, "round", 1),
+                UpdateTime = ExtractUpdateTime(roomJson)
             };
+            string caseFile = ExtractStringField(roomJson, "unityCaseFile");
+            if (!string.IsNullOrEmpty(caseFile))
+            {
+                try { snapshot.CaseFile = JsonUtility.FromJson<LoboIntroResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(caseFile))); }
+                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
+                {
+                    onError?.Invoke("Nie można odczytać wspólnych akt pokoju.");
+                    yield break;
+                }
+            }
             if (string.IsNullOrEmpty(snapshot.Phase)) snapshot.Phase = "lobby";
 
             string playersJson = null;
-            yield return FirestoreGet(FirestoreBaseUrl() + "/rooms/" + code + "/players?pageSize=20", identity.IdToken, j => playersJson = j, _ => { });
+            yield return FirestoreGet(FirestoreBaseUrl() + "/rooms/" + code + "/players?pageSize=20", identity.IdToken, j => playersJson = j, e => err = e);
+            if (!string.IsNullOrEmpty(err))
+            {
+                onError?.Invoke(err);
+                yield break;
+            }
             if (!string.IsNullOrEmpty(playersJson))
             {
                 foreach (Match docMatch in Regex.Matches(playersJson, "\\\"fields\\\"\\s*:\\s*\\{([\\s\\S]*?)\\}\\s*,\\s*\\\"createTime\\\""))
@@ -317,6 +335,63 @@ namespace Lobo.UnityRuntime
             }
 
             onSuccess?.Invoke(snapshot);
+        }
+
+        private static string ExtractUpdateTime(string json)
+        {
+            return Regex.Match(json, "\"updateTime\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value;
+        }
+
+        public IEnumerator PublishRemoteCase(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            LoboIntroResponse dossier, Dictionary<string, string> roles, Action onSuccess, Action<string> onError)
+        {
+            if (room.Phase != "lobby" || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError?.Invoke("Odśwież stan poczekalni przed rozpoczęciem sprawy.");
+                yield break;
+            }
+
+            var baseUrl = FirestoreBaseUrl();
+            var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
+            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
+            var writes = new List<string>();
+            foreach (var role in roles)
+            {
+                var name = roomPath + "/secrets/" + role.Key;
+                var fields = StringField("gameId", dossier.gameId) + "," + StringField("sealedRole", role.Value);
+                writes.Add("{\"update\":{\"name\":\"" + Esc(name) + "\",\"fields\":{" + fields + "}}}");
+            }
+            var roomFields = StringField("phase", "round") + "," + StringField("gameId", dossier.gameId)
+                + "," + StringField("caseTitle", dossier.title) + "," + StringField("unityCaseFile", encoded);
+            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":{" + roomFields
+                + "}},\"updateMask\":{\"fieldPaths\":[\"phase\",\"gameId\",\"caseTitle\",\"unityCaseFile\"]},"
+                + "\"currentDocument\":{\"updateTime\":\"" + Esc(room.UpdateTime) + "\"}}");
+            yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
+                host.IdToken, _ => onSuccess(), onError);
+        }
+
+        private static string StringField(string key, string value)
+        {
+            return "\"" + key + "\":{\"stringValue\":\"" + Esc(value) + "\"}";
+        }
+
+        public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,
+            Action<string> onSuccess, Action<string> onError)
+        {
+            if (!IsValidRoomCode(code))
+            {
+                onError("Nieprawidłowy kod pokoju.");
+                yield break;
+            }
+            var url = FirestoreBaseUrl() + "/rooms/" + code + "/secrets/" + UnityWebRequest.EscapeURL(identity.Uid);
+            yield return FirestoreGet(url, identity.IdToken, json =>
+            {
+                var sealedRole = ExtractStringField(json, "sealedRole");
+                if (ExtractStringField(json, "gameId") != gameId || string.IsNullOrEmpty(sealedRole))
+                    onError("Brak roli dla tej sprawy.");
+                else
+                    onSuccess(sealedRole);
+            }, onError);
         }
 
         public IEnumerator UpdateRemoteRoomPhase(
