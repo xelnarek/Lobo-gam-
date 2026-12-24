@@ -419,9 +419,8 @@ namespace Lobo.UnityRuntime
                     _presetId = "";
                     _audio?.PlayStamp();
                     ApplyThemePalette(_theme);
-                    ShowMenu();
+                    SelectMenuSection(0);
                 }, true);
-                return;
             }
 
             var achCard = Surface(parent, "Odznaki (" + (_campaign.unlockedAchievements?.Length ?? 0) + "/" + LoboCampaignStore.Achievements.Length + ")");

@@ -49,7 +49,6 @@ namespace Lobo.UnityRuntime
         {
             if (_body == null || _tourButton == null) return;
             float w = _width / Mathf.Max(.1f, _panelSettings.scale);
-            float h = _height / Mathf.Max(.1f, _panelSettings.scale);
             bool split = w >= 820f && !_showSecret && !_ballotOpen;
             _framing = !_tour && split ? (_screen == "menu" ? .48f : .57f) : 0f;
             _body.style.display = _tour ? DisplayStyle.None : DisplayStyle.Flex;
@@ -57,7 +56,16 @@ namespace Lobo.UnityRuntime
             _body.style.width = Length.Percent(split ? _framing * 100f : 100f);
             _body.style.maxWidth = split ? w : 880f;
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.94f);
-            _body.style.marginTop = !split && h > 690 && _screen == "menu" && !_busy ? h * .14f : 0;
+            // Menu uses its own theme illustration and doesn't waste phone height.
+            _body.style.marginTop = 0;
+            foreach(var menuPiece in new[]{_menuNav,_menuFooter})
+            {
+                if(menuPiece==null) continue;
+                menuPiece.style.display=_tour?DisplayStyle.None:DisplayStyle.Flex;
+                menuPiece.style.alignSelf=split?Align.FlexEnd:Align.Center;
+                menuPiece.style.width=Length.Percent(split?_framing*100f:100f);
+                menuPiece.style.maxWidth=split?w:880;
+            }
             _tourBar.style.display = _tour ? DisplayStyle.Flex : DisplayStyle.None;
             _tourButton.text = _tour ? "WRÓĆ" : "BIURO 3D";
             if (_casePrint != null) SetPrint(_casePrint, _theme);

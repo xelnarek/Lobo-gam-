@@ -77,6 +77,9 @@ Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions
 Check(LoboClientRules.UiScale(844, 390) >= .8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390, LoboClientRules.UiScale(390, 844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920, LoboClientRules.UiScale(1920, 1080)), "desktop uses two columns");
+Check(LoboClientRules.MenuNavigationColumns(260f) == 2, "narrow navigation keeps large touch targets");
+Check(LoboClientRules.MenuNavigationColumns(340f) == 3, "phone navigation uses two rows");
+Check(LoboClientRules.MenuNavigationColumns(700f) == 6, "desktop navigation fits one row");
 Check(LoboClientRules.MenuColumns(260f) == 1, "narrow content uses one mode card per row");
 Check(LoboClientRules.MenuColumns(330f) == 2, "phone content uses two touch tiles");
 Check(LoboClientRules.MenuColumns(700f) == 4, "wide menu fits four mode tiles");

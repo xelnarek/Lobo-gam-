@@ -31,7 +31,7 @@ namespace Lobo.UnityRuntime
         private float _voteDeadline = -1f;
         private float _remotePollAt;
 
-        private bool _options, _ballotOpen, _nightFileHintUsed;
+        private bool _ballotOpen, _nightFileHintUsed;
         private bool _introActive;
         private bool _catalogLoaded, _catalogLoading;
         private bool _sfxEnabled = true, _ambientEnabled = true;
@@ -998,15 +998,6 @@ namespace Lobo.UnityRuntime
         private void DrawCloudArchivePanel(VisualElement parent)
         {
             var card = Surface(parent, "Profil, Historia i Ranking (Cloud SQL)");
-            Action(card, _cloudArchiveOpen ? "ZWIŃ ARCHIWUM I RANKING" : "OTWÓRZ ARCHIWUM I RANKING", () =>
-            {
-                _cloudArchiveOpen = !_cloudArchiveOpen;
-                if (_cloudArchiveOpen && _cloudArchiveData == null && !_cloudArchiveLoading)
-                    RefreshCloudArchive();
-                ShowMenu();
-            });
-            if (!_cloudArchiveOpen) return;
-
             if (_cloudArchiveLoading)
             {
                 Text(card, "Pobieranie danych z Cloud SQL…", 13, false, _muted);
@@ -1023,7 +1014,13 @@ namespace Lobo.UnityRuntime
             if (_cloudIdentity == null)
                 Action(btnRow, "ZALOGUJ SESJĘ CHMUROWĄ", SignInCloudArchive, true);
             else
-                Action(btnRow, "WYCZYŚĆ MOJĄ HISTORIĘ", ClearCloudArchive);
+                Action(btnRow, "WYCZYŚĆ MOJĄ HISTORIĘ", ()=>{
+                    _screen="confirm";
+                    var warning=Surface(NewRoot(),"Usunąć historię w chmurze?");
+                    Text(warning,"Ta operacja usuwa zapisane dane historii konta.");
+                    Action(warning,"ANULUJ",ShowMenu,true);
+                    Action(warning,"USUŃ HISTORIĘ",()=>{_screen="menu";ClearCloudArchive();});
+                });
 
             if (_cloudArchiveData == null) return;
             if (_cloudIdentity != null && _cloudArchiveData.stats != null)
@@ -1057,30 +1054,30 @@ namespace Lobo.UnityRuntime
             if (_cloudArchiveLoading) return;
             _cloudArchiveLoading = true;
             _cloudArchiveError = "";
-            ShowMenu();
+            if (_screen == "menu" && _menuSection == 4) ShowMenu();
             StartCoroutine(_firebase.SignInAnonymously(
                 id => { _cloudIdentity = id; _cloudArchiveLoading = false; RefreshCloudArchive(); },
-                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; ShowMenu(); }));
+                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; if (_screen == "menu" && _menuSection == 4) ShowMenu(); }));
         }
 
         private void RefreshCloudArchive()
         {
             _cloudArchiveLoading = true;
             _cloudArchiveError = "";
-            ShowMenu();
+            if (_screen == "menu" && _menuSection == 4) ShowMenu();
             StartCoroutine(_api.GetArchive(
                 json =>
                 {
                     _cloudArchiveLoading = false;
                     try { _cloudArchiveData = JsonUtility.FromJson<LoboArchiveResponse>(json); }
                     catch (Exception) { _cloudArchiveError = "Nieprawidłowa odpowiedź archiwum."; }
-                    ShowMenu();
+                    if (_screen == "menu" && _menuSection == 4) ShowMenu();
                 },
                 err =>
                 {
                     _cloudArchiveLoading = false;
                     _cloudArchiveError = err;
-                    ShowMenu();
+                    if (_screen == "menu" && _menuSection == 4) ShowMenu();
                 },
                 _cloudIdentity?.IdToken));
         }
@@ -1089,10 +1086,10 @@ namespace Lobo.UnityRuntime
         {
             if (_cloudIdentity == null) return;
             _cloudArchiveLoading = true;
-            ShowMenu();
+            if (_screen == "menu" && _menuSection == 4) ShowMenu();
             StartCoroutine(_api.ClearArchive(
                 _ => { _cloudArchiveLoading = false; _cloudArchiveData = null; RefreshCloudArchive(); },
-                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; ShowMenu(); },
+                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; if (_screen == "menu" && _menuSection == 4) ShowMenu(); },
                 _cloudIdentity.IdToken));
         }
 
@@ -1153,13 +1150,6 @@ namespace Lobo.UnityRuntime
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
-            Action(card, _remotePanelOpen ? "ZWIŃ POKOJE" : "OTWÓRZ POKOJE ONLINE", () =>
-            {
-                _remotePanelOpen = !_remotePanelOpen;
-                ShowMenu();
-            });
-            if (!_remotePanelOpen) return;
-
             var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
             nickField.RegisterValueChangedCallback(evt => _remoteNickInput = evt.newValue);
             card.Add(nickField);

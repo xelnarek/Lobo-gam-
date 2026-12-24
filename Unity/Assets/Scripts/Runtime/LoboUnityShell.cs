@@ -404,11 +404,12 @@ namespace Lobo.UnityRuntime
         private VisualElement NewRoot()
         {
             _root.Clear();
+            _menuNav = _menuFooter = null;
             _root.style.flexDirection = FlexDirection.Column;
             _root.style.paddingLeft = 10f;
             _root.style.paddingRight = 10f;
-            _root.style.paddingTop = 16f;
-            _root.style.paddingBottom = 18f;
+            _root.style.paddingTop = 10f;
+            _root.style.paddingBottom = 10f;
 
             var top = new VisualElement();
             top.AddToClassList("lobo-topbar");
@@ -437,6 +438,7 @@ namespace Lobo.UnityRuntime
             if (Screen.width / Mathf.Max(.1f, _panelSettings.scale) >= 680) top.Add(status);
 
             _root.Add(top);
+            if (_screen == "menu" && !_busy) DrawMenuNavigation(_root);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;
@@ -444,7 +446,7 @@ namespace Lobo.UnityRuntime
             _body.style.paddingLeft = 4f;
             _body.style.paddingRight = 4f;
             _root.Add(_body);
-            _body.style.maxWidth = _screen == "menu" ? 790 : 1080;
+            _body.style.maxWidth = _screen == "menu" ? 980 : 1080;
             _body.style.width = Length.Percent(100);
             _body.style.alignSelf = Align.Center;
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
@@ -557,22 +559,155 @@ namespace Lobo.UnityRuntime
             return button;
         }
 
+        private int _menuSection;
+        private VisualElement _menuNav, _menuFooter;
+        private readonly string[] _menuTabs = { "GRAJ", "SCENARIUSZE", "KAMPANIA", "ONLINE", "PROFIL", "OPCJE" };
+        private readonly string[] _menuTitles = { "Nocny dyżur", "Archiwum scenariuszy", "Kampania", "Pokoje online", "Profil śledczego", "Ustawienia" };
+        private readonly string[] _menuCaptions = {
+            "Wybierz tryb, klimat i otwórz akta. Możesz wznowić zapisaną sprawę.",
+            "Wybieraj gotowe sprawy lub uruchom nowy scenariusz generowany przez AI.",
+            "Odkrywaj kolejne akty, awansuj i zdobywaj osiągnięcia.",
+            "Dołącz po kodzie lub utwórz pokój. Tryby specjalistyczne dostępne także w kliencie webowym.",
+            "Twoja historia, ranga i najlepsze wyniki w centrali.",
+            "Dostosuj lektora, efekty, grafikę i ułatwienia dostępu."
+        };
+
+        private void SelectMenuSection(int index)
+        {
+            _menuSection = Mathf.Clamp(index, 0, _menuTabs.Length - 1);
+            _remotePanelOpen = _menuSection == 3;
+            _cloudArchiveOpen = _menuSection == 4;
+            if (_cloudArchiveOpen && _cloudArchiveData == null && !_cloudArchiveLoading)
+            {
+                RefreshCloudArchive();
+                return;
+            }
+            ShowMenu();
+        }
+
+        private void DrawMenuNavigation(VisualElement parent)
+        {
+            var bar = new VisualElement();
+            _menuNav=bar;
+            bar.style.flexDirection = FlexDirection.Row;
+            bar.style.flexWrap = Wrap.Wrap;
+            bar.style.justifyContent = Justify.Center;
+            bar.style.width = Length.Percent(100);
+            bar.style.maxWidth = 980;
+            bar.style.alignSelf = Align.Center;
+            bar.style.flexShrink = 0;
+            bar.style.marginBottom = 5;
+            bar.style.paddingLeft = bar.style.paddingRight = 5;
+            bar.style.paddingTop = 3;
+            bar.style.backgroundColor = new Color(.028f,.039f,.05f,.97f);
+            parent.Add(bar);
+            for (int i=0;i<_menuTabs.Length;i++)
+            {
+                int index=i;
+                bool selected=index==_menuSection;
+                var button=Action(bar,_menuTabs[i]+(index==3 && _remoteRoom!=null ? " •" : ""),()=>SelectMenuSection(index),selected);
+                button.style.minHeight=42;
+                button.style.marginLeft=0;
+                button.style.marginBottom=5;
+                button.style.paddingLeft=button.style.paddingRight=3;
+                button.style.fontSize=13;
+                button.style.flexShrink=0;
+                if(selected) button.style.borderBottomColor=_paper;
+            }
+            bar.RegisterCallback<GeometryChangedEvent>(evt=>{
+                float width=evt.newRect.width-10;
+                int columns=LoboClientRules.MenuNavigationColumns(width);
+                float itemWidth=Mathf.Floor((width-5*(columns-1)-2)/columns);
+                for(int i=0;i<bar.childCount;i++){
+                    bar[i].style.width=Mathf.Max(0,itemWidth);
+                    bar[i].style.marginRight=i%columns==columns-1?0:5;
+                }
+            });
+        }
+
+        private void DrawThemePicker(VisualElement parent)
+        {
+            var card=Surface(parent,"Klimat sprawy");
+            var themes=new DropdownField("Świat", _themeLabels.ToList(), Math.Max(0,Array.IndexOf(_themeIds,_theme)));
+            themes.style.marginBottom=8;
+            themes.RegisterValueChangedCallback(evt=>{
+                int index=Array.IndexOf(_themeLabels,evt.newValue);
+                if(index<0||_theme==_themeIds[index])return;
+                _presetId="";
+                _theme=_themeIds[index];
+                _catalogPage=0;
+                ApplyThemePalette(_theme);
+                ShowMenu();
+            });
+            card.Add(themes);
+            if(_theme=="custom"){
+                var custom=new TextField("Własne miejsce akcji"){value=_customTheme,maxLength=80};
+                custom.RegisterValueChangedCallback(evt=>_customTheme=evt.newValue);
+                card.Add(custom);
+            }
+            var chosen=_catalogEntries.FirstOrDefault(c=>c.id==_presetId);
+            Text(card,chosen!=null?"Wybrana sprawa: "+chosen.title : string.IsNullOrEmpty(_presetId)?"Nowa sprawa AI":"Wybrana sprawa z archiwum",14,true,_amber);
+            if(!string.IsNullOrEmpty(_presetId)) Action(card,"NOWA SPRAWA AI",()=>{_presetId="";ShowMenu();});
+            if(_menuSection==0)Action(card,"WYBIERZ GOTOWY SCENARIUSZ",()=>SelectMenuSection(1));
+        }
+
         private void ShowMenu()
         {
             _screen = "menu";
             VisualElement body = NewRoot();
-
             var marquee = Surface(body);
-            var illustration = new Image { image = LoboIcons.LoadThemeBackdrop(_theme), scaleMode = ScaleMode.ScaleAndCrop };
-            illustration.style.height = 112;
-            illustration.style.marginBottom = 12;
-            illustration.style.flexShrink = 0;
-            marquee.Add(illustration);
-            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH     /     02:17", 12, true, _amber);
-            Text(marquee, "Nocny dyżur", 28, true);
-            Text(marquee, "Na biurku leży koperta bez znaczka. W środku ktoś zostawił zdjęcie zrobione jutro.", 16);
-            Text(marquee, "Zamknięte sprawy: " + PlayerPrefs.GetInt("lobo.cases",0) + "     /     Rekord: " + PlayerPrefs.GetInt("lobo.best",0), 12, false, _muted);
+            if(_menuSection==0){
+                var illustration = new Image { image = LoboIcons.LoadThemeBackdrop(_theme), scaleMode = ScaleMode.ScaleAndCrop };
+                illustration.style.height = LoboClientRules.TwoColumns(_width,_panelSettings.scale)?168:100;
+                illustration.style.marginBottom=8;
+                illustration.style.flexShrink=0;
+                marquee.Add(illustration);
+            }
+            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, _amber);
+            Text(marquee,_menuTitles[_menuSection], 27, true);
+            Text(marquee,_menuCaptions[_menuSection], 14);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
+            if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
+            switch (_menuSection)
+            {
+                case 1:
+                    DrawThemePicker(body);
+                    DrawArchive(body);
+                    Action(body, "PRZEJDŹ DO STARTU GRY",()=>SelectMenuSection(0),true);
+                    return;
+                case 2:
+                    DrawCampaignPanel(body,true);
+                    return;
+                case 3:
+                    DrawRemoteRoomsPanel(body);
+                    return;
+                case 4:
+                    DrawCloudArchivePanel(body);
+                    return;
+                case 5:
+                    DrawMenuSettings(body);
+                    return;
+            }
+
+            if (!string.IsNullOrEmpty(_savedSummary))
+            {
+                var resumeCard = Surface(body, "Zapisana sprawa offline");
+                AddStamp(resumeCard, "DO WZNOWIENIA", "teal");
+                Text(resumeCard, _savedSummary, 14, true, _paper);
+                var resumeRow = new VisualElement();
+                resumeRow.style.flexDirection = FlexDirection.Row;
+                resumeRow.style.flexWrap = Wrap.Wrap;
+                resumeCard.Add(resumeRow);
+                Action(resumeRow, "WZNÓW SPRAWĘ", ResumeSavedCase, true);
+                Action(resumeRow, "USUŃ ZAPIS", () => {
+                    _screen="confirm";
+                    var confirm=Surface(NewRoot(),"Usunąć zapis offline?");
+                    Text(confirm,"Nie będzie można wznowić zapisanej sprawy.");
+                    Action(confirm,"ZACHOWAJ",ShowMenu,true);
+                    Action(confirm,"USUŃ",()=>{ClearSavedCase();ShowMenu();});
+                });
+            }
+
 
             var modeCard = Surface(body, "Wybierz tryb rozgrywki");
             var modeGrid = new VisualElement();
@@ -584,7 +719,8 @@ namespace Lobo.UnityRuntime
             {
                 string modeId = _modeIds[i];
                 string label = _modeLabels[i];
-                var modeButton = Action(modeGrid, (_mode == modeId ? "✓  " : "") + label, () =>
+                string detail=modeId=="solo_noir"?"Śledztwo":modeId=="solo_action"?"Decyzje":modeId=="solo_interrogate"?"Zeznania":"Wspólna gra";
+                var modeButton = Action(modeGrid, (_mode == modeId ? "✓  " : "") + label + "\n" + detail, () =>
                 {
                     _mode = modeId;
                     if (modeId == "pass_play" && _seats.Count < 2)
@@ -595,7 +731,7 @@ namespace Lobo.UnityRuntime
                     ShowMenu();
                 }, _mode == modeId);
                 modeButton.style.flexGrow = 0;
-                modeButton.style.minHeight = 56;
+                modeButton.style.minHeight = 64;
                 // Unity's default button margin otherwise pushes the last tile onto a new row.
                 modeButton.style.marginLeft = 0;
                 modeButton.style.paddingLeft = modeButton.style.paddingRight = 5;
@@ -617,51 +753,27 @@ namespace Lobo.UnityRuntime
                 }
             });
 
-            Text(modeCard, Briefing(), 15, false, _paper);
-            if (!string.IsNullOrEmpty(_savedSummary))
-            {
-                var resumeCard = Surface(body, "Zapisana sprawa offline");
-                AddStamp(resumeCard, "DO WZNOWIENIA", "teal");
-                Text(resumeCard, _savedSummary, 14, true, _paper);
-                var resumeRow = new VisualElement();
-                resumeRow.style.flexDirection = FlexDirection.Row;
-                resumeRow.style.flexWrap = Wrap.Wrap;
-                resumeCard.Add(resumeRow);
-                Action(resumeRow, "WZNÓW SPRAWĘ", ResumeSavedCase, true);
-                Action(resumeRow, "USUŃ ZAPIS", () => { ClearSavedCase(); ShowMenu(); });
-            }
-
+            Text(modeCard, Briefing(), 14, false, _paper);
+            DrawThemePicker(body);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
-            if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
-            var startButton = Action(body, "OTWÓRZ AKTA   /   " + _modeLabels[Array.IndexOf(_modeIds, _mode)].ToUpperInvariant(), StartNewCase, true);
-            startButton.style.minHeight = 64;
-            startButton.style.fontSize = 17;
-            DrawCampaignPanel(body, true);
-            DrawArchive(body);
-            DrawCloudArchivePanel(body);
-            DrawRemoteRoomsPanel(body);
-            Action(body, _options ? "ZWIŃ USTAWIENIA" : "ŚWIAT, NARRATOR I USTAWIENIA", () => { _options = !_options; ShowMenu(); });
-            if (!_options) return;
+            // Keep the main action visible while the setup card scrolls.
+            _menuFooter=new VisualElement();
+            _menuFooter.style.flexShrink=0;
+            _menuFooter.style.paddingTop=6;
+            _menuFooter.style.paddingLeft=_menuFooter.style.paddingRight=10;
+            _menuFooter.style.backgroundColor=new Color(.025f,.034f,.046f,.98f);
+            _root.Insert(_root.IndexOf(_body)+1,_menuFooter);
+            var startButton=Action(_menuFooter,"OTWÓRZ AKTA  /  "+_modeLabels[Array.IndexOf(_modeIds,_mode)].ToUpperInvariant(),StartNewCase,true);
+            startButton.style.minHeight=52;
+            startButton.style.marginRight=startButton.style.marginLeft=0;
+            startButton.style.fontSize=16;
+            FrameOffice();
+        }
 
-            var settingsCard = Surface(body, "Ustawienia sprawy");
+        private void DrawMenuSettings(VisualElement body)
+        {
+            var settingsCard = Surface(body, "Narracja i trudność");
             settingsCard.SetEnabled(!_busy);
-            var themes = new DropdownField("Świat", _themeLabels.ToList(), Array.IndexOf(_themeIds, _theme));
-            themes.style.marginBottom = 10f;
-            themes.RegisterValueChangedCallback(evt =>
-            {
-                int index = Array.IndexOf(_themeLabels, evt.newValue);
-                if (index >= 0)
-                {
-                    if (_theme != _themeIds[index]) _presetId = "";
-                    _theme = _themeIds[index];
-                    _catalogPage = 0;
-                    ApplyThemePalette(_theme);
-                    _audio?.PlayPaperFlip();
-                    ShowMenu();
-                }
-            });
-            settingsCard.Add(themes);
-
             var narrators = new List<string> { "Noir", "Kronikarz", "Reporter", "Przyrodniczy", "Wujek" };
             var narratorIds = new[] { "noir", "kronikarz", "reporter", "przyrodniczy", "wujek" };
             int narratorIndex = Math.Max(0, Array.IndexOf(narratorIds, _narrator));
@@ -681,12 +793,7 @@ namespace Lobo.UnityRuntime
             intensity.RegisterValueChangedCallback(evt => _settings.intensity = Mathf.Clamp(Mathf.RoundToInt(evt.newValue), 1, 4));
             settingsCard.Add(intensity);
 
-            var custom = new TextField("Własne miejsce akcji");
-            custom.value = _customTheme;
-            custom.maxLength = 80;
-            custom.style.marginBottom = 10f;
-            custom.RegisterValueChangedCallback(evt => _customTheme = evt.newValue);
-            settingsCard.Add(custom);
+            settingsCard=Surface(body,"Dźwięk i napisy");
 
             var audioToggle = new Toggle("Lektor AI — narracja po polsku");
             audioToggle.value = _settings.audioEnabled;
@@ -711,6 +818,7 @@ namespace Lobo.UnityRuntime
             speechRate.RegisterValueChangedCallback(evt => _settings.speechRate = evt.newValue);
             settingsCard.Add(speechRate);
 
+            settingsCard=Surface(body,"Dostępność");
             var still = new Toggle("Ogranicz ruch i migotanie") { value = _motionReduced };
             still.RegisterValueChangedCallback(evt => {
                 _motionReduced = evt.newValue;
@@ -719,6 +827,7 @@ namespace Lobo.UnityRuntime
                 ApplyGraphics();
             });
             settingsCard.Add(still);
+            settingsCard=Surface(body,"Efekty i otoczenie");
             var sfxToggle = new Toggle("Efekty dźwiękowe (maszyna, stempel, bicie serca)") { value = _sfxEnabled };
             sfxToggle.RegisterValueChangedCallback(evt =>
             {
@@ -749,6 +858,7 @@ namespace Lobo.UnityRuntime
             });
             settingsCard.Add(ambientVol);
 
+            settingsCard=Surface(body,"Pass & Play");
             var timerLabels = new List<string> { "Bez limitu", "30 sekund", "60 sekund", "90 sekund" };
             int timerIdx = Math.Max(0, Array.IndexOf(LoboClientRules.VoteTimerPresets, _voteTimerPresetSeconds));
             var voteTimer = new DropdownField("Zegar głosu (Pass & Play)", timerLabels, timerIdx);
@@ -768,7 +878,7 @@ namespace Lobo.UnityRuntime
             sabotageToggle.RegisterValueChangedCallback(evt => _settings.mechanics.silentSabotage = evt.newValue);
             settingsCard.Add(sabotageToggle);
 
-            DrawGraphicsSettings(settingsCard);
+            DrawGraphicsSettings(Surface(body,"Grafika i wydajność"));
         }
 
         private void DrawSeatSetup(VisualElement parent)
@@ -785,6 +895,7 @@ namespace Lobo.UnityRuntime
 
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
             parent.Add(row);
 
             Action(row, "＋ DODAJ GRACZA", () =>
@@ -1951,6 +2062,7 @@ namespace Lobo.UnityRuntime
                 _tts.Stop();
                 _caseData = null;
                 _finale = null;
+                _menuSection = 0;
                 _seats.ForEach(seat =>
                 {
                     seat.SealedRole = "";
