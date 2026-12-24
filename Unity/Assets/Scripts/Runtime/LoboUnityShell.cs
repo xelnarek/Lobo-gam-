@@ -742,11 +742,11 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
-            Dictionary<string, string> sealed = ExtractStringMap(json, "sealedSecrets");
+            Dictionary<string, string> sealedRoles = ExtractStringMap(json, "sealedSecrets");
             foreach (Seat seat in _seats)
             {
                 string role;
-                seat.SealedRole = sealed.TryGetValue(seat.Identity.Uid, out role) ? role : "";
+                seat.SealedRole = sealedRoles.TryGetValue(seat.Identity.Uid, out role) ? role : "";
                 seat.IsRevealed = false;
                 seat.RevealedRole = "";
                 seat.VoteTarget = "";
