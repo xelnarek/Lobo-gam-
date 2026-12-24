@@ -98,6 +98,12 @@ for (const requiredPalette of ["prl", "classic", "spy", "wesele", "biuro", "rod"
 for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewspaperEdition", "ApplyConfrontation", "MoodLabelPl"]) {
   assert.ok(story.includes(requiredStory), `LoboStoryEngine is missing ${requiredStory}`);
 }
+assert.ok(shell.includes("LoboStoryEngine.ApplyApproach") && shell.includes("LoboStoryEngine.ApplyConfrontation"),
+  "Unity investigations must update witness psychology from server-verified actions");
+assert.ok(shell.includes("MoodLabelPl") && shell.includes("MoodHintPl"),
+  "Unity witness cards must display the current evidence-based mood");
+assert.ok(experience.includes("RebuildDynamicThreads3D();"),
+  "Unity board analysis must refresh the highlighted 3D evidence links");
 assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play"), "LoboSaveStore must checksum saves and exclude pass_play tokens");
 assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
 assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
