@@ -15,7 +15,7 @@ function regular(path) {
 }
 function inspect(directory) {
   const result = {};
-  for (const file of files) {
+  for (const file of (existsSync(join(directory,'cover.jpg')) ? [...files,'cover.jpg'] : files)) {
     const path = join(directory,file); regular(path);
     result[file] = hash(readFileSync(path));
   }
@@ -30,6 +30,7 @@ function verify(directory) {
   const manifest = JSON.parse(readFileSync(manifestPath,'utf8'));
   if (manifest.commit !== commit) throw Error('Unity was built from a different commit');
   const actual = inspect(directory);
+  if (actual['cover.jpg'] !== manifest.sha256?.['cover.jpg']) throw Error('Unity cover checksum mismatch');
   for (const file of files) if (manifest.sha256?.[file] !== actual[file]) throw Error('Unity checksum mismatch: '+file);
   console.log('Verified Unity WebGL for '+commit);
 }
@@ -65,7 +66,7 @@ if (process.argv.includes('--stamp')) {
     writeFileSync(archive,zip); mkdirSync(stage);
     const members=execFileSync('unzip',['-Z1',archive],{encoding:'utf8'}).trim().split('\n');
     // Unity build uses only root index/manifest and single-level asset directories.
-    if (!members.length || members.length > 200 || members.some(n=>!(/^(?:index\.html|unity-build\.json|(?:Build|TemplateData)\/(?:[A-Za-z0-9_.-]+)?)$/.test(n)) || n.includes('..'))) throw Error('Unexpected Unity archive entries');
+    if (!members.length || members.length > 200 || members.some(n=>!(/^(?:index\.html|cover\.jpg|unity-build\.json|(?:Build|TemplateData)\/(?:[A-Za-z0-9_.-]+)?)$/.test(n)) || n.includes('..'))) throw Error('Unexpected Unity archive entries');
     const listing=execFileSync('zipinfo',['-l',archive],{encoding:'utf8'});
     if (listing.split('\n').some(line=>/^l[rwx-]/.test(line))) throw Error('Symlinks are forbidden in Unity archives');
     execFileSync('unzip',['-q',archive,'-d',stage]);

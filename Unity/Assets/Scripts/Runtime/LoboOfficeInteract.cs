@@ -118,6 +118,14 @@ namespace Lobo.UnityRuntime
             tag.TooltipPl = tooltip;
         }
 
+        private void ResetLab()
+        {
+            _uvModeEnabled = _usedUvLampThisCase = _resolvedRunoffThisCase = false;
+            _labComparisonsDone = 0;
+            _labFirstEvidenceId = _labSecondEvidenceId = _labWitnessId = _lastPropHint = "";
+            _labLastResult = null;
+        }
+
         private void HandleSceneClick()
         {
             if (_screen != "game" || _busy || _showSecret || _introActive || _office == null || !Input.GetMouseButtonDown(0))
@@ -144,7 +152,7 @@ namespace Lobo.UnityRuntime
                     break;
                 case "lab":
                     _fileTab = 3;
-                    _audio?.PlayLensClick();
+                    _audio?.PlayPin();
                     ShowGame();
                     break;
                 case "evidence":
@@ -175,7 +183,7 @@ namespace Lobo.UnityRuntime
         {
             _uvModeEnabled = !_uvModeEnabled;
             if (_uvModeEnabled) _usedUvLampThisCase = true;
-            _audio?.PlayLensClick();
+            _audio?.PlayPin();
             _status = _uvModeEnabled
                 ? "Lampa UV włączona — sprawdź dopiski w zakładkach Tropy oraz Laboratorium."
                 : "Lampa UV wyłączona.";
@@ -295,7 +303,7 @@ namespace Lobo.UnityRuntime
                     var b = unlockedEvidence.FirstOrDefault(e => e.id == _labSecondEvidenceId);
                     _labLastResult = LoboLabEngine.CompareEvidence(ToLabItem(a), ToLabItem(b));
                     if (_labLastResult.Valid) _labComparisonsDone++;
-                    _audio?.PlayLensClick();
+                    _audio?.PlayPin();
                     SaveCurrentProgress();
                     ShowGame();
                 }, true);
@@ -305,7 +313,7 @@ namespace Lobo.UnityRuntime
                     var w = suspects.FirstOrDefault(s => s.id == _labWitnessId);
                     _labLastResult = LoboLabEngine.CompareEvidenceToWitness(ToLabItem(a), ToLabItem(w));
                     if (_labLastResult.Valid) _labComparisonsDone++;
-                    _audio?.PlayLensClick();
+                    _audio?.PlayPin();
                     SaveCurrentProgress();
                     ShowGame();
                 });
@@ -469,7 +477,7 @@ namespace Lobo.UnityRuntime
                     break;
                 case LoboTableRoleKind.Archivist:
                     var hidden = (_caseData?.evidence ?? new LoboEvidence[0])
-                        .FirstOrDefault(e => e != null && !e.burned && !_burnedEvidence.Contains(e.id) && !_revealedEvidence.Contains(e.id));
+                        .FirstOrDefault(e => e != null && LoboClientRules.CanRevealEvidence(e.id, e.burned, e.unlockRound, _round, _burnedEvidence) && !_revealedEvidence.Contains(e.id));
                     if (hidden != null) _revealedEvidence.Add(hidden.id);
                     break;
                 case LoboTableRoleKind.Courier:

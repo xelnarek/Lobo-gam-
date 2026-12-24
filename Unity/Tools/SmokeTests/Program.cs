@@ -186,3 +186,13 @@ LoboSaveStore.PrepareForSave(ppSave);
 Check(!LoboSaveStore.CanResume(ppSave), "pass_play saves are never resumed offline");
 
 Console.WriteLine("LOBO Unity core smoke checks: OK");
+
+var labSave = new LoboSaveState { caseTitle = "Laboratorium", caseJson = "{}", dispatchAct = 4,
+    dispatchAct3Choice = "archive", fileTab = 5, uvModeEnabled = true, labComparisonsDone = 2 };
+LoboSaveStore.PrepareForSave(labSave);
+Check(LoboSaveStore.CanResume(labSave) && labSave.dispatchAct == 4 && labSave.fileTab == 5, "final dispatch and verdict survive save");
+labSave.uvModeEnabled = false;
+Check(!LoboSaveStore.CanResume(labSave), "UV state is covered by the save checksum");
+var oldSave = new LoboSaveState { schemaVersion = 2, caseTitle = "Archiwum", caseJson = "{}", fileTab = 4 };
+oldSave.checksum = LoboSaveStore.ComputeChecksum(oldSave);
+Check(LoboSaveStore.CanResume(oldSave), "existing schema 2 cases remain readable");

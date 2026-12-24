@@ -5,7 +5,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#050b0e}
 #unity-footer{display:none}
 #unity-loading-container{position:fixed;inset:0;background:linear-gradient(180deg,rgba(5,10,14,.55) 0%,rgba(5,10,14,.84) 70%,rgba(5,10,14,.94) 100%),url('cover.jpg') center/cover no-repeat,#071014}
 #unity-loading-container:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.68) 100%)}
-#unity-loading-bar{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);width:min(86vw,480px);padding:28px 26px;background:rgba(7,12,16,.78);border:1px solid rgba(245,166,72,.38);border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.72);backdrop-filter:blur(6px)}
+#unity-loading-bar{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(92vw,480px);padding:28px 26px;background:rgba(7,12,16,.78);border:1px solid rgba(245,166,72,.38);border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.72);backdrop-filter:blur(6px)}
 #unity-logo{width:100%;height:auto;background:none;text-align:center;color:#ffbb69;font:bold 12px monospace;letter-spacing:.28em}
 #unity-logo:before{content:'LOBO';display:block;font:900 clamp(54px,12vw,94px)/1.05 Georgia,serif;letter-spacing:.12em;color:#f4ead5;text-shadow:0 12px 36px rgba(0,0,0,.95)}
 #unity-logo:after{content:'NOCNY DYŻUR   /   02:17'}

@@ -36,3 +36,13 @@ test('reject fake WebAssembly and wrong base routing',()=>fixture((root,run)=>{
   writeFileSync(join(root,'index.html'),'<base href="/"><script>createUnityInstance()</script>');
   assert.notEqual(run('--stamp').status,0);
 }));
+test('bind the loading cover to the verified release',()=>fixture((root,run)=>{
+  const cover=join(root,'cover.jpg');
+  writeFileSync(cover,'original');
+  assert.equal(run('--stamp').status,0);
+  assert.equal(run('--check').status,0);
+  writeFileSync(cover,'modified');
+  assert.notEqual(run('--check').status,0);
+  rmSync(cover);
+  assert.notEqual(run('--check').status,0);
+}));

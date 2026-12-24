@@ -34,7 +34,7 @@ namespace Lobo.UnityRuntime
         private bool _options, _ballotOpen, _nightFileHintUsed;
         private bool _introActive;
         private bool _catalogLoaded, _catalogLoading;
-        private bool _sfxEnabled = true;
+        private bool _sfxEnabled = true, _ambientEnabled = true;
         private bool _cloudArchiveOpen, _cloudArchiveLoading;
         private bool _remotePanelOpen, _remoteBusy;
 
@@ -304,7 +304,8 @@ namespace Lobo.UnityRuntime
         private void UpdateAudioConfig()
         {
             if (_audio == null) return;
-            _audio.Configure(_sfxEnabled, _settings.sfxVolume, _heat);
+            float rain = _activePalette != null ? _activePalette.RainIntensity : 0.7f;
+            _audio.Configure(_sfxEnabled, _ambientEnabled, _settings.sfxVolume, _ambientVolume, rain, _heat);
         }
 
         private void DressRoom(Camera camera, Material brass, Material paper, Material wood)
@@ -1628,6 +1629,7 @@ namespace Lobo.UnityRuntime
             _dispatchAct1Choice = s.dispatchAct1Choice ?? "";
             _dispatchAct2Choice = s.dispatchAct2Choice ?? "";
             _dispatchAct3Choice = s.dispatchAct3Choice ?? "";
+            ResetLab();
             _labComparisonsDone = s.labComparisonsDone;
             _uvModeEnabled = s.uvModeEnabled;
             _usedUvLampThisCase = s.uvModeEnabled;
@@ -1639,7 +1641,7 @@ namespace Lobo.UnityRuntime
             _selectedMethod = s.selectedMethod ?? "";
             _selectedMotive = s.selectedMotive ?? "";
             _notebook = s.notebook ?? "";
-            _fileTab = s.fileTab;
+            _fileTab = s.schemaVersion == 2 && s.fileTab >= 3 ? s.fileTab + 1 : s.fileTab;
             _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
             _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
             _actionNotes.Clear(); if (s.actionNotes != null) _actionNotes.AddRange(s.actionNotes);

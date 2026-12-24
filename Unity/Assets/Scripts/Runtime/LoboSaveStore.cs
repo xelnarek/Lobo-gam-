@@ -57,6 +57,9 @@ namespace Lobo.UnityRuntime
         public int actionSceneIndex;
         public int interrogationRoundIndex;
         public int dispatchAct = 1;
+        public string dispatchAct1Choice = "", dispatchAct2Choice = "", dispatchAct3Choice = "";
+        public int labComparisonsDone;
+        public bool uvModeEnabled;
         public string dispatchSummary = "";
         public string dispatchPressLine = "";
         public string selectedSuspectId = "";
@@ -83,7 +86,7 @@ namespace Lobo.UnityRuntime
 
     public static class LoboSaveStore
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         public const string PrefsKey = "lobo.active_save.v2";
 
         private static void Append(StringBuilder builder, string value)
@@ -121,6 +124,14 @@ namespace Lobo.UnityRuntime
             Append(payload, state.actionSceneIndex.ToString());
             Append(payload, state.interrogationRoundIndex.ToString());
             Append(payload, state.dispatchAct.ToString());
+            if (state.schemaVersion >= 3)
+            {
+                Append(payload, state.dispatchAct1Choice);
+                Append(payload, state.dispatchAct2Choice);
+                Append(payload, state.dispatchAct3Choice);
+                Append(payload, state.labComparisonsDone.ToString());
+                Append(payload, state.uvModeEnabled.ToString());
+            }
             Append(payload, state.dispatchSummary);
             Append(payload, state.dispatchPressLine);
             Append(payload, state.selectedSuspectId);
@@ -192,8 +203,8 @@ namespace Lobo.UnityRuntime
             state.elapsedSeconds = Math.Max(0, Math.Min(7200, state.elapsedSeconds));
             state.interrogationRemainingSeconds = state.interrogationRemainingSeconds < 0
                 ? -1 : Math.Min(60, state.interrogationRemainingSeconds);
-            state.dispatchAct = Math.Max(1, Math.Min(3, state.dispatchAct));
-            state.fileTab = Math.Max(0, Math.Min(4, state.fileTab));
+            state.dispatchAct = Math.Max(1, Math.Min(4, state.dispatchAct));
+            state.fileTab = Math.Max(0, Math.Min(5, state.fileTab));
             state.revealedEvidence = (state.revealedEvidence ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(32).ToArray();
             state.burnedEvidence = (state.burnedEvidence ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(32).ToArray();
             state.actionNotes = (state.actionNotes ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Take(24).ToArray();
@@ -207,7 +218,7 @@ namespace Lobo.UnityRuntime
         public static bool CanResume(LoboSaveState state)
         {
             if (state == null) return false;
-            if (state.schemaVersion != CurrentSchemaVersion) return false;
+            if (state.schemaVersion != 2 && state.schemaVersion != CurrentSchemaVersion) return false;
             if (string.IsNullOrWhiteSpace(state.caseJson) || string.IsNullOrWhiteSpace(state.caseTitle)) return false;
             if (state.mode == "pass_play") return false; // Pass & Play holds per-seat Firebase identities that must not be serialized offline.
             return state.checksum == ComputeChecksum(state);
