@@ -1,11 +1,20 @@
 import handler from "vinext/server/fetch-handler";
 import firebaseConfig from "../firebase-applet-config.json" with { type: "json" };
 import { handleArchiveRequest } from "./src/archive-handler";
+import { enforceAiRateLimitD1 } from "./src/rate-limit";
 import type { D1Database } from "./src/archive";
 
 type HandlerEnv = Parameters<typeof handler.fetch>[1];
 type HandlerContext = Parameters<typeof handler.fetch>[2];
 type LoboWorkerEnv = HandlerEnv & { DB: D1Database };
+
+const AI_RATE_LIMIT_PATHS = new Set([
+  "/api/gm/intro",
+  "/api/gm/finale",
+  "/api/gm/portrait",
+  "/api/gm/twist",
+  "/api/tts",
+]);
 
 export default {
   async fetch(request: Request, env: LoboWorkerEnv, ctx: HandlerContext): Promise<Response> {
@@ -15,6 +24,10 @@ export default {
         db: env.DB,
         projectId: firebaseConfig.projectId,
       });
+    }
+    if (AI_RATE_LIMIT_PATHS.has(url.pathname)) {
+      const rateLimitResponse = await enforceAiRateLimitD1(env.DB, request);
+      if (rateLimitResponse) return rateLimitResponse;
     }
     return handler.fetch(request, env, ctx);
   },
