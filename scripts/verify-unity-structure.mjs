@@ -45,7 +45,7 @@ assert.ok(shell.includes("api/gm/unseal"), "private role reveal must use the ser
 assert.ok(auth.includes("accounts:signUp"), "Pass & Play needs Firebase anonymous identities");
 assert.ok(auth.includes("idToken"), "Firebase ID tokens must be retained for seat verification");
 assert.ok(contracts.includes("solutionBlob") && contracts.includes("votes"), "C# finale contract must include sealed solution and votes");
-assert.ok(build.includes("public/unity") && build.includes("BuildTarget.WebGL"), "editor build must target the Vercel Unity static directory");
+assert.ok(build.includes('"public", "unity"') && build.includes("BuildTarget.WebGL"), "editor build must target the Vercel Unity static directory");
 
 const forbiddenPlayerFiles = [
   "Unity/Assets/Scripts/Core/CaseDomain.cs",
