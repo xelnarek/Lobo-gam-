@@ -105,7 +105,6 @@ namespace Lobo.UnityRuntime
         private int _interrogationRoundIndex;
         private int _selectedStatementIndex;
         private float _startedAt;
-        private float _ambientVolume = 0.32f;
         private bool _busy;
         private bool _hardcoreFailed;
         private bool _showSecret;
@@ -150,9 +149,8 @@ namespace Lobo.UnityRuntime
             _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             _sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
+            _settings.sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.sfx_vol", 0.8f));
             LoadCampaignState();
-            _ambientEnabled = PlayerPrefs.GetInt("lobo.ambient", 1) == 1;
-            _ambientVolume = PlayerPrefs.GetFloat("lobo.ambient_vol", 0.45f);
             _voteTimerPresetSeconds = PlayerPrefs.GetInt("lobo.vote_timer", 0);
             _activePalette = LoboThemePalettes.Get(_theme);
             TryLoadSavedSummary();
@@ -868,7 +866,7 @@ namespace Lobo.UnityRuntime
                 ApplyGraphics();
             });
             settingsCard.Add(still);
-            settingsCard=Surface(body,"Efekty i otoczenie");
+            settingsCard=Surface(body,"Efekty dźwiękowe");
             var sfxToggle = new Toggle("Efekty dźwiękowe (maszyna, stempel, bicie serca)") { value = _sfxEnabled };
             sfxToggle.RegisterValueChangedCallback(evt =>
             {
@@ -880,24 +878,15 @@ namespace Lobo.UnityRuntime
             });
             settingsCard.Add(sfxToggle);
 
-            var ambientToggle = new Toggle("Deszcz i klimat biura") { value = _ambientEnabled };
-            ambientToggle.RegisterValueChangedCallback(evt =>
+            var sfxVol = new Slider("Głośność efektów SFX", 0f, 1f) { value = _settings.sfxVolume };
+            sfxVol.RegisterValueChangedCallback(evt =>
             {
-                _ambientEnabled = evt.newValue;
-                PlayerPrefs.SetInt("lobo.ambient", _ambientEnabled ? 1 : 0);
+                _settings.sfxVolume = evt.newValue;
+                PlayerPrefs.SetFloat("lobo.sfx_vol", _settings.sfxVolume);
                 PlayerPrefs.Save();
                 UpdateAudioConfig();
             });
-            settingsCard.Add(ambientToggle);
-
-            var ambientVol = new Slider("Głośność deszczu", 0f, 1f) { value = _ambientVolume };
-            ambientVol.RegisterValueChangedCallback(evt =>
-            {
-                _ambientVolume = evt.newValue;
-                PlayerPrefs.SetFloat("lobo.ambient_vol", _ambientVolume);
-                UpdateAudioConfig();
-            });
-            settingsCard.Add(ambientVol);
+            settingsCard.Add(sfxVol);
 
             settingsCard=Surface(body,"Pass & Play");
             var timerLabels = new List<string> { "Bez limitu", "30 sekund", "60 sekund", "90 sekund" };

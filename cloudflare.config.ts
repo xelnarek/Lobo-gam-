@@ -20,11 +20,8 @@ export default defineConfig({
         name: "lobo-preview-eu",
       }),
       APP_SECRET: bindings.secret(),
-      GEMINI_API_KEY: bindings.secret(),
-      OPENAI_API_KEY: bindings.secret(),
-      AI_PROVIDER: bindings.text("gemini"),
-      GEMINI_MODEL: bindings.text("gemini-helium"),
-      OPENAI_MODEL: bindings.text("gpt-4.1-mini"),
+      // Unity archive cases use deterministic scoring and local captions;
+      // no external model credentials are needed or deployed.
     },
     observability: {
       enabled: true,

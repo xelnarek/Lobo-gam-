@@ -8,3 +8,6 @@ coverage/
 /dist/
 .vinext/
 .cloudflare/
+
+# Verified Unity player is pulled from immutable release for hosting.
+public/unity/

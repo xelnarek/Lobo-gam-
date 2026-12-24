@@ -2,23 +2,18 @@ import handler from "vinext/server/fetch-handler";
 import firebaseConfig from "../firebase-applet-config.json" with { type: "json" };
 import { handleArchiveRequest } from "./src/archive-handler";
 import { enforceAiRateLimitD1 } from "./src/rate-limit";
+import { handleGameRequest, redirectUnityRequest } from "./src/game-handler";
 import type { D1Database } from "./src/archive";
 
 type HandlerEnv = Parameters<typeof handler.fetch>[1];
 type HandlerContext = Parameters<typeof handler.fetch>[2];
-type LoboWorkerEnv = HandlerEnv & { DB: D1Database; ASSETS: { fetch(request: Request): Promise<Response> } };
-
-const AI_RATE_LIMIT_PATHS = new Set([
-  "/api/gm/intro",
-  "/api/gm/finale",
-  "/api/gm/portrait",
-  "/api/gm/twist",
-  "/api/tts",
-]);
+type LoboWorkerEnv = HandlerEnv & { APP_SECRET?: string; DB: D1Database; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 export default {
   async fetch(request: Request, env: LoboWorkerEnv, ctx: HandlerContext): Promise<Response> {
     const url = new URL(request.url);
+    const redirect=redirectUnityRequest(request);
+    if(redirect)return redirect;
     // Unity WebGL is a static payload. Because the Worker runs first for
     // /unity/*, explicitly hand these requests to the Workers Static Assets binding.
     if (url.pathname === "/unity" || url.pathname.startsWith("/unity/")) {
@@ -35,11 +30,16 @@ export default {
         headers.set("Content-Encoding", "br");
         headers.set("Content-Type", "application/wasm");
         headers.delete("Content-Length");
+        headers.set("Cache-Control", "public, max-age=3600, no-transform");
+        headers.set("Vary","Accept-Encoding");
+        // The asset is already Brotli-compressed. Do not have the Worker
+        // interpret compressed bytes as an unencoded response body.
         return new Response(compressed.body, {
           status: compressed.status,
           statusText: compressed.statusText,
           headers,
-        });
+          encodeBody: "manual",
+        } as ResponseInit & { encodeBody: "manual" });
       }
       return env.ASSETS.fetch(request);
     }
@@ -49,10 +49,12 @@ export default {
         projectId: firebaseConfig.projectId,
       });
     }
-    if (AI_RATE_LIMIT_PATHS.has(url.pathname)) {
-      const rateLimitResponse = await enforceAiRateLimitD1(env.DB, request);
-      if (rateLimitResponse) return rateLimitResponse;
+    // Unity's game API always uses curated archive cases: no outbound AI or
+    // old Netlify gate. Legacy unmatched saves are preserved for explicit recovery.
+    if(url.pathname.startsWith("/api/gm/") || url.pathname==="/api/health" || url.pathname==="/api/tts"){
+      return handleGameRequest(request,{appSecret:env.APP_SECRET,rateLimit:r=>enforceAiRateLimitD1(env.DB,r)});
     }
+    if(url.pathname.startsWith("/api/"))return Response.json({error:"Nieznana funkcja."},{status:404});
     return handler.fetch(request, env, ctx);
   },
 };

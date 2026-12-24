@@ -34,7 +34,7 @@ namespace Lobo.UnityRuntime
         private bool _ballotOpen, _nightFileHintUsed;
         private bool _introActive;
         private bool _catalogLoaded, _catalogLoading;
-        private bool _sfxEnabled = true, _ambientEnabled = true;
+        private bool _sfxEnabled = true;
         private bool _cloudArchiveOpen, _cloudArchiveLoading;
         private bool _remotePanelOpen, _remoteBusy;
 
@@ -44,7 +44,7 @@ namespace Lobo.UnityRuntime
         private string _sabotageHint = "";
         private string _savedSummary = "";
         private string _cloudArchiveError = "";
-        private string _remoteRoomCodeInput = "", _remoteNickInput = "Śledczy", _remoteStatus = "", _remoteVoteTarget = "";
+        private string _remoteRoomCodeInput = "", _remoteNickInput = "Śledczy", _remoteStatus = "", _remoteVoteTarget = "", _remoteNoteInput = "";
 
         private LoboThemePalette _activePalette;
         private LoboAudioEngine _audio;
@@ -332,8 +332,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAudioConfig()
         {
             if (_audio == null) return;
-            float rain = _activePalette != null ? _activePalette.RainIntensity : 0.7f;
-            _audio.Configure(_sfxEnabled, _ambientEnabled, _settings.sfxVolume, _ambientVolume, rain, _heat);
+            _audio.Configure(_sfxEnabled, _settings.sfxVolume, _heat);
         }
 
         private void DressRoom(Camera camera, Material brass, Material paper, Material wood)
@@ -382,17 +381,34 @@ namespace Lobo.UnityRuntime
                 CreateBlock("Leg", new Vector3(-3.8f + i * 7.6f, .37f, -1.15f), new Vector3(.19f, .74f, .19f), wood);
             }
             var cabinet = ImportOfficeProp("Skanowane drewniane archiwum","cabinet",new Vector3(-5.0f,0f,2.52f),1.65f,-8,new Color(.76f,.68f,.57f));
-            if(cabinet==null) for (int i = 0; i < 3; i++)
+            if(cabinet==null)
             {
-                float x = -5.25f - i * .52f;
-                CreateBlock("Archive cabinet", new Vector3(x, 1.18f, 2.7f), new Vector3(.46f, 2.3f, .62f), steel);
-                for (int drawer = 0; drawer < 4; drawer++)
+                for (int i = 0; i < 3; i++)
                 {
-                    float y = .36f + drawer * .55f;
-                    CreateBlock("Archive drawer", new Vector3(x, y, 2.36f), new Vector3(.43f, .48f, .045f), wood);
-                    CreateBlock("Drawer label", new Vector3(x, y + .09f, 2.325f), new Vector3(.18f, .06f, .012f), paper);
-                    CreateBlock("Drawer handle", new Vector3(x, y - .07f, 2.29f), new Vector3(.17f, .035f, .055f), brass);
+                    float x = -5.25f - i * .52f;
+                    var cab = CreateBlock("Archive cabinet", new Vector3(x, 1.18f, 2.7f), new Vector3(.46f, 2.3f, .62f), steel);
+                    if (i == 1)
+                    {
+                        cab.AddComponent<BoxCollider>().size = new Vector3(3.4f, 1.0f, 1.2f);
+                        TagProp(cab, "archive", "Archiwum akt: wskaż kolejny ukryty dowód.");
+                    }
+                    for (int drawer = 0; drawer < 4; drawer++)
+                    {
+                        float y = .36f + drawer * .55f;
+                        CreateBlock("Archive drawer", new Vector3(x, y, 2.36f), new Vector3(.43f, .48f, .045f), wood);
+                        CreateBlock("Drawer label", new Vector3(x, y + .09f, 2.325f), new Vector3(.18f, .06f, .012f), paper);
+                        CreateBlock("Drawer handle", new Vector3(x, y - .07f, 2.29f), new Vector3(.17f, .035f, .055f), brass);
+                    }
                 }
+            }
+            else
+            {
+                var archiveHit = new GameObject("LOBO Prop ArchiveHit");
+                archiveHit.transform.SetParent(_decor.transform, false);
+                archiveHit.transform.position = new Vector3(-5.0f, 0.85f, 2.52f);
+                archiveHit.transform.rotation = Quaternion.Euler(0, -8, 0);
+                archiveHit.AddComponent<BoxCollider>().size = new Vector3(1.6f, 1.7f, 0.8f);
+                TagProp(archiveHit, "archive", "Archiwum akt: wskaż kolejny ukryty dowód.");
             }
             CreateBlock("Lamp base", new Vector3(3.6f, .98f, -.4f), new Vector3(.55f, .13f, .52f), brass);
             CreateBlock("Lamp stem", new Vector3(3.6f, 1.91f, -.4f), new Vector3(.048f, 1.84f, .048f), brass);
@@ -1268,15 +1284,38 @@ namespace Lobo.UnityRuntime
                     Text(card, dossier.title, 24, true, _paper);
                     Text(card, dossier.spark, 16, true, _amber);
                     Text(card, dossier.narration, 15, false, _paper);
+                    Meter(card, "NAPIĘCIE POKOJU", _remoteRoom.Tension, new Color(0.90f, 0.44f, 0.24f));
+
                     if (_remoteRoom.LatestTwist != null)
                     {
-                        Text(card, _remoteRoom.LatestTwist.headline, 17, true, _amber);
-                        Text(card, _remoteRoom.LatestTwist.narration, 14, false, _paper);
+                        var twistBox = Surface(card, "Zwrot akcji na żywo");
+                        AddStamp(twistBox, string.IsNullOrWhiteSpace(_remoteRoom.LatestTwist.stamp) ? "ZWROT" : _remoteRoom.LatestTwist.stamp, "red");
+                        Text(twistBox, _remoteRoom.LatestTwist.headline, 17, true, _amber);
+                        Text(twistBox, _remoteRoom.LatestTwist.narration, 14, false, _paper);
+                        if (!string.IsNullOrWhiteSpace(_remoteRoom.LatestTwist.detail))
+                            Text(twistBox, _remoteRoom.LatestTwist.detail, 13, false, _muted);
+                        if (!string.IsNullOrWhiteSpace(_remoteRoom.LatestTwist.hotSeatQuestion))
+                            Text(twistBox, "GORĄCE KRZESŁO: " + _remoteRoom.LatestTwist.hotSeatQuestion, 13, true, _amber);
+                        if (!string.IsNullOrWhiteSpace(_remoteRoom.LatestTwist.leakHint))
+                            Text(twistBox, "PRZECIEK: " + _remoteRoom.LatestTwist.leakHint, 12, false, _muted);
                     }
-                    if (isHost && _remoteRoom.Phase == "round" && _remoteRoom.Round < 5)
-                        Action(card, "OTWÓRZ KOLEJNĄ RUNDĘ", AdvanceRemoteInvestigation).SetEnabled(!_remoteBusy);
+
+                    if (isHost && _remoteRoom.Phase == "round")
+                    {
+                        var hostRoundRow = new VisualElement();
+                        hostRoundRow.style.flexDirection = FlexDirection.Row;
+                        hostRoundRow.style.flexWrap = Wrap.Wrap;
+                        card.Add(hostRoundRow);
+                        if (_remoteRoom.Round < 5)
+                            Action(hostRoundRow, "OTWÓRZ KOLEJNĄ RUNDĘ", () => AdvanceRemoteInvestigation(true), true).SetEnabled(!_remoteBusy);
+                        Action(hostRoundRow, "WYWOŁAJ ZWROT AKCJI", () => AdvanceRemoteInvestigation(false)).SetEnabled(!_remoteBusy);
+                        Action(hostRoundRow, "OTWÓRZ GŁOSOWANIE", StartRemoteVotingFlow).SetEnabled(!_remoteBusy && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
+                    }
+
                     foreach (var witness in dossier.suspects ?? Array.Empty<LoboSuspect>())
                         if (witness != null) Text(card, witness.name + " — " + witness.alibi, 14, false, _paper);
+
+                    bool isActiveMember = _remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator);
                     var evidenceBoard = Surface(card, "Wspólne dowody");
                     foreach (var clue in dossier.evidence ?? Array.Empty<LoboEvidence>())
                     {
@@ -1286,13 +1325,22 @@ namespace Lobo.UnityRuntime
                         else if (_remoteRoom.Round < clue.unlockRound)
                             Text(evidenceBoard, "Dowód dostępny od rundy " + clue.unlockRound, 13, false, _muted);
                         else if (clue.isRevealed)
-                            Text(evidenceBoard, clue.title + " — " + clue.description, 14, false, _paper);
+                        {
+                            Text(evidenceBoard, clue.title + " (" + clue.foundAt + ") — " + clue.description, 14, false, _paper);
+                            if (isActiveMember && _remoteRoom.Phase != "finale")
+                            {
+                                var currentClue = clue;
+                                Action(evidenceBoard, "ZGŁOŚ TROP · " + currentClue.title, () =>
+                                    PostRemoteNoteFlow("item_shown", "Zgłasza trop: " + currentClue.title + " (" + currentClue.foundAt + ").")).SetEnabled(!_remoteBusy);
+                            }
+                        }
                         else if (isHost && _remoteRoom.Phase == "round")
                             Action(evidenceBoard, "UJAWNIJ · " + clue.title, () => RevealRemoteEvidence(clue.id)).SetEnabled(!_remoteBusy);
                         else
                             Text(evidenceBoard, "Dowód oczekuje na ujawnienie przez gospodarza.", 13, false, _muted);
                     }
-                    if (_remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator))
+
+                    if (isActiveMember)
                     {
                         if (_onlineRole == null)
                             Action(card, "OTWÓRZ SWOJĄ KOPERTĘ", OpenOnlineRole).SetEnabled(!_remoteBusy);
@@ -1306,24 +1354,106 @@ namespace Lobo.UnityRuntime
                         }
                     }
                 }
-                if (_remoteRoom.Phase == "runoff")
-                    Text(card, "Dogrywka zdalna wymaga jeszcze synchronizacji kandydatów i wyników głosowania. W tej wersji głosowanie zdalne nie rozstrzyga remisów.", 12, false, _muted);
+
                 if (_remoteRoom.Phase == "voting" || _remoteRoom.Phase == "runoff")
                 {
+                    var ballotCard = Surface(card, _remoteRoom.Phase == "runoff" ? "Dogrywka głosowania" : "Tajne głosowanie online");
+                    AddStamp(ballotCard,
+                        _remoteRoom.Phase == "runoff"
+                            ? "DOGRYWKA " + Math.Max(1, _remoteRoom.VoteRound - 1) + " / " + LoboClientRules.MaxRunoffRounds
+                            : "RUNDA GŁOSOWANIA " + _remoteRoom.VoteRound,
+                        "amber");
+
                     var activeTargets = _remoteRoom.Players.Where(p => !p.IsSpectator).ToList();
-                    var targetLabels = activeTargets.Select(p => p.Nick).ToList();
-                    if (targetLabels.Count > 0)
+                    if (_remoteRoom.Phase == "runoff" && _remoteRoom.TieBreakerCandidates.Count > 0)
                     {
+                        var candidateSet = new HashSet<string>(_remoteRoom.TieBreakerCandidates, StringComparer.Ordinal);
+                        activeTargets = activeTargets.Where(p => candidateSet.Contains(p.Uid)).ToList();
+                        Text(ballotCard, "Kandydaci w dogrywce: " + string.Join(", ", activeTargets.Select(p => p.Nick)), 13, true, _amber);
+                    }
+
+                    bool isActiveVoter = _remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator);
+                    if (isActiveVoter && activeTargets.Count > 0)
+                    {
+                        var targetLabels = activeTargets.Select(p => p.Nick).ToList();
                         var voteField = new DropdownField("Twój głos zdalny", targetLabels, 0);
-                        card.Add(voteField);
-                        Action(card, "WYŚLIJ TAJNY GŁOS", () =>
+                        ballotCard.Add(voteField);
+                        var voteRow = new VisualElement();
+                        voteRow.style.flexDirection = FlexDirection.Row;
+                        voteRow.style.flexWrap = Wrap.Wrap;
+                        ballotCard.Add(voteRow);
+                        Action(voteRow, "WYŚLIJ TAJNY GŁOS", () =>
                         {
                             int idx = targetLabels.IndexOf(voteField.value);
                             if (idx >= 0) SubmitRemoteVoteFlow(activeTargets[idx].Uid);
-                        }, true);
+                        }, true).SetEnabled(!_remoteBusy);
+                        Action(voteRow, "ODDAJ PUSTĄ KARTĘ", () => SubmitRemoteVoteFlow("")).SetEnabled(!_remoteBusy);
+                        if (!string.IsNullOrEmpty(_remoteVoteTarget))
+                        {
+                            var picked = activeTargets.FirstOrDefault(p => p.Uid == _remoteVoteTarget);
+                            Text(ballotCard, "Twój aktualny głos: " + (picked != null ? picked.Nick : "pusta karta"), 12, false, _muted);
+                        }
+                    }
+
+                    if (isHost)
+                    {
+                        int totalActive = _remoteRoom.Players.Count(p => !p.IsSpectator);
+                        Text(ballotCard, "Głosy w urnie: " + _remoteRoom.VotesByUid.Count + " / " + totalActive, 13, true, _paper);
+                        Action(ballotCard, "ZAMKNIJ URNĘ I POLICZ GŁOSY", ResolveAndAdvanceRemoteVoting, true).SetEnabled(!_remoteBusy);
                     }
                 }
-                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
+
+                if (_remoteRoom.Phase == "finale" && _remoteRoom.Finale != null)
+                {
+                    var fin = _remoteRoom.Finale;
+                    var finCard = Surface(card, "Wspólny finał pokoju");
+                    AddStamp(finCard, fin.won ? "SPRAWA ZAMKNIĘTA" : "SPRAWCA POZA ZASIĘGIEM", fin.won ? "teal" : "red");
+                    Text(finCard, fin.rankTitle + "  ·  " + fin.score + " / " + fin.maxScore + " pkt", 18, true, _amber);
+                    Text(finCard, "Sprawca: " + fin.culpritName, 14, true, _paper);
+                    if (!string.IsNullOrEmpty(fin.method)) Text(finCard, "Metoda: " + fin.method, 13, false, _muted);
+                    if (!string.IsNullOrEmpty(fin.motive)) Text(finCard, "Motyw: " + fin.motive, 13, false, _muted);
+                    if (!string.IsNullOrEmpty(fin.truthSummary)) Text(finCard, fin.truthSummary, 14, false, _paper);
+                    if (fin.timelineBullets != null && fin.timelineBullets.Length > 0)
+                    {
+                        foreach (string line in fin.timelineBullets)
+                            Text(finCard, "— " + line, 12, false, _muted);
+                    }
+                    if (fin.awards != null && fin.awards.Length > 0)
+                    {
+                        Text(finCard, "WYNIKI GRACZY", 12, true, _amber);
+                        foreach (var aw in fin.awards)
+                        {
+                            if (aw == null) continue;
+                            Text(finCard, "• " + aw.nick + " — " + aw.titleAward + " (" + aw.points + " pkt, głosy: " + aw.votes + ")", 12, false, _paper);
+                        }
+                    }
+                }
+
+                var eventsCard = Surface(card, "Dziennik pokoju (na żywo)");
+                if (_remoteRoom.PublicEvents.Count == 0)
+                {
+                    Text(eventsCard, "Brak wpisów w pokoju.", 12, false, _muted);
+                }
+                else
+                {
+                    foreach (var ev in _remoteRoom.PublicEvents.Take(10))
+                        Text(eventsCard, "[" + ev.Kind.ToUpperInvariant() + "] " + ev.ActorNick + ": " + ev.Text, 12, false, _paper);
+                }
+                if (_remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator))
+                {
+                    var noteField = new TextField("Krótka notatka do pokoju") { maxLength = 160, value = _remoteNoteInput };
+                    noteField.RegisterValueChangedCallback(evt => _remoteNoteInput = evt.newValue);
+                    eventsCard.Add(noteField);
+                    Action(eventsCard, "WYŚLIJ DO DZIENNIKA", () =>
+                    {
+                        string text = (_remoteNoteInput ?? "").Trim();
+                        if (string.IsNullOrEmpty(text)) return;
+                        _remoteNoteInput = "";
+                        PostRemoteNoteFlow("system", text);
+                    }).SetEnabled(!_remoteBusy);
+                }
+
+                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _remoteVoteTarget = ""; _remoteNoteInput = ""; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
             }
 
             Action(card, "OTWÓRZ PEŁNY KLIENT WEB (9 TRYBÓW)", () => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
@@ -1399,6 +1529,9 @@ namespace Lobo.UnityRuntime
             });
         }
 
+        private static int CountRevealedRemoteEvidence(LoboIntroResponse dossier)
+            => dossier?.evidence?.Count(e => e != null && e.isRevealed && !e.burned) ?? 0;
+
         private void PollRemoteRoomNow()
         {
             if (_remoteRoom == null || _remoteIdentity == null || _remoteBusy) return;
@@ -1413,7 +1546,24 @@ namespace Lobo.UnityRuntime
                     _remoteRoom = snap;
                     _remotePollAt = Time.realtimeSinceStartup + 4f;
                     if (previous.GameId != snap.GameId) _onlineRole = null;
+                    if (previous.Phase != snap.Phase || previous.VoteRound != snap.VoteRound)
+                    {
+                        _remoteVoteTarget = "";
+                        if (snap.Phase == "voting" || snap.Phase == "runoff" || snap.Phase == "finale")
+                            _audio?.PlayGavel();
+                    }
+                    if (snap.LatestTwist != null && previous.LatestTwist?.headline != snap.LatestTwist.headline)
+                        _audio?.PlayAlert();
+                    else if (CountRevealedRemoteEvidence(snap.CaseFile) > CountRevealedRemoteEvidence(previous.CaseFile))
+                        _audio?.PlayPaperFlip();
+
                     bool changed = previous.UpdateTime != snap.UpdateTime
+                        || previous.Phase != snap.Phase
+                        || previous.Round != snap.Round
+                        || previous.VoteRound != snap.VoteRound
+                        || previous.Tension != snap.Tension
+                        || previous.VotesByUid.Count != snap.VotesByUid.Count
+                        || previous.PublicEvents.Count != snap.PublicEvents.Count
                         || !previous.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator))
                             .SequenceEqual(snap.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator)));
                     if ((changed || recovered) && _screen == "menu" && _remotePanelOpen) ShowMenu();
@@ -1516,23 +1666,24 @@ namespace Lobo.UnityRuntime
             }, RemoteInvestigationFailed));
         }
 
-        private void AdvanceRemoteInvestigation()
+        private void AdvanceRemoteInvestigation(bool advanceRound)
         {
             var room = _remoteRoom;
             var host = _remoteIdentity;
             if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid
-                || room.Phase != "round" || room.Round >= 5) return;
+                || room.Phase != "round" || (advanceRound && room.Round >= 5)) return;
 
+            int requestRound = advanceRound ? room.Round + 1 : Mathf.Clamp(room.Round, 1, 5);
             var request = new LoboTwistRequest
             {
                 type = "twist", settings = new LoboGameSettings { mode = room.Mode, theme = room.Theme },
                 roomCode = room.Code, gameId = room.GameId, caseTitle = room.CaseFile.title,
-                solutionBlob = room.CaseFile.solutionBlob, round = room.Round + 1,
+                solutionBlob = room.CaseFile.solutionBlob, round = requestRound, tension = room.Tension,
                 players = room.Players.Where(p => !p.IsSpectator)
                     .Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray()
             };
             _remoteBusy = true;
-            _remoteStatus = "Przygotowywanie kolejnej rundy…";
+            _remoteStatus = advanceRound ? "Przygotowywanie kolejnej rundy…" : "Wywoływanie zwrotu akcji…";
             ShowMenu();
             StartCoroutine(_api.RequestTwist(JsonUtility.ToJson(request), json =>
             {
@@ -1549,12 +1700,27 @@ namespace Lobo.UnityRuntime
                 foreach (var clue in evidence)
                     if (!string.IsNullOrEmpty(twist.burnedEvidenceId) && clue.id == twist.burnedEvidenceId) clue.burned = true;
                 dossier.evidence = evidence.ToArray();
-                StartCoroutine(_firebase.PublishRemoteRound(room, host, dossier, twist, () =>
+
+                void AfterPublish()
                 {
-                    _remoteBusy = false;
-                    _remoteStatus = "Nowa runda jest gotowa.";
-                    PollRemoteRoomNow();
-                }, RemoteInvestigationFailed));
+                    _audio?.PlayAlert();
+                    StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "twist", twist.headline, () =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = advanceRound ? "Nowa runda jest gotowa." : "Zwrot akcji zsynchronizowany.";
+                        PollRemoteRoomNow();
+                    }, _ =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = advanceRound ? "Nowa runda jest gotowa." : "Zwrot akcji zsynchronizowany.";
+                        PollRemoteRoomNow();
+                    }));
+                }
+
+                if (advanceRound)
+                    StartCoroutine(_firebase.PublishRemoteRound(room, host, dossier, twist, AfterPublish, RemoteInvestigationFailed));
+                else
+                    StartCoroutine(_firebase.PublishRemoteLiveTwist(room, host, dossier, twist, AfterPublish, RemoteInvestigationFailed));
             }, RemoteInvestigationFailed, host.IdToken));
         }
 
@@ -1573,17 +1739,187 @@ namespace Lobo.UnityRuntime
             ShowMenu();
             StartCoroutine(_firebase.PublishRemoteEvidence(room, host, dossier, () =>
             {
+                _audio?.PlayPaperFlip();
+                StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "item_shown",
+                    "Ujawniono dowód: " + clue.title + ".", () =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Dowód dostępny dla całego pokoju.";
+                        PollRemoteRoomNow();
+                    }, _ =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Dowód dostępny dla całego pokoju.";
+                        PollRemoteRoomNow();
+                    }));
+            }, RemoteInvestigationFailed));
+        }
+
+        private void PostRemoteNoteFlow(string kind, string text)
+        {
+            if (_remoteBusy || _remoteRoom == null || _remoteIdentity == null || string.IsNullOrWhiteSpace(text)) return;
+            _remoteBusy = true;
+            StartCoroutine(_firebase.PostRemotePublicEvent(_remoteRoom.Code, _remoteIdentity, _remoteNickInput, kind, text, () =>
+            {
                 _remoteBusy = false;
-                _remoteStatus = "Dowód dostępny dla całego pokoju.";
+                _remoteStatus = "Wpis zapisany w dzienniku pokoju.";
+                _audio?.PlayPaperFlip();
                 PollRemoteRoomNow();
             }, RemoteInvestigationFailed));
+        }
+
+        private void StartRemoteVotingFlow()
+        {
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room == null || host == null || room.HostUid != host.Uid || room.Phase != "round") return;
+            _remoteBusy = true;
+            _remoteStatus = "Otwieranie tajnej urny głosowania…";
+            ShowMenu();
+            StartCoroutine(_firebase.StartRemoteVoting(room, host, () =>
+            {
+                _audio?.PlayGavel();
+                StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "vote",
+                    "Gospodarz otworzył tajne głosowanie.", () =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Głosowanie otwarte.";
+                        PollRemoteRoomNow();
+                    }, _ =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Głosowanie otwarte.";
+                        PollRemoteRoomNow();
+                    }));
+            }, RemoteInvestigationFailed));
+        }
+
+        private void ResolveAndAdvanceRemoteVoting()
+        {
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid
+                || (room.Phase != "voting" && room.Phase != "runoff")) return;
+
+            var allowed = room.Phase == "runoff" && room.TieBreakerCandidates.Count > 0
+                ? room.TieBreakerCandidates
+                : room.Players.Where(p => !p.IsSpectator).Select(p => p.Uid).ToList();
+            int runoffIndex = room.Phase == "runoff" ? Math.Max(1, room.VoteRound - 1) : 0;
+            var res = LoboClientRules.ResolveVotes(room.VotesByUid.Values, allowed, runoffIndex);
+
+            if (!res.Complete && !res.NeedsRunoff)
+            {
+                _remoteStatus = res.Summary;
+                ShowMenu();
+                return;
+            }
+
+            if (res.NeedsRunoff)
+            {
+                _remoteBusy = true;
+                _remoteStatus = res.Summary;
+                ShowMenu();
+                StartCoroutine(_firebase.PublishRemoteRunoff(room, host, room.VoteRound + 1, res.Leaders, () =>
+                {
+                    _audio?.PlayGavel();
+                    StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "vote", res.Summary, () =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Otwarto dogrywkę między " + res.Leaders.Length + " kandydatami.";
+                        PollRemoteRoomNow();
+                    }, _ =>
+                    {
+                        _remoteBusy = false;
+                        _remoteStatus = "Otwarto dogrywkę.";
+                        PollRemoteRoomNow();
+                    }));
+                }, RemoteInvestigationFailed));
+                return;
+            }
+
+            SubmitRemoteFinale(room, host);
+        }
+
+        private void SubmitRemoteFinale(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host)
+        {
+            var activePlayers = room.Players.Where(p => !p.IsSpectator).ToList();
+            var playerSummaries = activePlayers.Select(p => new LoboPlayerSummary
+            {
+                uid = p.Uid,
+                nick = p.Nick,
+                trait = "",
+                isSpectator = false
+            }).ToArray();
+
+            var request = new LoboFinaleRequest
+            {
+                gameId = room.GameId,
+                roomCode = room.Code,
+                settings = new LoboGameSettings { mode = room.Mode, theme = room.Theme, voteStyle = "tajne" },
+                caseTitle = room.CaseFile.title,
+                solutionBlob = room.CaseFile.solutionBlob,
+                players = playerSummaries,
+                verdict = new LoboVerdict
+                {
+                    cluesUsed = CountRevealedRemoteEvidence(room.CaseFile),
+                    elapsedSeconds = 180,
+                    nerves = room.Tension
+                },
+                suspectIds = (room.CaseFile.suspects ?? Array.Empty<LoboSuspect>())
+                    .Where(s => s != null && !string.IsNullOrEmpty(s.id))
+                    .Select(s => s.id)
+                    .ToArray(),
+                reports = room.PublicEvents.Take(6).Select(e => (e.ActorNick + ": " + e.Text).SubstringSafe(190)).ToArray(),
+                actionNotes = room.PublicEvents.Take(16).Select(e => (e.ActorNick + ": " + e.Text).SubstringSafe(190)).ToArray()
+            };
+
+            var votePairs = new List<string>();
+            foreach (var kv in room.VotesByUid)
+            {
+                if (!string.IsNullOrEmpty(kv.Key) && !string.IsNullOrEmpty(kv.Value))
+                    votePairs.Add("\"" + EscapeJson(kv.Key) + "\":\"" + EscapeJson(kv.Value) + "\"");
+            }
+            string votesJson = "{" + string.Join(",", votePairs) + "}";
+            string json = JsonUtility.ToJson(request).Replace("\"votes\":\"{}\"", "\"votes\":" + votesJson);
+            json = StripEmptyOptional(json);
+
+            _remoteBusy = true;
+            _remoteStatus = "Rozliczanie finału pokoju na serwerze…";
+            ShowMenu();
+            StartCoroutine(_api.SubmitFinale(json, response =>
+            {
+                LoboFinaleResponse finale = null;
+                try { finale = JsonUtility.FromJson<LoboFinaleResponse>(response); }
+                catch (Exception) { finale = null; }
+                if (finale == null || string.IsNullOrEmpty(finale.rankTitle))
+                {
+                    RemoteInvestigationFailed("Serwer nie zwrócił poprawnego finału pokoju.");
+                    return;
+                }
+                StartCoroutine(_firebase.PublishRemoteFinale(room, host, finale, () =>
+                {
+                    _audio?.PlayGavel();
+                    StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "vote",
+                        "Finał pokoju: " + finale.rankTitle + " (" + finale.score + "/" + finale.maxScore + " pkt).", () =>
+                        {
+                            _remoteBusy = false;
+                            _remoteStatus = "Wspólny finał został opublikowany.";
+                            PollRemoteRoomNow();
+                        }, _ =>
+                        {
+                            _remoteBusy = false;
+                            _remoteStatus = "Wspólny finał został opublikowany.";
+                            PollRemoteRoomNow();
+                        }));
+                }, RemoteInvestigationFailed));
+            }, RemoteInvestigationFailed, host.IdToken));
         }
 
         private void SubmitRemoteVoteFlow(string targetUid)
         {
             if (_remoteRoom == null || _remoteIdentity == null) return;
             StartCoroutine(_firebase.SubmitRemoteVote(_remoteRoom.Code, _remoteIdentity, targetUid,
-                () => { _remoteVoteTarget = targetUid; _remoteStatus = "Głos wysłany bezpiecznie do Firestore."; _audio?.PlayStamp(); ShowMenu(); },
+                () => { _remoteVoteTarget = targetUid; _remoteStatus = "Głos wysłany bezpiecznie do Firestore."; _audio?.PlayStamp(); PollRemoteRoomNow(); },
                 err => { _remoteStatus = err; ShowMenu(); }));
         }
 
@@ -1636,6 +1972,7 @@ namespace Lobo.UnityRuntime
                     actionNotes = _actionNotes.ToArray(),
                     previousQuestions = _previousQuestions.ToArray(),
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
+                    uvScannedEvidence = _uvScannedEvidence.ToArray(),
                     interrogationChoices = _interrogationChoices.ToArray(),
                     threads = _boardThreads.Select(t => new LoboSaveThreadRecord
                     {
@@ -1746,6 +2083,13 @@ namespace Lobo.UnityRuntime
             _actionNotes.Clear(); if (s.actionNotes != null) _actionNotes.AddRange(s.actionNotes);
             _previousQuestions.Clear(); if (s.previousQuestions != null) _previousQuestions.AddRange(s.previousQuestions);
             _testedEvidencePairs.Clear(); if (s.testedEvidencePairs != null) foreach (var pair in s.testedEvidencePairs) _testedEvidencePairs.Add(pair);
+            _uvScannedEvidence.Clear();
+            if (s.uvScannedEvidence != null)
+            {
+                foreach (var evId in s.uvScannedEvidence)
+                    if (!string.IsNullOrEmpty(evId)) _uvScannedEvidence.Add(evId);
+            }
+            if (_uvScannedEvidence.Count > 0) _usedUvLampThisCase = true;
             _interrogationChoices.Clear(); if (s.interrogationChoices != null) _interrogationChoices.AddRange(s.interrogationChoices);
 
             _boardThreads.Clear();

@@ -73,6 +73,7 @@ namespace Lobo.UnityRuntime
         public string[] actionNotes = Array.Empty<string>();
         public string[] previousQuestions = Array.Empty<string>();
         public string[] testedEvidencePairs = Array.Empty<string>();
+        public string[] uvScannedEvidence = Array.Empty<string>();
         public int[] interrogationChoices = Array.Empty<int>();
         public LoboSaveThreadRecord[] threads = Array.Empty<LoboSaveThreadRecord>();
         public LoboSaveWitnessRecord[] witnesses = Array.Empty<LoboSaveWitnessRecord>();
@@ -86,7 +87,7 @@ namespace Lobo.UnityRuntime
 
     public static class LoboSaveStore
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
         public const string PrefsKey = "lobo.active_save.v2";
 
         private static void Append(StringBuilder builder, string value)
@@ -150,6 +151,10 @@ namespace Lobo.UnityRuntime
             foreach (string value in state.actionNotes ?? Array.Empty<string>()) Append(payload, value);
             foreach (string value in state.previousQuestions ?? Array.Empty<string>()) Append(payload, value);
             foreach (string value in state.testedEvidencePairs ?? Array.Empty<string>()) Append(payload, value);
+            if (state.schemaVersion >= 4)
+            {
+                foreach (string value in state.uvScannedEvidence ?? Array.Empty<string>()) Append(payload, value);
+            }
             foreach (int value in state.interrogationChoices ?? Array.Empty<int>()) Append(payload, value.ToString());
             foreach (string value in state.seatNames ?? Array.Empty<string>()) Append(payload, value);
             foreach (var thread in state.threads ?? Array.Empty<LoboSaveThreadRecord>())
@@ -209,6 +214,7 @@ namespace Lobo.UnityRuntime
             state.burnedEvidence = (state.burnedEvidence ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(32).ToArray();
             state.actionNotes = (state.actionNotes ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Take(24).ToArray();
             state.previousQuestions = (state.previousQuestions ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Take(8).ToArray();
+            state.uvScannedEvidence = (state.uvScannedEvidence ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(32).ToArray();
             state.threads = (state.threads ?? Array.Empty<LoboSaveThreadRecord>()).Where(t => t != null && !string.IsNullOrEmpty(t.suspectId) && !string.IsNullOrEmpty(t.evidenceId)).Take(24).ToArray();
             state.witnesses = (state.witnesses ?? Array.Empty<LoboSaveWitnessRecord>()).Where(w => w != null && !string.IsNullOrEmpty(w.suspectId)).Take(16).ToArray();
             state.seatNames = (state.seatNames ?? Array.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).Take(LoboClientRules.LocalSeatLimit).ToArray();
@@ -218,7 +224,7 @@ namespace Lobo.UnityRuntime
         public static bool CanResume(LoboSaveState state)
         {
             if (state == null) return false;
-            if (state.schemaVersion != 2 && state.schemaVersion != CurrentSchemaVersion) return false;
+            if (state.schemaVersion < 2 || state.schemaVersion > CurrentSchemaVersion) return false;
             if (string.IsNullOrWhiteSpace(state.caseJson) || string.IsNullOrWhiteSpace(state.caseTitle)) return false;
             if (state.mode == "pass_play") return false; // Pass & Play holds per-seat Firebase identities that must not be serialized offline.
             return state.checksum == ComputeChecksum(state);

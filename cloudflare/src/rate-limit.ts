@@ -44,7 +44,7 @@ export async function enforceAiRateLimitD1(
 
     const retryAfter = Math.max(1, windowStart + WINDOW_SECONDS - nowSeconds);
     return Response.json(
-      { error: 'Zbyt wiele zapytań do generatora. Odczekaj chwilę i spróbuj ponownie.' },
+      { error: 'Zbyt wiele czynności. Odczekaj chwilę i spróbuj ponownie.' },
       {
         status: 429,
         headers: {

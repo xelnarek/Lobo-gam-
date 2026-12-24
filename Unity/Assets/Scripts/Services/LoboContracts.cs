@@ -39,8 +39,8 @@ namespace Lobo.UnityRuntime
         public bool audioEnabled = true;
         public bool sfxEnabled = true;
         public float sfxVolume = 0.8f;
-        public bool ambientEnabled = true;
-        public float ambientVolume = 0.45f;
+        public bool ambientEnabled = false;
+        public float ambientVolume = 0f;
         public float speechRate = 1.15f;
         public bool subtitlesOnly = false;
         public bool reducedMotion = false;
@@ -282,11 +282,23 @@ namespace Lobo.UnityRuntime
     public sealed class LoboInterrogationFeedback { public int round; public bool correct; public string reason; }
 
     [Serializable]
+    public sealed class LoboVoteAward
+    {
+        public string uid;
+        public string nick;
+        public int votes;
+        public bool correct;
+        public int points;
+        public string titleAward;
+    }
+
+    [Serializable]
     public sealed class LoboFinaleResponse
     {
         public string gameId;
         public string caseTitle;
         public bool won;
+        public bool voteTied;
         public int score;
         public int maxScore;
         public string rankTitle;
@@ -302,6 +314,7 @@ namespace Lobo.UnityRuntime
         public string penaltySuggestion;
         public string chronicleText;
         public LoboScoreLine[] breakdown = new LoboScoreLine[0];
+        public LoboVoteAward[] awards = new LoboVoteAward[0];
         public LoboInterrogationFeedback[] interrogationFeedback = new LoboInterrogationFeedback[0];
         public bool fallbackUsed;
     }
