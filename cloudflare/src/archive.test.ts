@@ -11,6 +11,7 @@ import {
   recordSoloCaseInD1,
   type D1Database,
   type D1PreparedStatement,
+  type D1Result,
   type D1Value,
 } from './archive';
 
@@ -33,7 +34,7 @@ class SqliteStatement implements D1PreparedStatement {
 class SqliteD1 implements D1Database {
   constructor(readonly db: DatabaseSync) {}
   prepare(query: string): D1PreparedStatement { return new SqliteStatement(this.db, query); }
-  async batch(statements: D1PreparedStatement[]) {
+  async batch(statements: D1PreparedStatement[]): Promise<D1Result[]> {
     this.db.exec('BEGIN');
     try {
       const results = [];
