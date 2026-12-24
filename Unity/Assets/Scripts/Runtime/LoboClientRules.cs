@@ -4,14 +4,45 @@ using System.Linq;
 
 namespace Lobo.UnityRuntime
 {
+    public enum LoboSabotageKind
+    {
+        HeatSpike = 0,
+        TimeDrain = 1,
+        NoiseLeak = 2
+    }
+
+    public sealed class LoboSabotageOutcome
+    {
+        public bool Allowed { get; set; }
+        public int NextSabotageUsed { get; set; }
+        public int NextHeat { get; set; }
+        public int NextTimePenaltySeconds { get; set; }
+        public string LogLine { get; set; } = "";
+    }
+
+    public sealed class LoboBallotResolution
+    {
+        public bool Complete { get; set; }
+        public bool IsTie { get; set; }
+        public bool NeedsRunoff { get; set; }
+        public int HighestVotes { get; set; }
+        public string[] Leaders { get; set; } = Array.Empty<string>();
+        public string WinnerUid { get; set; } = "";
+        public string Summary { get; set; } = "";
+    }
+
     // Shared by the real Unity player and the .NET regression suite.
     public static class LoboClientRules
     {
         public const int LocalSeatLimit = 8;
         public const int ScanLimit = 1; // matches the existing web special ability
+        public const int SabotageLimit = 1; // single covert sabotage per local Pass & Play case
+        public const int MaxRunoffRounds = 2;
         public const int MaxConfrontMistakes = 20;
         public const int MaxInterrogationQuestions = 5;
         public const int StartingActionBudget = 12;
+
+        public static readonly int[] VoteTimerPresets = { 0, 30, 60, 90 };
 
         public static bool CanUseEvidence(string id, bool burned, int unlockRound, int currentRound,
             IEnumerable<string> revealed, IEnumerable<string> burnedIds)
@@ -40,6 +71,9 @@ namespace Lobo.UnityRuntime
         public static bool CanScan(int used, bool enabled, bool failed)
             => enabled && !failed && used < ScanLimit;
 
+        public static bool CanSabotage(int used, bool enabled, bool failed, bool hasActiveSeat)
+            => enabled && !failed && hasActiveSeat && used < SabotageLimit;
+
         public static bool CanFinalizeSolo(string mode, int actionIndex, int actionTotal, int suspicion, int answers, int questionTotal, bool failed)
         {
             if (failed) return true;
@@ -48,9 +82,131 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
-        public static int InterrogationSeconds(int intensity) => 50 - (Math.Max(1,Math.Min(4,intensity))-1)*10;
+        public static int InterrogationSeconds(int intensity) => 50 - (Math.Max(1, Math.Min(4, intensity)) - 1) * 10;
 
-        public static int AdvanceRound(int currentRound) => Math.Max(1, Math.Min(6,currentRound + 1));
+        public static int AdvanceRound(int currentRound) => Math.Max(1, Math.Min(6, currentRound + 1));
+
+        public static int TensionSeverity(int heat)
+        {
+            int clamped = Math.Max(0, Math.Min(100, heat));
+            if (clamped >= 80) return 3;
+            if (clamped >= 60) return 2;
+            if (clamped >= 38) return 1;
+            return 0;
+        }
+
+        public static float HeartbeatBpm(int heat)
+        {
+            int clamped = Math.Max(0, Math.Min(100, heat));
+            if (clamped < 45) return 0f;
+            float t = (clamped - 45f) / 55f;
+            return 56f + t * 56f;
+        }
+
+        public static float VignetteAlpha(int heat)
+        {
+            int clamped = Math.Max(0, Math.Min(100, heat));
+            if (clamped < 35) return 0.08f;
+            return Math.Min(0.62f, 0.08f + ((clamped - 35f) / 65f) * 0.54f);
+        }
+
+        public static LoboSabotageOutcome ApplySabotage(
+            LoboSabotageKind kind,
+            int used,
+            int currentHeat,
+            int currentTimePenaltySeconds,
+            bool enabled,
+            bool failed)
+        {
+            if (!CanSabotage(used, enabled, failed, true))
+            {
+                return new LoboSabotageOutcome
+                {
+                    Allowed = false,
+                    NextSabotageUsed = used,
+                    NextHeat = Math.Max(0, Math.Min(100, currentHeat)),
+                    NextTimePenaltySeconds = Math.Max(0, currentTimePenaltySeconds),
+                    LogLine = "Sabotaż niedostępny w tej rundzie."
+                };
+            }
+
+            int nextHeat = currentHeat;
+            int nextPenalty = currentTimePenaltySeconds;
+            string line;
+            switch (kind)
+            {
+                case LoboSabotageKind.TimeDrain:
+                    nextPenalty += 20;
+                    nextHeat += 8;
+                    line = "Cichy sabotaż: zgaszono światło nad urną (+20 s kary, +8% napięcia).";
+                    break;
+                case LoboSabotageKind.NoiseLeak:
+                    nextHeat += 12;
+                    line = "Cichy sabotaż: anonimowa plotka rozproszyła świadków (+12% napięcia).";
+                    break;
+                default:
+                    nextHeat += 16;
+                    line = "Cichy sabotaż: podmieniono etykietę teczki (+16% napięcia).";
+                    break;
+            }
+
+            return new LoboSabotageOutcome
+            {
+                Allowed = true,
+                NextSabotageUsed = used + 1,
+                NextHeat = Math.Max(0, Math.Min(100, nextHeat)),
+                NextTimePenaltySeconds = Math.Max(0, nextPenalty),
+                LogLine = line
+            };
+        }
+
+        public static LoboBallotResolution ResolveVotes(
+            IEnumerable<string> voteTargets,
+            IEnumerable<string> allowedCandidates,
+            int runoffRound)
+        {
+            var allowed = (allowedCandidates ?? Array.Empty<string>())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct()
+                .ToList();
+
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string target in voteTargets ?? Array.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(target)) continue;
+                if (allowed.Count > 0 && !allowed.Contains(target)) continue;
+                counts[target] = counts.TryGetValue(target, out int existing) ? existing + 1 : 1;
+            }
+
+            if (counts.Count == 0)
+            {
+                return new LoboBallotResolution
+                {
+                    Complete = false,
+                    Summary = "Brak ważnych głosów w urnie."
+                };
+            }
+
+            int max = counts.Values.Max();
+            var leaders = counts.Where(kv => kv.Value == max).Select(kv => kv.Key).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            bool isTie = leaders.Length > 1;
+            bool needsRunoff = isTie && runoffRound < MaxRunoffRounds;
+
+            return new LoboBallotResolution
+            {
+                Complete = !needsRunoff,
+                IsTie = isTie,
+                NeedsRunoff = needsRunoff,
+                HighestVotes = max,
+                Leaders = leaders,
+                WinnerUid = leaders[0],
+                Summary = needsRunoff
+                    ? "Remis! Potrzebna dogrywka między " + leaders.Length + " kandydatami (" + max + " głosy)."
+                    : isTie
+                        ? "Kolejny remis — sprawa przechodzi do ostatecznego przeliczenia na serwerze."
+                        : "Większość głosów wskazuje jednego podejrzanego (" + max + " głosy)."
+            };
+        }
 
         public static float UiScale(int width, int height)
         {

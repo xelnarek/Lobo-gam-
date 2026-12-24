@@ -136,6 +136,8 @@ namespace Lobo.UnityRuntime
             _api = gameObject.AddComponent<LoboApiClient>();
             _firebase = gameObject.AddComponent<LoboFirebaseClient>();
             _tts = gameObject.AddComponent<LoboTtsClient>();
+            _audio = gameObject.AddComponent<LoboAudioEngine>();
+            _audio.Initialize();
 
             TextAsset firebaseConfig = Resources.Load<TextAsset>("LoboFirebaseConfig");
             if (firebaseConfig != null)
@@ -145,10 +147,16 @@ namespace Lobo.UnityRuntime
 
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
+            _sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
+            _ambientEnabled = PlayerPrefs.GetInt("lobo.ambient", 1) == 1;
+            _ambientVolume = PlayerPrefs.GetFloat("lobo.ambient_vol", 0.45f);
+            _voteTimerPresetSeconds = PlayerPrefs.GetInt("lobo.vote_timer", 0);
+            _activePalette = LoboThemePalettes.Get(_theme);
+            TryLoadSavedSummary();
             BuildDocument();
             ShowMenu();
             // The interface remains usable if optional scene art fails on a device.
-            try { BuildNoirEnvironment(); }
+            try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
         }
 
@@ -405,28 +413,21 @@ namespace Lobo.UnityRuntime
             _root.style.paddingBottom = 18f;
 
             var top = new VisualElement();
-            top.style.flexDirection = FlexDirection.Row;
-            top.style.alignItems = Align.Center;
-            top.style.justifyContent = Justify.SpaceBetween;
-            top.style.flexWrap = Wrap.Wrap;
-            top.style.paddingLeft = 18f;
-            top.style.paddingRight = 18f;
-            top.style.paddingTop = 12f;
-            top.style.paddingBottom = 12f;
-            top.style.marginBottom = 14f;
-            top.style.backgroundColor = new Color(0.025f, 0.027f, 0.034f, 0.93f);
-            top.style.borderBottomWidth = 1f;
-            top.style.borderBottomColor = new Color(_amber.r, _amber.g, _amber.b, 0.58f);
-            top.style.borderTopLeftRadius = 12f;
-            top.style.borderTopRightRadius = 12f;
-            top.style.borderBottomLeftRadius = 12f;
-            top.style.borderBottomRightRadius = 12f;
+            top.AddToClassList("lobo-topbar");
 
+            var brandWrap = new VisualElement();
             var brand = new Label("LOBO  /  TAJNE AKTA");
             brand.style.color = _amber;
             brand.style.fontSize = 18f;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
-            top.Add(brand);
+            brandWrap.Add(brand);
+
+            LoboThemePalette p = _activePalette ?? LoboThemePalettes.Get(_theme);
+            _themeTagLabel = new Label(p.District.ToUpperInvariant() + "  /  " + p.StampCode);
+            _themeTagLabel.style.color = _muted;
+            _themeTagLabel.style.fontSize = 10f;
+            brandWrap.Add(_themeTagLabel);
+            top.Add(brandWrap);
 
             var status = new Label(_busy ? "ŁĄCZENIE Z CENTRALĄ…" : "NOCNA ZMIANA");
             status.style.color = _muted;
@@ -451,8 +452,12 @@ namespace Lobo.UnityRuntime
             _body.style.paddingLeft = 12;
             _body.style.paddingRight = 12;
 
-
             _interrogationTimerLabel = null;
+            _vignette = new VisualElement();
+            _vignette.pickingMode = PickingMode.Ignore;
+            _vignette.AddToClassList("lobo-vignette");
+            _root.Add(_vignette);
+
             _scanLine = new VisualElement();
             _scanLine.pickingMode = PickingMode.Ignore;
             _scanLine.style.position = Position.Absolute;
@@ -591,15 +596,27 @@ namespace Lobo.UnityRuntime
             }
 
             Text(modeCard, Briefing(), 15, false, _paper);
+            if (!string.IsNullOrEmpty(_savedSummary))
+            {
+                var resumeCard = Surface(body, "Zapisana sprawa offline");
+                AddStamp(resumeCard, "DO WZNOWIENIA", "teal");
+                Text(resumeCard, _savedSummary, 14, true, _paper);
+                var resumeRow = new VisualElement();
+                resumeRow.style.flexDirection = FlexDirection.Row;
+                resumeRow.style.flexWrap = Wrap.Wrap;
+                resumeCard.Add(resumeRow);
+                Action(resumeRow, "WZNÓW SPRAWĘ", ResumeSavedCase, true);
+                Action(resumeRow, "USUŃ ZAPIS", () => { ClearSavedCase(); ShowMenu(); });
+            }
+
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
             var startButton = Action(body, "OTWÓRZ AKTA   /   " + _modeLabels[Array.IndexOf(_modeIds, _mode)].ToUpperInvariant(), StartNewCase, true);
             startButton.style.minHeight = 64;
             startButton.style.fontSize = 17;
             DrawArchive(body);
-            var connectionCard = Surface(body,"Tryby online");
-            Text(connectionCard,"9 trybów sieciowych pozostaje w kliencie webowym podczas migracji. Tryby Unity powyżej nie wymagają zmiany ekranu.",13,false,_muted);
-            Action(connectionCard,"OTWÓRZ POKOJE I TRYBY ONLINE",() => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
+            DrawCloudArchivePanel(body);
+            DrawRemoteRoomsPanel(body);
             Action(body, _options ? "ZWIŃ USTAWIENIA" : "ŚWIAT, NARRATOR I USTAWIENIA", () => { _options = !_options; ShowMenu(); });
             if (!_options) return;
 
@@ -610,7 +627,15 @@ namespace Lobo.UnityRuntime
             themes.RegisterValueChangedCallback(evt =>
             {
                 int index = Array.IndexOf(_themeLabels, evt.newValue);
-                if (index >= 0) { if (_theme != _themeIds[index]) _presetId=""; _theme = _themeIds[index]; _catalogPage=0; ShowMenu(); }
+                if (index >= 0)
+                {
+                    if (_theme != _themeIds[index]) _presetId = "";
+                    _theme = _themeIds[index];
+                    _catalogPage = 0;
+                    ApplyThemePalette(_theme);
+                    _audio?.PlayPaperFlip();
+                    ShowMenu();
+                }
             });
             settingsCard.Add(themes);
 
@@ -672,6 +697,55 @@ namespace Lobo.UnityRuntime
                 if (_scanLine != null) _scanLine.style.display = _motionReduced ? DisplayStyle.None : DisplayStyle.Flex;
             });
             settingsCard.Add(still);
+            var sfxToggle = new Toggle("Efekty dźwiękowe (maszyna, stempel, bicie serca)") { value = _sfxEnabled };
+            sfxToggle.RegisterValueChangedCallback(evt =>
+            {
+                _sfxEnabled = evt.newValue;
+                PlayerPrefs.SetInt("lobo.sfx", _sfxEnabled ? 1 : 0);
+                PlayerPrefs.Save();
+                UpdateAudioConfig();
+                if (_sfxEnabled) _audio?.PlayStamp();
+            });
+            settingsCard.Add(sfxToggle);
+
+            var ambientToggle = new Toggle("Deszcz i klimat biura") { value = _ambientEnabled };
+            ambientToggle.RegisterValueChangedCallback(evt =>
+            {
+                _ambientEnabled = evt.newValue;
+                PlayerPrefs.SetInt("lobo.ambient", _ambientEnabled ? 1 : 0);
+                PlayerPrefs.Save();
+                UpdateAudioConfig();
+            });
+            settingsCard.Add(ambientToggle);
+
+            var ambientVol = new Slider("Głośność deszczu", 0f, 1f) { value = _ambientVolume };
+            ambientVol.RegisterValueChangedCallback(evt =>
+            {
+                _ambientVolume = evt.newValue;
+                PlayerPrefs.SetFloat("lobo.ambient_vol", _ambientVolume);
+                UpdateAudioConfig();
+            });
+            settingsCard.Add(ambientVol);
+
+            var timerLabels = new List<string> { "Bez limitu", "30 sekund", "60 sekund", "90 sekund" };
+            int timerIdx = Math.Max(0, Array.IndexOf(LoboClientRules.VoteTimerPresets, _voteTimerPresetSeconds));
+            var voteTimer = new DropdownField("Zegar głosu (Pass & Play)", timerLabels, timerIdx);
+            voteTimer.RegisterValueChangedCallback(evt =>
+            {
+                int idx = timerLabels.IndexOf(evt.newValue);
+                if (idx >= 0)
+                {
+                    _voteTimerPresetSeconds = LoboClientRules.VoteTimerPresets[idx];
+                    PlayerPrefs.SetInt("lobo.vote_timer", _voteTimerPresetSeconds);
+                    PlayerPrefs.Save();
+                }
+            });
+            settingsCard.Add(voteTimer);
+
+            var sabotageToggle = new Toggle("Cichy sabotaż w Pass & Play") { value = _settings.mechanics.silentSabotage };
+            sabotageToggle.RegisterValueChangedCallback(evt => _settings.mechanics.silentSabotage = evt.newValue);
+            settingsCard.Add(sabotageToggle);
+
             DrawGraphicsSettings(settingsCard);
         }
 
@@ -862,9 +936,26 @@ namespace Lobo.UnityRuntime
             _selectedMethod = "";
             _selectedMotive = "";
             _hardcoreFailed = false;
+            _introStep = 0;
+            _introActive = _mode != "pass_play";
+            _dispatchAct = 1;
+            _dispatchAct1Choice = _dispatchAct2Choice = _dispatchPressLine = _dispatchSummary = "";
+            _dispatchEpisode = null;
+            _boardThreads.Clear();
+            _boardAnalysis = new LoboBoardAnalysisReport();
+            _runoffRound = 0;
+            _runoffCandidates.Clear();
+            _sabotageUsed = 0;
+            _sabotageHint = "";
+            _voteDeadline = -1f;
+            SyncWitnessStatesFromCase();
+            RebuildDynamicThreads3D();
+            ApplyThemePalette(_theme);
             _startedAt = Time.realtimeSinceStartup;
             _screen = "game";
             _status = _caseData.fallbackUsed ? (string.IsNullOrWhiteSpace(_caseData.fallbackReason) ? "Sprawa z archiwum." : _caseData.fallbackReason) + " Zacznij od dowodów." : "Akta wygenerowane. Każda czynność zostawia ślad.";
+            _audio?.PlayPaperFlip();
+            SaveCurrentProgress();
             ShowGame();
             SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration);
         }
@@ -897,6 +988,11 @@ namespace Lobo.UnityRuntime
                 Text(curtain,current.RevealedRole,17,true);
                 Text(curtain,"Po przeczytaniu ukryj rolę i przekaż urządzenie następnej osobie.",14,false,_muted);
                 Action(curtain,"ZAMKNIJ KOPERTĘ I PRZEKAŻ",()=>{ _showSecret=false; ShowGame(); },true);
+                return;
+            }
+            if (_introActive && _mode != "pass_play")
+            {
+                DrawIntroSequence(body);
                 return;
             }
             var hero = Surface(body);
@@ -1059,31 +1155,61 @@ namespace Lobo.UnityRuntime
             }
             else
             {
-                foreach (LoboSuspect suspect in _caseData.suspects)
+                for (int si = 0; si < _caseData.suspects.Length; si++)
                 {
+                    LoboSuspect suspect = _caseData.suspects[si];
                     if (suspect == null) continue;
                     bool selected = _selectedSuspectId == suspect.id;
+                    LoboWitnessState wState = GetWitnessState(suspect.id, si * 5);
+                    Color accent = _activePalette != null ? new Color(_activePalette.Accent.R, _activePalette.Accent.G, _activePalette.Accent.B) : _amber;
+
                     var item = new VisualElement();
-                    item.style.flexDirection = FlexDirection.Row;
-                    item.style.alignItems = Align.Center;
-                    item.style.justifyContent = Justify.SpaceBetween;
-                    item.style.paddingTop = 8f;
-                    item.style.paddingBottom = 8f;
-                    item.style.marginBottom = 5f;
-                    item.style.backgroundColor = selected ? new Color(0.16f, 0.12f, 0.085f) : Color.clear;
+                    item.AddToClassList("lobo-suspect-card");
+                    if (selected) item.AddToClassList("lobo-suspect-card--selected");
                     suspectCard.Add(item);
+
+                    var portrait = new VisualElement();
+                    portrait.style.width = 58f;
+                    portrait.style.height = 58f;
+                    portrait.style.minWidth = 58f;
+                    portrait.style.marginRight = 10f;
+                    portrait.style.backgroundImage = Background.FromTexture2D(GetSuspectPortrait(suspect.id, accent));
+                    item.Add(portrait);
 
                     var details = new VisualElement();
                     details.style.flexGrow = 1f;
                     details.style.flexShrink = 1f;
                     item.Add(details);
-                    Text(details, suspect.name, 14, true, selected ? _amber : _paper);
+
+                    var nameRow = new VisualElement();
+                    nameRow.style.flexDirection = FlexDirection.Row;
+                    nameRow.style.justifyContent = Justify.SpaceBetween;
+                    nameRow.style.alignItems = Align.Center;
+                    nameRow.style.flexWrap = Wrap.Wrap;
+                    details.Add(nameRow);
+                    Text(nameRow, suspect.name, 14, true, selected ? _amber : _paper);
+                    AddStamp(nameRow, LoboStoryEngine.MoodLabelPl(wState.Mood), wState.Mood == LoboWitnessMood.Cracked ? "red" : (wState.Mood == LoboWitnessMood.Calm ? "teal" : "amber"));
+
                     Text(details, suspect.role + "  •  " + suspect.alibi, 13, false, _muted);
-                    if (selected && !string.IsNullOrWhiteSpace(suspect.testimony)) Text(details, suspect.testimony, 13);
+                    var track = new VisualElement();
+                    track.AddToClassList("lobo-stress-track");
+                    var fill = new VisualElement();
+                    fill.AddToClassList("lobo-stress-fill");
+                    fill.style.width = Length.Percent(Mathf.Clamp(wState.Stress, 0, 100));
+                    fill.style.backgroundColor = wState.Stress >= 70 ? new Color(0.92f, 0.28f, 0.24f) : (wState.Stress >= 45 ? _amber : new Color(0.24f, 0.78f, 0.72f));
+                    track.Add(fill);
+                    details.Add(track);
+                    if (selected)
+                    {
+                        Text(details, LoboStoryEngine.MoodHintPl(wState.Mood), 11, false, _amber);
+                        if (!string.IsNullOrWhiteSpace(suspect.testimony)) Text(details, suspect.testimony, 13);
+                    }
+
                     Action(item, selected ? "WYBRANY" : "KARTOTEKA", () =>
                     {
                         _selectedSuspectId = suspect.id;
                         _fileTab = 2;
+                        _audio?.PlayPaperFlip();
                         ShowGame();
                     }, selected);
                 }
@@ -1168,6 +1294,8 @@ namespace Lobo.UnityRuntime
             request.npcContext = ("Rola: " + suspect.role + ". Alibi: " + suspect.alibi + ". Zeznanie: " + suspect.testimony).SubstringSafe(600);
             request.previousQuestions = _previousQuestions.ToArray();
             request.evidenceContext = RevealedEvidenceContext();
+            LoboStoryEngine.ApplyApproach(GetWitnessState(suspect.id), _approach);
+            _audio?.PlayTypewriter();
             SendTwist(request, "Odpowiedź świadka");
         }
 
@@ -1262,7 +1390,11 @@ namespace Lobo.UnityRuntime
                             _previousQuestions.RemoveAt(0);
                     }
                     ApplyTwistResponse(_latestTwist);
-                    if (request.type == "twist") { _twistsUsed++; _round = LoboClientRules.AdvanceRound(_round); }
+                    if (!string.IsNullOrEmpty(request.npcId))
+                        LoboStoryEngine.ApplyConfrontation(GetWitnessState(request.npcId), _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                    if (request.type == "twist") { _twistsUsed++; _round = LoboClientRules.AdvanceRound(_round); _audio?.PlayAlert(); }
+                    else if (request.type == "confront") _audio?.PlayStamp();
+                    else if (request.type == "scan") _audio?.PlayPin();
                     if (request.type == "scan") _scansUsed++;
                     if (request.type == "confront") _testedEvidencePairs.Add(request.npcId+"\n"+request.evidenceId);
                     if (!string.IsNullOrEmpty(request.npcId) && !string.IsNullOrEmpty(_latestTwist.npcMemoryNote)) {
@@ -1273,6 +1405,7 @@ namespace Lobo.UnityRuntime
                     _status = _latestTwist != null && _latestTwist.fallbackUsed
                         ? "Odpowiedź zapasowa. Centrala nie użyła modelu AI."
                         : label + " zakończona.";
+                    SaveCurrentProgress();
                     ShowGame();
                     if (_latestTwist != null)
                         SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
@@ -1351,6 +1484,8 @@ namespace Lobo.UnityRuntime
                         _status = choice.consequence;
                         if (_suspicion >= 95) { _status += " Przykrywka spalona."; _fileTab=4; }
                         else if (_actionSceneIndex >= _caseData.actionScenes.Length) _fileTab=4;
+                        _audio?.PlayStamp();
+                        SaveCurrentProgress();
                         ShowGame();
                     });
                 }
@@ -1390,6 +1525,8 @@ namespace Lobo.UnityRuntime
             _actionNotes.Add("Runda nr "+(index+1)+": "+note);
             _status=answer<0 ? "Czas minął. Wybór zapisany jako brak odpowiedzi." : "Wybór zapieczętowany. Wynik będzie widoczny w finale.";
             if (_interrogationRoundIndex>=InterrogationTotal) _fileTab=4;
+            _audio?.PlayPaperFlip();
+            SaveCurrentProgress();
             ShowGame();
         }
 
@@ -1516,7 +1653,7 @@ namespace Lobo.UnityRuntime
                 Text(card, "Wróć do akt i zbierz wszystkie głosy.");
                 return;
             }
-            if (_mode == "pass_play") { Action(card, "OTWÓRZ URNĘ I POLICZ GŁOSY", SubmitFinale, true); return; }
+            if (_mode == "pass_play") { Action(card, "OTWÓRZ URNĘ I POLICZ GŁOSY", ResolvePassPlayBallot, true); return; }
             if (_mode=="solo_action" || _mode=="solo_interrogate") {
                 if (!CanFinalizeCurrentMode()) { Text(card,"Najpierw ukończ wszystkie sceny lub rundy."); Action(card,"WRÓĆ DO AKT",()=>{_fileTab=0;ShowGame();},true); return; }
                 Text(card,_mode=="solo_action" ? "Raport terenowy rozliczy nerwy, podejrzenia i decyzje." : "Serwer sprawdzi wszystkie zapieczętowane wybory.",15);
@@ -1633,9 +1770,12 @@ namespace Lobo.UnityRuntime
                     return;
                 }
                 _screen = "finale";
+                ClearSavedCase();
+                _audio?.PlayGavel();
                 PlayerPrefs.SetInt("lobo.cases", PlayerPrefs.GetInt("lobo.cases",0) + 1);
                 PlayerPrefs.SetInt("lobo.best", Mathf.Max(_finale.score, PlayerPrefs.GetInt("lobo.best",0)));
                 PlayerPrefs.Save();
+                SaveFinaleToCloudArchive();
                 ShowFinale();
                 SpeakNarration(_finale.epilogueNarration);
             }, OnApiError));
@@ -1655,11 +1795,60 @@ namespace Lobo.UnityRuntime
         private void ShowFinale()
         {
             VisualElement body = NewRoot();
+            LoboNewspaperEdition edition = LoboStoryEngine.BuildNewspaperEdition(
+                _theme,
+                _caseData?.title ?? "",
+                _finale.won,
+                _hardcoreFailed,
+                _finale.culpritName,
+                _finale.rankTitle,
+                _finale.epilogueNarration,
+                _dispatchPressLine,
+                _finale.score,
+                _finale.maxScore);
+
+            var paperCard = new VisualElement();
+            paperCard.AddToClassList("lobo-newspaper");
+            body.Add(paperCard);
+
+            var masthead = new Label(edition.Masthead);
+            masthead.AddToClassList("lobo-masthead");
+            paperCard.Add(masthead);
+
+            var issueLine = new Label(edition.IssueLine + "  ·  " + edition.StatusBadge);
+            issueLine.style.color = new Color(0.26f, 0.22f, 0.18f);
+            issueLine.style.fontSize = 11f;
+            issueLine.style.unityFontStyleAndWeight = FontStyle.Bold;
+            issueLine.style.unityTextAlign = TextAnchor.MiddleCenter;
+            paperCard.Add(issueLine);
+
+            AddStamp(paperCard, edition.StampLabel, _finale.won ? "teal" : "red");
+
+            var headline = new Label(edition.Headline);
+            headline.AddToClassList("lobo-news-headline");
+            paperCard.Add(headline);
+
+            var deck = new Label(edition.Deck);
+            deck.style.color = new Color(0.18f, 0.14f, 0.11f);
+            deck.style.fontSize = 14f;
+            deck.style.whiteSpace = WhiteSpace.Normal;
+            deck.style.marginBottom = 8f;
+            paperCard.Add(deck);
+
+            var quote = new Label(edition.PullQuote);
+            quote.AddToClassList("lobo-news-quote");
+            paperCard.Add(quote);
+
+            var side = new Label(edition.SideColumnTitle.ToUpperInvariant() + ": " + edition.SideColumnBody);
+            side.style.color = new Color(0.28f, 0.22f, 0.17f);
+            side.style.fontSize = 12f;
+            side.style.whiteSpace = WhiteSpace.Normal;
+            paperCard.Add(side);
+
             var hero = Surface(body);
             Text(hero, _finale.won ? "SPRAWA ZAMKNIĘTA" : "SPRAWCA POZA ZASIĘGIEM", 11, true, _amber);
-            Text(hero, _finale.rankTitle, 32, true, _paper);
-            Text(hero, _finale.score + " / " + _finale.maxScore, 26, true, _amber);
-            Text(hero, _finale.epilogueNarration, 15);
+            Text(hero, _finale.rankTitle, 28, true, _paper);
+            Text(hero, _finale.score + " / " + _finale.maxScore, 24, true, _amber);
             Text(hero, "Sprawca: " + _finale.culpritName, 13, true, _paper);
             Text(hero, "Metoda: " + _finale.method, 12, false, _muted);
             Text(hero, "Motyw: " + _finale.motive, 12, false, _muted);

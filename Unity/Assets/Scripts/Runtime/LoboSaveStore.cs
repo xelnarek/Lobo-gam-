@@ -41,6 +41,8 @@ namespace Lobo.UnityRuntime
         public string narrator = "noir";
         public string customTheme = "";
         public int round = 1;
+        public int actionsRemaining = LoboClientRules.StartingActionBudget;
+        public int actionsSpent;
         public int heat = 22;
         public int nerves = 20;
         public int suspicion = 20;
@@ -93,6 +95,8 @@ namespace Lobo.UnityRuntime
                     state.mode ?? "",
                     state.theme ?? "",
                     state.round.ToString(),
+                    state.actionsRemaining.ToString(),
+                    state.actionsSpent.ToString(),
                     state.heat.ToString(),
                     state.score.ToString(),
                     state.dispatchAct.ToString(),
@@ -113,6 +117,8 @@ namespace Lobo.UnityRuntime
             state.notebook = state.notebook ?? "";
             if (state.notebook.Length > 1200) state.notebook = state.notebook.Substring(0, 1200);
             state.round = Math.Max(1, Math.Min(6, state.round));
+            state.actionsRemaining = Math.Max(0, Math.Min(LoboClientRules.StartingActionBudget, state.actionsRemaining));
+            state.actionsSpent = Math.Max(0, Math.Min(LoboClientRules.StartingActionBudget, state.actionsSpent));
             state.heat = Math.Max(0, Math.Min(100, state.heat));
             state.nerves = Math.Max(0, Math.Min(100, state.nerves));
             state.suspicion = Math.Max(0, Math.Min(100, state.suspicion));

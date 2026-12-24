@@ -59,6 +59,9 @@ for (const required of [
   "BuildNewspaperEdition",
   "DrawIntroSequence",
   "ResumeSavedCase",
+  "DrawArchive",
+  "DrawCloudArchivePanel",
+  "DrawRemoteRoomsPanel",
 ]) {
   assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
 }
@@ -73,11 +76,21 @@ for (const requiredDesk of [
   "ResumeSavedCase",
   "DrawIntroSequence",
   "GetSuspectPortrait",
+  "DrawArchive",
+  "DrawCloudArchivePanel",
+  "DrawRemoteRoomsPanel",
+  "ApplyGraphics",
+  "UpdateThemeLighting",
+  "TextureDesk",
+  "CameraComposition",
 ]) {
   assert.ok(desk.includes(requiredDesk), `Unity desk partial is missing ${requiredDesk}`);
 }
 
-for (const requiredRule of ["ResolveVotes", "ApplySabotage", "CanSabotage", "HeartbeatBpm", "VignetteAlpha"]) {
+assert.ok(existsSync("app/api/gm/catalog/route.ts"), "Public GET /api/gm/catalog route must exist");
+assert.ok(existsSync("src/lib/fallback-cases-unity.ts"), "Curated Unity chronicles file must exist");
+
+for (const requiredRule of ["ResolveVotes", "ApplySabotage", "CanSabotage", "HeartbeatBpm", "VignetteAlpha", "StartingActionBudget", "CanSpendActions", "CanFinalizeSolo", "InterrogationSeconds"]) {
   assert.ok(rules.includes(requiredRule), `LoboClientRules is missing ${requiredRule}`);
 }
 for (const requiredPalette of ["prl", "classic", "spy", "wesele", "biuro", "rod", "hotel", "horror", "occult", "scifi", "cyber", "fantasy", "custom"]) {
@@ -86,7 +99,7 @@ for (const requiredPalette of ["prl", "classic", "spy", "wesele", "biuro", "rod"
 for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewspaperEdition", "ApplyConfrontation", "MoodLabelPl"]) {
   assert.ok(story.includes(requiredStory), `LoboStoryEngine is missing ${requiredStory}`);
 }
-assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play"), "LoboSaveStore must checksum saves and exclude pass_play tokens");
+assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play") && save.includes("actionsRemaining"), "LoboSaveStore must checksum saves, track action budget, and exclude pass_play tokens");
 assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
 assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
 assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
@@ -102,15 +115,16 @@ for (const script of [
   assert.ok(existsSync(script), `Missing Unity .meta file: ${script}`);
 }
 
-for (const endpoint of ["api/gm/intro", "api/gm/twist", "api/gm/finale"]) {
+for (const endpoint of ["api/gm/intro", "api/gm/twist", "api/gm/finale", "api/gm/catalog", "api/archive"]) {
   assert.ok(api.includes(endpoint), `Unity API bridge is missing ${endpoint}`);
 }
 assert.ok(shell.includes("api/gm/unseal"), "private role reveal must use the server unseal endpoint");
 assert.ok(auth.includes("accounts:signUp"), "Pass & Play needs Firebase anonymous identities");
 assert.ok(auth.includes("idToken"), "Firebase ID tokens must be retained for seat verification");
+assert.ok(auth.includes("CreateRemoteRoom") && auth.includes("JoinRemoteRoom") && auth.includes("SubmitRemoteVote"), "LoboFirebaseClient must provide Firestore REST room operations");
 assert.ok(tts.includes("api/tts") && tts.includes("AudioType.WAV"), "Unity must use the existing server-side TTS endpoint");
 assert.ok(shell.includes("_settings.subtitlesOnly") && shell.includes("_settings.speechRate"), "Unity narrator must respect audio settings");
-assert.ok(contracts.includes("solutionBlob") && contracts.includes("votes"), "C# finale contract must include sealed solution and votes");
+assert.ok(contracts.includes("solutionBlob") && contracts.includes("votes") && contracts.includes("LoboArchiveResponse"), "C# contracts must include sealed solution, votes, and archive DTOs");
 assert.ok(build.includes('"public", "unity"') && build.includes("BuildTarget.WebGL"), "editor build must target the Vercel Unity static directory");
 
 const forbiddenPlayerFiles = [

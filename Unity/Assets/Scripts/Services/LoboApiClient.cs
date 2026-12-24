@@ -72,6 +72,88 @@ namespace Lobo.UnityRuntime
             yield return PostJson("api/gm/finale", finaleRequestJson, onSuccess, onError, firebaseIdToken);
         }
 
+        public IEnumerator GetArchive(Action<string> onSuccess, Action<string> onError, string firebaseIdToken = null)
+        {
+            string path = string.IsNullOrWhiteSpace(firebaseIdToken) ? "api/archive?scope=leaderboard" : "api/archive";
+            yield return GetJson(path, onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator GetLeaderboard(Action<string> onSuccess, Action<string> onError)
+        {
+            yield return GetJson("api/archive?scope=leaderboard", onSuccess, onError, null);
+        }
+
+        public IEnumerator SaveArchive(string json, Action<string> onSuccess, Action<string> onError, string firebaseIdToken)
+        {
+            yield return PostJson("api/archive", json, onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator ClearArchive(Action<string> onSuccess, Action<string> onError, string firebaseIdToken)
+        {
+            yield return DeleteJson("api/archive", onSuccess, onError, firebaseIdToken);
+        }
+
+        public IEnumerator GetJson(
+            string relativePath,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            string normalizedPath = (relativePath ?? string.Empty).TrimStart('/');
+            string url = new Uri(new Uri(ApiBaseUrl), normalizedPath).ToString();
+
+            using (var request = UnityWebRequest.Get(url))
+            {
+                request.timeout = 20;
+                request.SetRequestHeader("Accept", "application/json");
+                if (!string.IsNullOrWhiteSpace(firebaseIdToken))
+                    request.SetRequestHeader("Authorization", "Bearer " + firebaseIdToken.Trim());
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    string detail = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+                    string message = string.IsNullOrWhiteSpace(detail) ? request.error : detail;
+                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    yield break;
+                }
+
+                onSuccess?.Invoke(request.downloadHandler.text);
+            }
+        }
+
+        public IEnumerator DeleteJson(
+            string relativePath,
+            Action<string> onSuccess,
+            Action<string> onError,
+            string firebaseIdToken = null)
+        {
+            string normalizedPath = (relativePath ?? string.Empty).TrimStart('/');
+            string url = new Uri(new Uri(ApiBaseUrl), normalizedPath).ToString();
+
+            using (var request = UnityWebRequest.Delete(url))
+            {
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.timeout = 20;
+                request.SetRequestHeader("Accept", "application/json");
+                if (!string.IsNullOrWhiteSpace(firebaseIdToken))
+                    request.SetRequestHeader("Authorization", "Bearer " + firebaseIdToken.Trim());
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    string detail = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+                    string message = string.IsNullOrWhiteSpace(detail) ? request.error : detail;
+                    onError?.Invoke("API " + request.responseCode + ": " + message);
+                    yield break;
+                }
+
+                onSuccess?.Invoke(request.downloadHandler.text);
+            }
+        }
+
         public IEnumerator PostJson(
             string relativePath,
             string json,
@@ -119,3 +201,4 @@ namespace Lobo.UnityRuntime
         }
     }
 }
+

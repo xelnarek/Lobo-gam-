@@ -38,7 +38,6 @@ Check(falseLead.SearchLocation("archive").Success, "false-lead test finds ledger
 Check(falseLead.Confront("lena", "ledger").Success, "ledger clears the false lead when used on the right witness");
 Check(falseLead.GetSuspect("lena")!.RedHerringCleared, "false lead resolution persists on the suspect");
 
-
 var rushed = new CaseSession();
 Check(rushed.SearchLocation("archive").Success, "rushed case collects only one clue");
 Check(
@@ -57,30 +56,116 @@ Check(
     "wrong confrontation burns the evidence and increases pressure"
 );
 
-Check(LoboClientRules.CanUseEvidence("clue", false, 1, 1, new[]{"clue"}, Array.Empty<string>()), "revealed evidence can be used");
-Check(!LoboClientRules.CanUseEvidence("clue", false, 2, 1, new[]{"clue"}, Array.Empty<string>()), "locked evidence cannot be used before its round");
-Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, new[]{"clue"}, new[]{"clue"}), "burned evidence cannot be reused");
+// --- Synced LoboClientRules checks ---
+Check(LoboClientRules.CanUseEvidence("clue", false, 1, 1, new[] { "clue" }, Array.Empty<string>()), "revealed evidence can be used");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 2, 1, new[] { "clue" }, Array.Empty<string>()), "locked evidence cannot be used before its round");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, new[] { "clue" }, new[] { "clue" }), "burned evidence cannot be reused");
 Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, Array.Empty<string>(), Array.Empty<string>()), "unrevealed evidence cannot be confronted");
 Check(!LoboClientRules.CanRevealEvidence("clue", true, 1, 2, Array.Empty<string>()), "burned card cannot be revealed");
-Check(LoboClientRules.CanRequestTwist(4,5,false) && !LoboClientRules.CanRequestTwist(5,5,false), "twist budget has a hard end");
-Check(!LoboClientRules.CanRequestTwist(0,5,true), "failed case cannot trigger additional twists");
-Check(LoboClientRules.CanScan(0,true,false) && !LoboClientRules.CanScan(1,true,false), "scan is a single-use special ability");
-Check(!LoboClientRules.CanScan(0,false,false), "disabled special ability remains disabled");
-Check(LoboClientRules.AdvanceRound(5)==6 && LoboClientRules.AdvanceRound(6)==6, "round never exceeds server bounds");
+Check(LoboClientRules.CanRequestTwist(4, 5, false) && !LoboClientRules.CanRequestTwist(5, 5, false), "twist budget has a hard end");
+Check(!LoboClientRules.CanRequestTwist(0, 5, true), "failed case cannot trigger additional twists");
+Check(LoboClientRules.CanScan(0, true, false) && !LoboClientRules.CanScan(1, true, false), "scan is a single-use special ability");
+Check(!LoboClientRules.CanScan(0, false, false), "disabled special ability remains disabled");
+Check(LoboClientRules.AdvanceRound(5) == 6 && LoboClientRules.AdvanceRound(6) == 6, "round never exceeds server bounds");
 Check(LoboClientRules.MaxInterrogationQuestions == 5, "interrogation history is capped at five prior questions");
-Check(!LoboClientRules.CanUseEvidence("clue",false,1,1,null,null), "missing reveal history cannot unlock evidence");
-Check(LoboClientRules.CanRevealEvidence("clue",false,1,1,null), "missing burned history does not crash or block a valid clue");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 1, null, null), "missing reveal history cannot unlock evidence");
+Check(LoboClientRules.CanRevealEvidence("clue", false, 1, 1, null), "missing burned history does not crash or block a valid clue");
 Check(LoboClientRules.StartingActionBudget == 12, "investigation starts with twelve deliberate actions");
-Check(LoboClientRules.CanSpendActions(1,1) && !LoboClientRules.CanSpendActions(0,1), "action budget blocks free repeated actions");
-Check(LoboClientRules.SpendActions(12,1) == 11 && LoboClientRules.SpendActions(0,1) == 0, "action spending cannot become negative");
-Check(!LoboClientRules.CanSpendActions(3,0) && !LoboClientRules.CanSpendActions(3,-1), "zero or negative costs are rejected");
-Check(LoboClientRules.UiScale(844,390)>=.8f, "landscape phone retains touch-sized controls");
-Check(!LoboClientRules.TwoColumns(390,LoboClientRules.UiScale(390,844)), "portrait phone uses one column");
-Check(LoboClientRules.TwoColumns(1920,LoboClientRules.UiScale(1920,1080)), "desktop uses two columns");
-Check(!LoboClientRules.CanFinalizeSolo("solo_action",1,3,40,0,0,false), "action mode cannot skip unplayed scenes");
-Check(LoboClientRules.CanFinalizeSolo("solo_action",3,3,90,0,0,false), "action mode completes without suspect selection");
-Check(LoboClientRules.CanFinalizeSolo("solo_action",1,3,95,0,0,false), "burned cover ends action mode");
-Check(!LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,1,3,false), "interrogation requires all rounds");
-Check(LoboClientRules.CanFinalizeSolo("solo_interrogate",0,0,0,3,3,false), "interrogation completes with all sealed answers");
-Check(LoboClientRules.InterrogationSeconds(4)==20 && LoboClientRules.InterrogationSeconds(1)==50, "difficulty governs interrogation timer");
+Check(LoboClientRules.CanSpendActions(1, 1) && !LoboClientRules.CanSpendActions(0, 1), "action budget blocks free repeated actions");
+Check(LoboClientRules.SpendActions(12, 1) == 11 && LoboClientRules.SpendActions(0, 1) == 0, "action spending cannot become negative");
+Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions(3, -1), "zero or negative costs are rejected");
+Check(LoboClientRules.UiScale(844, 390) >= .8f, "landscape phone retains touch-sized controls");
+Check(!LoboClientRules.TwoColumns(390, LoboClientRules.UiScale(390, 844)), "portrait phone uses one column");
+Check(LoboClientRules.TwoColumns(1920, LoboClientRules.UiScale(1920, 1080)), "desktop uses two columns");
+Check(!LoboClientRules.CanFinalizeSolo("solo_action", 1, 3, 40, 0, 0, false), "action mode cannot skip unplayed scenes");
+Check(LoboClientRules.CanFinalizeSolo("solo_action", 3, 3, 90, 0, 0, false), "action mode completes without suspect selection");
+Check(LoboClientRules.CanFinalizeSolo("solo_action", 1, 3, 95, 0, 0, false), "burned cover ends action mode");
+Check(!LoboClientRules.CanFinalizeSolo("solo_interrogate", 0, 0, 0, 1, 3, false), "interrogation requires all rounds");
+Check(LoboClientRules.CanFinalizeSolo("solo_interrogate", 0, 0, 0, 3, 3, false), "interrogation completes with all sealed answers");
+Check(LoboClientRules.InterrogationSeconds(4) == 20 && LoboClientRules.InterrogationSeconds(1) == 50, "difficulty governs interrogation timer");
+
+// --- Merged sabotage, tie-breaker runoff, vote timers & tension audio/vignette ---
+Check(LoboClientRules.CanSabotage(0, true, false, true) && !LoboClientRules.CanSabotage(1, true, false, true), "sabotage is limited to one covert action");
+var sab = LoboClientRules.ApplySabotage(LoboSabotageKind.TimeDrain, 0, 30, 0, true, false);
+Check(sab.Allowed && sab.NextSabotageUsed == 1 && sab.NextTimePenaltySeconds == 20 && sab.NextHeat == 38, "time-drain sabotage adds penalty and heat");
+var sabBlocked = LoboClientRules.ApplySabotage(LoboSabotageKind.HeatSpike, 1, 30, 0, true, false);
+Check(!sabBlocked.Allowed, "repeated sabotage is blocked");
+
+var tie = LoboClientRules.ResolveVotes(new[] { "u1", "u2", "u1", "u2" }, new[] { "u1", "u2", "u3" }, 0);
+Check(tie.IsTie && tie.NeedsRunoff && !tie.Complete && tie.Leaders.Length == 2, "tie ballot triggers runoff round");
+var tieFinal = LoboClientRules.ResolveVotes(new[] { "u1", "u2" }, new[] { "u1", "u2" }, LoboClientRules.MaxRunoffRounds);
+Check(tieFinal.IsTie && !tieFinal.NeedsRunoff && tieFinal.Complete, "max runoff round hands tie to server resolution");
+var win = LoboClientRules.ResolveVotes(new[] { "u1", "u1", "u2" }, new[] { "u1", "u2" }, 0);
+Check(!win.IsTie && win.Complete && win.WinnerUid == "u1", "clear majority resolves immediately");
+
+Check(LoboClientRules.TensionSeverity(15) == 0 && LoboClientRules.TensionSeverity(85) == 3, "tension severity scales with heat");
+Check(LoboClientRules.HeartbeatBpm(20) == 0f && LoboClientRules.HeartbeatBpm(90) > 85f, "heartbeat stays silent at low heat and accelerates under tension");
+Check(LoboClientRules.VignetteAlpha(10) < LoboClientRules.VignetteAlpha(95), "vignette intensifies with tension");
+Check(LoboClientRules.VoteTimerPresets.Contains(30) && LoboClientRules.VoteTimerPresets.Contains(60), "vote timer presets include 30s and 60s");
+
+// --- Theme palettes (all 13 worlds) ---
+Check(LoboThemePalettes.Count == 13, "all 13 themes have dedicated palettes");
+foreach (var id in LoboThemePalettes.OrderedIds)
+{
+    var p = LoboThemePalettes.Get(id);
+    Check(!string.IsNullOrWhiteSpace(p.NewspaperName) && !string.IsNullOrWhiteSpace(p.StampCode), "theme palette has newspaper & stamp: " + id);
+}
+
+// --- Story engine (witness psychology, red-thread alibi analyzer, 2-act dispatch, newspaper finale) ---
+var witness = LoboStoryEngine.CreateWitnessState("npc-1", 2);
+LoboStoryEngine.ApplyApproach(witness, "pressure");
+Check(witness.QuestionsAsked == 1 && witness.Stress > 20, "pressure approach increases witness stress");
+LoboStoryEngine.ApplyConfrontation(witness, "hit", "cracked");
+Check(witness.Mood == LoboWitnessMood.Cracked && LoboStoryEngine.MoodLabelPl(witness.Mood) == "Pęknięty", "server cracked state updates witness mood");
+
+var threads = new[]
+{
+    new LoboBoardThread { Id = "t1", SuspectId = "s1", SuspectName = "Jan", EvidenceId = "e1", EvidenceTitle = "Bilet 02:17", FoundAt = "Dworzec" }
+};
+var suspects = new[]
+{
+    new LoboSuspectSummary { Id = "s1", Name = "Jan", Role = "Kasjer", Alibi = "Byłem na dworcu o 02:17.", Testimony = "Nie widziałem biletu." }
+};
+var evidence = new[]
+{
+    new LoboEvidenceSummary { Id = "e1", Title = "Bilet 02:17", FoundAt = "Dworzec", Description = "Odbity o 02:17 na peronie.", Usable = true }
+};
+var analysis = LoboStoryEngine.AnalyzeBoard(threads, suspects, evidence);
+Check(analysis.TotalThreads == 1 && analysis.TimeMatches >= 1 && analysis.PlaceMatches >= 1 && analysis.ReadinessScore > 40, "alibi analyzer detects matching times and keywords");
+
+var episode = LoboStoryEngine.BuildDispatchEpisode("case-0217", "prl", "Jan", "Bilet 02:17");
+Check(episode.Act1.Choices.Length == 2 && episode.Act2.Choices.Length == 2, "02:17 dispatch episode has two branching acts");
+
+var edition = LoboStoryEngine.BuildNewspaperEdition("cyber", "Pętla w kamerze", true, false, "Kai", "Inspektor", "Sprawa zamknięta o świcie.", "Przeciek poranny.", 240, 300);
+Check(edition.Masthead == "NET-FLASH 2089" && edition.StampLabel == "ZAMKNIĘTE" && edition.SideColumnBody.Contains("Przeciek"), "newspaper edition uses theme masthead and dispatch line");
+
+// --- Offline save store (checksum, 12-action budget & Pass & Play exclusion) ---
+var soloSave = new LoboSaveState
+{
+    caseJson = "{\"gameId\":\"g1\"}",
+    caseId = "case-1",
+    caseTitle = "Czarna wołga",
+    mode = "solo_noir",
+    theme = "prl",
+    round = 3,
+    actionsRemaining = 8,
+    actionsSpent = 4,
+    heat = 52
+};
+LoboSaveStore.PrepareForSave(soloSave);
+Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
+Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
+soloSave.actionsRemaining = 99;
+Check(!LoboSaveStore.CanResume(soloSave), "tampered action budget fails checksum");
+
+var ppSave = new LoboSaveState
+{
+    caseJson = "{\"gameId\":\"g2\"}",
+    caseTitle = "Kret",
+    mode = "pass_play",
+    theme = "spy"
+};
+LoboSaveStore.PrepareForSave(ppSave);
+Check(!LoboSaveStore.CanResume(ppSave), "pass_play saves are never resumed offline");
+
 Console.WriteLine("LOBO Unity core smoke checks: OK");

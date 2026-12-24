@@ -10,10 +10,60 @@ namespace Lobo.UnityRuntime
     {
         private Camera _office;
         private ParticleSystem _dust;
+        private GameObject _decor;
+        private GameObject _threadRoot;
+        private Renderer _rainGlass;
+        private Material _rainMaterial;
+        private Material _windowGlowMat;
+        private Material _threadMat;
+        private Material _brassPinMat;
+        private Vector2 _rainOffset;
+
         private int _width, _height, _fileTab, _nerves;
+        private int _qualityProfile;
+        private int _catalogPage;
+        private int _introStep;
+        private int _voteTimerPresetSeconds;
+        private int _runoffRound;
+        private int _sabotageUsed;
+        private int _dispatchAct = 1;
+        private float _voteDeadline = -1f;
+        private float _remotePollAt;
+
         private bool _options, _ballotOpen, _nightFileHintUsed;
+        private bool _introActive;
+        private bool _catalogLoaded, _catalogLoading;
+        private bool _sfxEnabled = true, _ambientEnabled = true;
+        private bool _cloudArchiveOpen, _cloudArchiveLoading;
+        private bool _remotePanelOpen, _remoteBusy;
+
         private string _notebook = "", _dispatch = "", _nightFileChoice = "", _nightFileResolution = "";
+        private string _presetId = "", _catalogError = "";
+        private string _dispatchAct1Choice = "", _dispatchAct2Choice = "", _dispatchPressLine = "", _dispatchSummary = "";
+        private string _sabotageHint = "";
+        private string _savedSummary = "";
+        private string _cloudArchiveError = "";
+        private string _remoteRoomCodeInput = "", _remoteNickInput = "Śledczy", _remoteStatus = "", _remoteVoteTarget = "";
+
+        private LoboThemePalette _activePalette;
+        private LoboAudioEngine _audio;
+        private LoboSaveState _savedStateCache;
+        private LoboDispatchEpisode _dispatchEpisode;
+        private LoboBoardAnalysisReport _boardAnalysis = new LoboBoardAnalysisReport();
+        private LoboArchiveResponse _cloudArchiveData;
+        private LoboFirebaseIdentity _cloudIdentity;
+        private LoboFirebaseIdentity _remoteIdentity;
+        private LoboRemoteRoomSnapshot _remoteRoom;
+
+        private VisualElement _vignette;
+        private Label _themeTagLabel;
+
         private readonly List<string> _links = new List<string>();
+        private readonly List<string> _runoffCandidates = new List<string>();
+        private readonly List<LoboCatalogEntry> _catalogEntries = new List<LoboCatalogEntry>();
+        private readonly List<LoboBoardThread> _boardThreads = new List<LoboBoardThread>();
+        private readonly Dictionary<string, LoboWitnessState> _witnessStates = new Dictionary<string, LoboWitnessState>();
+        private readonly Dictionary<string, Texture2D> _portraitCache = new Dictionary<string, Texture2D>();
 
         private void ScalePanel()
         {
@@ -24,7 +74,8 @@ namespace Lobo.UnityRuntime
 
         private void UpdateRoom()
         {
-            if (_width != Screen.width || _height != Screen.height) {
+            if (_width != Screen.width || _height != Screen.height)
+            {
                 ScalePanel();
                 ApplyGraphics();
                 // Recreate the responsive columns only when the viewport changes.
@@ -32,133 +83,559 @@ namespace Lobo.UnityRuntime
                 else if (_screen == "game" && !_busy && !_showSecret && !_ballotOpen) ShowGame();
                 else if (_screen == "finale" && _finale != null) ShowFinale();
             }
+
+            UpdateAudioConfig();
+            UpdateVoteClock();
+            UpdateRemoteRoomPoll();
+
+            if (_vignette != null)
+            {
+                float targetAlpha = LoboClientRules.VignetteAlpha(_heat);
+                if (!_motionReduced && _heat >= 60)
+                    targetAlpha += Mathf.Sin(Time.unscaledTime * (2.4f + _heat * 0.03f)) * 0.04f;
+                _vignette.style.borderTopColor =
+                _vignette.style.borderBottomColor =
+                _vignette.style.borderLeftColor =
+                _vignette.style.borderRightColor = new Color(0.55f, 0.08f, 0.07f, Mathf.Clamp01(targetAlpha));
+            }
+
+            if (_rainMaterial != null && !_motionReduced)
+            {
+                float speed = _activePalette != null ? (0.32f + _activePalette.RainIntensity * 0.72f) : 0.6f;
+                _rainOffset.y = Mathf.Repeat(_rainOffset.y + Time.unscaledDeltaTime * speed, 1f);
+                _rainOffset.x = Mathf.Repeat(_rainOffset.x + Time.unscaledDeltaTime * 0.035f, 1f);
+                _rainMaterial.mainTextureOffset = _rainOffset;
+            }
+
             if (_office == null) return;
             float t = _motionReduced ? 0f : Time.unscaledTime;
-            CameraComposition(out Vector3 eye,out Vector3 focus);
+            CameraComposition(out Vector3 eye, out Vector3 focus);
             eye.x += Mathf.Sin(t * .22f) * .17f;
             eye.y += Mathf.Sin(t * .34f) * .04f;
             float blend = _motionReduced ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f);
             _office.transform.position = Vector3.Lerp(_office.transform.position, eye, blend);
             _office.transform.rotation = Quaternion.Slerp(_office.transform.rotation,
                 Quaternion.LookRotation(focus - _office.transform.position), blend);
+        }
 
+        private void CameraComposition(out Vector3 eye, out Vector3 focus)
+        {
+            if (_screen == "menu")
+            {
+                eye = new Vector3(-1.3f, 3.1f, -8.2f);
+                focus = new Vector3(0.4f, 2.2f, 1.5f);
+            }
+            else if (_screen == "game" && _fileTab == 3)
+            {
+                // Pull closer to the cork evidence board when reviewing red threads.
+                eye = new Vector3(0f, 3.45f, -4.4f);
+                focus = new Vector3(0f, 3.35f, 2.8f);
+            }
+            else if (_screen == "game" && _fileTab == 2)
+            {
+                // Interrogation framing leans slightly toward the desk lamp.
+                eye = new Vector3(1.4f, 2.65f, -6.2f);
+                focus = new Vector3(0.35f, 2.15f, 1.2f);
+            }
+            else if (_screen == "finale")
+            {
+                eye = new Vector3(0f, 4.1f, -9.2f);
+                focus = new Vector3(0f, 2.3f, 1.4f);
+            }
+            else
+            {
+                eye = new Vector3(0f, 3.35f, -8.4f);
+                focus = new Vector3(0f, 2.1f, 0.9f);
+            }
+        }
+
+        private void ApplyGraphics()
+        {
+            bool low = _qualityProfile == 1 || (_qualityProfile == 0 && IsCompactDevice);
+            bool cinematic = _qualityProfile == 2 && !IsCompactDevice;
+            Application.targetFrameRate = low ? 30 : 60;
+            QualitySettings.antiAliasing = low ? 0 : (cinematic ? 4 : 2);
+            QualitySettings.shadows = low ? ShadowQuality.Disable : (cinematic ? ShadowQuality.All : ShadowQuality.HardOnly);
+            if (_keyLight != null)
+                _keyLight.shadows = low ? LightShadows.None : (cinematic ? LightShadows.Soft : LightShadows.Hard);
+            if (_dust != null)
+            {
+                var main = _dust.main;
+                var emission = _dust.emission;
+                main.maxParticles = low ? 24 : (cinematic ? 130 : 72);
+                emission.rateOverTime = low ? 2f : (cinematic ? 9f : 5f);
+                if (_motionReduced) _dust.Pause();
+                else if (!_dust.isPlaying) _dust.Play();
+            }
+        }
+
+        private void DrawGraphicsSettings(VisualElement parent)
+        {
+            var labels = new List<string> { "Automatyczny", "Wydajność (mobilny)", "Kinowy (deszcz i cienie)" };
+            var dropdown = new DropdownField("Profil grafiki", labels, Mathf.Clamp(_qualityProfile, 0, 2));
+            dropdown.RegisterValueChangedCallback(evt =>
+            {
+                int idx = labels.IndexOf(evt.newValue);
+                if (idx >= 0)
+                {
+                    _qualityProfile = idx;
+                    PlayerPrefs.SetInt("lobo.graphics", _qualityProfile);
+                    PlayerPrefs.Save();
+                    ApplyGraphics();
+                }
+            });
+            parent.Add(dropdown);
+        }
+
+        private void TextureDesk(Material floor, Material wood, Material board, Material paper)
+        {
+            try
+            {
+                floor.mainTexture = LoboTextures.CreateConcrete(128);
+                floor.mainTextureScale = new Vector2(4f, 4f);
+                wood.mainTexture = LoboTextures.CreateWood(128);
+                board.mainTexture = LoboTextures.CreateCork(128);
+                board.mainTextureScale = new Vector2(2f, 1.5f);
+                paper.mainTexture = LoboTextures.CreatePaper(128);
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("Procedural desk texture fallback: " + error.Message);
+            }
+        }
+
+        private Material CityMaterial()
+        {
+            LoboThemePalette p = _activePalette ?? LoboThemePalettes.Get(_theme);
+            _windowGlowMat = MakeMaterial(
+                new Color(p.WindowGlow.R, p.WindowGlow.G, p.WindowGlow.B),
+                new Color(p.WindowGlow.R * 1.4f, p.WindowGlow.G * 1.4f, p.WindowGlow.B * 1.4f));
+            return _windowGlowMat;
+        }
+
+        private Material ContactPrint(int index)
+        {
+            LoboThemePalette p = _activePalette ?? LoboThemePalettes.Get(_theme);
+            Color accent = new Color(p.Accent.R, p.Accent.G, p.Accent.B);
+            Material mat = MakeMaterial(Color.white, Color.black);
+            mat.mainTexture = LoboTextures.CreatePortrait("board-" + p.Id + "-" + index, accent, 64);
+            return mat;
+        }
+
+        private void ApplyThemePalette(string themeId)
+        {
+            _activePalette = LoboThemePalettes.Get(themeId);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = _activePalette.FogDensity;
+            RenderSettings.fogColor = new Color(_activePalette.Fog.R, _activePalette.Fog.G, _activePalette.Fog.B);
+
+            if (_office != null)
+                _office.backgroundColor = new Color(_activePalette.Background.R, _activePalette.Background.G, _activePalette.Background.B);
+            if (_windowGlowMat != null)
+            {
+                Color wg = new Color(_activePalette.WindowGlow.R, _activePalette.WindowGlow.G, _activePalette.WindowGlow.B);
+                _windowGlowMat.color = wg;
+                _windowGlowMat.SetColor("_EmissionColor", wg * 1.45f);
+            }
+            if (_threadMat != null)
+            {
+                Color th = new Color(_activePalette.Thread.R, _activePalette.Thread.G, _activePalette.Thread.B);
+                _threadMat.color = th;
+                _threadMat.SetColor("_EmissionColor", th * 0.45f);
+            }
+            if (_dust != null)
+            {
+                var main = _dust.main;
+                main.startColor = new Color(_activePalette.Dust.R, _activePalette.Dust.G, _activePalette.Dust.B, 0.48f);
+            }
+            if (_themeTagLabel != null)
+                _themeTagLabel.text = _activePalette.District.ToUpperInvariant() + "  /  " + _activePalette.StampCode;
+
+            UpdateThemeLighting();
+            UpdateAudioConfig();
+        }
+
+        private void UpdateThemeLighting()
+        {
+            if (_activePalette == null) _activePalette = LoboThemePalettes.Get(_theme);
+            if (_keyLight != null)
+                _keyLight.color = new Color(_activePalette.KeyLight.R, _activePalette.KeyLight.G, _activePalette.KeyLight.B);
+            if (_lampLight != null)
+            {
+                _lampLight.color = new Color(_activePalette.LampLight.R, _activePalette.LampLight.G, _activePalette.LampLight.B);
+                float baseIntensity = 1.42f + (_heat / 100f) * 0.35f;
+                if (_motionReduced)
+                {
+                    _lampLight.intensity = baseIntensity;
+                }
+                else
+                {
+                    float pulse = Mathf.Sin(Time.unscaledTime * (2.6f + _flickerSeed * 2f)) * 0.08f;
+                    float jitter = _heat >= 70 ? Mathf.Sin(Time.unscaledTime * 17f) * 0.06f : 0f;
+                    _lampLight.intensity = baseIntensity + pulse + jitter;
+                }
+            }
+        }
+
+        private void UpdateAudioConfig()
+        {
+            if (_audio == null) return;
+            float rain = _activePalette != null ? _activePalette.RainIntensity : 0.7f;
+            _audio.Configure(_sfxEnabled, _ambientEnabled, _settings.sfxVolume, _ambientVolume, rain, _heat);
         }
 
         private void DressRoom(Camera camera, Material brass, Material paper, Material wood)
         {
             _office = camera;
-            camera.backgroundColor = new Color(.014f,.039f,.069f);
+            _brassPinMat = brass;
+            _threadMat = MakeMaterial(new Color(0.74f, 0.11f, 0.09f), new Color(0.32f, 0.02f, 0.02f));
+            camera.backgroundColor = new Color(.014f, .039f, .069f);
             if (!camera.GetComponent<AudioListener>()) camera.gameObject.AddComponent<AudioListener>();
-            Material steel = MakeMaterial(new Color(.035f,.055f,.066f), Color.black);
+            Material steel = MakeMaterial(new Color(.035f, .055f, .066f), Color.black);
             Material glass = CityMaterial();
-            Material light = MakeMaterial(new Color(1f,.75f,.39f),new Color(1f,.52f,.16f));
-            CreateBlock("Back wall",new Vector3(0,3,3.8f),new Vector3(22,9,.2f),steel);
-            CreateBlock("Night window",new Vector3(5.5f,3.25f,3.55f),new Vector3(3.2f,4.7f,.1f),glass);
-            for (int i=0;i<15;i++)
-                CreateBlock("Venetian blind",new Vector3(5.5f,1.15f+i*.29f,3.4f),new Vector3(3.26f,.125f,.14f),steel)
-                    .transform.localRotation = Quaternion.Euler(16,0,0);
-            for(int i=0;i<2;i++) {
-                CreateBlock("Frame",new Vector3(0,1.69f+3.42f*i,2.77f),new Vector3(7.7f,.09f,.15f),brass);
-                CreateBlock("Frame",new Vector3(-3.8f+i*7.6f,3.4f,2.77f),new Vector3(.1f,3.5f,.15f),wood);
-                CreateBlock("Leg",new Vector3(-3.8f+i*7.6f,.37f,-1.15f),new Vector3(.19f,.74f,.19f),wood);
+            Material light = MakeMaterial(new Color(1f, .75f, .39f), new Color(1f, .52f, .16f));
+            CreateBlock("Back wall", new Vector3(0, 3, 3.8f), new Vector3(22, 9, .2f), steel);
+            CreateBlock("Night window", new Vector3(5.5f, 3.25f, 3.55f), new Vector3(3.2f, 4.7f, .1f), glass);
+
+            // Transparent rain streak layer intentionally excluded from static batching.
+            var rainPane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            rainPane.name = "Rain window overlay";
+            rainPane.transform.position = new Vector3(5.5f, 3.25f, 3.47f);
+            rainPane.transform.localScale = new Vector3(3.22f, 4.72f, 1f);
+            _rainMaterial = new Material(Shader.Find("Standard"));
+            _rainMaterial.SetFloat("_Mode", 2f);
+            _rainMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            _rainMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            _rainMaterial.SetInt("_ZWrite", 0);
+            _rainMaterial.DisableKeyword("_ALPHATEST_ON");
+            _rainMaterial.EnableKeyword("_ALPHABLEND_ON");
+            _rainMaterial.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            _rainMaterial.renderQueue = 3000;
+            _rainMaterial.mainTexture = LoboTextures.CreateRainStreaks(128, 256);
+            _rainMaterial.color = new Color(0.82f, 0.92f, 1f, 0.42f);
+            _rainGlass = rainPane.GetComponent<Renderer>();
+            _rainGlass.sharedMaterial = _rainMaterial;
+            Destroy(rainPane.GetComponent<Collider>());
+
+            for (int i = 0; i < 15; i++)
+                CreateBlock("Venetian blind", new Vector3(5.5f, 1.15f + i * .29f, 3.4f), new Vector3(3.26f, .125f, .14f), steel)
+                    .transform.localRotation = Quaternion.Euler(16, 0, 0);
+            for (int i = 0; i < 2; i++)
+            {
+                CreateBlock("Frame", new Vector3(0, 1.69f + 3.42f * i, 2.77f), new Vector3(7.7f, .09f, .15f), brass);
+                CreateBlock("Frame", new Vector3(-3.8f + i * 7.6f, 3.4f, 2.77f), new Vector3(.1f, 3.5f, .15f), wood);
+                CreateBlock("Leg", new Vector3(-3.8f + i * 7.6f, .37f, -1.15f), new Vector3(.19f, .74f, .19f), wood);
             }
-            for(int i=0;i<6;i++) {
-                float x=-2.55f+i*1.02f, y=3.25f+(i%2)*.18f;
-                CreateBlock("Contact print", new Vector3(x,y+.06f,2.74f),new Vector3(.43f,.52f,.012f),ContactPrint(i));
-                CreateBlock("Index",new Vector3(x,y-.24f,2.72f),new Vector3(.32f,.022f,.012f),steel);
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -2.55f + i * 1.02f, y = 3.25f + (i % 2) * .18f;
+                CreateBlock("Contact print", new Vector3(x, y + .06f, 2.74f), new Vector3(.43f, .52f, .012f), ContactPrint(i));
+                CreateBlock("Index", new Vector3(x, y - .24f, 2.72f), new Vector3(.32f, .022f, .012f), steel);
             }
-            // Simple static silhouettes add depth without adding runtime physics.
-            for(int i=0;i<3;i++) {
-                float x=-5.25f-i*.52f;
-                CreateBlock("Archive cabinet",new Vector3(x,1.18f,2.7f),new Vector3(.46f,2.3f,.62f),steel);
-                for(int drawer=0;drawer<4;drawer++) {
-                    float y=.36f+drawer*.55f;
-                    CreateBlock("Archive drawer",new Vector3(x,y,2.36f),new Vector3(.43f,.48f,.045f),wood);
-                    CreateBlock("Drawer label",new Vector3(x,y+.09f,2.325f),new Vector3(.18f,.06f,.012f),paper);
-                    CreateBlock("Drawer handle",new Vector3(x,y-.07f,2.29f),new Vector3(.17f,.035f,.055f),brass);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -5.25f - i * .52f;
+                CreateBlock("Archive cabinet", new Vector3(x, 1.18f, 2.7f), new Vector3(.46f, 2.3f, .62f), steel);
+                for (int drawer = 0; drawer < 4; drawer++)
+                {
+                    float y = .36f + drawer * .55f;
+                    CreateBlock("Archive drawer", new Vector3(x, y, 2.36f), new Vector3(.43f, .48f, .045f), wood);
+                    CreateBlock("Drawer label", new Vector3(x, y + .09f, 2.325f), new Vector3(.18f, .06f, .012f), paper);
+                    CreateBlock("Drawer handle", new Vector3(x, y - .07f, 2.29f), new Vector3(.17f, .035f, .055f), brass);
                 }
             }
-            CreateBlock("Lamp base",new Vector3(3.6f,.98f,-.4f),new Vector3(.55f,.13f,.52f),brass);
-            CreateBlock("Lamp stem",new Vector3(3.6f,1.91f,-.4f),new Vector3(.048f,1.84f,.048f),brass);
-            CreateBlock("Hinge",new Vector3(3.4f,2.9f,-.4f),new Vector3(.46f,.074f,.075f),brass);
-            CreateBlock("Light",new Vector3(3.2f,2.77f,-.4f),new Vector3(.48f,.05f,.48f),light);
-            for(int i=0;i<8;i++)
-                CreateBlock("Case stack",new Vector3(2.35f,.94f+i*.064f,-.64f),new Vector3(.89f,.059f,.62f),i%2==0?wood:paper)
-                    .transform.rotation=Quaternion.Euler(0,i*3-8,0);
+            CreateBlock("Lamp base", new Vector3(3.6f, .98f, -.4f), new Vector3(.55f, .13f, .52f), brass);
+            CreateBlock("Lamp stem", new Vector3(3.6f, 1.91f, -.4f), new Vector3(.048f, 1.84f, .048f), brass);
+            CreateBlock("Hinge", new Vector3(3.4f, 2.9f, -.4f), new Vector3(.46f, .074f, .075f), brass);
+            CreateBlock("Light", new Vector3(3.2f, 2.77f, -.4f), new Vector3(.48f, .05f, .48f), light);
+            for (int i = 0; i < 8; i++)
+                CreateBlock("Case stack", new Vector3(2.35f, .94f + i * .064f, -.64f), new Vector3(.89f, .059f, .62f), i % 2 == 0 ? wood : paper)
+                    .transform.rotation = Quaternion.Euler(0, i * 3 - 8, 0);
+        }
+
+        private void DrawMeter(VisualElement parent, string label, int value, Color color)
+        {
+            Meter(parent, label, value, color);
+        }
+
+        private void AddStamp(VisualElement parent, string label, string variant = "red")
+        {
+            var stamp = new Label((label ?? "AKTA").ToUpperInvariant());
+            stamp.AddToClassList("lobo-stamp");
+            if (variant == "amber") stamp.AddToClassList("lobo-stamp--amber");
+            else if (variant == "teal") stamp.AddToClassList("lobo-stamp--teal");
+            parent.Add(stamp);
+        }
+
+        private Texture2D GetSuspectPortrait(string id, Color accent)
+        {
+            string key = (id ?? "x") + "_" + ColorUtility.ToHtmlStringRGB(accent);
+            if (_portraitCache.TryGetValue(key, out Texture2D cached) && cached != null)
+                return cached;
+            Texture2D created = LoboTextures.CreatePortrait(id, accent, 72);
+            _portraitCache[key] = created;
+            return created;
+        }
+
+        private void SyncWitnessStatesFromCase()
+        {
+            _witnessStates.Clear();
+            if (_caseData?.suspects == null) return;
+            for (int i = 0; i < _caseData.suspects.Length; i++)
+            {
+                var s = _caseData.suspects[i];
+                if (s == null || string.IsNullOrEmpty(s.id)) continue;
+                _witnessStates[s.id] = LoboStoryEngine.CreateWitnessState(s.id, i * 5);
+            }
+        }
+
+        private LoboWitnessState GetWitnessState(string suspectId, int seedOffset = 0)
+        {
+            if (string.IsNullOrEmpty(suspectId)) return LoboStoryEngine.CreateWitnessState("", seedOffset);
+            if (!_witnessStates.TryGetValue(suspectId, out LoboWitnessState state))
+            {
+                state = LoboStoryEngine.CreateWitnessState(suspectId, seedOffset);
+                _witnessStates[suspectId] = state;
+            }
+            return state;
         }
 
         private string Briefing()
         {
-            switch (_mode) {
+            switch (_mode)
+            {
                 case "solo_action": return "Pościg  /  Każdy ruch zamyka inne drogi. Obserwuj nerwy i podejrzenia, zanim wybierzesz dalszą trasę.";
                 case "solo_interrogate": return "Pokój 4  /  Porównaj cztery relacje z dowodem. W każdej rundzie wskaż jedno kłamstwo.";
-                case "pass_play": return "Kret  /  Podawajcie urządzenie po kolei. Odczytajcie role osobno, potem zagłosujcie na jedną osobę przy stole.";
+                case "pass_play": return "Kret  /  Podawajcie urządzenie po kolei. Odczytajcie role osobno, użyjcie zegara i dogrywki przy remisie.";
                 default: return "Czerwone nici  /  Zbadaj przedmioty, powiąż je ze świadkami i podważ alibi. Do werdyktu potrzebujesz metody i motywu.";
             }
         }
 
         private string[] Reports(int limit)
         {
-            return _actionNotes.Skip(Math.Max(0,_actionNotes.Count-limit)).Select(n=>n.SubstringSafe(200)).ToArray();
+            return _actionNotes.Skip(Math.Max(0, _actionNotes.Count - limit)).Select(n => n.SubstringSafe(200)).ToArray();
         }
 
         private void PinLink()
         {
-            var witness=FindSuspect(_selectedSuspectId);
-            var clue=_caseData?.evidence?.FirstOrDefault(e=>e!=null && e.id==_selectedEvidenceId);
-            if(witness==null || !IsUsableEvidence(clue)) return;
-            string line=witness.name+"   /   "+clue.title+"   /   "+clue.foundAt;
-            if(!_links.Contains(line)) _links.Add(line);
-            _fileTab=3;
+            var witness = FindSuspect(_selectedSuspectId);
+            var clue = _caseData?.evidence?.FirstOrDefault(e => e != null && e.id == _selectedEvidenceId);
+            if (witness == null || !IsUsableEvidence(clue)) return;
+            string line = witness.name + "   /   " + clue.title + "   /   " + clue.foundAt;
+            if (!_links.Contains(line)) _links.Add(line);
+
+            string threadId = witness.id + "|" + clue.id;
+            if (!_boardThreads.Any(t => t.Id == threadId))
+            {
+                _boardThreads.Add(new LoboBoardThread
+                {
+                    Id = threadId,
+                    SuspectId = witness.id,
+                    SuspectName = witness.name,
+                    EvidenceId = clue.id,
+                    EvidenceTitle = clue.title,
+                    FoundAt = clue.foundAt,
+                    CreatedRound = _round
+                });
+            }
+
+            _audio?.PlayPin();
+            RunBoardAnalysis();
+            RebuildDynamicThreads3D();
+            SaveCurrentProgress();
+            _fileTab = 3;
             ShowGame();
+        }
+
+        private void RebuildDynamicThreads3D()
+        {
+            if (_threadRoot != null) Destroy(_threadRoot);
+            if (_boardThreads.Count == 0 && _links.Count == 0) return;
+
+            _threadRoot = new GameObject("LOBO Dynamic 3D Threads");
+            Material threadMat = _threadMat ?? MakeMaterial(new Color(0.82f, 0.14f, 0.12f), new Color(0.32f, 0.03f, 0.03f));
+            Material highlightMat = MakeMaterial(new Color(1f, 0.65f, 0.18f), new Color(0.6f, 0.25f, 0.04f));
+            Material pinMat = _brassPinMat ?? MakeMaterial(new Color(0.65f, 0.45f, 0.18f), Color.black);
+
+            for (int i = 0; i < _boardThreads.Count; i++)
+            {
+                var thread = _boardThreads[i];
+                int sIdx = 0;
+                if (_caseData?.suspects != null)
+                {
+                    for (int s = 0; s < _caseData.suspects.Length; s++)
+                        if (_caseData.suspects[s] != null && _caseData.suspects[s].id == thread.SuspectId) { sIdx = s; break; }
+                }
+                int eIdx = i % 6;
+                if (_caseData?.evidence != null)
+                {
+                    for (int e = 0; e < _caseData.evidence.Length; e++)
+                        if (_caseData.evidence[e] != null && _caseData.evidence[e].id == thread.EvidenceId) { eIdx = e; break; }
+                }
+
+                Vector3 start = new Vector3(-2.55f + (sIdx % 6) * 1.02f, 3.30f + (sIdx % 2) * 0.18f, 2.66f);
+                Vector3 end = new Vector3(-2.45f + (eIdx % 6) * 0.96f, 2.25f + (eIdx % 2) * 0.26f, 2.66f);
+
+                var obj = new GameObject("Dynamic thread " + i);
+                obj.transform.SetParent(_threadRoot.transform, true);
+                var lr = obj.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.positionCount = 2;
+                lr.SetPosition(0, start);
+                lr.SetPosition(1, end);
+                lr.startWidth = thread.Highlighted ? 0.028f : 0.018f;
+                lr.endWidth = thread.Highlighted ? 0.022f : 0.014f;
+                lr.numCapVertices = 4;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
+                lr.sharedMaterial = thread.Highlighted ? highlightMat : threadMat;
+
+                for (int p = 0; p < 2; p++)
+                {
+                    var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    pin.name = "Dynamic pin " + i + "_" + p;
+                    pin.transform.SetParent(_threadRoot.transform, true);
+                    pin.transform.position = p == 0 ? start : end;
+                    pin.transform.localScale = new Vector3(0.085f, 0.085f, 0.06f);
+                    pin.GetComponent<Renderer>().sharedMaterial = pinMat;
+                    Destroy(pin.GetComponent<Collider>());
+                }
+            }
+        }
+
+        private void RunBoardAnalysis()
+        {
+            var suspects = (_caseData?.suspects ?? new LoboSuspect[0])
+                .Where(s => s != null)
+                .Select(s => new LoboSuspectSummary { Id = s.id, Name = s.name, Role = s.role, Alibi = s.alibi, Testimony = s.testimony });
+            var evidence = (_caseData?.evidence ?? new LoboEvidence[0])
+                .Where(e => e != null)
+                .Select(e => new LoboEvidenceSummary { Id = e.id, Title = e.title, FoundAt = e.foundAt, Description = e.description, Usable = IsUsableEvidence(e) });
+            _boardAnalysis = LoboStoryEngine.AnalyzeBoard(_boardThreads, suspects, evidence);
         }
 
         private void DrawNotebook(VisualElement parent)
         {
-            var board=Surface(parent,"Czerwone nici   /   "+_links.Count);
-            if(_links.Count==0) Text(board,"Wybierz przedmiot i świadka w zakładce Tropy. Połącz ich w zakładce Świadkowie.");
-            foreach(string link in _links.ToArray()) {
-                var linkCard = Surface(board);
-                Text(linkCard,link,15,true,_amber);
-                Action(linkCard,"ODEPNIJ POWIĄZANIE",()=>{_links.Remove(link); ShowGame();});
+            RunBoardAnalysis();
+            var board = Surface(parent, "Czerwone nici 3D   /   " + _boardThreads.Count);
+            AddStamp(board, _boardAnalysis.ReadinessScore >= 70 ? "SPÓJNA TABLICA" : "ANALIZA W TOKU",
+                _boardAnalysis.ReadinessScore >= 70 ? "teal" : "amber");
+            Meter(board, "SPÓJNOŚĆ DOWODÓW", _boardAnalysis.ReadinessScore, new Color(0.24f, 0.78f, 0.72f));
+            Text(board, _boardAnalysis.Recommendation, 13, false, _muted);
+
+            if (_boardAnalysis.Findings != null && _boardAnalysis.Findings.Count > 0)
+            {
+                var findingsBox = Surface(board, "Wykryte zbieżności i sprzeczności");
+                foreach (string finding in _boardAnalysis.Findings)
+                    Text(findingsBox, "• " + finding, 13, true, _amber);
             }
-            var note=new TextField("Własna hipoteza") { multiline=true, maxLength=600, value=_notebook };
-            note.style.minHeight=94;
-            note.RegisterValueChangedCallback(evt=>_notebook=evt.newValue);
+
+            if (_boardThreads.Count == 0 && _links.Count == 0)
+            {
+                Text(board, "Wybierz przedmiot i świadka w zakładce Tropy. Połącz ich w zakładce Świadkowie.");
+            }
+            foreach (var thread in _boardThreads.ToArray())
+            {
+                var linkCard = Surface(board);
+                string label = thread.SuspectName + "   /   " + thread.EvidenceTitle + "   /   " + thread.FoundAt;
+                Text(linkCard, (thread.Highlighted ? "★ " : "") + label, 15, true, thread.Highlighted ? _amber : _paper);
+                Action(linkCard, "ODEPNIJ POWIĄZANIE", () =>
+                {
+                    _boardThreads.Remove(thread);
+                    _links.RemoveAll(l => l.Contains(thread.SuspectName) && l.Contains(thread.EvidenceTitle));
+                    _audio?.PlayPaperFlip();
+                    RunBoardAnalysis();
+                    RebuildDynamicThreads3D();
+                    SaveCurrentProgress();
+                    ShowGame();
+                });
+            }
+
+            var note = new TextField("Własna hipoteza") { multiline = true, maxLength = 600, value = _notebook };
+            note.style.minHeight = 94;
+            note.RegisterValueChangedCallback(evt => { _notebook = evt.newValue; SaveCurrentProgress(); });
             board.Add(note);
-            Text(board,"Notatka pozostaje na tym urządzeniu do końca sprawy. Jest widoczna dla osób przy stole.",12,false,_muted);
-            var log=Surface(parent,"Dziennik czynności");
-            if (_actionNotes.Count == 0) Text(log,"Nie zarejestrowano jeszcze czynności.",14,false,_muted);
-            if (_actionNotes.Count > 40) Text(log,"Ostatnie 40 z "+_actionNotes.Count+" czynności",13,false,_muted);
-            foreach(string entry in _actionNotes.AsEnumerable().Reverse().Take(40)) Text(log,entry);
+            Text(board, "Notatka i nici zapisują się lokalnie na tym urządzeniu.", 12, false, _muted);
+
+            var log = Surface(parent, "Dziennik czynności");
+            if (_actionNotes.Count == 0) Text(log, "Nie zarejestrowano jeszcze czynności.", 14, false, _muted);
+            if (_actionNotes.Count > 40) Text(log, "Ostatnie 40 z " + _actionNotes.Count + " czynności", 13, false, _muted);
+            foreach (string entry in _actionNotes.AsEnumerable().Reverse().Take(40)) Text(log, entry);
+        }
+
+        private void EnsureDispatchEpisode()
+        {
+            if (_dispatchEpisode != null && _dispatchEpisode.CaseKey == (_caseData?.gameId ?? "LOBO-0217"))
+                return;
+            string witnessName = _caseData?.suspects?.FirstOrDefault(s => s != null)?.name ?? "";
+            string clueTitle = _caseData?.evidence?.FirstOrDefault(e => e != null)?.title ?? "";
+            _dispatchEpisode = LoboStoryEngine.BuildDispatchEpisode(_caseData?.gameId ?? "LOBO-0217", _theme, witnessName, clueTitle);
         }
 
         private void DrawDispatch(VisualElement parent)
         {
-            var card=Surface(parent,"02:17   /   Zdjęcie z jutra");
-            if (_dispatch.Length>0) { Text(card,_dispatch); return; }
-            if (_hardcoreFailed) { Text(card,"Sprawa zakończona. Otwórz werdykt."); return; }
-            Text(card,"Na odwrocie są dwie linie pisma. Jedna znika pod światłem. Zdążysz odczytać tylko jedną.");
-            var lamp=Action(card,"POD LAMPĘ    /    +12 napięcia",()=>{
-                var clue=_caseData.evidence?.FirstOrDefault(e=>e!=null && !_revealedEvidence.Contains(e.id) && LoboClientRules.CanRevealEvidence(e.id,e.burned,e.unlockRound,_round,_burnedEvidence));
-                if(clue==null) { _status="Brak dostępnych śladów. Spróbuj w kolejnej rundzie."; ShowGame(); return; }
-                if(!SpendInvestigationAction("Zdjęcie z jutra — pod lampę")) { ShowGame(); return; }
-                _selectedEvidenceId=clue.id;
-                _revealedEvidence.Add(clue.id);
-                _heat=Mathf.Min(100,_heat+12);
-                _dispatch="Na odbitce widać miejsce, gdzie znaleziono dowód: "+clue.title+". "+clue.description;
-                _actionNotes.Add(_dispatch);
-                ShowGame();
-            });
-            lamp.SetEnabled(_actionsRemaining > 0);
-            var envelope=Action(card,"SCHOWAJ DO KOPERTY    /    −10 napięcia",()=>{
-                if(!SpendInvestigationAction("Zdjęcie z jutra — schowaj do koperty")) { ShowGame(); return; }
-                _dispatch="W ciemności wyczuwasz wytłoczone słowa: „Poczekaj, aż świadek drugi raz opowie tę samą historię”.";
-                _heat=Mathf.Max(0,_heat-10);
-                _actionNotes.Add(_dispatch);
-                ShowGame();
-            });
-            envelope.SetEnabled(_actionsRemaining > 0);
+            EnsureDispatchEpisode();
+            var card = Surface(parent, _dispatchEpisode.StampCode + "   /   Wątek 02:17");
+            if (_hardcoreFailed)
+            {
+                Text(card, "Sprawa zakończona. Otwórz werdykt.");
+                return;
+            }
+
+            if (_dispatchAct >= 3 || _dispatch.Length > 0 && _dispatchAct >= 3)
+            {
+                AddStamp(card, "ARCHIWUM 02:17", "amber");
+                Text(card, string.IsNullOrEmpty(_dispatchSummary) ? _dispatch : _dispatchSummary, 14, false, _paper);
+                if (!string.IsNullOrEmpty(_dispatchPressLine))
+                    Text(card, "DOPISKEM DO PRASY: " + _dispatchPressLine, 12, true, _amber);
+                return;
+            }
+
+            LoboDispatchAct act = _dispatchAct == 1 ? _dispatchEpisode.Act1 : _dispatchEpisode.Act2;
+            AddStamp(card, "AKT " + act.ActNumber + " / 2", _dispatchAct == 1 ? "amber" : "teal");
+            Text(card, act.Title, 16, true, _amber);
+            Text(card, act.Scene, 14, false, _paper);
+
+            foreach (var choice in act.Choices)
+            {
+                var current = choice;
+                var btn = Action(card, current.Label + "   /   " + current.Hint + (_dispatchAct == 1 ? " (1 akcja)" : " (bezpłatnie)"), () =>
+                {
+                    if (_dispatchAct == 1 && !SpendInvestigationAction("02:17 Akt I — " + current.Label))
+                    {
+                        ShowGame();
+                        return;
+                    }
+                    if (current.RevealNextEvidence)
+                    {
+                        var clue = _caseData.evidence?.FirstOrDefault(e => e != null && !_revealedEvidence.Contains(e.id)
+                            && LoboClientRules.CanRevealEvidence(e.id, e.burned, e.unlockRound, _round, _burnedEvidence));
+                        if (clue != null)
+                        {
+                            _selectedEvidenceId = clue.id;
+                            _revealedEvidence.Add(clue.id);
+                        }
+                    }
+                    _heat = Mathf.Clamp(_heat + current.HeatDelta, 0, 100);
+                    _nerves = Mathf.Clamp(_nerves + current.NervesDelta, 0, 100);
+                    _suspicion = Mathf.Clamp(_suspicion + current.SuspicionDelta, 0, 100);
+                    _score = Mathf.Clamp(_score + current.ScoreDelta, 0, 1000);
+                    _dispatchPressLine = current.PressLine;
+                    _dispatchSummary = string.IsNullOrEmpty(_dispatchSummary)
+                        ? current.Outcome
+                        : _dispatchSummary + " " + current.Outcome;
+                    _dispatch = _dispatchSummary;
+                    if (_dispatchAct == 1) _dispatchAct1Choice = current.Id;
+                    else _dispatchAct2Choice = current.Id;
+                    _dispatchAct++;
+                    _actionNotes.Add("02:17 — " + current.Stamp + ": " + current.Outcome);
+                    _audio?.PlayStamp();
+                    SaveCurrentProgress();
+                    ShowGame();
+                }, _dispatchAct == 2);
+                if (_dispatchAct == 1) btn.SetEnabled(_actionsRemaining > 0);
+            }
         }
 
         private void DrawNightFile(VisualElement parent)
@@ -167,102 +644,785 @@ namespace Lobo.UnityRuntime
             switch (_mode)
             {
                 case "solo_action":
-                    title="Ostatni kurs";
-                    scene="O 02:17 kurier wsiada do windy. Za cztery minuty zamknie bramę. Schody zajmą pięć minut. Tunel to dwie minuty biegu i minuta na kratę. Na windę czekasz cztery minuty.";
-                    question="Którędy zdążysz przed zamknięciem?";
-                    answer="Tunelem"; firstDecoy="Schodami"; secondDecoy="Windą";
-                    clue="Musisz dotrzeć przed 02:21.";
-                    ending="Za kratą leży otwarta torba. Kurier zabrał tylko jedną klatkę filmu.";
+                    title = "Ostatni kurs";
+                    scene = "O 02:17 kurier wsiada do windy. Za cztery minuty zamknie bramę. Schody zajmą pięć minut. Tunel to dwie minuty biegu i minuta na kratę. Na windę czekasz cztery minuty.";
+                    question = "Którędy zdążysz przed zamknięciem?";
+                    answer = "Tunelem"; firstDecoy = "Schodami"; secondDecoy = "Windą";
+                    clue = "Musisz dotrzeć przed 02:21.";
+                    ending = "Za kratą leży otwarta torba. Kurier zabrał tylko jedną klatkę filmu.";
                     break;
                 case "solo_interrogate":
-                    title="Głuchy telefon";
-                    scene="Recepcjonista rozmawiał z portierem od 02:14 do 02:19. Jedyna linia w hotelu była wtedy zajęta. Dzwonienie z zewnątrz nie było możliwe.";
-                    question="Które zeznanie przeczy zapisowi centrali?";
-                    answer="„Dodzwoniłem się z dworca o 02:17”.";
-                    firstDecoy="„O 02:15 słyszałam rozmowę”."; secondDecoy="„O 02:20 nikt nie odebrał”.";
-                    clue="Zwróć uwagę na kierunek i czas połączenia.";
-                    ending="Rozmówca przyznaje, że znał numer z gazety. Ktoś opłacił mu fałszywe alibi.";
+                    title = "Głuchy telefon";
+                    scene = "Recepcjonista rozmawiał z portierem od 02:14 do 02:19. Jedyna linia w hotelu była wtedy zajęta. Dzwonienie z zewnątrz nie było możliwe.";
+                    question = "Które zeznanie przeczy zapisowi centrali?";
+                    answer = "„Dodzwoniłem się z dworca o 02:17”.";
+                    firstDecoy = "„O 02:15 słyszałam rozmowę”."; secondDecoy = "„O 02:20 nikt nie odebrał”.";
+                    clue = "Zwróć uwagę na kierunek i czas połączenia.";
+                    ending = "Rozmówca przyznaje, że znał numer z gazety. Ktoś opłacił mu fałszywe alibi.";
                     break;
                 case "pass_play":
-                    title="Ręka w rękawiczce";
-                    scene="Przekażcie telefon po przeczytaniu jednego zdania na osobę. Koperta była u Izy przed Olkiem. Nina dostała ją po Olku. Tylko druga osoba dotykała jej bez rękawiczek.";
-                    question="Czyich odcisków szukacie?";
-                    answer="Olka"; firstDecoy="Izy"; secondDecoy="Niny";
-                    clue="Zrekonstruujcie kolejność przekazania.";
-                    ending="Drugi komplet odcisków należy do osoby, której dziś nie ma przy stole.";
+                    title = "Ręka w rękawiczce";
+                    scene = "Przekażcie telefon po przeczytaniu jednego zdania na osobę. Koperta była u Izy przed Olkiem. Nina dostała ją po Olku. Tylko druga osoba dotykała jej bez rękawiczek.";
+                    question = "Czyich odcisków szukacie?";
+                    answer = "Olka"; firstDecoy = "Izy"; secondDecoy = "Niny";
+                    clue = "Zrekonstruujcie kolejność przekazania.";
+                    ending = "Drugi komplet odcisków należy do osoby, której dziś nie ma przy stole.";
                     break;
                 default:
-                    title="Drugi negatyw";
-                    scene="Na zdjęciu peronu zegar wskazuje 02:17. W szybie kiosku widać tarczę tego samego zegara. Technik twierdzi, że fotografia jest montażem.";
-                    question="Co powinna pokazać lustrzana tarcza na prawdziwym zdjęciu?";
-                    answer="09:43"; firstDecoy="10:17"; secondDecoy="02:43";
-                    clue="Odbij wskazówki względem osi od dwunastki do szóstej.";
-                    ending="Odbicie się zgadza. W powiększeniu dostrzegasz za szybą zaginionego fotografa.";
+                    title = "Drugi negatyw";
+                    scene = "Na zdjęciu peronu zegar wskazuje 02:17. W szybie kiosku widać tarczę tego samego zegara. Technik twierdzi, że fotografia jest montażem.";
+                    question = "Co powinna pokazać lustrzana tarcza na prawdziwym zdjęciu?";
+                    answer = "09:43"; firstDecoy = "10:17"; secondDecoy = "02:43";
+                    clue = "Odbij wskazówki względem osi od dwunastki do szóstej.";
+                    ending = "Odbicie się zgadza. W powiększeniu dostrzegasz za szybą zaginionego fotografa.";
                     break;
             }
-            var card=Surface(parent,"02:17   /   Wątek poboczny");
-            Text(card,title,17,true,_paper);
-            Text(card,scene,13,false,_muted);
-            Text(card,question,14,true,_amber);
-            if(string.IsNullOrEmpty(_nightFileChoice))
+            var card = Surface(parent, "02:17   /   Wątek poboczny");
+            Text(card, title, 17, true, _paper);
+            Text(card, scene, 13, false, _muted);
+            Text(card, question, 14, true, _amber);
+            if (string.IsNullOrEmpty(_nightFileChoice))
             {
-                if(_nightFileHintUsed) Text(card,clue,12,false,_muted);
-                var options=new[]{answer,firstDecoy,secondDecoy};
-                int offset=0;
-                foreach(char ch in (_caseData.gameId ?? "")) offset=(offset*31+ch)%3;
-                for(int i=0;i<options.Length;i++)
+                if (_nightFileHintUsed) Text(card, clue, 12, false, _muted);
+                var options = new[] { answer, firstDecoy, secondDecoy };
+                int offset = 0;
+                foreach (char ch in (_caseData.gameId ?? "")) offset = (offset * 31 + ch) % 3;
+                for (int i = 0; i < options.Length; i++)
                 {
-                    string option=options[(i+offset)%options.Length];
-                    Action(card,option,()=>{
-                        _nightFileChoice=option;
-                        _actionNotes.Add("Wątek poboczny — "+title+": "+(option==answer?"trafny trop":"fałszywy trop")+" ("+option+").");
+                    string option = options[(i + offset) % options.Length];
+                    Action(card, option, () =>
+                    {
+                        _nightFileChoice = option;
+                        _actionNotes.Add("Wątek poboczny — " + title + ": " + (option == answer ? "trafny trop" : "fałszywy trop") + " (" + option + ").");
+                        _audio?.PlayStamp();
                         ShowGame();
                     });
                 }
-                if(!_nightFileHintUsed)
-                    Action(card,"POPROŚ O WSKAZÓWKĘ",()=>{ _nightFileHintUsed=true; ShowGame(); });
+                if (!_nightFileHintUsed)
+                    Action(card, "POPROŚ O WSKAZÓWKĘ", () => { _nightFileHintUsed = true; ShowGame(); });
             }
             else
             {
-                bool solved=_nightFileChoice==answer;
-                Text(card,solved ? "TRAFNY TROP  /  "+_nightFileChoice : "FAŁSZYWY TROP  /  "+_nightFileChoice,14,true,solved?_amber:new Color(.92f,.42f,.34f));
-                Text(card,solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: "+answer+". "+clue,13,false,_paper);
-                if(solved && string.IsNullOrEmpty(_nightFileResolution))
+                bool solved = _nightFileChoice == answer;
+                Text(card, solved ? "TRAFNY TROP  /  " + _nightFileChoice : "FAŁSZYWY TROP  /  " + _nightFileChoice, 14, true, solved ? _amber : new Color(.92f, .42f, .34f));
+                Text(card, solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: " + answer + ". " + clue, 13, false, _paper);
+                if (solved && string.IsNullOrEmpty(_nightFileResolution))
                 {
-                    Action(card,"PRZEKAŻ PRASIE",()=>{ _nightFileResolution="Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); },true);
-                    Action(card,"UTAJNIJ",()=>{ _nightFileResolution="Zostawiasz teczkę w sejfie. Nad ranem pod drzwiami ktoś kładzie kolejną odbitkę. Jesteś na niej."; _actionNotes.Add("Wątek poboczny: trop utajniono."); ShowGame(); });
+                    Action(card, "PRZEKAŻ PRASIE", () => { _nightFileResolution = "Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); }, true);
+                    Action(card, "UTAJNIJ", () => { _nightFileResolution = "Zostawiasz teczkę w sejfie. Nad ranem pod drzwiami ktoś kładzie kolejną odbitkę. Jesteś na niej."; _actionNotes.Add("Wątek poboczny: trop utajniono."); ShowGame(); });
                 }
-                if(!string.IsNullOrEmpty(_nightFileResolution)) Text(card,_nightFileResolution,13,true,_amber);
+                if (!string.IsNullOrEmpty(_nightFileResolution)) Text(card, _nightFileResolution, 13, true, _amber);
             }
-            Text(card,"Osobna zagadka na tym urządzeniu. Nie zmienia wyniku sprawy ani biegu zegara.",10,false,_muted);
+            Text(card, "Osobna zagadka na tym urządzeniu. Nie zmienia wyniku sprawy ani biegu zegara.", 10, false, _muted);
+        }
+
+        private void DrawIntroSequence(VisualElement body)
+        {
+            var card = Surface(body);
+            card.AddToClassList("lobo-intro-card");
+            LoboThemePalette p = _activePalette ?? LoboThemePalettes.Get(_theme);
+            AddStamp(card, "AKT " + (_introStep + 1) + " / 3  ·  " + p.StampCode, "amber");
+
+            if (_introStep == 0)
+            {
+                Text(card, p.District.ToUpperInvariant(), 12, true, _muted);
+                Text(card, _caseData.title, 30, true, _paper);
+                Text(card, p.Tagline, 15, false, _muted);
+            }
+            else if (_introStep == 1)
+            {
+                Text(card, "ZAPIS POCZĄTKOWY", 12, true, _amber);
+                Text(card, _caseData.spark, 20, true, _paper);
+                Text(card, _caseData.narration, 15, false, _muted);
+            }
+            else
+            {
+                Text(card, "MATERIAŁ WSTĘPNY", 12, true, _amber);
+                Text(card, "Budżet śledztwa: " + LoboClientRules.StartingActionBudget + " czynności  ·  Podejrzani: " + (_caseData.suspects?.Length ?? 0) + "  ·  Dowody: " + (_caseData.evidence?.Length ?? 0), 18, true, _paper);
+                Text(card, Briefing(), 15, false, _muted);
+            }
+
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
+            row.style.marginTop = 12f;
+            card.Add(row);
+
+            Action(row, _introStep < 2 ? "DALEJ  →" : "OTWÓRZ AKTA SPRAWY", () =>
+            {
+                _audio?.PlayPaperFlip();
+                if (_introStep < 2) _introStep++;
+                else _introActive = false;
+                ShowGame();
+            }, true);
+            Action(row, "POMIŃ WSTĘP", () =>
+            {
+                _introActive = false;
+                ShowGame();
+            });
+        }
+
+        private void ExecuteSabotage(LoboSabotageKind kind)
+        {
+            var outcome = LoboClientRules.ApplySabotage(kind, _sabotageUsed, _heat, _timePenaltySeconds, _settings.mechanics.silentSabotage, _hardcoreFailed);
+            _sabotageHint = outcome.LogLine;
+            if (outcome.Allowed)
+            {
+                _sabotageUsed = outcome.NextSabotageUsed;
+                _heat = outcome.NextHeat;
+                _timePenaltySeconds = outcome.NextTimePenaltySeconds;
+                _actionNotes.Add(outcome.LogLine);
+                _audio?.PlayAlert();
+            }
+            ShowGame();
+        }
+
+        private void UpdateVoteClock()
+        {
+            if (_screen != "game" || _mode != "pass_play" || !_ballotOpen || _voteDeadline < 0f) return;
+            if (Time.realtimeSinceStartup >= _voteDeadline)
+            {
+                _voteDeadline = -1f;
+                if (_currentVoterIndex < _seats.Count)
+                {
+                    _seats[_currentVoterIndex].VoteTarget = "";
+                    _currentVoterIndex++;
+                }
+                _ballotOpen = false;
+                _status = "Czas na głos minął — pusta karta przekazana dalej.";
+                _audio?.PlayAlert();
+                ShowGame();
+            }
+        }
+
+        private void ResolvePassPlayBallot()
+        {
+            var allowed = _runoffCandidates.Count > 0
+                ? _runoffCandidates
+                : _seats.Where(s => s.Identity != null).Select(s => s.Identity.Uid).ToList();
+            var votes = _seats.Select(s => s.VoteTarget ?? "").ToList();
+            var res = LoboClientRules.ResolveVotes(votes, allowed, _runoffRound);
+            _status = res.Summary;
+            if (res.NeedsRunoff)
+            {
+                _runoffRound++;
+                _runoffCandidates.Clear();
+                _runoffCandidates.AddRange(res.Leaders);
+                _currentVoterIndex = 0;
+                _ballotOpen = false;
+                _voteDeadline = -1f;
+                foreach (var seat in _seats) seat.VoteTarget = "";
+                _audio?.PlayGavel();
+                ShowGame();
+                return;
+            }
+            SubmitFinale();
         }
 
         private void DrawBallot(VisualElement card)
         {
-            Text(card,"Zapieczętowane głosy: "+_currentVoterIndex+" / "+_seats.Count,14,true,_amber);
-            if(_currentVoterIndex>=_seats.Count) { Text(card,"Głosowanie zamknięte. Przejdź do werdyktu."); return; }
-            Seat voter=_seats[_currentVoterIndex];
-            if (!_ballotOpen) {
-                Action(card,"GŁOSUJE: "+voter.Name+"   /   OTWÓRZ KARTĘ",()=>{
-                    _ballotOpen=true; _currentSeatIndex=_currentVoterIndex; ShowGame();
+            if (_runoffRound > 0)
+                AddStamp(card, "DOGRYWKA " + _runoffRound + " / " + LoboClientRules.MaxRunoffRounds, "amber");
+            Text(card, "Zapieczętowane głosy: " + _currentVoterIndex + " / " + _seats.Count, 14, true, _amber);
+
+            if (!string.IsNullOrEmpty(_sabotageHint))
+                Text(card, _sabotageHint, 12, true, new Color(0.95f, 0.48f, 0.36f));
+
+            if (LoboClientRules.CanSabotage(_sabotageUsed, _settings.mechanics.silentSabotage, _hardcoreFailed, _seats.Count > 0))
+            {
+                var sabRow = new VisualElement();
+                sabRow.style.flexDirection = FlexDirection.Row;
+                sabRow.style.flexWrap = Wrap.Wrap;
+                card.Add(sabRow);
+                Action(sabRow, "SABOTAŻ: NAPIĘCIE +16%", () => ExecuteSabotage(LoboSabotageKind.HeatSpike));
+                Action(sabRow, "SABOTAŻ: CZAS +20 S", () => ExecuteSabotage(LoboSabotageKind.TimeDrain));
+            }
+
+            if (_currentVoterIndex >= _seats.Count)
+            {
+                Text(card, "Głosowanie zamknięte. Otwórz urnę, aby sprawdzić remis lub policzyć wynik.");
+                Action(card, "SPRAWDŹ URNĘ", ResolvePassPlayBallot, true);
+                return;
+            }
+
+            Seat voter = _seats[_currentVoterIndex];
+            if (!_ballotOpen)
+            {
+                Action(card, "GŁOSUJE: " + voter.Name + "   /   OTWÓRZ KARTĘ", () =>
+                {
+                    _ballotOpen = true;
+                    _currentSeatIndex = _currentVoterIndex;
+                    _voteDeadline = _voteTimerPresetSeconds > 0 ? Time.realtimeSinceStartup + _voteTimerPresetSeconds : -1f;
+                    _audio?.PlayPaperFlip();
+                    ShowGame();
                 });
                 return;
             }
-            var names=_seats.Select((seat,i)=>(i+1)+". "+seat.Name).ToList();
-            names.Insert(0,"Wybierz osobę przy stole");
-            var vote=new DropdownField(voter.Name,names,0);
+
+            if (_voteTimerPresetSeconds > 0 && _voteDeadline > 0f)
+                Text(card, "ZEGAR GŁOSU: " + Mathf.Max(0, Mathf.CeilToInt(_voteDeadline - Time.realtimeSinceStartup)) + " s", 14, true, _amber);
+
+            var eligible = _runoffCandidates.Count > 0
+                ? _seats.Where(s => s.Identity != null && _runoffCandidates.Contains(s.Identity.Uid)).ToList()
+                : _seats.ToList();
+            var names = eligible.Select((seat, i) => (i + 1) + ". " + seat.Name).ToList();
+            names.Insert(0, "Wybierz osobę przy stole");
+            var vote = new DropdownField(voter.Name, names, 0);
             card.Add(vote);
-            var commit=Action(card,"ZAPIECZĘTUJ I PRZEKAŻ",()=>{
-                if(vote.index<=0) return;
-                voter.VoteTarget=_seats[vote.index-1].Identity.Uid;
+            var commit = Action(card, "ZAPIECZĘTUJ I PRZEKAŻ", () =>
+            {
+                if (vote.index <= 0) return;
+                voter.VoteTarget = eligible[vote.index - 1].Identity.Uid;
                 _currentVoterIndex++;
-                _ballotOpen=false;
-                _showSecret=false;
-                _status="Głos zapisany. Przekaż urządzenie.";
+                _ballotOpen = false;
+                _voteDeadline = -1f;
+                _showSecret = false;
+                _status = "Głos zapisany. Przekaż urządzenie.";
+                _audio?.PlayStamp();
                 ShowGame();
-            },true);
+            }, true);
             commit.SetEnabled(false);
-            vote.RegisterValueChangedCallback(evt=>commit.SetEnabled(vote.index>0));
+            vote.RegisterValueChangedCallback(evt => commit.SetEnabled(vote.index > 0));
+        }
+
+        private void DrawArchive(VisualElement parent)
+        {
+            var card = Surface(parent, "Archiwum scenariuszy");
+            if (!_catalogLoaded && !_catalogLoading)
+            {
+                _catalogLoading = true;
+                StartCoroutine(_api.GetCatalog(
+                    json =>
+                    {
+                        _catalogLoading = false;
+                        _catalogLoaded = true;
+                        _catalogError = "";
+                        try
+                        {
+                            var resp = JsonUtility.FromJson<LoboCatalogResponse>(json);
+                            _catalogEntries.Clear();
+                            if (resp?.cases != null) _catalogEntries.AddRange(resp.cases.Where(c => c != null));
+                        }
+                        catch (Exception) { _catalogError = "Nie udało się odczytać katalogu."; }
+                        if (_screen == "menu") ShowMenu();
+                    },
+                    err =>
+                    {
+                        _catalogLoading = false;
+                        _catalogLoaded = true;
+                        _catalogError = err ?? "Katalog chwilowo niedostępny.";
+                        if (_screen == "menu") ShowMenu();
+                    }));
+            }
+
+            if (_catalogLoading) { Text(card, "Pobieranie katalogu z centrali…", 13, false, _muted); return; }
+            if (!string.IsNullOrEmpty(_catalogError)) { Text(card, _catalogError, 12, false, _muted); Action(card, "SPRÓBUJ PONOWNIE", () => { _catalogLoaded = false; ShowMenu(); }); return; }
+
+            var filtered = _catalogEntries.Where(c => string.IsNullOrEmpty(_theme) || c.theme == _theme).ToList();
+            if (filtered.Count == 0)
+            {
+                Text(card, "Brak gotowych akt dla świata „" + _theme + "”. Generacja AI utworzy nową sprawę.", 12, false, _muted);
+                return;
+            }
+
+            const int pageSize = 3;
+            int totalPages = Math.Max(1, (filtered.Count + pageSize - 1) / pageSize);
+            _catalogPage = Mathf.Clamp(_catalogPage, 0, totalPages - 1);
+            Text(card, "Świat: " + LoboThemePalettes.Get(_theme).Label + "  ·  Scenariusze: " + filtered.Count + "  ·  Strona " + (_catalogPage + 1) + "/" + totalPages, 12, false, _muted);
+
+            foreach (var entry in filtered.Skip(_catalogPage * pageSize).Take(pageSize))
+            {
+                bool active = _presetId == entry.id;
+                var row = Surface(card);
+                Text(row, entry.title, 15, true, active ? _amber : _paper);
+                Text(row, entry.settingLabel, 11, false, _muted);
+                Text(row, entry.spark, 12, false, _paper);
+                Action(row, active ? "✓ WYBRANY SCENARIUSZ" : "WYBIERZ Z ARCHIWUM", () =>
+                {
+                    _presetId = active ? "" : entry.id;
+                    _audio?.PlayPaperFlip();
+                    ShowMenu();
+                }, active);
+            }
+
+            if (totalPages > 1)
+            {
+                var nav = new VisualElement();
+                nav.style.flexDirection = FlexDirection.Row;
+                card.Add(nav);
+                Action(nav, "← POPRZEDNIA", () => { _catalogPage = Math.Max(0, _catalogPage - 1); ShowMenu(); }).SetEnabled(_catalogPage > 0);
+                Action(nav, "NASTĘPNA →", () => { _catalogPage = Math.Min(totalPages - 1, _catalogPage + 1); ShowMenu(); }).SetEnabled(_catalogPage < totalPages - 1);
+            }
+        }
+
+        private void DrawCloudArchivePanel(VisualElement parent)
+        {
+            var card = Surface(parent, "Profil, Historia i Ranking (Cloud SQL)");
+            Action(card, _cloudArchiveOpen ? "ZWIŃ ARCHIWUM I RANKING" : "OTWÓRZ ARCHIWUM I RANKING", () =>
+            {
+                _cloudArchiveOpen = !_cloudArchiveOpen;
+                if (_cloudArchiveOpen && _cloudArchiveData == null && !_cloudArchiveLoading)
+                    RefreshCloudArchive();
+                ShowMenu();
+            });
+            if (!_cloudArchiveOpen) return;
+
+            if (_cloudArchiveLoading)
+            {
+                Text(card, "Pobieranie danych z Cloud SQL…", 13, false, _muted);
+                return;
+            }
+            if (!string.IsNullOrEmpty(_cloudArchiveError))
+                Text(card, _cloudArchiveError, 12, false, new Color(0.95f, 0.48f, 0.36f));
+
+            var btnRow = new VisualElement();
+            btnRow.style.flexDirection = FlexDirection.Row;
+            btnRow.style.flexWrap = Wrap.Wrap;
+            card.Add(btnRow);
+            Action(btnRow, "ODŚWIEŻ RANKING", RefreshCloudArchive);
+            if (_cloudIdentity == null)
+                Action(btnRow, "ZALOGUJ SESJĘ CHMUROWĄ", SignInCloudArchive, true);
+            else
+                Action(btnRow, "WYCZYŚĆ MOJĄ HISTORIĘ", ClearCloudArchive);
+
+            if (_cloudArchiveData == null) return;
+            if (_cloudIdentity != null && _cloudArchiveData.stats != null)
+            {
+                var st = _cloudArchiveData.stats;
+                Text(card, "ROZEGRANE: " + st.played + "  ·  WYGRANE: " + st.won + "  ·  REKORD: " + st.bestScore + "  ·  SERIA: " + st.currentStreak, 13, true, _amber);
+            }
+            if (_cloudArchiveData.soloHistory != null && _cloudArchiveData.soloHistory.Length > 0)
+            {
+                Text(card, "OSTATNIE SPRAWY SOLO", 12, true, _muted);
+                foreach (var h in _cloudArchiveData.soloHistory.Take(5))
+                    Text(card, (h.won ? "✓ " : "× ") + h.title + " · " + h.score + " pkt · " + h.rankTitle, 12, false, _paper);
+            }
+            if (_cloudArchiveData.leaderboard != null && _cloudArchiveData.leaderboard.Length > 0)
+            {
+                Text(card, "RANKING ŚLEDCZYCH", 12, true, _amber);
+                int pos = 1;
+                foreach (var entry in _cloudArchiveData.leaderboard.Take(8))
+                {
+                    Text(card, (pos++) + ". " + entry.displayName + " — " + entry.bestScore + " pkt (" + entry.won + "/" + entry.played + ")", 12, false, _paper);
+                }
+            }
+            else
+            {
+                Text(card, "Ranking jest pusty lub baza Cloud SQL nie jest podłączona w tym środowisku.", 12, false, _muted);
+            }
+        }
+
+        private void SignInCloudArchive()
+        {
+            if (_cloudArchiveLoading) return;
+            _cloudArchiveLoading = true;
+            _cloudArchiveError = "";
+            ShowMenu();
+            StartCoroutine(_firebase.SignInAnonymously(
+                id => { _cloudIdentity = id; _cloudArchiveLoading = false; RefreshCloudArchive(); },
+                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; ShowMenu(); }));
+        }
+
+        private void RefreshCloudArchive()
+        {
+            _cloudArchiveLoading = true;
+            _cloudArchiveError = "";
+            ShowMenu();
+            StartCoroutine(_api.GetArchive(
+                json =>
+                {
+                    _cloudArchiveLoading = false;
+                    try { _cloudArchiveData = JsonUtility.FromJson<LoboArchiveResponse>(json); }
+                    catch (Exception) { _cloudArchiveError = "Nieprawidłowa odpowiedź archiwum."; }
+                    ShowMenu();
+                },
+                err =>
+                {
+                    _cloudArchiveLoading = false;
+                    _cloudArchiveError = err;
+                    ShowMenu();
+                },
+                _cloudIdentity?.IdToken));
+        }
+
+        private void ClearCloudArchive()
+        {
+            if (_cloudIdentity == null) return;
+            _cloudArchiveLoading = true;
+            ShowMenu();
+            StartCoroutine(_api.ClearArchive(
+                _ => { _cloudArchiveLoading = false; _cloudArchiveData = null; RefreshCloudArchive(); },
+                err => { _cloudArchiveLoading = false; _cloudArchiveError = err; ShowMenu(); },
+                _cloudIdentity.IdToken));
+        }
+
+        private void SaveFinaleToCloudArchive()
+        {
+            if (_cloudIdentity == null || _finale == null || _caseData == null) return;
+            string payload;
+            if (_mode == "pass_play")
+            {
+                payload = JsonUtility.ToJson(new LoboSavePassPlayArchiveRequest
+                {
+                    gameId = _caseData.gameId ?? Guid.NewGuid().ToString("N"),
+                    title = _caseData.title ?? "Sprawa Pass & Play",
+                    theme = _theme,
+                    playerCount = Math.Max(2, _seats.Count),
+                    modeVariant = _settings.mechanics.silentSabotage ? "saboteur" : "coop_npc",
+                    won = _finale.won,
+                    culpritName = _finale.culpritName ?? ""
+                });
+            }
+            else
+            {
+                payload = JsonUtility.ToJson(new LoboSaveSoloArchiveRequest
+                {
+                    gameId = _caseData.gameId ?? Guid.NewGuid().ToString("N"),
+                    title = _caseData.title ?? "Sprawa Solo",
+                    theme = _theme,
+                    mode = _mode,
+                    won = _finale.won,
+                    score = _finale.score,
+                    maxScore = Math.Max(1, _finale.maxScore),
+                    rankTitle = _finale.rankTitle ?? "Śledczy",
+                    culpritName = _finale.culpritName ?? "",
+                    motive = _finale.motive ?? "",
+                    method = _finale.method ?? ""
+                });
+            }
+            StartCoroutine(_api.SaveArchive(payload, _ => { _cloudArchiveData = null; }, _ => { }, _cloudIdentity.IdToken));
+        }
+
+        private void DrawRemoteRoomsPanel(VisualElement parent)
+        {
+            var card = Surface(parent, "Pokoje zdalne Firebase (wiele urządzeń)");
+            Action(card, _remotePanelOpen ? "ZWIŃ POKOJE FIREBASE" : "OTWÓRZ POKOJE ONLINE (FIREBASE)", () =>
+            {
+                _remotePanelOpen = !_remotePanelOpen;
+                ShowMenu();
+            });
+            if (!_remotePanelOpen) return;
+
+            var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
+            nickField.RegisterValueChangedCallback(evt => _remoteNickInput = evt.newValue);
+            card.Add(nickField);
+
+            if (_remoteRoom == null)
+            {
+                var codeField = new TextField("Kod pokoju (5 znaków)") { maxLength = 5, value = _remoteRoomCodeInput };
+                codeField.RegisterValueChangedCallback(evt => _remoteRoomCodeInput = (evt.newValue ?? "").ToUpperInvariant());
+                card.Add(codeField);
+
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.flexWrap = Wrap.Wrap;
+                card.Add(row);
+                Action(row, "UTWÓRZ POKÓJ", CreateRemoteRoomFlow, true).SetEnabled(!_remoteBusy);
+                Action(row, "DOŁĄCZ DO POKOJU", JoinRemoteRoomFlow).SetEnabled(!_remoteBusy);
+            }
+            else
+            {
+                bool isHost = _remoteIdentity != null && _remoteRoom.HostUid == _remoteIdentity.Uid;
+                AddStamp(card, "POKÓJ " + _remoteRoom.Code, "teal");
+                Text(card, "Faza: " + _remoteRoom.Phase.ToUpperInvariant() + "  ·  Runda: " + _remoteRoom.Round + "  ·  Gracze: " + _remoteRoom.Players.Count, 13, true, _amber);
+                foreach (var pl in _remoteRoom.Players)
+                    Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
+
+                var actionRow = new VisualElement();
+                actionRow.style.flexDirection = FlexDirection.Row;
+                actionRow.style.flexWrap = Wrap.Wrap;
+                card.Add(actionRow);
+                Action(actionRow, "ODŚWIEŻ STAN", () => PollRemoteRoomNow());
+                if (isHost && _remoteRoom.Phase == "lobby")
+                    Action(actionRow, "ROZPOCZNIJ GŁOSOWANIE", () => SetRemotePhase("voting"), true);
+                if (isHost && _remoteRoom.Phase == "voting")
+                    Action(actionRow, "OTWÓRZ DOGRYWKĘ", () => SetRemotePhase("runoff"));
+                if (_remoteRoom.Phase == "voting" || _remoteRoom.Phase == "runoff")
+                {
+                    var activeTargets = _remoteRoom.Players.Where(p => !p.IsSpectator).ToList();
+                    var targetLabels = activeTargets.Select(p => p.Nick).ToList();
+                    if (targetLabels.Count > 0)
+                    {
+                        var voteField = new DropdownField("Twój głos zdalny", targetLabels, 0);
+                        card.Add(voteField);
+                        Action(card, "WYŚLIJ TAJNY GŁOS", () =>
+                        {
+                            int idx = targetLabels.IndexOf(voteField.value);
+                            if (idx >= 0) SubmitRemoteVoteFlow(activeTargets[idx].Uid);
+                        }, true);
+                    }
+                }
+                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _remoteStatus = ""; ShowMenu(); });
+            }
+
+            if (!string.IsNullOrEmpty(_remoteStatus))
+                Text(card, _remoteStatus, 12, false, _amber);
+            Action(card, "OTWÓRZ PEŁNY KLIENT WEB (9 TRYBÓW)", () => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
+        }
+
+        private void EnsureRemoteIdentity(Action<LoboFirebaseIdentity> onReady)
+        {
+            if (_remoteIdentity != null) { onReady(_remoteIdentity); return; }
+            _remoteBusy = true;
+            _remoteStatus = "Łączenie z Firebase Auth…";
+            ShowMenu();
+            StartCoroutine(_firebase.SignInAnonymously(
+                id => { _remoteIdentity = id; _remoteBusy = false; onReady(id); },
+                err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
+        }
+
+        private void CreateRemoteRoomFlow()
+        {
+            EnsureRemoteIdentity(id =>
+            {
+                _remoteBusy = true;
+                _remoteStatus = "Tworzenie pokoju w Firestore…";
+                ShowMenu();
+                StartCoroutine(_firebase.CreateRemoteRoom(id, _remoteNickInput, _theme, "party_3plus",
+                    snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; _remoteStatus = "Pokój utworzony. Udostępnij kod: " + snap.Code; ShowMenu(); },
+                    err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
+            });
+        }
+
+        private void JoinRemoteRoomFlow()
+        {
+            EnsureRemoteIdentity(id =>
+            {
+                _remoteBusy = true;
+                _remoteStatus = "Dołączanie do pokoju…";
+                ShowMenu();
+                StartCoroutine(_firebase.JoinRemoteRoom(_remoteRoomCodeInput, id, _remoteNickInput,
+                    snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; _remoteStatus = "Połączono z pokojem " + snap.Code; ShowMenu(); },
+                    err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
+            });
+        }
+
+        private void PollRemoteRoomNow()
+        {
+            if (_remoteRoom == null || _remoteIdentity == null || _remoteBusy) return;
+            _remoteBusy = true;
+            StartCoroutine(_firebase.FetchRemoteRoom(_remoteRoom.Code, _remoteIdentity,
+                snap => { _remoteBusy = false; _remoteRoom = snap; _remotePollAt = Time.realtimeSinceStartup + 4f; if (_screen == "menu" && _remotePanelOpen) ShowMenu(); },
+                err => { _remoteBusy = false; _remoteStatus = err; }));
+        }
+
+        private void UpdateRemoteRoomPoll()
+        {
+            if (_screen != "menu" || !_remotePanelOpen || _remoteRoom == null || _remoteBusy) return;
+            if (Time.realtimeSinceStartup >= _remotePollAt)
+            {
+                _remotePollAt = Time.realtimeSinceStartup + 5f;
+                PollRemoteRoomNow();
+            }
+        }
+
+        private void SetRemotePhase(string phase)
+        {
+            if (_remoteRoom == null || _remoteIdentity == null) return;
+            StartCoroutine(_firebase.UpdateRemoteRoomPhase(_remoteRoom.Code, _remoteIdentity, phase, _remoteRoom.Round, _caseData?.title ?? "",
+                () => { _remoteStatus = "Zmieniono fazę: " + phase; PollRemoteRoomNow(); },
+                err => { _remoteStatus = err; ShowMenu(); }));
+        }
+
+        private void SubmitRemoteVoteFlow(string targetUid)
+        {
+            if (_remoteRoom == null || _remoteIdentity == null) return;
+            StartCoroutine(_firebase.SubmitRemoteVote(_remoteRoom.Code, _remoteIdentity, targetUid,
+                () => { _remoteVoteTarget = targetUid; _remoteStatus = "Głos wysłany bezpiecznie do Firestore."; _audio?.PlayStamp(); ShowMenu(); },
+                err => { _remoteStatus = err; ShowMenu(); }));
+        }
+
+        private void SaveCurrentProgress()
+        {
+            if (_caseData == null || _mode == "pass_play") return;
+            try
+            {
+                var state = new LoboSaveState
+                {
+                    savedAtIso = DateTime.UtcNow.ToString("o"),
+                    caseJson = JsonUtility.ToJson(_caseData),
+                    caseId = _caseData.caseId ?? "",
+                    caseTitle = _caseData.title ?? "",
+                    mode = _mode,
+                    theme = _theme,
+                    narrator = _narrator,
+                    customTheme = _customTheme,
+                    round = _round,
+                    actionsRemaining = _actionsRemaining,
+                    actionsSpent = _actionsSpent,
+                    heat = _heat,
+                    nerves = _nerves,
+                    suspicion = _suspicion,
+                    score = _score,
+                    confrontBonus = _confrontBonus,
+                    confrontMistakes = _confrontMistakes,
+                    twistsUsed = _twistsUsed,
+                    scansUsed = _scansUsed,
+                    sabotageUsed = _sabotageUsed,
+                    timePenaltySeconds = _timePenaltySeconds,
+                    actionSceneIndex = _actionSceneIndex,
+                    interrogationRoundIndex = _interrogationRoundIndex,
+                    dispatchAct = _dispatchAct,
+                    dispatchSummary = _dispatchSummary,
+                    dispatchPressLine = _dispatchPressLine,
+                    selectedSuspectId = _selectedSuspectId,
+                    selectedEvidenceId = _selectedEvidenceId,
+                    selectedMethod = _selectedMethod,
+                    selectedMotive = _selectedMotive,
+                    notebook = _notebook,
+                    fileTab = _fileTab,
+                    revealedEvidence = _revealedEvidence.ToArray(),
+                    burnedEvidence = _burnedEvidence.ToArray(),
+                    actionNotes = _actionNotes.ToArray(),
+                    previousQuestions = _previousQuestions.ToArray(),
+                    testedEvidencePairs = _testedEvidencePairs.ToArray(),
+                    interrogationChoices = _interrogationChoices.ToArray(),
+                    threads = _boardThreads.Select(t => new LoboSaveThreadRecord
+                    {
+                        id = t.Id,
+                        suspectId = t.SuspectId,
+                        suspectName = t.SuspectName,
+                        evidenceId = t.EvidenceId,
+                        evidenceTitle = t.EvidenceTitle,
+                        foundAt = t.FoundAt,
+                        createdRound = t.CreatedRound
+                    }).ToArray(),
+                    witnesses = _witnessStates.Values.Select(w => new LoboSaveWitnessRecord
+                    {
+                        suspectId = w.SuspectId,
+                        stress = w.Stress,
+                        questionsAsked = w.QuestionsAsked,
+                        hits = w.Hits,
+                        misses = w.Misses,
+                        lastServerState = w.LastServerState
+                    }).ToArray(),
+                    voteTimerSeconds = _voteTimerPresetSeconds
+                };
+                LoboSaveStore.PrepareForSave(state);
+                PlayerPrefs.SetString(LoboSaveStore.PrefsKey, JsonUtility.ToJson(state));
+                PlayerPrefs.Save();
+                _savedStateCache = state;
+                _savedSummary = LoboSaveStore.BuildSummaryLabel(state);
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("SaveCurrentProgress failed: " + error.Message);
+            }
+        }
+
+        private void TryLoadSavedSummary()
+        {
+            _savedStateCache = null;
+            _savedSummary = "";
+            if (!PlayerPrefs.HasKey(LoboSaveStore.PrefsKey)) return;
+            try
+            {
+                string raw = PlayerPrefs.GetString(LoboSaveStore.PrefsKey, "");
+                if (string.IsNullOrWhiteSpace(raw)) return;
+                var state = JsonUtility.FromJson<LoboSaveState>(raw);
+                if (LoboSaveStore.CanResume(state))
+                {
+                    _savedStateCache = state;
+                    _savedSummary = LoboSaveStore.BuildSummaryLabel(state);
+                }
+            }
+            catch (Exception) { ClearSavedCase(); }
+        }
+
+        private void ResumeSavedCase()
+        {
+            if (_savedStateCache == null || !LoboSaveStore.CanResume(_savedStateCache)) return;
+            var s = _savedStateCache;
+            try { _caseData = JsonUtility.FromJson<LoboIntroResponse>(s.caseJson); }
+            catch (Exception) { ClearSavedCase(); return; }
+            if (_caseData == null || string.IsNullOrEmpty(_caseData.solutionBlob)) { ClearSavedCase(); return; }
+
+            _mode = s.mode;
+            _theme = s.theme;
+            _narrator = s.narrator;
+            _customTheme = s.customTheme;
+            _round = s.round;
+            _actionsRemaining = Mathf.Clamp(s.actionsRemaining, 0, LoboClientRules.StartingActionBudget);
+            _actionsSpent = Mathf.Clamp(s.actionsSpent, 0, LoboClientRules.StartingActionBudget);
+            _heat = s.heat;
+            _nerves = s.nerves;
+            _suspicion = s.suspicion;
+            _score = s.score;
+            _confrontBonus = s.confrontBonus;
+            _confrontMistakes = s.confrontMistakes;
+            _twistsUsed = s.twistsUsed;
+            _scansUsed = s.scansUsed;
+            _sabotageUsed = s.sabotageUsed;
+            _timePenaltySeconds = s.timePenaltySeconds;
+            _actionSceneIndex = s.actionSceneIndex;
+            _interrogationRoundIndex = s.interrogationRoundIndex;
+            _dispatchAct = s.dispatchAct;
+            _dispatchSummary = s.dispatchSummary ?? "";
+            _dispatchPressLine = s.dispatchPressLine ?? "";
+            _dispatch = _dispatchSummary;
+            _selectedSuspectId = s.selectedSuspectId ?? "";
+            _selectedEvidenceId = s.selectedEvidenceId ?? "";
+            _selectedMethod = s.selectedMethod ?? "";
+            _selectedMotive = s.selectedMotive ?? "";
+            _notebook = s.notebook ?? "";
+            _fileTab = s.fileTab;
+            _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
+            _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
+            _actionNotes.Clear(); if (s.actionNotes != null) _actionNotes.AddRange(s.actionNotes);
+            _previousQuestions.Clear(); if (s.previousQuestions != null) _previousQuestions.AddRange(s.previousQuestions);
+            _testedEvidencePairs.Clear(); if (s.testedEvidencePairs != null) foreach (var pair in s.testedEvidencePairs) _testedEvidencePairs.Add(pair);
+            _interrogationChoices.Clear(); if (s.interrogationChoices != null) _interrogationChoices.AddRange(s.interrogationChoices);
+
+            _boardThreads.Clear();
+            _links.Clear();
+            if (s.threads != null)
+            {
+                foreach (var t in s.threads)
+                {
+                    if (t == null) continue;
+                    _boardThreads.Add(new LoboBoardThread
+                    {
+                        Id = t.id, SuspectId = t.suspectId, SuspectName = t.suspectName,
+                        EvidenceId = t.evidenceId, EvidenceTitle = t.evidenceTitle,
+                        FoundAt = t.foundAt, CreatedRound = t.createdRound
+                    });
+                    _links.Add(t.suspectName + "   /   " + t.evidenceTitle + "   /   " + t.foundAt);
+                }
+            }
+
+            _witnessStates.Clear();
+            if (s.witnesses != null)
+            {
+                foreach (var w in s.witnesses)
+                {
+                    if (w == null) continue;
+                    _witnessStates[w.suspectId] = new LoboWitnessState
+                    {
+                        SuspectId = w.suspectId, Stress = w.stress, QuestionsAsked = w.questionsAsked,
+                        Hits = w.hits, Misses = w.misses, LastServerState = w.lastServerState,
+                        Mood = LoboStoryEngine.ComputeMood(w.stress, w.hits, w.misses, w.lastServerState)
+                    };
+                }
+            }
+
+            _introActive = false;
+            _hardcoreFailed = false;
+            _startedAt = Time.realtimeSinceStartup;
+            _screen = "game";
+            _status = "Wznowiono zapisaną sprawę z tego urządzenia.";
+            ApplyThemePalette(_theme);
+            RebuildDynamicThreads3D();
+            RunBoardAnalysis();
+            _audio?.PlayPaperFlip();
+            ShowGame();
+        }
+
+        private void ClearSavedCase()
+        {
+            PlayerPrefs.DeleteKey(LoboSaveStore.PrefsKey);
+            PlayerPrefs.Save();
+            _savedStateCache = null;
+            _savedSummary = "";
         }
     }
 }

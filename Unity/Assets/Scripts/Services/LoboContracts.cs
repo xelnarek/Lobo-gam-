@@ -341,4 +341,92 @@ namespace Lobo.UnityRuntime
         public string kind;
         public LoboPlayerSecret secret;
     }
+
+    [Serializable]
+    public sealed class LoboArchiveStats
+    {
+        public int played;
+        public int won;
+        public int bestScore;
+        public int totalScore;
+        public int currentStreak;
+        public int bestStreak;
+    }
+
+    [Serializable]
+    public sealed class LoboArchiveSoloEntry
+    {
+        public int schemaVersion;
+        public string id;
+        public string dateIso;
+        public string title;
+        public string theme;
+        public string mode;
+        public bool won;
+        public int score;
+        public string rankTitle;
+        public string culpritName;
+    }
+
+    [Serializable]
+    public sealed class LoboArchivePassPlayEntry
+    {
+        public string id;
+        public string dateIso;
+        public string title;
+        public string theme;
+        public int playerCount;
+        public string modeVariant;
+        public bool won;
+        public string culpritName;
+    }
+
+    [Serializable]
+    public sealed class LoboLeaderboardEntry
+    {
+        public string displayName;
+        public int bestScore;
+        public int won;
+        public int played;
+    }
+
+    [Serializable]
+    public sealed class LoboArchiveResponse
+    {
+        public LoboArchiveStats stats = new LoboArchiveStats();
+        public LoboArchiveSoloEntry[] soloHistory = new LoboArchiveSoloEntry[0];
+        public LoboArchivePassPlayEntry[] passPlayHistory = new LoboArchivePassPlayEntry[0];
+        public LoboLeaderboardEntry[] leaderboard = new LoboLeaderboardEntry[0];
+    }
+
+    [Serializable]
+    public sealed class LoboSaveSoloArchiveRequest
+    {
+        public string kind = "solo";
+        public string gameId;
+        public string title;
+        public string theme;
+        public string mode;
+        public bool won;
+        public int score;
+        public int maxScore = 300;
+        public string rankTitle;
+        public string culpritName = "";
+        public string motive = "";
+        public string method = "";
+    }
+
+    [Serializable]
+    public sealed class LoboSavePassPlayArchiveRequest
+    {
+        public string kind = "pass_play";
+        public string gameId;
+        public string title;
+        public string theme;
+        public int playerCount = 2;
+        public string modeVariant = "coop_npc";
+        public bool won;
+        public string culpritName = "";
+    }
 }
+

@@ -43,14 +43,21 @@ dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTe
 
 These .NET tests exercise only the deterministic sample rules. They do not replace opening the project in Unity Editor or building and testing a real WebGL player.
 
-## Not yet ported to the Unity client
+## Merged modules & recent expansions
 
-- Remote Firebase room creation/join, live multi-user room synchronization, auctions, votes over multiple devices and party/court/saboteur roles.
-- Full Cloud SQL archive/history/profile surfaces.
-- Advanced TTS settings and full ambient/SFX mixing from the existing app. Basic server TTS narration and subtitles-only are already connected.
-- Final asset pass, cinematic animations and real WebGL build/device validation.
+- `LoboThemePalettes.cs` (13 worlds), `LoboTextures.cs` (wood, cork, paper, concrete, rain streaks, procedural portraits), `LoboAudioEngine.cs` (WebGL-safe rain ambience, tension heartbeat, typewriter/stamp/paper/pin/gavel/alert SFX).
+- `LoboStoryEngine.cs` (witness mood/stress gauges consuming `npcNewState`, dynamic 3D red-thread alibi analyzer, 2-act branching `02:17` dispatch episode, newspaper front-page finale edition).
+- `LoboSaveStore.cs` (versioned checksummed offline saves including the 12-action budget, strictly excluding `pass_play` tokens/secrets).
+- Pass & Play vote timer presets (`0/30/60/90 s`), automatic tie-breaker runoff (`Dogrywka`), and single-use covert sabotage (`Sabotaż`).
+- In-client Cloud SQL archive/profile/leaderboard panel (`/api/archive`) and Firestore REST remote rooms panel (create/join/roster/phase sync/secret vote honoring `firestore.rules`).
+- Public `GET /api/gm/catalog` endpoint + 6 curated Polish chronicles in `src/lib/fallback-cases-unity.ts` (`case-prl-03`, `case-hotel-03`, `case-spy-03`, `case-cyber-03`, `case-scifi-03`, `case-classic-03`).
 
-The Next.js app and its backend must remain available until these functions have Unity equivalents and parity tests. Production routing must not switch to `/unity` before that gate is met.
+## Remaining parity items
+
+- Legacy web client (`?client=web`) continues to host the 9 specialized party/court/auction modes until full parity tests pass in Unity WebGL.
+- Real Unity Editor compilation, WebGL device QA, and CI `dotnet` execution run in GitHub Actions workflows.
+
+Root route `/` redirects to `/unity/` by default while keeping the Next.js API and legacy `?client=web` entry point available.
 
 
 ## Wdrożenie Netlify
