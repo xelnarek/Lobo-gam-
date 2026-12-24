@@ -67,6 +67,7 @@ jobs:
           projectPath: Unity
           unityVersion: 6000.6.12f1
           targetPlatform: WebGL
+          customImage: unityci/editor:ubuntu-6000.6.12f1-webgl-4
           buildMethod: Lobo.UnityEditor.LoboBuild.BuildWebGl
 
       - name: Verify Unity Editor build output
