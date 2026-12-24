@@ -12,11 +12,12 @@ This directory is the start of the Unity migration. It is intentionally separate
 ## What is in this first migration slice
 
 - `Assets/Scripts/Core/CaseDomain.cs`: Unity-independent C# investigation domain.
-- `Assets/Scripts/Runtime/LoboUnityEntry.cs`: playable IMGUI prototype with actions, suspects, interviews, evidence, timeline, forensic checks and a three-part verdict.
+- `Assets/Scripts/Runtime/LoboUnityEntry.cs`: playable IMGUI prototype with actions, suspects, interviews, evidence, timeline, forensic checks and a three-part verdict. Each decision starts unselected.
+- `Assets/Scripts/Services/LoboApiClient.cs`: thin HTTP bridge for the existing `/api/gm/intro`, `/api/gm/twist` and `/api/gm/finale` endpoints. It never contains Gemini/OpenAI server keys.
 - `Tools/SmokeTests`: .NET 8 regression harness for the deterministic domain rules.
 - `Assets/Editor/LoboBuild.cs`: Unity menu command `LOBO > Build > WebGL`, outputs to repository `public/unity`.
 
-This is a vertical slice, not yet a full port of the existing game. The sample case is a mechanics prototype. Current production scenarios, AI generation, login, Firebase multiplayer and TTS are not yet wired into the Unity client. Do not remove the existing React app until those integrations and parity checks are complete.
+This is a vertical slice, not yet a full port of the existing game. The sample case and its answer key are development fixtures only; the verdict must become server-authoritative before any release build. The API bridge accepts JSON payloads, but Unity does not yet build the full typed requests or display the AI responses. Current production scenarios, AI generation, login/Firebase identity, multiplayer, sealed solution handling, archive and TTS are not yet integrated into the Unity UI. Do not remove or replace the existing React app until those integrations and scenario-parity checks are complete.
 
 ## Open in Unity
 
@@ -39,9 +40,9 @@ dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTe
 
 ## Rollout plan
 
-1. Stabilize the Unity domain model and migrate existing scenario schemas without changing the source of truth.
-2. Add Unity HTTP clients for the current Next.js routes and Firebase identity/session.
-3. Port the core game screens and accessibility/audio behavior.
-4. Build and verify WebGL on desktop and mobile browsers.
-5. Run scenario parity, auth, multiplayer and TTS tests.
+1. Replace the local sample answer key with server-authoritative sealed solutions and a verdict submission.
+2. Migrate the current scenario schemas and AI intro/twist/finale payloads into typed C# contracts.
+3. Connect Firebase authentication/session identity and room state; keep all privileged secrets on the server.
+4. Port the core game screens, accessibility, narration and TTS behavior.
+5. Build and verify WebGL on desktop and mobile browsers; compare generated cases and outcomes with the current app.
 6. Only then change the production entry route. The existing React app remains a rollback path until the replacement proves parity.
