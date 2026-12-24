@@ -497,6 +497,7 @@ namespace Lobo.UnityRuntime
                 Usable = IsUsableEvidence(e)
             }).ToArray();
             var report = LoboStoryEngine.AnalyzeBoard(_storyThreads, suspects, evidence);
+            RebuildDynamicThreads3D();
             var card = Surface(_body, "Wynik analizy tablicy  /  " + report.ReadinessScore + "% gotowości");
             Text(card, report.Recommendation, 13, true, _amber);
             foreach (string finding in report.Findings.Take(8)) Text(card, "• " + finding, 12, false, _paper);
