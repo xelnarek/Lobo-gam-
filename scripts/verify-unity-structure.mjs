@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(path, "utf8");
+const projectVersion = read("Unity/ProjectSettings/ProjectVersion.txt").trim();
+assert.equal(projectVersion, "m_EditorVersion: 6000.6.12f1", "Unity editor version must stay pinned");
+
+const manifest = JSON.parse(read("Unity/Packages/manifest.json"));
+assert.ok(manifest.dependencies && typeof manifest.dependencies === "object", "Unity package manifest must be valid JSON");
+for (const name of ["audio", "jsonserialize", "particlesystem", "physics", "uielements", "unitywebrequest", "unitywebrequestaudio"]) {
+  const key = `com.unity.modules.${name}`;
+  assert.ok(manifest.dependencies[key], `Missing Unity player dependency: ${key}`);
+}
+
+
+const firebase = JSON.parse(read("Unity/Assets/Resources/LoboFirebaseConfig.json"));
+assert.ok(firebase.projectId && firebase.apiKey && firebase.authDomain, "public Firebase config must include the web app fields");
+
+const vercel = JSON.parse(read("vercel.json"));
+assert.ok(Array.isArray(vercel.headers), "Vercel must define static Unity headers");
+assert.ok(vercel.headers.some((item) => item.source.includes("\\.wasm")), "WebAssembly MIME header must be configured");
+assert.ok(vercel.headers.some((item) => item.source.includes("\\.js")), "Unity loader JavaScript MIME header must be configured");
+assert.ok(vercel.rewrites?.some((item) => item.source === "/unity" && item.destination === "/unity/index.html"), "Unity entry route must resolve to index.html");
+assert.ok(vercel.headers.some((item) => item.source === "/unity/index.html" && item.headers?.some((header) => header.key === "Cache-Control" && header.value.includes("no-store"))), "Unity entry HTML must not be cached across player updates");
+assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.source.includes(".js") || item.source.includes(".data")).every((item) => item.headers?.some((header) => header.key === "Cache-Control" && !header.value.includes("immutable"))), "Unity assets with stable filenames must not be cached as immutable");
+
+const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
+const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
+const api = read("Unity/Assets/Scripts/Services/LoboApiClient.cs");
+const auth = read("Unity/Assets/Scripts/Services/LoboFirebaseClient.cs");
+const tts = read("Unity/Assets/Scripts/Services/LoboTtsClient.cs");
+const build = read("Unity/Assets/Editor/LoboBuild.cs");
+
+for (const required of [
+  "UnityEngine.UIElements",
+  "BuildNoirEnvironment",
+  "CreateCase",
+  "Interrogate",
+  "ConfrontSuspect",
+  "ScanSuspect",
+  "RequestTwist",
+  "SubmitFinale",
+  "DrawPassAndPlay",
+  "UnsealCurrentSeat",
+  "CreateNoirGrain",
+  "CreateThreadLine",
+  "CreateEvidencePin",
+  "LoboTtsClient",
+  "SpeakNarration",
+]) {
+  assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
+}
+
+for (const endpoint of ["api/gm/intro", "api/gm/twist", "api/gm/finale"]) {
+  assert.ok(api.includes(endpoint), `Unity API bridge is missing ${endpoint}`);
+}
+assert.ok(shell.includes("api/gm/unseal"), "private role reveal must use the server unseal endpoint");
+assert.ok(auth.includes("accounts:signUp"), "Pass & Play needs Firebase anonymous identities");
+assert.ok(auth.includes("idToken"), "Firebase ID tokens must be retained for seat verification");
+assert.ok(tts.includes("api/tts") && tts.includes("AudioType.WAV"), "Unity must use the existing server-side TTS endpoint");
+assert.ok(shell.includes("_settings.subtitlesOnly") && shell.includes("_settings.speechRate"), "Unity narrator must respect audio settings");
+assert.ok(contracts.includes("solutionBlob") && contracts.includes("votes"), "C# finale contract must include sealed solution and votes");
+assert.ok(build.includes('"public", "unity"') && build.includes("BuildTarget.WebGL"), "editor build must target the Vercel Unity static directory");
+
+const forbiddenPlayerFiles = [
+  "Unity/Assets/Scripts/Core/CaseDomain.cs",
+  "Unity/Assets/Scripts/Runtime/LoboUnityEntry.cs",
+];
+for (const path of forbiddenPlayerFiles) {
+  assert.equal(existsSync(path), false, `development sample must not ship in Unity Assets: ${path}`);
+}
+for (const [path, source] of [
+  ["Unity/Assets/Scripts/Runtime/LoboUnityShell.cs", shell],
+  ["Unity/Assets/Scripts/Services/LoboContracts.cs", contracts],
+  ["Unity/Assets/Scripts/Services/LoboApiClient.cs", api],
+  ["Unity/Assets/Scripts/Services/LoboFirebaseClient.cs", auth],
+]) {
+  assert.ok(!source.includes("CorrectSuspectId"), `hardcoded answer key leaked into player source: ${path}`);
+  assert.ok(!source.includes("CorrectMethod"), `hardcoded method answer leaked into player source: ${path}`);
+  assert.ok(!source.includes("CorrectMotive"), `hardcoded motive answer leaked into player source: ${path}`);
+}
+
+console.log("verify-unity-structure: OK");

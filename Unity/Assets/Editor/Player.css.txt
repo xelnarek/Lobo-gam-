@@ -1,0 +1,11 @@
+html,body{height:100%;margin:0;overflow:hidden;background:#050e12}
+#unity-container,#unity-fullscreen-container,#unity-canvas{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;touch-action:none}
+#unity-footer{display:none}
+#unity-loading-container{position:fixed;inset:0;background:radial-gradient(ellipse at 60% 10%,#26464b,transparent 58%),repeating-linear-gradient(115deg,#101d2400 0 34px,#0003 35px 48px),#09141a}
+#unity-loading-bar{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(84vw,440px)}
+#unity-logo{width:100%;height:auto;background:none;text-align:center;color:#ffbb69;font:bold 13px monospace;letter-spacing:.25em}
+#unity-logo:before{content:'LOBO';display:block;font:900 clamp(60px,13vw,106px)/1.2 Georgia;letter-spacing:.1em;color:#f4ead5;text-shadow:0 12px 40px #000}
+#unity-logo:after{content:'NOCNY DYŻUR   /   02:17'}
+#unity-progress-bar-empty{width:100%;height:4px;margin:32px 0 14px;background:#fff2}
+#unity-progress-bar-full{height:4px;background:#ffb254;box-shadow:0 0 20px #df8227}
+#unity-loading-bar:after{content:'Otwieranie akt…';color:#cedfdf;font:14px system-ui}

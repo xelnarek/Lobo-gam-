@@ -74,9 +74,9 @@ export function HomeHero({
             priority
             sizes="(max-width: 1024px) 100vw, 60vw"
             referrerPolicy="no-referrer"
-            className="object-cover object-right opacity-25 saturate-90"
+            className="object-cover object-right opacity-80 saturate-90"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0e] via-[#0a0a0e]/92 to-[#0a0a0e]/74" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0e] via-[#0a0a0e]/65 to-[#0a0a0e]/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-[#09090b]/70" />
         </div>
         <div className="brass-hairline pointer-events-none relative z-10 inset-x-0 top-0 h-px" aria-hidden="true" />
@@ -102,11 +102,11 @@ export function HomeHero({
           </div>
 
           <h1 className="mt-3.5 max-w-2xl text-balance font-display text-[clamp(1.85rem,4vw,3.15rem)] font-bold uppercase leading-[1.03] tracking-wide text-[var(--ink)]">
-            Pulpit śledczy: rozpracuj spisek
+            Nocny dyżur
           </h1>
 
-          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-300">
-            Teczka akt, macierz sprzeczności i laboratorium poszlak. Wybierz tryb gry i poprowadź śledztwo solo, w Pass &amp; Play lub w pokoju sieciowym.
+          <p className="mt-2.5 max-w-sm text-base leading-relaxed text-stone-100">
+            O 02:17 pod drzwiami pojawia się koperta. Na zdjęciu widzisz siebie. Data na odwrocie jest jutrzejsza.
           </p>
 
           <dl className="mt-4 hidden grid-cols-3 gap-3 border-t border-zinc-800/90 pt-3.5 lg:grid">
@@ -160,10 +160,13 @@ export function HomeHero({
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] font-display text-lg font-bold uppercase tracking-[0.14em] text-[var(--accent-ink)] shadow-[0_12px_32px_-10px_var(--glow)] transition hover:brightness-110 active:scale-[0.99]"
           >
             <Play className="h-4 w-4 fill-current" />
-            Otwórz akta (Solo Noir)
+            Otwórz akta · {settings.mode.startsWith('solo') ? activeModeMeta.label : 'Solo Noir'}
           </button>
 
 
+          <a href="/unity/" className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-teal-300/40 bg-teal-950/90 px-4 py-2 text-teal-50 transition hover:border-teal-200 hover:bg-teal-900">
+            <span className="flex items-center gap-3"><FolderSearch aria-hidden className="text-teal-300" /><span><strong className="block">Wejdź do biura 3D</strong><span className="text-xs text-teal-100">Unity 6 · Solo i Pass &amp; Play</span></span></span><ChevronRight aria-hidden />
+          </a>
           {mounted && (savedSolo || (savedPassPlay && !savedPassPlay.finale)) && (
             <div className={`grid gap-2 ${savedSolo && savedPassPlay && !savedPassPlay.finale ? 'sm:grid-cols-2' : ''}`}>
               {savedSolo && (

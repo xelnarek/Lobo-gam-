@@ -1,5 +1,7 @@
 'use client';
 
+import { NightFile } from './NightFile';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -146,7 +148,7 @@ export function PassPlayView({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [session?.liveChallenge?.id, session?.liveChallenge?.status, challengeSecLeft, settings.sfxEnabled]);
+  }, [session?.liveChallenge, challengeSecLeft, settings.sfxEnabled]);
 
   useEffect(() => {
     if (session?.stage !== 'court' || courtSecLeft <= 0) return;
@@ -1171,6 +1173,7 @@ export function PassPlayView({
 
       {session.stage === 'play' && (
         <div className="flex flex-1 flex-col gap-3">
+          <NightFile key={session.gameId} mode="pass_play" gameId={session.gameId} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <TensionMeter value={session.tension} />

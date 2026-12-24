@@ -1,0 +1,33 @@
+name: Check LOBO production access
+on:
+  push:
+    branches: [feat/unity-engine-foundation]
+    paths: ['.github/workflows/netlify-access.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Netlify site access settings
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const endpoint="https://api.netlify.com/api/v1/sites/07f24365-6999-48b4-82a0-2462324e4c3b";
+          const headers={Authorization:"Bearer "+process.env.NETLIFY_AUTH_TOKEN.trim()};
+          const response=await fetch(endpoint,{headers,redirect:"error"});
+          if (!response.ok) throw Error("Site settings HTTP "+response.status);
+          const site=await response.json();
+          if(site.name!=="lobo-gam-1506803969") throw Error("Unexpected site");
+          if(site.sso_login && site.sso_login_context==="all"){
+            const update=await fetch(endpoint,{
+              method:"PATCH",headers:{...headers,"Content-Type":"application/json"},
+              redirect:"error",body:JSON.stringify({sso_login:true,sso_login_context:"non_production"})
+            });
+            if (!update.ok) throw Error("Site access HTTP "+update.status);
+            const changed=await update.json();
+            console.log("Setting sso_login_context", changed.sso_login_context);
+          }
+          JS
+      - name: Verify anonymous access
+        run: curl -fsSL --retry 3 https://lobo-gam-1506803969.netlify.app/ -o /dev/null

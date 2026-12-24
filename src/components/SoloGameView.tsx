@@ -1,5 +1,7 @@
 'use client';
 
+import { NightFile } from './NightFile';
+
 import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -381,6 +383,7 @@ export function SoloGameView({
         {errorAlert}
         {eventModal}
         {eventBanner}
+        <NightFile key={active.gameId} mode={settings.mode} gameId={active.gameId} />
         <SoloActionView
           interactionLocked={eventModalOpen}
           active={active}
@@ -778,6 +781,7 @@ export function SoloGameView({
         {errorAlert}
         {eventModal}
         {eventBanner}
+        <NightFile key={active.gameId} mode={settings.mode} gameId={active.gameId} />
         <SoloInterrogateView
           interactionLocked={eventModalOpen}
           active={active}
@@ -929,6 +933,7 @@ export function SoloGameView({
         {errorAlert}
         {eventModal}
 
+        <NightFile key={active.gameId} mode={settings.mode} gameId={active.gameId} />
         <SoloCaseHeroBanner
           settings={settings}
           caseData={caseData}
