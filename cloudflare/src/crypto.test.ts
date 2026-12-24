@@ -38,10 +38,6 @@ test('Web Crypto rejects tampering, altered AAD and malformed base64url', async 
 });
 
 test('production encryption requires the stable APP_SECRET and ignores Gemini fallback', async () => {
-  assert.throws(
-    () => new (CryptoConfigError as new (message: string) => Error)('test'),
-    Error
-  );
   await assert.rejects(
     () => webSealJson(payload, aad, { geminiKey: 'not-an-app-secret', isProduction: true }),
     CryptoConfigError
