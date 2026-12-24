@@ -164,7 +164,6 @@ jobs:
           [ -n "$CF_API_TOKEN" ] || missing+=("CLOUDFLARE_API_TOKEN")
           [ -n "$APP_SECRET" ] || missing+=("APP_SECRET (existing value; do not rotate)")
           [ -n "$GEMINI_API_KEY" ] || missing+=("GEMINI_API_KEY")
-          [ -n "$OPENAI_API_KEY" ] || missing+=("OPENAI_API_KEY")
           if [ "${#missing[@]}" -gt 0 ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             printf 'Preview deploy is prepared but skipped. Missing GitHub repository secrets: %s\n' "${missing[*]}"
@@ -175,7 +174,7 @@ jobs:
           const secrets = {
             APP_SECRET: process.env.APP_SECRET,
             GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-            OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+            OPENAI_API_KEY: process.env.OPENAI_API_KEY || "ci-build-placeholder",
           };
           fs.writeFileSync(".secrets.json", JSON.stringify(secrets), { mode: 0o600 });
           NODE
