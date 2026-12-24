@@ -79,16 +79,6 @@ namespace Lobo.UnityRuntime
             stamp.GetComponent<Renderer>().sharedMaterial = darkMetal;
             TagProp(stamp, "verdict", "Pieczęć wydziału: przejdź do zakładki Werdykt.");
 
-            // Rotary phone (clickable -> 02:17 dispatch episode)
-            var phone = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            phone.name = "LOBO Prop Phone";
-            if (room != null) phone.transform.SetParent(room, false);
-            phone.transform.position = new Vector3(-1.55f, 0.99f, 0.55f);
-            phone.transform.rotation = Quaternion.Euler(0f, -18f, 0f);
-            phone.transform.localScale = new Vector3(0.42f, 0.18f, 0.36f);
-            phone.GetComponent<Renderer>().sharedMaterial = steel;
-            TagProp(phone, "dispatch", "Telefon 02:17: sprawdź nocną przesyłkę i akta poboczne.");
-
             // Invisible hit collider on corkboard to focus Notatnik / 3D threads.
             var boardHit = GameObject.CreatePrimitive(PrimitiveType.Cube);
             boardHit.name = "LOBO Prop BoardHit";
@@ -132,12 +122,9 @@ namespace Lobo.UnityRuntime
                 return;
             Vector3 pos = Input.mousePosition;
             if (pos.x < 0f || pos.y < 0f) return;
-            float w = Mathf.Max(1f, Screen.width);
-            float h = Mathf.Max(1f, Screen.height);
-            // Only raycast clicks along the outer frame where the 3D office peeks past the UI scroll sheet.
-            if (pos.y > h * 0.86f) return;
-            bool insideCenterUi = pos.x > w * 0.14f && pos.x < w * 0.86f;
-            if (insideCenterUi && pos.y > h * 0.14f) return;
+            if (_ballotOpen || (!_tour && _framing == 0)) return;
+            Vector2 ui = RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(pos.x, Screen.height - pos.y));
+            if (_mast.worldBound.Contains(ui) || (_tour ? _tourBar : _body).worldBound.Contains(ui)) return;
 
             Ray ray = _office.ScreenPointToRay(pos);
             if (!Physics.Raycast(ray, out RaycastHit hit, 28f)) return;

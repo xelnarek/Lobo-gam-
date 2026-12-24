@@ -88,6 +88,7 @@ namespace Lobo.UnityRuntime
             if (_width != Screen.width || _height != Screen.height)
             {
                 ScalePanel();
+                FrameOffice();
                 ApplyGraphics();
             }
 
@@ -117,6 +118,7 @@ namespace Lobo.UnityRuntime
 
             if (_office == null) return;
             float t = _motionReduced ? 0f : Time.unscaledTime;
+            OfficeLens();
             CameraComposition(out Vector3 eye, out Vector3 focus);
             eye.x += Mathf.Sin(t * .22f) * .17f;
             eye.y += Mathf.Sin(t * .34f) * .04f;
@@ -128,10 +130,11 @@ namespace Lobo.UnityRuntime
 
         private void CameraComposition(out Vector3 eye, out Vector3 focus)
         {
+            if (_tour) { TourCamera(out eye, out focus); return; }
             if (_screen == "menu")
             {
-                eye = new Vector3(-1.3f, 3.1f, -8.2f);
-                focus = new Vector3(0.4f, 2.2f, 1.5f);
+                eye = new Vector3(-2.1f, 3.55f, -5.05f);
+                focus = new Vector3(0f, 1.97f, .74f);
             }
             else if (_screen == "game" && _fileTab == 3)
             {
@@ -158,7 +161,7 @@ namespace Lobo.UnityRuntime
             }
             else
             {
-                eye = new Vector3(0f, 3.35f, -8.4f);
+                eye = new Vector3(-.72f, 3.47f, -5.45f);
                 focus = new Vector3(0f, 2.1f, 0.9f);
             }
         }
@@ -287,7 +290,7 @@ namespace Lobo.UnityRuntime
             {
                 Color lampCol = new Color(_activePalette.LampLight.R, _activePalette.LampLight.G, _activePalette.LampLight.B);
                 _lampLight.color = _uvModeEnabled ? Color.Lerp(lampCol, new Color(0.62f, 0.44f, 1f), 0.55f) : lampCol;
-                float baseIntensity = 1.42f + (_heat / 100f) * 0.35f;
+                float baseIntensity = 2.3f + (_heat / 100f) * 0.35f;
                 if (_motionReduced)
                 {
                     _lampLight.intensity = baseIntensity;
@@ -349,12 +352,6 @@ namespace Lobo.UnityRuntime
                 CreateBlock("Frame", new Vector3(0, 1.69f + 3.42f * i, 2.77f), new Vector3(7.7f, .09f, .15f), brass);
                 CreateBlock("Frame", new Vector3(-3.8f + i * 7.6f, 3.4f, 2.77f), new Vector3(.1f, 3.5f, .15f), wood);
                 CreateBlock("Leg", new Vector3(-3.8f + i * 7.6f, .37f, -1.15f), new Vector3(.19f, .74f, .19f), wood);
-            }
-            for (int i = 0; i < 6; i++)
-            {
-                float x = -2.55f + i * 1.02f, y = 3.25f + (i % 2) * .18f;
-                CreateBlock("Contact print", new Vector3(x, y + .06f, 2.74f), new Vector3(.43f, .52f, .012f), ContactPrint(i));
-                CreateBlock("Index", new Vector3(x, y - .24f, 2.72f), new Vector3(.32f, .022f, .012f), steel);
             }
             for (int i = 0; i < 3; i++)
             {

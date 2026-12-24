@@ -114,9 +114,7 @@ namespace Lobo.UnityRuntime
         private Light _keyLight;
         private Light _lampLight;
         private float _flickerSeed;
-        private float _scanLineOffset;
         private Texture2D _grainTexture;
-        private VisualElement _scanLine;
         private readonly Color _amber = new Color(.98f,.65f,.28f);
         private readonly Color _paper = new Color(0.88f, 0.85f, 0.78f);
         private readonly Color _panel = new Color(.042f,.077f,.094f,.92f);
@@ -172,11 +170,7 @@ namespace Lobo.UnityRuntime
             UpdateInterrogationClock();
             UpdateThemeLighting();
 
-            if (_scanLine != null && !_motionReduced)
-            {
-                _scanLineOffset = Mathf.Repeat(Time.unscaledTime * 34f, Mathf.Max(1f, Screen.height + 6f));
-                _scanLine.style.top = _scanLineOffset / _panelSettings.scale;
-            }
+
         }
 
         private Texture2D CreateNoirGrain()
@@ -315,7 +309,7 @@ namespace Lobo.UnityRuntime
             key.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
             _keyLight = key.AddComponent<Light>();
             _keyLight.type = LightType.Directional;
-            _keyLight.intensity = 0.82f;
+            _keyLight.intensity = 1.24f;
             _keyLight.color = new Color(0.64f, 0.72f, 0.86f);
             _keyLight.shadows = IsCompactDevice ? LightShadows.Hard : LightShadows.Soft;
 
@@ -348,8 +342,7 @@ namespace Lobo.UnityRuntime
             var particleRenderer = particles.GetComponent<ParticleSystemRenderer>();
             particleRenderer.sharedMaterial = MakeMaterial(Color.white, new Color(0.2f, 0.12f, 0.05f));
 
-            var frame = CreateBlock("Desk lamp shade", new Vector3(3.2f, 2.9f, -0.4f), new Vector3(0.55f, 0.22f, 0.55f), brass);
-            frame.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
+            BuildStudioProps(brass, paper, wood);
             StaticBatchingUtility.Combine(_decor);
             ApplyGraphics();
             UpdateThemeLighting();
@@ -441,7 +434,7 @@ namespace Lobo.UnityRuntime
             status.style.color = _muted;
             status.style.fontSize = 10f;
             status.style.unityFontStyleAndWeight = FontStyle.Bold;
-            top.Add(status);
+            if (Screen.width / Mathf.Max(.1f, _panelSettings.scale) >= 680) top.Add(status);
 
             _root.Add(top);
 
@@ -457,7 +450,10 @@ namespace Lobo.UnityRuntime
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
             _body.style.paddingTop = 12;
             _body.style.paddingBottom = 36;
-            _body.verticalScroller.style.width = 11;
+            _body.verticalScroller.style.width = 9;
+            _body.verticalScroller.lowButton.style.display = DisplayStyle.None;
+            _body.verticalScroller.highButton.style.display = DisplayStyle.None;
+            _body.verticalScroller.style.backgroundColor = new Color(.05f,.08f,.1f);
             _body.style.paddingLeft = 12;
             _body.style.paddingRight = 12;
 
@@ -467,16 +463,7 @@ namespace Lobo.UnityRuntime
             _vignette.AddToClassList("lobo-vignette");
             _root.Add(_vignette);
 
-            _scanLine = new VisualElement();
-            _scanLine.pickingMode = PickingMode.Ignore;
-            _scanLine.style.position = Position.Absolute;
-            _scanLine.style.left = 0f;
-            _scanLine.style.right = 0f;
-            _scanLine.style.height = 1f;
-            _scanLine.style.backgroundColor = new Color(_amber.r, _amber.g, _amber.b, 0.11f);
-            _scanLine.style.top = 0f;
-            _scanLine.style.display = _motionReduced ? DisplayStyle.None : DisplayStyle.Flex;
-            _root.Add(_scanLine);
+            InstallOfficeView(top);
             return _body;
         }
 
@@ -576,8 +563,13 @@ namespace Lobo.UnityRuntime
             VisualElement body = NewRoot();
 
             var marquee = Surface(body);
+            var illustration = new Image { image = LoboIcons.LoadThemeBackdrop(_theme), scaleMode = ScaleMode.ScaleAndCrop };
+            illustration.style.height = 112;
+            illustration.style.marginBottom = 12;
+            illustration.style.flexShrink = 0;
+            marquee.Add(illustration);
             Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH     /     02:17", 12, true, _amber);
-            Text(marquee, "LOBO / NOCNY DYŻUR", 34, true);
+            Text(marquee, "Nocny dyżur", 28, true);
             Text(marquee, "Na biurku leży koperta bez znaczka. W środku ktoś zostawił zdjęcie zrobione jutro.", 16);
             Text(marquee, "Zamknięte sprawy: " + PlayerPrefs.GetInt("lobo.cases",0) + "     /     Rekord: " + PlayerPrefs.GetInt("lobo.best",0), 12, false, _muted);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
@@ -725,7 +717,6 @@ namespace Lobo.UnityRuntime
                 PlayerPrefs.SetInt("lobo.still", _motionReduced ? 1 : 0);
                 PlayerPrefs.Save();
                 ApplyGraphics();
-                if (_scanLine != null) _scanLine.style.display = _motionReduced ? DisplayStyle.None : DisplayStyle.Flex;
             });
             settingsCard.Add(still);
             var sfxToggle = new Toggle("Efekty dźwiękowe (maszyna, stempel, bicie serca)") { value = _sfxEnabled };
