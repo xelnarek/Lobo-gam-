@@ -53,7 +53,7 @@ const AiIntroRawSchema = z.object({
       packB: z.string().min(4).max(260),
     })
     .optional(),
-  scenes: z.array(ActionSceneSchema).optional(),
+  scenes: z.array(ActionSceneSchema).length(6).optional(),
   interrogation: z.array(InterrogationRoundFullSchema).optional(),
   voteQuestions: z
     .array(
@@ -124,8 +124,8 @@ export async function POST(req: NextRequest) {
         if (duelMode && (!data.voteQuestions || data.voteQuestions.length < 3)) {
           return { valid: false, errors: ['Tryb pojedynku wymaga co najmniej trzech pytań A/B/C/D.'] };
         }
-        if (effectiveSettings.mode === 'solo_action' && (!data.scenes || data.scenes.length < 2)) {
-          return { valid: false, errors: ['Tryb akcji wymaga co najmniej dwóch scen decyzyjnych.'] };
+        if (effectiveSettings.mode === 'solo_action' && (!data.scenes || data.scenes.length !== 6)) {
+          return { valid: false, errors: ['Tryb akcji wymaga dokładnie sześciu scen decyzyjnych połączonych w trzy akty.'] };
         }
         if (
           effectiveSettings.mode === 'solo_interrogate' &&
