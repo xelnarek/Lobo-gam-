@@ -103,6 +103,7 @@ namespace Lobo.UnityRuntime
         private int _interrogationRoundIndex;
         private int _selectedStatementIndex;
         private float _startedAt;
+        private float _ambientVolume = 0.32f;
         private bool _busy;
         private bool _hardcoreFailed;
         private bool _showSecret;
