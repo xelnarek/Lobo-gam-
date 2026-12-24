@@ -67,6 +67,7 @@ namespace Lobo.UnityRuntime
         public string CaseTitle = "";
         public string UpdateTime = "";
         public LoboIntroResponse CaseFile;
+        public LoboTwistResponse LatestTwist;
         public List<LoboRemotePlayer> Players = new List<LoboRemotePlayer>();
         public List<string> VotesSubmittedUids = new List<string>();
     }
@@ -252,6 +253,19 @@ namespace Lobo.UnityRuntime
 
             string phase = ExtractStringField(roomJson, "phase");
             bool isSpectator = !string.Equals(phase, "lobby", StringComparison.Ordinal);
+            string membership = null;
+            string playerUrl = FirestoreBaseUrl() + "/rooms/" + code + "/players/" + UnityWebRequest.EscapeURL(identity.Uid);
+            yield return FirestoreGet(playerUrl, identity.IdToken, json => membership = json, e => err = e);
+            if (ExtractStringField(membership, "uid") == identity.Uid)
+            {
+                yield return FetchRemoteRoom(code, identity, onSuccess, onError);
+                yield break;
+            }
+            if (err != "Firestore 404")
+            {
+                onError?.Invoke(err ?? "Nie można potwierdzić uczestnictwa w pokoju.");
+                yield break;
+            }
 
             string joinErr = null;
             yield return UpsertRemotePlayer(code, identity, SafeNick(nick), false, isSpectator, e => joinErr = e);
@@ -305,6 +319,16 @@ namespace Lobo.UnityRuntime
                 catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
                 {
                     onError?.Invoke("Nie można odczytać wspólnych akt pokoju.");
+                    yield break;
+                }
+            }
+            string twist = ExtractStringField(roomJson, "unityLatestTwist");
+            if (!string.IsNullOrEmpty(twist))
+            {
+                try { snapshot.LatestTwist = JsonUtility.FromJson<LoboTwistResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(twist))); }
+                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
+                {
+                    onError?.Invoke("Nie można odczytać komunikatu rundy.");
                     yield break;
                 }
             }
@@ -373,6 +397,24 @@ namespace Lobo.UnityRuntime
         private static string StringField(string key, string value)
         {
             return "\"" + key + "\":{\"stringValue\":\"" + Esc(value) + "\"}";
+        }
+
+        public IEnumerator PublishRemoteRound(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            LoboIntroResponse dossier, LoboTwistResponse twist, Action onSuccess, Action<string> onError)
+        {
+            if (room.Phase != "round" || room.HostUid != host.Uid || room.Round >= 5 || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError("Nie można teraz otworzyć kolejnej rundy.");
+                yield break;
+            }
+            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
+                + "?updateMask.fieldPaths=round&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
+                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
+            var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
+            var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
+            var fields = "\"round\":{\"integerValue\":\"" + (room.Round + 1) + "\"},"
+                + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
+            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
         }
 
         public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,

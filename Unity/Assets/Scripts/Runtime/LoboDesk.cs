@@ -1162,6 +1162,13 @@ namespace Lobo.UnityRuntime
                     Text(card, dossier.title, 24, true, _paper);
                     Text(card, dossier.spark, 16, true, _amber);
                     Text(card, dossier.narration, 15, false, _paper);
+                    if (_remoteRoom.LatestTwist != null)
+                    {
+                        Text(card, _remoteRoom.LatestTwist.headline, 17, true, _amber);
+                        Text(card, _remoteRoom.LatestTwist.narration, 14, false, _paper);
+                    }
+                    if (isHost && _remoteRoom.Phase == "round" && _remoteRoom.Round < 5)
+                        Action(card, "OTWÓRZ KOLEJNĄ RUNDĘ", AdvanceRemoteInvestigation).SetEnabled(!_remoteBusy);
                     foreach (var witness in dossier.suspects ?? Array.Empty<LoboSuspect>())
                         if (witness != null) Text(card, witness.name + " — " + witness.alibi, 14, false, _paper);
                     foreach (var clue in dossier.evidence ?? Array.Empty<LoboEvidence>())
@@ -1356,6 +1363,48 @@ namespace Lobo.UnityRuntime
                     }
                 }, RemoteInvestigationFailed, identity.IdToken));
             }, RemoteInvestigationFailed));
+        }
+
+        private void AdvanceRemoteInvestigation()
+        {
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid
+                || room.Phase != "round" || room.Round >= 5) return;
+
+            var request = new LoboTwistRequest
+            {
+                type = "twist", settings = new LoboGameSettings { mode = room.Mode, theme = room.Theme },
+                roomCode = room.Code, gameId = room.GameId, caseTitle = room.CaseFile.title,
+                solutionBlob = room.CaseFile.solutionBlob, round = room.Round + 1,
+                players = room.Players.Where(p => !p.IsSpectator)
+                    .Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray()
+            };
+            _remoteBusy = true;
+            _remoteStatus = "Przygotowywanie kolejnej rundy…";
+            ShowMenu();
+            StartCoroutine(_api.RequestTwist(JsonUtility.ToJson(request), json =>
+            {
+                var twist = JsonUtility.FromJson<LoboTwistResponse>(json);
+                if (twist == null || string.IsNullOrEmpty(twist.headline))
+                {
+                    RemoteInvestigationFailed("Serwer nie zwrócił komunikatu rundy.");
+                    return;
+                }
+                var dossier = JsonUtility.FromJson<LoboIntroResponse>(JsonUtility.ToJson(room.CaseFile));
+                var evidence = (dossier.evidence ?? Array.Empty<LoboEvidence>()).Where(e => e != null).ToList();
+                if (twist.newEvidence != null && !evidence.Any(e => e.id == twist.newEvidence.id))
+                    evidence.Add(twist.newEvidence);
+                foreach (var clue in evidence)
+                    if (!string.IsNullOrEmpty(twist.burnedEvidenceId) && clue.id == twist.burnedEvidenceId) clue.burned = true;
+                dossier.evidence = evidence.ToArray();
+                StartCoroutine(_firebase.PublishRemoteRound(room, host, dossier, twist, () =>
+                {
+                    _remoteBusy = false;
+                    _remoteStatus = "Nowa runda jest gotowa.";
+                    PollRemoteRoomNow();
+                }, RemoteInvestigationFailed));
+            }, RemoteInvestigationFailed, host.IdToken));
         }
 
         private void SubmitRemoteVoteFlow(string targetUid)
