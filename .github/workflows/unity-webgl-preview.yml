@@ -148,7 +148,7 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ needs.configure.outputs.site }}
-        run: netlify deploy --build --prod
+        run: node scripts/netlify-env.mjs --deploy
       - name: Verify public routes
         env:
           URL: ${{ needs.configure.outputs.url }}
