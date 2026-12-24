@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace Lobo.UnityRuntime
 {
@@ -74,38 +75,103 @@ namespace Lobo.UnityRuntime
         public LoboSaveWitnessRecord[] witnesses = Array.Empty<LoboSaveWitnessRecord>();
         public string[] seatNames = Array.Empty<string>();
         public int voteTimerSeconds;
+        public int elapsedSeconds;
+        public int interrogationRemainingSeconds = -1;
+        public bool hardcoreFailed;
         public int checksum = 0;
     }
 
     public static class LoboSaveStore
     {
-        public const int CurrentSchemaVersion = 1;
-        public const string PrefsKey = "lobo.active_save.v1";
+        public const int CurrentSchemaVersion = 2;
+        public const string PrefsKey = "lobo.active_save.v2";
+
+        private static void Append(StringBuilder builder, string value)
+        {
+            value = value ?? "";
+            builder.Append(value.Length).Append(':').Append(value).Append('|');
+        }
 
         public static int ComputeChecksum(LoboSaveState state)
         {
             if (state == null) return 0;
+            var payload = new StringBuilder(4096);
+            Append(payload, state.schemaVersion.ToString());
+            Append(payload, state.savedAtIso);
+            Append(payload, state.caseJson);
+            Append(payload, state.caseId);
+            Append(payload, state.caseTitle);
+            Append(payload, state.mode);
+            Append(payload, state.theme);
+            Append(payload, state.narrator);
+            Append(payload, state.customTheme);
+            Append(payload, state.round.ToString());
+            Append(payload, state.actionsRemaining.ToString());
+            Append(payload, state.actionsSpent.ToString());
+            Append(payload, state.heat.ToString());
+            Append(payload, state.nerves.ToString());
+            Append(payload, state.suspicion.ToString());
+            Append(payload, state.score.ToString());
+            Append(payload, state.confrontBonus.ToString());
+            Append(payload, state.confrontMistakes.ToString());
+            Append(payload, state.twistsUsed.ToString());
+            Append(payload, state.scansUsed.ToString());
+            Append(payload, state.sabotageUsed.ToString());
+            Append(payload, state.timePenaltySeconds.ToString());
+            Append(payload, state.actionSceneIndex.ToString());
+            Append(payload, state.interrogationRoundIndex.ToString());
+            Append(payload, state.dispatchAct.ToString());
+            Append(payload, state.dispatchSummary);
+            Append(payload, state.dispatchPressLine);
+            Append(payload, state.selectedSuspectId);
+            Append(payload, state.selectedEvidenceId);
+            Append(payload, state.selectedMethod);
+            Append(payload, state.selectedMotive);
+            Append(payload, state.notebook);
+            Append(payload, state.fileTab.ToString());
+            Append(payload, state.voteTimerSeconds.ToString());
+            Append(payload, state.elapsedSeconds.ToString());
+            Append(payload, state.interrogationRemainingSeconds.ToString());
+            Append(payload, state.hardcoreFailed.ToString());
+
+            foreach (string value in state.revealedEvidence ?? Array.Empty<string>()) Append(payload, value);
+            foreach (string value in state.burnedEvidence ?? Array.Empty<string>()) Append(payload, value);
+            foreach (string value in state.actionNotes ?? Array.Empty<string>()) Append(payload, value);
+            foreach (string value in state.previousQuestions ?? Array.Empty<string>()) Append(payload, value);
+            foreach (string value in state.testedEvidencePairs ?? Array.Empty<string>()) Append(payload, value);
+            foreach (int value in state.interrogationChoices ?? Array.Empty<int>()) Append(payload, value.ToString());
+            foreach (string value in state.seatNames ?? Array.Empty<string>()) Append(payload, value);
+            foreach (var thread in state.threads ?? Array.Empty<LoboSaveThreadRecord>())
+            {
+                if (thread == null) { Append(payload, "null-thread"); continue; }
+                Append(payload, thread.id);
+                Append(payload, thread.suspectId);
+                Append(payload, thread.suspectName);
+                Append(payload, thread.evidenceId);
+                Append(payload, thread.evidenceTitle);
+                Append(payload, thread.foundAt);
+                Append(payload, thread.createdRound.ToString());
+            }
+            foreach (var witness in state.witnesses ?? Array.Empty<LoboSaveWitnessRecord>())
+            {
+                if (witness == null) { Append(payload, "null-witness"); continue; }
+                Append(payload, witness.suspectId);
+                Append(payload, witness.stress.ToString());
+                Append(payload, witness.questionsAsked.ToString());
+                Append(payload, witness.hits.ToString());
+                Append(payload, witness.misses.ToString());
+                Append(payload, witness.lastServerState);
+            }
+
             unchecked
             {
-                string payload = string.Join("|", new[]
+                int hash = unchecked((int)2166136261);
+                foreach (char ch in payload.ToString())
                 {
-                    state.schemaVersion.ToString(),
-                    state.caseId ?? "",
-                    state.caseTitle ?? "",
-                    state.mode ?? "",
-                    state.theme ?? "",
-                    state.round.ToString(),
-                    state.actionsRemaining.ToString(),
-                    state.actionsSpent.ToString(),
-                    state.heat.ToString(),
-                    state.score.ToString(),
-                    state.dispatchAct.ToString(),
-                    (state.revealedEvidence?.Length ?? 0).ToString(),
-                    (state.threads?.Length ?? 0).ToString()
-                });
-                int hash = 17;
-                foreach (char ch in payload) hash = hash * 31 + ch;
-                return Math.Abs(hash == int.MinValue ? 19 : hash);
+                    hash ^= ch;
+                    hash *= 16777619;
+                }
+                return hash == int.MinValue ? int.MaxValue : Math.Abs(hash);
             }
         }
 
@@ -123,6 +189,9 @@ namespace Lobo.UnityRuntime
             state.nerves = Math.Max(0, Math.Min(100, state.nerves));
             state.suspicion = Math.Max(0, Math.Min(100, state.suspicion));
             state.score = Math.Max(0, Math.Min(1000, state.score));
+            state.elapsedSeconds = Math.Max(0, Math.Min(7200, state.elapsedSeconds));
+            state.interrogationRemainingSeconds = state.interrogationRemainingSeconds < 0
+                ? -1 : Math.Min(60, state.interrogationRemainingSeconds);
             state.dispatchAct = Math.Max(1, Math.Min(3, state.dispatchAct));
             state.fileTab = Math.Max(0, Math.Min(4, state.fileTab));
             state.revealedEvidence = (state.revealedEvidence ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(32).ToArray();
