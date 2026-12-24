@@ -115,24 +115,26 @@ export async function recordSoloCaseInD1(
 ): Promise<{ saved: boolean }> {
   try {
     const userRow = await ensureUser(db, user);
-    const inserted = await db.prepare(`
-      INSERT INTO solo_cases (
-        user_id, game_id, title, theme, mode, won, score, max_score,
-        rank_title, culprit_name, motive, method
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(game_id) DO NOTHING
-      RETURNING id
-    `).bind(
-      userRow.id, entry.gameId, entry.title, entry.theme, entry.mode, Number(entry.won),
-      entry.score, entry.maxScore, entry.rankTitle, entry.culpritName, entry.motive, entry.method
-    ).first<{ id: number }>();
-
-    if (inserted) {
-      // One atomic upsert prevents lost increments when the same player finishes games concurrently.
-      await db.prepare(`
+    // D1 batch is transactional. The second statement runs only when the immediately
+    // preceding INSERT actually inserted a row (SQLite changes() = 1), so duplicate
+    // game IDs cannot increment stats twice and a failed stats update rolls back the case.
+    const results = await db.batch([
+      db.prepare(`
+        INSERT INTO solo_cases (
+          user_id, game_id, title, theme, mode, won, score, max_score,
+          rank_title, culprit_name, motive, method
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(game_id) DO NOTHING
+      `).bind(
+        userRow.id, entry.gameId, entry.title, entry.theme, entry.mode, Number(entry.won),
+        entry.score, entry.maxScore, entry.rankTitle, entry.culpritName, entry.motive, entry.method
+      ),
+      db.prepare(`
         INSERT INTO player_stats (
           user_id, played, won, best_score, total_score, current_streak, best_streak
-        ) VALUES (?, 1, ?, ?, ?, ?, ?)
+        )
+        SELECT ?, 1, ?, ?, ?, ?, ?
+        WHERE changes() = 1
         ON CONFLICT(user_id) DO UPDATE SET
           played = player_stats.played + 1,
           won = player_stats.won + excluded.won,
@@ -144,9 +146,9 @@ export async function recordSoloCaseInD1(
             CASE WHEN excluded.won = 1 THEN player_stats.current_streak + 1 ELSE 0 END
           ),
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      `).bind(userRow.id, Number(entry.won), entry.score, entry.score, Number(entry.won), Number(entry.won)).run();
-    }
-    return { saved: Boolean(inserted) };
+      `).bind(userRow.id, Number(entry.won), entry.score, entry.score, Number(entry.won), Number(entry.won)),
+    ]);
+    return { saved: (results[0]?.meta?.changes ?? 0) > 0 };
   } catch (error) {
     throw new D1ArchiveError('Nie udało się zapisać sprawy w archiwum D1.', { cause: error });
   }
