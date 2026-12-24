@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+// @ts-ignore Node 24 provides the built-in SQLite module; the repository pins older Node typings.
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import {
@@ -17,13 +18,13 @@ class SqliteStatement implements D1PreparedStatement {
   constructor(private readonly db: DatabaseSync, private readonly sql: string) {}
   bind(...values: unknown[]): D1PreparedStatement { this.values = values; return this; }
   async first<T>(): Promise<T | null> {
-    return (this.db.prepare(this.sql).get(...this.values) as T | undefined) ?? null;
+    return (this.db.prepare(this.sql).get(...(this.values as never[])) as T | undefined) ?? null;
   }
   async all<T>(): Promise<{ results: T[] }> {
-    return { results: this.db.prepare(this.sql).all(...this.values) as T[] };
+    return { results: this.db.prepare(this.sql).all(...(this.values as never[])) as T[] };
   }
   async run() {
-    const result = this.db.prepare(this.sql).run(...this.values);
+    const result = this.db.prepare(this.sql).run(...(this.values as never[]));
     return { success: true, meta: { changes: Number(result.changes) } };
   }
 }
