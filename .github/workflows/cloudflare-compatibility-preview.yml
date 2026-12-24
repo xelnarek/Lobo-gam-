@@ -130,16 +130,28 @@ jobs:
         run: |
           # Run the actual Cloudflare Worker entrypoint and Static Assets binding.
           # vite preview only serves the app bundle and bypasses cloudflare/worker.ts.
-          bunx cf dev --port 4173 > /tmp/lobo-cloudflare-preview.log 2>&1 &
+          bunx cf dev --port 4173 --host 127.0.0.1 > /tmp/lobo-cloudflare-preview.log 2>&1 &
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
+          READY=false
+          for attempt in $(seq 1 45); do
+            if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+              echo "Cloudflare dev server exited before becoming ready."
+              cat /tmp/lobo-cloudflare-preview.log
+              exit 1
+            fi
+            if curl --max-time 5 --silent --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
+              READY=true
               echo "Cloudflare Worker preview returned HTTP 200"
               break
             fi
             sleep 2
           done
+          if [ "$READY" != "true" ]; then
+            echo "Cloudflare dev server did not become ready."
+            cat /tmp/lobo-cloudflare-preview.log
+            exit 1
+          fi
           test -s /tmp/lobo-home.html
           curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/unity/index.html -o /tmp/lobo-unity.html
           grep -Fq '<base href="/unity/">' /tmp/lobo-unity.html
