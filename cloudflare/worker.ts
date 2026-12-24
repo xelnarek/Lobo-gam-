@@ -6,7 +6,7 @@ import type { D1Database } from "./src/archive";
 
 type HandlerEnv = Parameters<typeof handler.fetch>[1];
 type HandlerContext = Parameters<typeof handler.fetch>[2];
-type LoboWorkerEnv = HandlerEnv & { DB: D1Database; ASSETS: Fetcher };
+type LoboWorkerEnv = HandlerEnv & { DB: D1Database; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const AI_RATE_LIMIT_PATHS = new Set([
   "/api/gm/intro",
