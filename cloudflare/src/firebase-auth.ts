@@ -24,6 +24,14 @@ export interface FirebaseAuthOptions {
 const JWKS_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
+let jwksCache: { keys: JsonWebKey[]; expiresAt: number } | null = null;
+
+function jwksTtl(response: Response): number {
+  const match = response.headers.get('cache-control')?.match(/max-age=(\\d+)/i);
+  const seconds = match ? Math.max(60, Math.min(86_400, Number(match[1]))) : 3600;
+  return seconds * 1000;
+}
+
 function decodeBase64Url(value: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid base64url');
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -39,14 +47,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-async function loadJwks(fetcher: typeof fetch): Promise<JsonWebKey[]> {
+async function loadJwks(fetcher: typeof fetch, forceRefresh = false): Promise<JsonWebKey[]> {
+  if (!forceRefresh && jwksCache && jwksCache.expiresAt > Date.now()) {
+    return jwksCache.keys;
+  }
   const response = await fetcher(JWKS_URL, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('Google JWK endpoint unavailable');
   const payload: unknown = await response.json();
   if (!isRecord(payload) || !Array.isArray(payload.keys) || payload.keys.length === 0) {
     throw new Error('Google returned an invalid JWK set');
   }
-  return payload.keys.filter((key): key is JsonWebKey => isRecord(key) && key.kty === 'RSA');
+  const keys = payload.keys.filter((key): key is JsonWebKey => isRecord(key) && key.kty === 'RSA');
+  if (keys.length === 0) throw new Error('Google returned no RSA signing keys');
+  jwksCache = { keys, expiresAt: Date.now() + jwksTtl(response) };
+  return keys;
 }
 
 export async function verifyFirebaseIdToken(
@@ -94,13 +108,22 @@ export async function verifyFirebaseIdToken(
     return { ok: false, status: 401, error: 'Invalid or expired Firebase claims.' };
   }
 
+  const fetcher = options.fetcher ?? fetch;
   let jwks: JsonWebKey[];
   try {
-    jwks = options.jwks ?? await loadJwks(options.fetcher ?? fetch);
+    jwks = options.jwks ?? await loadJwks(fetcher);
   } catch {
     return { ok: false, status: 503, error: 'Unable to retrieve Firebase signing keys.' };
   }
-  const jwk = jwks.find((key) => (key as JsonWebKey & { kid?: string }).kid === header.kid);
+  let jwk = jwks.find((key) => (key as JsonWebKey & { kid?: string }).kid === header.kid);
+  if (!jwk && !options.jwks) {
+    try {
+      jwks = await loadJwks(fetcher, true);
+      jwk = jwks.find((key) => (key as JsonWebKey & { kid?: string }).kid === header.kid);
+    } catch {
+      return { ok: false, status: 503, error: 'Unable to refresh Firebase signing keys.' };
+    }
+  }
   if (!jwk) return { ok: false, status: 401, error: 'Unknown Firebase signing key.' };
 
   try {
