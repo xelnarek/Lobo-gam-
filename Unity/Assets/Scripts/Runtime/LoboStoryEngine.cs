@@ -463,14 +463,52 @@ namespace Lobo.UnityRuntime
             return list;
         }
 
+        private static string NormalizeKeyword(string word)
+        {
+            string value = (word ?? "").Trim().ToLowerInvariant();
+            if (value.Length == 0) return value;
+
+            // Common Polish declensions used in alibis and evidence descriptions.
+            switch (value)
+            {
+                case "dworcu":
+                case "dworca":
+                case "dworcem":
+                    return "dworzec";
+                case "biletu":
+                case "biletem":
+                case "bilecie":
+                case "bilety":
+                    return "bilet";
+                case "peronie":
+                case "peronu":
+                case "peronem":
+                case "peronów":
+                    return "peron";
+            }
+
+            string[] endings = { "owie", "ami", "ach", "iego", "emu", "iem", "om", "ów", "em", "ie", "u", "a", "y", "e", "ą", "ę" };
+            foreach (string ending in endings)
+            {
+                // Keep at least four stem characters to avoid collapsing short words.
+                if (value.Length >= ending.Length + 4 && value.EndsWith(ending, StringComparison.Ordinal))
+                {
+                    value = value.Substring(0, value.Length - ending.Length);
+                    break;
+                }
+            }
+            return value;
+        }
+
         private static HashSet<string> ExtractKeywords(string input)
         {
             var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (string.IsNullOrWhiteSpace(input)) return words;
-            foreach (Match m in Regex.Matches(input.ToLowerInvariant(), @"[\p{L}]{5,}"))
+            foreach (Match match in Regex.Matches(input.ToLowerInvariant(), @"[\p{L}]{5,}"))
             {
-                if (!StopWords.Contains(m.Value))
-                    words.Add(m.Value);
+                string normalized = NormalizeKeyword(match.Value);
+                if (normalized.Length >= 4 && !StopWords.Contains(match.Value) && !StopWords.Contains(normalized))
+                    words.Add(normalized);
             }
             return words;
         }
