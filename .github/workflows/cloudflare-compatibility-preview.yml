@@ -128,12 +128,14 @@ jobs:
           GEMINI_API_KEY: ci-only-no-external-ai-calls
           OPENAI_API_KEY: ci-only-no-external-ai-calls
         run: |
-          bun run start:vinext -- --host 127.0.0.1 --port 4173 > /tmp/lobo-vinext-preview.log 2>&1 &
+          # Run the actual Cloudflare Worker entrypoint and Static Assets binding.
+          # vite preview only serves the app bundle and bypasses cloudflare/worker.ts.
+          bunx cf dev --port 4173 > /tmp/lobo-cloudflare-preview.log 2>&1 &
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --max-time 8 --silent --show-error --fail http://127.0.0.1:4173/ -o /tmp/lobo-home.html; then
-              echo "vinext Worker preview returned HTTP 200"
+              echo "Cloudflare Worker preview returned HTTP 200"
               break
             fi
             sleep 2
@@ -146,8 +148,8 @@ jobs:
           curl --max-time 8 --silent --show-error --fail -D /tmp/lobo-wasm-headers -o /tmp/lobo-unity.wasm.br http://127.0.0.1:4173/unity/Build/unity.wasm
           grep -Eiq '^content-encoding: br' /tmp/lobo-wasm-headers
           node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; const b=zlib.brotliDecompressSync(fs.readFileSync('/tmp/lobo-unity.wasm.br')); if(b.subarray(0,4).toString() !== '\\0asm') process.exit(1); console.log('Unity WASM Brotli response decoded:',b.length,'bytes')"
-          echo "vinext Worker and Unity WebGL static assets returned HTTP 200"
-          cat /tmp/lobo-vinext-preview.log
+          echo "Cloudflare Worker and Unity WebGL static assets returned HTTP 200"
+          cat /tmp/lobo-cloudflare-preview.log
 
       - name: Check isolated preview deployment credentials
         id: deploy_gate
