@@ -5,6 +5,8 @@ export default defineConfig({
     name: "lobo-preview",
     entrypoint: "./cloudflare/worker.ts",
     compatibilityDate: "2026-12-24",
+    // Cloudflare optimizes placement against D1 and external AI/auth backends.
+    placement: { mode: "smart" },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
