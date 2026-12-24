@@ -1298,7 +1298,6 @@ namespace Lobo.UnityRuntime
             request.npcContext = ("Rola: " + suspect.role + ". Alibi: " + suspect.alibi + ". Zeznanie: " + suspect.testimony).SubstringSafe(600);
             request.previousQuestions = _previousQuestions.ToArray();
             request.evidenceContext = RevealedEvidenceContext();
-            LoboStoryEngine.ApplyApproach(GetWitnessState(suspect.id), _approach);
             _audio?.PlayTypewriter();
             SendTwist(request, "Odpowiedź świadka");
         }
@@ -1395,7 +1394,30 @@ namespace Lobo.UnityRuntime
                     }
                     ApplyTwistResponse(_latestTwist);
                     if (!string.IsNullOrEmpty(request.npcId))
-                        LoboStoryEngine.ApplyConfrontation(GetWitnessState(request.npcId), _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                    {
+                        var witnessState = GetWitnessState(request.npcId);
+                        if (request.type == "interrogate")
+                        {
+                            LoboStoryEngine.ApplyApproach(witnessState, request.interrogationApproach);
+                            if (!string.IsNullOrEmpty(_latestTwist.npcNewState))
+                            {
+                                witnessState.LastServerState = _latestTwist.npcNewState;
+                                witnessState.Mood = LoboStoryEngine.ComputeMood(
+                                    witnessState.Stress, witnessState.Hits, witnessState.Misses, witnessState.LastServerState);
+                            }
+                        }
+                        else if (request.type == "confront")
+                        {
+                            LoboStoryEngine.ApplyConfrontation(
+                                witnessState, _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                        }
+                        else if (request.type == "scan" && !string.IsNullOrEmpty(_latestTwist.npcNewState))
+                        {
+                            witnessState.LastServerState = _latestTwist.npcNewState;
+                            witnessState.Mood = LoboStoryEngine.ComputeMood(
+                                witnessState.Stress, witnessState.Hits, witnessState.Misses, witnessState.LastServerState);
+                        }
+                    }
                     if (request.type == "twist") { _twistsUsed++; _round = LoboClientRules.AdvanceRound(_round); _audio?.PlayAlert(); }
                     else if (request.type == "confront") _audio?.PlayStamp();
                     else if (request.type == "scan") _audio?.PlayPin();
