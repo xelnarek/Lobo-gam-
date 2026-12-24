@@ -16,6 +16,8 @@ assert.ok(Array.isArray(vercel.headers), "Vercel must define static Unity header
 assert.ok(vercel.headers.some((item) => item.source.includes("\\.wasm")), "WebAssembly MIME header must be configured");
 assert.ok(vercel.headers.some((item) => item.source.includes("\\.js")), "Unity loader JavaScript MIME header must be configured");
 assert.ok(vercel.rewrites?.some((item) => item.source === "/unity" && item.destination === "/unity/index.html"), "Unity entry route must resolve to index.html");
+assert.ok(vercel.headers.some((item) => item.source === "/unity/index.html" && item.headers?.some((header) => header.key === "Cache-Control" && header.value.includes("no-store"))), "Unity entry HTML must not be cached across player updates");
+assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.source.includes(".js") || item.source.includes(".data")).every((item) => item.headers?.some((header) => header.key === "Cache-Control" && !header.value.includes("immutable"))), "Unity assets with stable filenames must not be cached as immutable");
 
 const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
 const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
