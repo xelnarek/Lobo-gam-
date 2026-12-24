@@ -105,7 +105,7 @@ namespace Lobo.UnityRuntime
         private void PinLink()
         {
             var witness=FindSuspect(_selectedSuspectId);
-            var clue=_caseData.evidence?.FirstOrDefault(e=>e.id==_selectedEvidenceId);
+            var clue=_caseData?.evidence?.FirstOrDefault(e=>e!=null && e.id==_selectedEvidenceId);
             if(witness==null || !IsUsableEvidence(clue)) return;
             string line=witness.name+"   /   "+clue.title+"   /   "+clue.foundAt;
             if(!_links.Contains(line)) _links.Add(line);
@@ -118,8 +118,9 @@ namespace Lobo.UnityRuntime
             var board=Surface(parent,"Czerwone nici   /   "+_links.Count);
             if(_links.Count==0) Text(board,"Wybierz przedmiot i świadka w zakładce Tropy. Połącz ich w zakładce Świadkowie.");
             foreach(string link in _links.ToArray()) {
-                Text(board,link,15,true,_amber);
-                Action(board,"ODEPNIJ",()=>{_links.Remove(link); ShowGame();});
+                var linkCard = Surface(board);
+                Text(linkCard,link,15,true,_amber);
+                Action(linkCard,"ODEPNIJ POWIĄZANIE",()=>{_links.Remove(link); ShowGame();});
             }
             var note=new TextField("Własna hipoteza") { multiline=true, maxLength=600, value=_notebook };
             note.style.minHeight=94;
@@ -127,6 +128,8 @@ namespace Lobo.UnityRuntime
             board.Add(note);
             Text(board,"Notatka pozostaje na tym urządzeniu do końca sprawy. Jest widoczna dla osób przy stole.",12,false,_muted);
             var log=Surface(parent,"Dziennik czynności");
+            if (_actionNotes.Count == 0) Text(log,"Nie zarejestrowano jeszcze czynności.",14,false,_muted);
+            if (_actionNotes.Count > 40) Text(log,"Ostatnie 40 z "+_actionNotes.Count+" czynności",13,false,_muted);
             foreach(string entry in _actionNotes.AsEnumerable().Reverse().Take(40)) Text(log,entry);
         }
 
