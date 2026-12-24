@@ -16,13 +16,6 @@ async function api(path,method="GET",body) {
   if (!r.ok) throw Error("Netlify "+method+" "+path.split("/")[0]+" HTTP "+r.status);
   return r.status===204 ? null : r.json();
 }
-if (process.argv.includes("--deploy")) {
-  const {execFileSync} = await import("node:child_process");
-  execFileSync("netlify", ["deploy","--build","--prod"], {
-    stdio:"inherit", env:{...process.env, NETLIFY_AUTH_TOKEN:token}
-  });
-  process.exit(0);
-}
 await api("user");
 // Pin the already provisioned production project to this repository. A Netlify
 // project can be linked to the same Git repository and still be the dedicated
@@ -31,8 +24,8 @@ const name="lobo-gam-"+id;
 const expectedSiteId="07f24365-6999-48b4-82a0-2462324e4c3b";
 if(id!=="1506803969") throw Error("Unexpected GitHub repository ID");
 const site=await api("sites/"+expectedSiteId);
-function assertDedicatedSite(site) {
-  if(site.id!==expectedSiteId || site.name!==name || !site.account_id)
+async function assertDedicatedSite(site) {
+  if(site.id!==expectedSiteId || site.name!==name || site.account_id!=="6a69f2e6008e7657086eac1d")
     throw Error("Unexpected Netlify project identity");
   const linkedRepo=site.build_settings?.repo_url;
   if(linkedRepo) {
@@ -48,6 +41,17 @@ function assertDedicatedSite(site) {
     const repoId=String(site.build_settings?.repo_id??"");
     const metadataMatches=provider==="github" && (repoPath==="xelnarek/lobo-gam-" || repoId===id);
     if(onGitHub ? !pathMatches : !metadataMatches) {
+      // A CLI-managed site can have opaque source metadata. Validate the
+      // published deployment separately and never copy secrets in this case.
+      const current = site.published_deploy;
+      const verifiedManual = current?.id === "6b2d0bb768106784b9017789";
+      const fromLobo = /^LOBO xelnarek\/Lobo-gam- [a-f0-9]{40}$/.test(current?.title);
+      if (!onGitHub && provider !== "github" && (verifiedManual || fromLobo)) {
+        const deploy = await api("deploys/"+encodeURIComponent(current.id));
+        if (deploy.site_id === expectedSiteId && deploy.state === "ready" &&
+            !deploy.build_id && (verifiedManual ? !deploy.commit_ref : deploy.title === current.title))
+          return false;
+      }
       console.log("Netlify source identity:", JSON.stringify({
         githubHost:onGitHub, githubProvider:provider==="github",
         repositoryPathMatches:repoPath==="xelnarek/lobo-gam-",
@@ -57,9 +61,22 @@ function assertDedicatedSite(site) {
     }
   }
 }
-assertDedicatedSite(site);
+const syncEnvironment = await assertDedicatedSite(site) !== false;
+if (process.argv.includes("--deploy")) {
+  if (process.env.NETLIFY_SITE_ID !== expectedSiteId) throw Error("Unexpected deploy target");
+  const {execFileSync} = await import("node:child_process");
+  execFileSync("netlify", ["deploy","--build","--prod","--message","LOBO xelnarek/Lobo-gam- "+process.env.GITHUB_SHA], {
+    stdio:"inherit", env:{...process.env, NETLIFY_AUTH_TOKEN:token}
+  });
+  process.exit(0);
+}
+
 appendFileSync(output,"site="+site.id+"\nurl=https://"+name+".netlify.app\n");
 console.log("Site: https://"+name+".netlify.app");
+if (!syncEnvironment) {
+  console.log("Keeping the verified manual project's existing configuration");
+  process.exit(0);
+}
 const config=JSON.parse(readFileSync("firebase-applet-config.json","utf8"));
 const vars={};
 for(const key of ["GEMINI_API_KEY","GEMINI_MODEL","GEMINI_TTS_MODEL","OPENAI_API_KEY","OPENAI_MODEL","AI_PROVIDER","SQL_HOST","SQL_PORT","SQL_DB_NAME","SQL_USER","SQL_PASSWORD","SQL_SSL","UPSTASH_REDIS_REST_URL","UPSTASH_REDIS_REST_TOKEN"]) {
