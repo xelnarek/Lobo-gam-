@@ -71,7 +71,10 @@ namespace Lobo.UnityEditor
             string css = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "Player.css.txt"));
             html = html.Replace("</head>", "<style>" + css + "</style></head>")
                 .Replace("en-us", "pl")
-                .Replace("var script = document.createElement", "config.devicePixelRatio = 1; var script = document.createElement");
+                .Replace("var script = document.createElement",
+                    "const viewportPixels = Math.max(1, innerWidth * innerHeight); " +
+                    "window.loboRenderScale = Math.max(1, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / viewportPixels))); " +
+                    "config.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
             File.WriteAllText(index, html.Replace("<head>", "<head><base href=\"/unity/\">"));
 
             Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");

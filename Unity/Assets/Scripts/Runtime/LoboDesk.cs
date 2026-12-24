@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -65,11 +66,21 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string, LoboWitnessState> _witnessStates = new Dictionary<string, LoboWitnessState>();
         private readonly Dictionary<string, Texture2D> _portraitCache = new Dictionary<string, Texture2D>();
 
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern float LoboWebRenderScale();
+        #endif
+
         private void ScalePanel()
         {
             _width = Screen.width;
             _height = Screen.height;
-            _panelSettings.scale = LoboClientRules.UiScale(_width, _height);
+            float resolutionScale = 1f;
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            resolutionScale = Mathf.Max(1f, LoboWebRenderScale());
+            #endif
+            _panelSettings.scale = resolutionScale * LoboClientRules.UiScale(
+                Mathf.RoundToInt(_width / resolutionScale), Mathf.RoundToInt(_height / resolutionScale));
         }
 
         private void UpdateRoom()
@@ -78,10 +89,6 @@ namespace Lobo.UnityRuntime
             {
                 ScalePanel();
                 ApplyGraphics();
-                // Recreate the responsive columns only when the viewport changes.
-                if (_screen == "menu") ShowMenu();
-                else if (_screen == "game" && !_busy && !_showSecret && !_ballotOpen) ShowGame();
-                else if (_screen == "finale" && _finale != null) ShowFinale();
             }
 
             UpdateAudioConfig();
@@ -1171,9 +1178,21 @@ namespace Lobo.UnityRuntime
                         Action(card, "OTWÓRZ KOLEJNĄ RUNDĘ", AdvanceRemoteInvestigation).SetEnabled(!_remoteBusy);
                     foreach (var witness in dossier.suspects ?? Array.Empty<LoboSuspect>())
                         if (witness != null) Text(card, witness.name + " — " + witness.alibi, 14, false, _paper);
+                    var evidenceBoard = Surface(card, "Wspólne dowody");
                     foreach (var clue in dossier.evidence ?? Array.Empty<LoboEvidence>())
-                        if (clue != null && clue.isRevealed && !clue.burned && clue.unlockRound <= _remoteRoom.Round)
-                            Text(card, clue.title + " — " + clue.description, 14, false, _paper);
+                    {
+                        if (clue == null) continue;
+                        if (clue.burned)
+                            Text(evidenceBoard, clue.title + " · utracony", 13, false, _muted);
+                        else if (_remoteRoom.Round < clue.unlockRound)
+                            Text(evidenceBoard, "Dowód dostępny od rundy " + clue.unlockRound, 13, false, _muted);
+                        else if (clue.isRevealed)
+                            Text(evidenceBoard, clue.title + " — " + clue.description, 14, false, _paper);
+                        else if (isHost && _remoteRoom.Phase == "round")
+                            Action(evidenceBoard, "UJAWNIJ · " + clue.title, () => RevealRemoteEvidence(clue.id)).SetEnabled(!_remoteBusy);
+                        else
+                            Text(evidenceBoard, "Dowód oczekuje na ujawnienie przez gospodarza.", 13, false, _muted);
+                    }
                     if (_remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator))
                     {
                         if (_onlineRole == null)
@@ -1405,6 +1424,27 @@ namespace Lobo.UnityRuntime
                     PollRemoteRoomNow();
                 }, RemoteInvestigationFailed));
             }, RemoteInvestigationFailed, host.IdToken));
+        }
+
+        private void RevealRemoteEvidence(string clueId)
+        {
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid || room.Phase != "round") return;
+            var dossier = JsonUtility.FromJson<LoboIntroResponse>(JsonUtility.ToJson(room.CaseFile));
+            var clue = dossier.evidence?.FirstOrDefault(candidate => candidate != null && candidate.id == clueId);
+            if (clue == null || clue.burned || clue.isRevealed || clue.unlockRound > room.Round) return;
+
+            clue.isRevealed = true;
+            _remoteBusy = true;
+            _remoteStatus = "Ujawnianie dowodu…";
+            ShowMenu();
+            StartCoroutine(_firebase.PublishRemoteEvidence(room, host, dossier, () =>
+            {
+                _remoteBusy = false;
+                _remoteStatus = "Dowód dostępny dla całego pokoju.";
+                PollRemoteRoomNow();
+            }, RemoteInvestigationFailed));
         }
 
         private void SubmitRemoteVoteFlow(string targetUid)

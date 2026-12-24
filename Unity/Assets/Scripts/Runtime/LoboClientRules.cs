@@ -218,5 +218,12 @@ namespace Lobo.UnityRuntime
         }
 
         public static bool TwoColumns(int width, float scale) => width / Math.Max(.1f, scale) >= 800f;
+
+        public static int MenuColumns(float contentWidth)
+        {
+            if (contentWidth >= 688f) return 4;
+            if (contentWidth >= 296f) return 2;
+            return 1;
+        }
     }
 }

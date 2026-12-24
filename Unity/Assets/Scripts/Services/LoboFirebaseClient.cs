@@ -417,6 +417,21 @@ namespace Lobo.UnityRuntime
             yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
         }
 
+        public IEnumerator PublishRemoteEvidence(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            LoboIntroResponse dossier, Action onSuccess, Action<string> onError)
+        {
+            if (room.Phase != "round" || room.HostUid != host.Uid || string.IsNullOrEmpty(room.UpdateTime))
+            {
+                onError("Nie można teraz odtajnić dowodu.");
+                yield break;
+            }
+            var url = FirestoreBaseUrl() + "/rooms/" + room.Code + "?updateMask.fieldPaths=unityCaseFile"
+                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
+            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
+            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + StringField("unityCaseFile", encoded) + "}}",
+                host.IdToken, _ => onSuccess(), onError);
+        }
+
         public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,
             Action<string> onSuccess, Action<string> onError)
         {
