@@ -70,7 +70,7 @@ test('rejects invalid signatures, unknown key IDs, malformed tokens and absent b
   const valid = makeToken();
   const [header, payload, signature] = valid.split('.');
   const invalidSignature = `${header}.${payload}.${b64url('not-a-signature')}`;
-  const [validHeader, validPayload] = valid.split('.');
+  const [, validPayload] = valid.split('.');
   const unknownKeyHeader = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'other-key' }));
   const unknownKeyInput = `${unknownKeyHeader}.${validPayload}`;
   const badKid = `${unknownKeyInput}.${sign('RSA-SHA256', Buffer.from(unknownKeyInput), privateKey).toString('base64url')}`;
