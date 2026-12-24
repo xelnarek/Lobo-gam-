@@ -1,0 +1,38 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace Lobo.UnityEditor
+{
+    public static class LoboBuild
+    {
+        [MenuItem("LOBO/Build/WebGL")]
+        public static void BuildWebGl()
+        {
+            string unityProject = Directory.GetParent(Application.dataPath).FullName;
+            string repositoryRoot = Directory.GetParent(unityProject).FullName;
+            string outputPath = Path.Combine(repositoryRoot, "public", "unity");
+
+            Directory.CreateDirectory(outputPath);
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/LOBO.unity" },
+                locationPathName = outputPath,
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                throw new BuildFailedException(
+                    $"LOBO WebGL build failed: {report.summary.result}; " +
+                    $"errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
+            }
+
+            Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");
+        }
+    }
+}
