@@ -7,6 +7,11 @@ assert.equal(projectVersion, "m_EditorVersion: 6000.6.12f1", "Unity editor versi
 
 const manifest = JSON.parse(read("Unity/Packages/manifest.json"));
 assert.ok(manifest.dependencies && typeof manifest.dependencies === "object", "Unity package manifest must be valid JSON");
+for (const name of ["audio", "jsonserialize", "particlesystem", "physics", "uielements", "unitywebrequest", "unitywebrequestaudio"]) {
+  const key = `com.unity.modules.${name}`;
+  assert.ok(manifest.dependencies[key], `Missing Unity player dependency: ${key}`);
+}
+
 
 const firebase = JSON.parse(read("Unity/Assets/Resources/LoboFirebaseConfig.json"));
 assert.ok(firebase.projectId && firebase.apiKey && firebase.authDomain, "public Firebase config must include the web app fields");
