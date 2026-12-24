@@ -20,6 +20,11 @@ on:
       - "scripts/verify-unity-hosting.test.mjs"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
+    inputs:
+      publish_production:
+        description: "Publish to production (uses Netlify production credits)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +38,7 @@ jobs:
     # Never sync deployment credentials/configuration until the actual Unity
     # WebGL artifact exists. The build remains useful when the host is blocked.
     needs: [webgl, release]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.config.outputs.site }}
@@ -132,7 +138,9 @@ jobs:
           find public/unity -maxdepth 3 -type f | head -50
 
       - name: Stamp and verify the exact source commit
-        run: node scripts/prepare-unity-webgl.mjs --stamp
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" public/unity
+          node scripts/prepare-unity-webgl.mjs --stamp
 
       - name: Upload Unity WebGL build artifact
         uses: actions/upload-artifact@v4
@@ -180,6 +188,7 @@ jobs:
 
   publish:
     needs: [configure, webgl, release]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
