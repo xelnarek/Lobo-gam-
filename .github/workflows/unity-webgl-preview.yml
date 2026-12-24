@@ -1,4 +1,4 @@
-name: LOBO Netlify
+name: LOBO Unity WebGL for Vercel
 
 on:
   push:
@@ -7,15 +7,13 @@ on:
       - "Unity/Assets/**"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
-      - "netlify.toml"
       - "package.json"
       - "bun.lock"
       - "next.config.ts"
+      - "vercel.json"
       - "public/**"
-      - "netlify/database/**"
       - "app/**"
       - "src/**"
-      - "scripts/netlify-env.mjs"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
       - "scripts/vercel-unity/**"
@@ -26,25 +24,17 @@ on:
       - "Unity/Assets/**"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
-      - "netlify.toml"
       - "package.json"
       - "bun.lock"
       - "next.config.ts"
       - "public/**"
-      - "netlify/database/**"
       - "app/**"
       - "src/**"
-      - "scripts/netlify-env.mjs"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
       - "scripts/vercel-unity/**"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
-    inputs:
-      publish_production:
-        description: "Publish to production (uses Netlify production credits)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -52,48 +42,9 @@ permissions:
 concurrency:
   # PR validation must not replace a queued main release build.
   group: lobo-unity-webgl-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  configure:
-    # Sync deployment configuration only after the verified Unity WebGL
-    # artifact and immutable package are ready.
-    needs: [webgl, release]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_production == true
-    runs-on: ubuntu-latest
-    outputs:
-      site: ${{ steps.config.outputs.site }}
-      url: ${{ steps.config.outputs.url }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - id: config
-        run: node scripts/netlify-env.mjs
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          AI_PROVIDER: ${{ secrets.AI_PROVIDER }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-          GEMINI_TTS_MODEL: ${{ secrets.GEMINI_TTS_MODEL }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
-          NEXT_PUBLIC_FIREBASE_DATABASE_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_DATABASE_ID }}
-          SQL_HOST: ${{ secrets.SQL_HOST }}
-          SQL_PORT: ${{ secrets.SQL_PORT }}
-          SQL_USER: ${{ secrets.SQL_USER }}
-          SQL_PASSWORD: ${{ secrets.SQL_PASSWORD }}
-          SQL_DB_NAME: ${{ secrets.SQL_DB_NAME }}
-          SQL_SSL: ${{ secrets.SQL_SSL }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-
   webgl:
     name: Build Unity WebGL
     runs-on: ubuntu-latest
@@ -215,42 +166,3 @@ jobs:
               --notes "Verified WebGL player for source commit ${GITHUB_SHA}. Includes a server-only deterministic archive engine for Vercel. Never place the engine in public/unity." \
               --prerelease --latest=false
           fi
-
-  publish:
-    needs: [configure, webgl, release]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_production == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: LOBO-Unity-WebGL
-          path: public/unity
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: npm install --global netlify-cli@latest
-      - name: Publish Next.js with Unity
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ needs.configure.outputs.site }}
-        run: node scripts/netlify-env.mjs --deploy
-      - name: Verify public routes
-        env:
-          URL: ${{ needs.configure.outputs.url }}
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 5 "$URL/" -o /tmp/game.html
-          curl -fsSL --retry 5 "$URL/unity/" -o /tmp/player.html
-          grep -q 'createUnityInstance' /tmp/player.html
-          curl -fsSL "$URL/unity/Build/unity.loader.js" -o /tmp/loader.js
-          curl -fsSI "$URL/unity/Build/unity.wasm" | grep -iq 'content-type: application/wasm'
-          curl -fsSL "$URL/api/health" | jq -e '{encryptionConfigured,geminiConfigured,openaiConfigured,firebaseConfigured,sqlConfigured,ttsConfigured} | ., all'
-          curl -fsSL "$URL/api/archive?scope=leaderboard" | jq -e '.leaderboard | type == "array"'
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/archive")" = 401
-          echo "$URL/ and $URL/unity/" >> "$GITHUB_STEP_SUMMARY"
