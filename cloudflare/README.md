@@ -2,28 +2,32 @@
 
 This directory contains isolated Cloudflare migration assets. It is not the production deployment.
 
-- Target D1 database: `lobo-preview-eu` (EU jurisdiction).
+- Target D1 database: `lobo-preview-eu` (EU jurisdiction; Cloudflare reports Warsaw as the serving colo).
 - Migration `migrations/0001_archive.sql` creates the four archive/statistics tables matching the current PostgreSQL Drizzle schema.
-- The migration is additive and intended for an empty preview database only.
-- It does not import, alter, or delete production data.
-- `src/archive.ts` implements D1 archive persistence, history, stats, leaderboard, and clearing.
+- Migration `migrations/0002_rate_limit.sql` adds a shared D1 counter table for AI endpoint rate limiting.
+- Both migrations are applied to the empty preview database. No production records were imported, changed, or deleted.
+- `src/archive.ts` implements D1 archive persistence, history, stats, leaderboard, and clearing. Solo-case writes and stat increments use a single D1 batch transaction.
 - `src/archive-handler.ts` implements the authenticated archive API contract independently of a framework entrypoint.
-- `src/firebase-auth.ts` verifies Firebase ID tokens with Workers Web Crypto (RS256), including issuer, audience, expiry, issue time, auth time, key ID, and signature checks.
+- `src/firebase-auth.ts` verifies Firebase ID tokens with Workers Web Crypto (RS256), including issuer, audience, expiry, issue time, auth time, key ID, and signature checks. Google signing keys are cached according to their cache headers and refreshed on unknown key IDs.
 - `src/crypto.ts` preserves the legacy AES-256-GCM wire format; compatibility tests verify old Node seals can be opened by Web Crypto and vice versa.
-- The current Next.js routes still use their original PostgreSQL and Node.js paths. The D1 handler and Workers auth module are tested but are not yet wired into the live app.
+- `src/rate-limit.ts` implements per-IP, fixed-window D1 rate limiting for the AI generation and TTS endpoints.
+- `worker.ts` routes `/api/archive` to D1, applies shared rate limits to AI/TTS routes, and delegates other requests to vinext.
+- `cloudflare.config.ts` declares the isolated Worker, D1 binding, secret bindings, and observability.
+- `cloudflare.config.ts` and `vite.config.ts` were generated with the non-destructive vinext initializer. Existing Next.js scripts and Vercel deployment remain in place.
+- The existing Next.js routes retain their original PostgreSQL and Node.js implementations for the old deployment. Cloudflare preview routes are handled by the Worker wrapper.
 - Firebase remains the source of truth for rooms, membership, game state, and live multiplayer synchronization.
 - Keep the existing `APP_SECRET` unchanged. Never put secrets in this directory, GitHub Actions logs, or client bundles.
 
 ## Validation
 
-The preview CI checks the existing app baseline, D1 migration schema, archive repository, archive HTTP handler, Firebase token verification, and AES-GCM wire compatibility. Node-based adapter tests are useful but do not replace runtime tests inside Workers.
+Preview CI checks the original Next.js build, vinext compatibility, TypeScript, unit tests, D1 migration schema, D1 archive API, Firebase token verification, AES-GCM wire compatibility, D1 rate limiting, and the vinext Worker build/preview smoke test. Node-based adapter tests do not replace runtime validation against the deployed Worker and real bindings.
 
 ## Remaining migration gates
 
-1. Initialize vinext non-destructively and configure a dedicated preview Worker with the D1 binding.
-2. Wire the D1 handler into the app's `/api/archive` route while preserving the original PostgreSQL route for existing deployments.
-3. Replace remaining Node-only APIs in the routes needed for the Worker target; validate Gemini calls, rate limiting, and all required game endpoints.
-4. Add Workers-runtime tests with real D1 bindings.
-5. Deploy only to the isolated preview Worker and run end-to-end tests before considering any production migration.
+1. Configure the preview Worker secrets (`APP_SECRET`, `GEMINI_API_KEY`; optionally `OPENAI_API_KEY`) without changing their production counterparts.
+2. Finish the vinext Worker build and local preview smoke test; resolve any Worker-runtime gaps in the game API routes.
+3. Deploy only the isolated `lobo-preview` Worker and verify the actual D1 binding and secrets.
+4. Test game creation, all solo modes, Pass & Play, multiplayer, sealed player secrets, Gemini fallback/TTS, archive, and rate limiting end to end.
+5. Only consider migration after backup, data import validation, and rollback testing.
 
-Never deploy this preview to the existing production Worker or Vercel project. Do not migrate production records until backup, import validation, and rollback have been tested.
+The preview must never deploy over the existing Vercel production project. No production data migration has been performed.
