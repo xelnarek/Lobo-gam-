@@ -444,7 +444,6 @@ namespace Lobo.UnityRuntime
                 _finale = null;
                 _latestTwist = null;
                 _hardcoreFailed = state.hardcoreFailed;
-                _interrogationDeadline = -1;
                 _experienceCaseKey = "";
                 EnsureDispatchEpisode();
                 _dispatchAct = Math.Max(1, Math.Min(3, state.dispatchAct));
