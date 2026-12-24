@@ -19,12 +19,18 @@ namespace Lobo.UnityRuntime
         {
             _width = Screen.width;
             _height = Screen.height;
-            _panelSettings.scale = Mathf.Clamp(Mathf.Min(_width / 368f, _height / 620f), .65f, 2f);
+            _panelSettings.scale = LoboClientRules.UiScale(_width, _height);
         }
 
         private void UpdateRoom()
         {
-            if (_width != Screen.width || _height != Screen.height) ScalePanel();
+            if (_width != Screen.width || _height != Screen.height) {
+                ScalePanel();
+                // Recreate the responsive columns only when the viewport changes.
+                if (_screen == "menu") ShowMenu();
+                else if (_screen == "game" && !_busy && !_showSecret && !_ballotOpen) ShowGame();
+                else if (_screen == "finale" && _finale != null) ShowFinale();
+            }
             if (_office == null) return;
             float t = _motionReduced ? 0f : Time.unscaledTime;
             bool menu = _screen == "menu";
@@ -36,7 +42,7 @@ namespace Lobo.UnityRuntime
             Vector3 focus = menu ? new Vector3(-1.6f,2.25f,1.8f) : new Vector3(.3f,2.8f,2f);
             _office.transform.rotation = Quaternion.Slerp(_office.transform.rotation,
                 Quaternion.LookRotation(focus - _office.transform.position), blend);
-            if (_scanLine != null) _scanLine.style.display = _motionReduced ? DisplayStyle.None : DisplayStyle.Flex;
+
         }
 
         private void DressRoom(Camera camera, Material brass, Material paper, Material wood)
@@ -63,6 +69,17 @@ namespace Lobo.UnityRuntime
                 CreateBlock("Portrait",new Vector3(x,y+.11f,2.72f),new Vector3(.14f,.18f,.012f),paper);
                 CreateBlock("Coat",new Vector3(x,y-.10f,2.72f),new Vector3(.29f,.10f,.012f),paper);
                 CreateBlock("Index",new Vector3(x,y-.24f,2.72f),new Vector3(.32f,.022f,.012f),steel);
+            }
+            // Simple static silhouettes add depth without adding runtime physics.
+            for(int i=0;i<3;i++) {
+                float x=-5.25f-i*.52f;
+                CreateBlock("Archive cabinet",new Vector3(x,1.18f,2.7f),new Vector3(.46f,2.3f,.62f),steel);
+                for(int drawer=0;drawer<4;drawer++) {
+                    float y=.36f+drawer*.55f;
+                    CreateBlock("Archive drawer",new Vector3(x,y,2.36f),new Vector3(.43f,.48f,.045f),wood);
+                    CreateBlock("Drawer label",new Vector3(x,y+.09f,2.325f),new Vector3(.18f,.06f,.012f),paper);
+                    CreateBlock("Drawer handle",new Vector3(x,y-.07f,2.29f),new Vector3(.17f,.035f,.055f),brass);
+                }
             }
             CreateBlock("Lamp base",new Vector3(3.6f,.98f,-.4f),new Vector3(.55f,.13f,.52f),brass);
             CreateBlock("Lamp stem",new Vector3(3.6f,1.91f,-.4f),new Vector3(.048f,1.84f,.048f),brass);
@@ -92,7 +109,7 @@ namespace Lobo.UnityRuntime
         {
             var witness=FindSuspect(_selectedSuspectId);
             var clue=_caseData.evidence?.FirstOrDefault(e=>e.id==_selectedEvidenceId);
-            if(witness==null || clue==null || clue.burned || _burnedEvidence.Contains(clue.id) || clue.unlockRound > _round || !_revealedEvidence.Contains(clue.id)) return;
+            if(witness==null || !IsUsableEvidence(clue)) return;
             string line=witness.name+"   /   "+clue.title+"   /   "+clue.foundAt;
             if(!_links.Contains(line)) _links.Add(line);
             _fileTab=3;
@@ -103,7 +120,7 @@ namespace Lobo.UnityRuntime
         {
             var board=Surface(parent,"Czerwone nici   /   "+_links.Count);
             if(_links.Count==0) Text(board,"Wybierz przedmiot i świadka w zakładce Tropy. Połącz ich w zakładce Świadkowie.");
-            foreach(string link in _links) {
+            foreach(string link in _links.ToArray()) {
                 Text(board,link,15,true,_amber);
                 Action(board,"ODEPNIJ",()=>{_links.Remove(link); ShowGame();});
             }
@@ -120,9 +137,10 @@ namespace Lobo.UnityRuntime
         {
             var card=Surface(parent,"02:17   /   Zdjęcie z jutra");
             if (_dispatch.Length>0) { Text(card,_dispatch); return; }
+            if (_hardcoreFailed) { Text(card,"Sprawa zakończona. Otwórz werdykt."); return; }
             Text(card,"Na odwrocie są dwie linie pisma. Jedna znika pod światłem. Zdążysz odczytać tylko jedną.");
             Action(card,"POD LAMPĘ    /    +12 napięcia",()=>{
-                var clue=_caseData.evidence?.FirstOrDefault(e=>e!=null && !_revealedEvidence.Contains(e.id) && !_burnedEvidence.Contains(e.id) && !e.burned && e.unlockRound<=_round);
+                var clue=_caseData.evidence?.FirstOrDefault(e=>e!=null && !_revealedEvidence.Contains(e.id) && LoboClientRules.CanRevealEvidence(e.id,e.burned,e.unlockRound,_round,_burnedEvidence));
                 if(clue==null) { _status="Brak dostępnych śladów. Spróbuj w kolejnej rundzie."; ShowGame(); return; }
                 _selectedEvidenceId=clue.id;
                 _revealedEvidence.Add(clue.id);

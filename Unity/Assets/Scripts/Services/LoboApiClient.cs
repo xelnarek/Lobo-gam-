@@ -30,7 +30,7 @@ namespace Lobo.UnityRuntime
                     return current.GetLeftPart(UriPartial.Authority) + "/";
                 }
 #endif
-                return "https://lobo-gam.vercel.app/";
+                return "https://lobo-gam-1506803969.netlify.app/";
             }
         }
 

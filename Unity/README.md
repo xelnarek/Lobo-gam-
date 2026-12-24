@@ -53,8 +53,12 @@ The Next.js app and its backend must remain available until these functions have
 
 ## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` na gałęzi `main` publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Zmiany w app i src także uruchamiają publikację.
+Workflow `.github/workflows/unity-webgl-preview.yml` najpierw kompiluje i zapisuje niezależny artefakt WebGL. Dopiero po sukcesie kompilacji konfiguruje właściwy projekt Netlify i publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Zmiany w app i src także uruchamiają publikację.
 
 W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 
 Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. Paczka jest dostępna przez 14 dni. Po publikacji sprawdź /api/health, utworzenie sprawy, finał, lektora, dołączenie drugiego urządzenia do pokoju oraz zapis i odczyt archiwum. Sam status konfiguracji nie sprawdza poprawności danych logowania.
+
+### Walidacja klienta
+
+`LoboClientRules.cs` współdzieli reguły dostępności dowodów, limitów zwrotów, prześwietlenia alibi oraz skalowania dotykowego z zestawem .NET SmokeTests. Testy nie zastępują kompilacji Unity i testu użytkownika. Przy zmianie połączenia Netlify nie należy nadpisywać starej produkcji wersją Next.js bez sprawdzonego artefaktu WebGL; do tego czasu zachowujemy oba wejścia.

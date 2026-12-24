@@ -28,6 +28,9 @@ concurrency:
 
 jobs:
   configure:
+    # Never sync deployment credentials/configuration until the actual Unity
+    # WebGL artifact exists. The build remains useful when the host is blocked.
+    needs: webgl
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.config.outputs.site }}
@@ -63,7 +66,6 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
 
   webgl:
-    needs: configure
     name: Build Unity WebGL
     runs-on: ubuntu-latest
     timeout-minutes: 90

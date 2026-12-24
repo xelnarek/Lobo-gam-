@@ -1,4 +1,5 @@
 using Lobo.Game.Core;
+using Lobo.UnityRuntime;
 
 static void Check(bool condition, string message)
 {
@@ -56,4 +57,17 @@ Check(
     "wrong confrontation burns the evidence and increases pressure"
 );
 
+Check(LoboClientRules.CanUseEvidence("clue", false, 1, 1, new[]{"clue"}, Array.Empty<string>()), "revealed evidence can be used");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 2, 1, new[]{"clue"}, Array.Empty<string>()), "locked evidence cannot be used before its round");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, new[]{"clue"}, new[]{"clue"}), "burned evidence cannot be reused");
+Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, Array.Empty<string>(), Array.Empty<string>()), "unrevealed evidence cannot be confronted");
+Check(!LoboClientRules.CanRevealEvidence("clue", true, 1, 2, Array.Empty<string>()), "burned card cannot be revealed");
+Check(LoboClientRules.CanRequestTwist(4,5,false) && !LoboClientRules.CanRequestTwist(5,5,false), "twist budget has a hard end");
+Check(!LoboClientRules.CanRequestTwist(0,5,true), "failed case cannot trigger additional twists");
+Check(LoboClientRules.CanScan(0,true,false) && !LoboClientRules.CanScan(1,true,false), "scan is a single-use special ability");
+Check(!LoboClientRules.CanScan(0,false,false), "disabled special ability remains disabled");
+Check(LoboClientRules.AdvanceRound(5)==6 && LoboClientRules.AdvanceRound(6)==6, "round never exceeds server bounds");
+Check(LoboClientRules.UiScale(844,390)>=.8f, "landscape phone retains touch-sized controls");
+Check(!LoboClientRules.TwoColumns(390,LoboClientRules.UiScale(390,844)), "portrait phone uses one column");
+Check(LoboClientRules.TwoColumns(1920,LoboClientRules.UiScale(1920,1080)), "desktop uses two columns");
 Console.WriteLine("LOBO Unity core smoke checks: OK");

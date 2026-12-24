@@ -21,6 +21,8 @@ namespace Lobo.UnityRuntime
     public sealed class LoboTtsClient : MonoBehaviour
     {
         private AudioSource _source;
+        private AudioClip _activeClip;
+        private int _generation;
 
         private void Awake()
         {
@@ -40,6 +42,8 @@ namespace Lobo.UnityRuntime
             Action<string> onError = null)
         {
             if (string.IsNullOrWhiteSpace(text)) yield break;
+            Stop();
+            int generation = _generation;
             string safeText = text.Trim();
             if (safeText.Length > 2400) safeText = safeText.Substring(0, 2400);
 
@@ -62,6 +66,7 @@ namespace Lobo.UnityRuntime
 
                 yield return request.SendWebRequest();
 
+                if (generation != _generation) yield break;
                 if (request.result != UnityWebRequest.Result.Success)
                 {
                     onError?.Invoke("Lektor AI: " + request.responseCode + " " + request.error);
@@ -76,14 +81,19 @@ namespace Lobo.UnityRuntime
                 }
 
                 _source.volume = Mathf.Clamp01(volume);
-                _source.Stop();
-                _source.PlayOneShot(clip);
+                _activeClip = clip;
+                _source.clip = clip;
+                _source.Play();
             }
         }
 
+        private void OnDestroy() { Stop(); }
+
         public void Stop()
         {
-            if (_source != null) _source.Stop();
+            ++_generation; // a delayed network response cannot play after a later action or mute
+            if (_source != null) { _source.Stop(); _source.clip = null; }
+            if (_activeClip != null) { Destroy(_activeClip); _activeClip = null; }
         }
     }
 }
