@@ -17,6 +17,13 @@ namespace Lobo.UnityEditor
 
             Directory.CreateDirectory(outputPath);
 
+            // Vercel serves the Unity player as static files. Development builds
+            // are uncompressed; keep release builds on the same safe MIME path
+            // until the host is configured for pre-compressed .br/.gz assets.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.productName = "LOBO — Tajne Akta";
+
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/LOBO.unity" },
