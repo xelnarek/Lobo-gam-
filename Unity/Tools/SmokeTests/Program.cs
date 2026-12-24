@@ -146,5 +146,11 @@ var passPlaySave = new LoboSaveState
 };
 LoboSaveStore.PrepareForSave(passPlaySave);
 Check(!LoboSaveStore.CanResume(passPlaySave), "Pass & Play identities are never restored from an offline save");
+validSave.elapsedSeconds = 925;
+validSave.interrogationRemainingSeconds = 17;
+LoboSaveStore.PrepareForSave(validSave);
+Check(LoboSaveStore.CanResume(validSave), "save retains elapsed time and active interrogation timer");
+validSave.elapsedSeconds++;
+Check(!LoboSaveStore.CanResume(validSave), "save checksum protects elapsed time and timer state");
 
 Console.WriteLine("LOBO Unity core smoke checks: OK");
