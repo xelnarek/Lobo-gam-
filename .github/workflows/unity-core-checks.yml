@@ -7,6 +7,7 @@ on:
       - "Unity/Assets/Scripts/Core/**"
       - "Unity/Assets/Scripts/Runtime/**"
       - "Unity/Assets/Scripts/Services/**"
+      - "Unity/Assets/Resources/**"
       - "Unity/Assets/Editor/**"
       - "Unity/Tools/SmokeTests/**"
       - "scripts/verify-unity-structure.mjs"
@@ -16,8 +17,10 @@ on:
       - "Unity/Assets/Scripts/Core/**"
       - "Unity/Assets/Scripts/Runtime/**"
       - "Unity/Assets/Scripts/Services/**"
+      - "Unity/Assets/Resources/**"
       - "Unity/Assets/Editor/**"
       - "Unity/Tools/SmokeTests/**"
+      - "scripts/verify-unity-structure.mjs"
       - ".github/workflows/unity-core-checks.yml"
   workflow_dispatch:
 

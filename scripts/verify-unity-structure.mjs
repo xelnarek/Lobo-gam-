@@ -12,7 +12,6 @@ for (const name of ["audio", "jsonserialize", "particlesystem", "physics", "uiel
   assert.ok(manifest.dependencies[key], `Missing Unity player dependency: ${key}`);
 }
 
-
 const firebase = JSON.parse(read("Unity/Assets/Resources/LoboFirebaseConfig.json"));
 assert.ok(firebase.projectId && firebase.apiKey && firebase.authDomain, "public Firebase config must include the web app fields");
 
@@ -25,6 +24,14 @@ assert.ok(vercel.headers.some((item) => item.source === "/unity/index.html" && i
 assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.source.includes(".js") || item.source.includes(".data")).every((item) => item.headers?.some((header) => header.key === "Cache-Control" && !header.value.includes("immutable"))), "Unity assets with stable filenames must not be cached as immutable");
 
 const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
+const desk = read("Unity/Assets/Scripts/Runtime/LoboDesk.cs");
+const rules = read("Unity/Assets/Scripts/Runtime/LoboClientRules.cs");
+const palettes = read("Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs");
+const story = read("Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs");
+const save = read("Unity/Assets/Scripts/Runtime/LoboSaveStore.cs");
+const textures = read("Unity/Assets/Scripts/Runtime/LoboTextures.cs");
+const audio = read("Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs");
+const themeTss = read("Unity/Assets/Resources/LoboTheme.tss");
 const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
 const api = read("Unity/Assets/Scripts/Services/LoboApiClient.cs");
 const auth = read("Unity/Assets/Scripts/Services/LoboFirebaseClient.cs");
@@ -47,8 +54,52 @@ for (const required of [
   "CreateEvidencePin",
   "LoboTtsClient",
   "SpeakNarration",
+  "LoboAudioEngine",
+  "ApplyThemePalette",
+  "BuildNewspaperEdition",
+  "DrawIntroSequence",
+  "ResumeSavedCase",
 ]) {
   assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
+}
+
+for (const requiredDesk of [
+  "RebuildDynamicThreads3D",
+  "RunBoardAnalysis",
+  "EnsureDispatchEpisode",
+  "ResolvePassPlayBallot",
+  "ExecuteSabotage",
+  "SaveCurrentProgress",
+  "ResumeSavedCase",
+  "DrawIntroSequence",
+  "GetSuspectPortrait",
+]) {
+  assert.ok(desk.includes(requiredDesk), `Unity desk partial is missing ${requiredDesk}`);
+}
+
+for (const requiredRule of ["ResolveVotes", "ApplySabotage", "CanSabotage", "HeartbeatBpm", "VignetteAlpha"]) {
+  assert.ok(rules.includes(requiredRule), `LoboClientRules is missing ${requiredRule}`);
+}
+for (const requiredPalette of ["prl", "classic", "spy", "wesele", "biuro", "rod", "hotel", "horror", "occult", "scifi", "cyber", "fantasy", "custom"]) {
+  assert.ok(palettes.includes(`"${requiredPalette}"`), `LoboThemePalettes is missing theme ${requiredPalette}`);
+}
+for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewspaperEdition", "ApplyConfrontation", "MoodLabelPl"]) {
+  assert.ok(story.includes(requiredStory), `LoboStoryEngine is missing ${requiredStory}`);
+}
+assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play"), "LoboSaveStore must checksum saves and exclude pass_play tokens");
+assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
+assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
+assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
+
+// Guard .meta files exist for every new Unity runtime script.
+for (const script of [
+  "Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs.meta",
+  "Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs.meta",
+  "Unity/Assets/Scripts/Runtime/LoboSaveStore.cs.meta",
+  "Unity/Assets/Scripts/Runtime/LoboTextures.cs.meta",
+  "Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs.meta",
+]) {
+  assert.ok(existsSync(script), `Missing Unity .meta file: ${script}`);
 }
 
 for (const endpoint of ["api/gm/intro", "api/gm/twist", "api/gm/finale"]) {
@@ -71,6 +122,13 @@ for (const path of forbiddenPlayerFiles) {
 }
 for (const [path, source] of [
   ["Unity/Assets/Scripts/Runtime/LoboUnityShell.cs", shell],
+  ["Unity/Assets/Scripts/Runtime/LoboDesk.cs", desk],
+  ["Unity/Assets/Scripts/Runtime/LoboClientRules.cs", rules],
+  ["Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs", palettes],
+  ["Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs", story],
+  ["Unity/Assets/Scripts/Runtime/LoboSaveStore.cs", save],
+  ["Unity/Assets/Scripts/Runtime/LoboTextures.cs", textures],
+  ["Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs", audio],
   ["Unity/Assets/Scripts/Services/LoboContracts.cs", contracts],
   ["Unity/Assets/Scripts/Services/LoboApiClient.cs", api],
   ["Unity/Assets/Scripts/Services/LoboFirebaseClient.cs", auth],
