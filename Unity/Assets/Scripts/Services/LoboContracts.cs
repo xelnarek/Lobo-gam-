@@ -252,6 +252,7 @@ namespace Lobo.UnityRuntime
         public LoboVerdict verdict;
         public string[] reports = new string[0];
         public LoboPlayerSummary[] players = new LoboPlayerSummary[0];
+        public string votes = "{}";
         public string[] suspectIds = new string[0];
         public string[] actionNotes = new string[0];
     }
