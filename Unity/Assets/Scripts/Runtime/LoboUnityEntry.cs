@@ -45,6 +45,21 @@ namespace Lobo.UnityRuntime
         {
             _session = new CaseSession();
             Application.targetFrameRate = 60;
+
+            // IMGUI is the first migration slice. A camera is created so the
+            // WebGL player has a valid render surface even in the empty scene.
+            if (Camera.main == null)
+            {
+                var cameraObject = new GameObject("LOBO Runtime Camera");
+                cameraObject.tag = "MainCamera";
+                var camera = cameraObject.AddComponent<Camera>();
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(0.035f, 0.035f, 0.045f);
+                camera.orthographic = true;
+                camera.orthographicSize = 5f;
+                cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+                DontDestroyOnLoad(cameraObject);
+            }
         }
 
         private void OnGUI()
