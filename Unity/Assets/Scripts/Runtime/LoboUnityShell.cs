@@ -518,7 +518,11 @@ namespace Lobo.UnityRuntime
 
         private Button Action(VisualElement parent, string label, Action callback, bool primary = false)
         {
-            var button = new Button(callback);
+            var button = new Button(() =>
+            {
+                _experienceAudio?.UnlockOnUserGesture();
+                callback?.Invoke();
+            });
             button.AddToClassList("lobo-chip");
             button.text = label;
             button.style.minHeight = 48f;
