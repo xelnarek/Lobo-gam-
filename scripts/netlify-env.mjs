@@ -1,6 +1,7 @@
 import {appendFileSync,readFileSync} from "node:fs";
 const {NETLIFY_AUTH_TOKEN:token,GITHUB_REPOSITORY_ID:id,GITHUB_OUTPUT:output} = process.env;
-if (!token || !/^\d+$/.test(id)) throw Error("Missing NETLIFY_AUTH_TOKEN or repository ID");
+if (!token?.trim()) throw Error("Set NETLIFY_AUTH_TOKEN in Settings → Secrets and variables → Actions → Repository secrets");
+if (!/^\d+$/.test(id)) throw Error("Missing repository ID");
 async function api(path,method="GET",body) {
   const r = await fetch("https://api.netlify.com/api/v1/"+path,{
     method, redirect:"error", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},

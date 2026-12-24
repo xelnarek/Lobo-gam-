@@ -4,8 +4,8 @@ Unity-native game client for LOBO. The current Next.js application remains the p
 
 ## Target
 
-- Editor: **6000.6.12f1 (Unity 6.7)**.
-- First player target: WebGL 2, served from the existing Vercel project's `public/unity`.
+- Editor: **6000.6.12f1**.
+- First player target: WebGL 2, served on Netlify from `public/unity`.
 - Later targets: Android and Windows.
 - Existing Next.js endpoints continue to own Gemini/OpenAI generation, sealed solutions, confrontation checks, final scoring, Firebase token verification, TTS and archives.
 
@@ -29,7 +29,7 @@ Unity-native game client for LOBO. The current Next.js application remains the p
 5. Press Play to run the runtime shell.
 6. Use **LOBO > Build > WebGL** to output a build to `../public/unity`.
 
-The current menu build is deliberately marked Development while API parity, role privacy and full Unity Editor/WebGL validation are completed. Do not publish it as the final release build yet. The build script targets uncompressed WebGL output and Vercel has matching MIME headers for WebAssembly, JavaScript and data files. Unity requires a correct `application/wasm` response type for WebAssembly streaming, and compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
+The WebGL preview is built without debugging. Production gameplay remains in Next.js until feature parity is verified. Netlify serves uncompressed WebAssembly as `application/wasm`. Compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
 
 ## Test the domain fixtures
 
@@ -51,20 +51,10 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 The Next.js app and its backend must remain available until these functions have Unity equivalents and parity tests. Production routing must not switch to `/unity` before that gate is met.
 
 
-## Automatyczny build WebGL i podgląd Vercel
+## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` buduje WebGL w Unity Editor, publikuje go jako **preview** Vercel pod ścieżką `/unity` i sprawdza, czy plik startowy gracza odpowiada HTTP 200. Nie zmienia domeny produkcyjnej.
+Workflow `.github/workflows/unity-webgl-preview.yml` na gałęzi `feat/unity-engine-foundation` publikuje aplikację Next.js pod `/` i podgląd Unity pod `/unity/`. Po zmianie kodu Unity, skryptu konfiguracji Netlify lub workflow GitHub Actions uruchamia wdrożenie automatycznie. Przy zmianach wyłącznie w Next.js uruchom workflow ręcznie, jeśli jest dostępny na domyślnej gałęzi.
 
-Przed uruchomieniem dodaj w GitHub:
-**Settings → Secrets and variables → Actions → New repository secret**
+W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Wymagany jest też stały `APP_SECRET`. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 
-Wymagane nazwy sekretów:
-- **Unity Personal:** `UNITY_LICENSE` — zawartość aktywowanego pliku `.ulf`, plus `UNITY_EMAIL` i `UNITY_PASSWORD`.
-- **Unity Professional:** `UNITY_SERIAL` — numer seryjny licencji, plus `UNITY_EMAIL` i `UNITY_PASSWORD`.
-- `VERCEL_TOKEN` — token Vercel; jest już obecny w konfiguracji repozytorium.
-
-Ustaw jedną z dwóch ścieżek licencji: Personal (`UNITY_LICENSE`) albo Professional (`UNITY_SERIAL`). Nie musisz dodawać obu.
-
-Nie umieszczaj licencji, hasła ani tokenów w plikach repozytorium, issue, pull requestach ani rozmowie. Wartości wpisuj wyłącznie w GitHub Secrets. Po zapisaniu sekretów workflow uruchomi się po zmianie pliku w `Unity/Assets/**`, `Unity/Packages/**`, `Unity/ProjectSettings/**` lub `Unity/README.md`; można go też uruchomić ręcznie z **Actions → Unity WebGL preview → Run workflow**.
-
-Jeśli licencja nie jest dostępna dla runnera, workflow zatrzyma się przed kompilacją i poda brakujące nazwy sekretów. Gdy build oraz test URL przejdą poprawnie, adres podglądu pojawi się w podsumowaniu uruchomienia GitHub Actions.
+Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. Paczka jest dostępna przez 14 dni. Po publikacji sprawdź /api/health, utworzenie sprawy, finał, lektora, dołączenie drugiego urządzenia do pokoju oraz zapis i odczyt archiwum. Sam status konfiguracji nie sprawdza poprawności danych logowania.
