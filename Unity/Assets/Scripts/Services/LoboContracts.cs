@@ -292,7 +292,7 @@ namespace Lobo.UnityRuntime
     public sealed class LoboUnsealRequest
     {
         public string kind = "secret";
-        public string sealed;
+        public string @sealed;
         public string roomCode = "solo";
         public string gameId;
         public string uid;
