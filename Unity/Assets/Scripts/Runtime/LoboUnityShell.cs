@@ -766,6 +766,9 @@ namespace Lobo.UnityRuntime
             });
 
             Text(modeCard, Briefing(), 14, false, _paper);
+            string modePlayers = _mode == "pass_play" ? "2–8 osób · jedno urządzenie · prywatne role" : "1 osoba · gra na tym urządzeniu";
+            Text(modeCard, modePlayers, 13, true, MenuAccent);
+            Text(modeCard, "Pokoje i tryby dla większej grupy znajdziesz w zakładce ONLINE.", 13, false, _muted);
             DrawThemePicker(body);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             // Keep the main action visible while the setup card scrolls.
@@ -1733,6 +1736,9 @@ namespace Lobo.UnityRuntime
                     int risk = LoboClientRules.ActionRiskLevel(choice.nervesDelta,choice.tensionDelta,choice.suspicionDelta);
                     var decision = Surface(card);
                     Text(decision,risk == 2 ? "WYSOKIE RYZYKO" : risk == 1 ? "UMIARKOWANE RYZYKO" : "NIŻSZE RYZYKO",13,true,risk == 2 ? new Color(.98f,.44f,.34f) : risk == 1 ? _amber : new Color(.57f,.9f,.72f));
+                    string pressure = (choice.nervesDelta > 0 ? "Nerwy rosną" : choice.nervesDelta < 0 ? "Nerwy maleją" : "Nerwy bez zmian") + " · " +
+                        (choice.suspicionDelta > 0 ? "podejrzenia rosną" : choice.suspicionDelta < 0 ? "podejrzenia maleją" : "podejrzenia bez zmian");
+                    Text(decision, pressure, 13, false, _muted);
                     Action(decision, choice.label, () =>
                     {
                         if (_screen != "game" || _mode != "solo_action" || _caseData?.actionScenes == null || !LoboClientRules.CanCommitActionScene(index,_actionSceneIndex,_caseData.actionScenes.Length,_suspicion,_busy,_hardcoreFailed)) return;

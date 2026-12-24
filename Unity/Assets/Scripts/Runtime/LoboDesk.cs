@@ -234,7 +234,7 @@ namespace Lobo.UnityRuntime
             {
                 floor.mainTexture = LoboTextures.CreateConcrete(128);
                 floor.mainTextureScale = new Vector2(4f, 4f);
-                wood.mainTexture = LoboTextures.CreateWood(128);
+                wood.mainTexture = Resources.Load<Texture2D>("Art/polyhaven_wood_planks") ?? LoboTextures.CreateWood(128);
                 board.mainTexture = LoboTextures.CreateCork(128);
                 board.mainTextureScale = new Vector2(2f, 1.5f);
                 paper.mainTexture = LoboTextures.CreatePaper(128);
