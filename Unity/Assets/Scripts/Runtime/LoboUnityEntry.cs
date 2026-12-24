@@ -32,14 +32,8 @@ namespace Lobo.UnityRuntime
             "kradzież dla zysku"
         };
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void EnsureEntry()
-        {
-            if (FindObjectOfType<LoboUnityEntry>() != null) return;
-            var host = new GameObject("LOBO Unity Runtime");
-            host.AddComponent<LoboUnityEntry>();
-            DontDestroyOnLoad(host);
-        }
+        // Retained only as a deterministic mechanics fixture for regression
+        // comparisons. LoboUnityShell is the production Unity client bootstrap.
 
         private void Awake()
         {
