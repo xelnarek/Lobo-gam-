@@ -397,6 +397,31 @@ namespace Lobo.UnityRuntime
             return "Nie udało się przetworzyć czynności. Sprawdź dane i spróbuj ponownie.";
         }
 
+        // A short easing function shared by UI, status rail and world indicators.
+        public static float PresentationProgress(float elapsed, float duration, bool reducedMotion)
+        {
+            if (reducedMotion || duration <= 0f) return 1f;
+            float t = Math.Max(0f, Math.Min(1f, elapsed / duration));
+            return t * t * (3f - 2f * t);
+        }
+
+        public static int CaseSignalLevel(int tension, int suspicion, bool failed)
+        {
+            if (failed || Math.Max(tension, suspicion) >= 85) return 2;
+            if (Math.Max(tension, suspicion) >= 55) return 1;
+            return 0;
+        }
+
+        // Stable paths only. No user text, IDs or answer keys are sent to a speech provider.
+        public static string NarrationCue(string caseId, string cue)
+        {
+            if (string.IsNullOrEmpty(caseId) || string.IsNullOrEmpty(cue) || caseId.Length > 90 || cue.Length > 120) return "";
+            bool Safe(string segment) => segment.Length > 0 && segment.All(c =>
+                (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_');
+            if (!Safe(caseId) || !cue.Split('/').All(Safe)) return "";
+            return "Narration/" + caseId + "/" + cue;
+        }
+
         public static int MenuNavigationColumns(float contentWidth)
         {
             if (contentWidth >= 650f) return 6;

@@ -147,6 +147,7 @@ namespace Lobo.UnityRuntime
             }
 
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
+            _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             _sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
             LoadCampaignState();
@@ -355,6 +356,7 @@ namespace Lobo.UnityRuntime
             particleRenderer.sharedMaterial = MakeMaterial(Color.white, new Color(0.2f, 0.12f, 0.05f));
 
             BuildStudioProps(brass, paper, wood);
+            BuildCinematicOfficeProps(brass, paper, wood);
             StaticBatchingUtility.Combine(_decor);
             ApplyGraphics();
             UpdateThemeLighting();
@@ -423,6 +425,7 @@ namespace Lobo.UnityRuntime
 
             var top = new VisualElement();
             top.AddToClassList("lobo-topbar");
+            LeatherPanel(top,.31f);
             top.style.flexWrap = Wrap.Wrap;
             top.style.flexShrink = 0;
             if (IsCompactDevice) {
@@ -432,7 +435,7 @@ namespace Lobo.UnityRuntime
             }
 
             var brandWrap = new VisualElement();
-            var brand = new Label("LOBO  /  TAJNE AKTA");
+            var brand = new Label("LOBO  /  WYDZIAŁ ŚLEDCZY");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _screen=="menu"?MenuAccent:_amber;
             brand.style.fontSize = IsCompactDevice ? 15f : 18f;
@@ -494,7 +497,8 @@ namespace Lobo.UnityRuntime
         {
             var card = new VisualElement();
             var themePanel=(_activePalette??LoboThemePalettes.Get(_theme)).Panel;
-            card.style.backgroundColor = new Color(themePanel.R,themePanel.G,themePanel.B,.96f);
+            card.style.backgroundColor = new Color(themePanel.R,themePanel.G,themePanel.B,_screen=="menu"?.94f:.96f);
+            if(_screen=="menu") LeatherPanel(card,.17f);
             card.style.paddingLeft = card.style.paddingRight = IsCompactDevice ? 10f : 18f;
             card.style.paddingTop = card.style.paddingBottom = IsCompactDevice ? 9f : 15f;
             card.style.marginBottom = IsCompactDevice ? 7f : 12f;
@@ -578,6 +582,8 @@ namespace Lobo.UnityRuntime
             button.RegisterCallback<PointerEnterEvent>(evt => button.style.backgroundColor =
                 primary ? Color.Lerp(primaryColor,Color.white,.20f) : Color.Lerp(new Color(.12f,.15f,.18f),primaryColor,.23f));
             button.RegisterCallback<PointerLeaveEvent>(evt => button.style.backgroundColor = normal);
+            button.RegisterCallback<PointerDownEvent>(evt => button.style.backgroundColor=Color.Lerp(primary?primaryColor:new Color(.12f,.15f,.18f),primaryColor,.40f));
+            button.RegisterCallback<PointerUpEvent>(evt => button.style.backgroundColor=normal);
             parent.Add(button);
             return button;
         }
@@ -623,7 +629,9 @@ namespace Lobo.UnityRuntime
             bar.style.paddingLeft = bar.style.paddingRight = 5;
             bar.style.paddingTop = 3;
             bar.style.backgroundColor = new Color(.028f,.039f,.05f,.97f);
+            LeatherPanel(bar,.28f);
             parent.Add(bar);
+            string[] navIcons={"koperta","notatka","badge","telefon","zdjecie","dysk"};
             for (int i=0;i<_menuTabs.Length;i++)
             {
                 int index=i;
@@ -635,6 +643,7 @@ namespace Lobo.UnityRuntime
                 button.style.paddingLeft=button.style.paddingRight=3;
                 button.style.fontSize=13;
                 button.style.flexShrink=0;
+                DecorateNavigationButton(button,_menuTabs[i]+(index==3 && _remoteRoom!=null ? " •" : ""),navIcons[i],selected?new Color(.095f,.07f,.04f):_paper);
                 if(selected){
                     button.style.backgroundColor=MenuAccent;
                     button.style.borderBottomWidth=3;
@@ -663,8 +672,8 @@ namespace Lobo.UnityRuntime
                 card.Add(custom);
             }
             var chosen=_catalogEntries.FirstOrDefault(c=>c.id==_presetId);
-            Text(card,chosen!=null?"Wybrana sprawa: "+chosen.title : string.IsNullOrEmpty(_presetId)?"Nowa sprawa AI":"Wybrana sprawa z archiwum",14,true,_amber);
-            if(!string.IsNullOrEmpty(_presetId)) Action(card,"NOWA SPRAWA AI",()=>{_presetId="";ShowMenu();});
+            Text(card,chosen!=null?"Wybrana sprawa: "+chosen.title : string.IsNullOrEmpty(_presetId)?"Losowe akta z archiwum":"Wybrana sprawa z archiwum",14,true,_amber);
+            if(!string.IsNullOrEmpty(_presetId)) Action(card,"LOSUJ AKTA",()=>{_presetId="";ShowMenu();});
             if(_menuSection==0)Action(card,"WYBIERZ GOTOWY SCENARIUSZ",()=>SelectMenuSection(1));
         }
 
@@ -677,6 +686,7 @@ namespace Lobo.UnityRuntime
             Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, MenuAccent);
             Text(marquee,_menuTitles[_menuSection], 27, true);
             Text(marquee,_menuCaptions[_menuSection], 14);
+            CinematicReveal(marquee,"menu|"+_menuSection+"|"+_theme);
             if(_menuSection==0) Text(marquee,"Zamknięte akta: "+PlayerPrefs.GetInt("lobo.cases",0)+"  •  Rekord: "+PlayerPrefs.GetInt("lobo.best",0)+" pkt",13,false,_muted);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
             if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
@@ -769,6 +779,7 @@ namespace Lobo.UnityRuntime
             string modePlayers = _mode == "pass_play" ? "2–8 osób · jedno urządzenie · prywatne role" : "1 osoba · gra na tym urządzeniu";
             Text(modeCard, modePlayers, 13, true, MenuAccent);
             Text(modeCard, "Pokoje i tryby dla większej grupy znajdziesz w zakładce ONLINE.", 13, false, _muted);
+            DrawOfficeStations(body);
             DrawThemePicker(body);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             // Keep the main action visible while the setup card scrolls.
@@ -777,6 +788,7 @@ namespace Lobo.UnityRuntime
             _menuFooter.style.paddingTop=6;
             _menuFooter.style.paddingLeft=_menuFooter.style.paddingRight=10;
             _menuFooter.style.backgroundColor=new Color(.025f,.034f,.046f,.98f);
+            LeatherPanel(_menuFooter,.28f);
             _root.Insert(_root.IndexOf(_body)+1,_menuFooter);
             var startButton=Action(_menuFooter,"OTWÓRZ AKTA  /  "+_modeLabels[Array.IndexOf(_modeIds,_mode)].ToUpperInvariant(),StartNewCase,true);
             startButton.style.minHeight=52;
@@ -802,6 +814,10 @@ namespace Lobo.UnityRuntime
                 if (index >= 0) _narrator = narratorIds[index];
             });
             settingsCard.Add(narrator);
+            if(UsesVercelNarration()) {
+                narrator.SetEnabled(false);
+                Text(settingsCard,"Nagrania Sound mają własny styl głosu. Narrator AI nie jest uruchamiany na Vercelu.",13,false,_muted);
+            }
 
             var intensity = new Slider("Intensywność", 1f, 4f);
             intensity.value = _settings.intensity;
@@ -812,10 +828,14 @@ namespace Lobo.UnityRuntime
 
             settingsCard=Surface(body,"Dźwięk i napisy");
 
-            var audioToggle = new Toggle("Lektor AI — narracja po polsku");
+            bool recorded=UsesVercelNarration();
+            var audioToggle = new Toggle(recorded?"Lektor — nagrania po polsku":"Lektor AI — narracja po polsku");
             audioToggle.value = _settings.audioEnabled;
             audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; if (!evt.newValue) _tts.Stop(); });
             settingsCard.Add(audioToggle);
+            if(recorded) Text(settingsCard,_tts!=null && _tts.PreparedNarrationAvailable
+                ?"Nagrania dostępne w wybranych aktach. Inne teksty pozostają w napisach."
+                :"Brak nagrań lektora w tej wersji; wszystkie teksty pozostają dostępne. Gra nie wysyła żądań płatnego TTS.",13,false,_muted);
 
             var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
             subtitleToggle.value = _settings.subtitlesOnly;
@@ -828,8 +848,12 @@ namespace Lobo.UnityRuntime
             settingsCard.Add(subtitleToggle);
 
             var voiceVolume = new Slider("Głośność lektora", 0f, 1f);
-            voiceVolume.value = _settings.sfxVolume;
-            voiceVolume.RegisterValueChangedCallback(evt => _settings.sfxVolume = evt.newValue);
+            voiceVolume.value = _narrationVolume;
+            voiceVolume.RegisterValueChangedCallback(evt => {
+                _narrationVolume=evt.newValue;
+                PlayerPrefs.SetFloat("lobo.narration_vol",_narrationVolume);
+                PlayerPrefs.Save();
+            });
             settingsCard.Add(voiceVolume);
             var speechRate = new Slider("Tempo lektora", .75f, 1.35f) { value = _settings.speechRate };
             speechRate.RegisterValueChangedCallback(evt => _settings.speechRate = evt.newValue);
@@ -1124,8 +1148,8 @@ namespace Lobo.UnityRuntime
             _status = _caseData.fallbackUsed ? (string.IsNullOrWhiteSpace(_caseData.fallbackReason) ? "Sprawa z archiwum." : _caseData.fallbackReason) + " Zacznij od dowodów." : "Akta wygenerowane. Każda czynność zostawia ślad.";
             _audio?.PlayPaperFlip();
             SaveCurrentProgress();
+            SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration,"intro");
             ShowGame();
-            SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration);
         }
 
         private void OnApiError(string message)
@@ -1149,6 +1173,7 @@ namespace Lobo.UnityRuntime
             // A secret is shown behind its own privacy curtain; the rest of the
             // interface is not rendered until the player closes the envelope.
             if (_mode == "pass_play" && _showSecret && _seats.Count > 0) {
+                _tts?.Stop();
                 var current = _seats[Mathf.Clamp(_currentSeatIndex,0,_seats.Count-1)];
                 var curtain = Surface(body,"Tylko dla gracza: " + current.Name);
                 curtain.style.backgroundColor = new Color(.035f,.055f,.065f,1f);
@@ -1163,15 +1188,19 @@ namespace Lobo.UnityRuntime
             }
             if (_mode == "pass_play" && _ballotOpen && _currentVoterIndex < _seats.Count)
             {
+                _tts?.Stop();
                 DrawPrivateVoteCurtain(body);
                 return;
             }
             if (_introActive && _mode != "pass_play")
             {
                 DrawIntroSequence(body);
+                DrawNarrationControls(body);
                 return;
             }
             if (!_busy) DrawGameNavigation();
+            DrawCaseSignal(body);
+            DrawNarrationControls(body);
             // Fixed-round modes get their actual challenge before the lengthy case file.
             if (!_busy && (!_hardcoreFailed || _mode == "pass_play") && _fileTab == 0) {
                 if (_mode == "solo_action") DrawActionScene(body);
@@ -1649,9 +1678,12 @@ namespace Lobo.UnityRuntime
                         ? "Odpowiedź zapasowa. Centrala nie użyła modelu AI."
                         : label + " zakończona.";
                     SaveCurrentProgress();
+                    if (_latestTwist != null) {
+                        if(request.type=="interrogate" && !string.IsNullOrWhiteSpace(_latestTwist.npcAnswer))
+                            SpeakNarration(_latestTwist.npcAnswer,"witness/"+request.npcId);
+                        else SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
+                    }
                     ShowGame();
-                    if (_latestTwist != null)
-                        SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
                 },
                 message => {
                     if (request.type == "interrogate" && _mode.StartsWith("solo_", StringComparison.Ordinal)) {
@@ -1735,6 +1767,8 @@ namespace Lobo.UnityRuntime
                     if (choice == null) continue;
                     int risk = LoboClientRules.ActionRiskLevel(choice.nervesDelta,choice.tensionDelta,choice.suspicionDelta);
                     var decision = Surface(card);
+                    decision.style.borderLeftWidth=3;
+                    decision.style.borderLeftColor=risk==2?new Color(.98f,.44f,.34f):risk==1?_amber:new Color(.57f,.9f,.72f);
                     Text(decision,risk == 2 ? "WYSOKIE RYZYKO" : risk == 1 ? "UMIARKOWANE RYZYKO" : "NIŻSZE RYZYKO",13,true,risk == 2 ? new Color(.98f,.44f,.34f) : risk == 1 ? _amber : new Color(.57f,.9f,.72f));
                     string pressure = (choice.nervesDelta > 0 ? "Nerwy rosną" : choice.nervesDelta < 0 ? "Nerwy maleją" : "Nerwy bez zmian") + " · " +
                         (choice.suspicionDelta > 0 ? "podejrzenia rosną" : choice.suspicionDelta < 0 ? "podejrzenia maleją" : "podejrzenia bez zmian");
@@ -1754,6 +1788,7 @@ namespace Lobo.UnityRuntime
                         else if (_actionSceneIndex >= _caseData.actionScenes.Length) _fileTab = 5;
                         _audio?.PlayStamp();
                         SaveCurrentProgress();
+                        SpeakNarration(choice.consequence,"action/"+scene.id+"/"+choice.id);
                         ShowGame();
                     });
                 }
@@ -1778,6 +1813,7 @@ namespace Lobo.UnityRuntime
                 Text(card,"Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s na przeczytanie tropu i wybór zeznania. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
+                    _tts?.Stop();
                     _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
                     SaveCurrentProgress();
                     ShowGame();
@@ -2071,8 +2107,8 @@ namespace Lobo.UnityRuntime
                 });
                 SaveCampaignState();
                 SaveFinaleToCloudArchive();
+                SpeakNarration(_finale.epilogueNarration,_finale.won?"finale_win":"finale_loss");
                 ShowFinale();
-                SpeakNarration(_finale.epilogueNarration);
             }, OnApiError));
         }
 
@@ -2090,6 +2126,7 @@ namespace Lobo.UnityRuntime
         private void ShowFinale()
         {
             VisualElement body = NewRoot();
+            DrawNarrationControls(body);
             LoboNewspaperEdition edition = LoboStoryEngine.BuildNewspaperEdition(
                 _theme,
                 _caseData?.title ?? "",
@@ -2188,23 +2225,24 @@ namespace Lobo.UnityRuntime
             }, true);
         }
 
-        private void SpeakNarration(string text)
+        private void SpeakNarration(string text,string cue="")
         {
-            if (_tts == null || _api == null || !_settings.audioEnabled || _settings.subtitlesOnly || IsVercelArchiveCase())
+            if (_tts==null || _api==null || _showSecret || _ballotOpen || string.IsNullOrWhiteSpace(text))return;
+            _narrationCase=_caseData?.gameId??"";
+            _narrationIsCommon=false;
+            _narrationText=text.Trim();
+            _narrationResource=LoboClientRules.NarrationCue(_caseData?.caseId??"",cue);
+            _tts.Stop();
+            if(!_settings.audioEnabled || _settings.subtitlesOnly || (_mode=="solo_interrogate" && _interrogationDeadline>=0))return;
+            if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
+            // Vercel intentionally has no paid TTS API. Missing audio remains readable.
+            if(UsesVercelNarration()) {
+                if(cue=="intro")TryCommonCue("desk-open");
+                else if(!cue.StartsWith("finale",StringComparison.Ordinal))TryCommonCue("case-update");
                 return;
-            if (string.IsNullOrWhiteSpace(text)) return;
-
-            StartCoroutine(_tts.Speak(
-                _api.ApiBaseUrl,
-                text,
-                _narrator,
-                _settings.speechRate,
-                _settings.sfxVolume,
-                error => {
-                    _settings.subtitlesOnly = true;
-                    _status = "Lektor niedostępny. Dalsza część sprawy będzie wyświetlana z napisami.";
-                    Debug.LogWarning("Narration unavailable, switching to captions.");
-                }));
+            }
+            StartCoroutine(_tts.Speak(_api.ApiBaseUrl,text,_narrator,_settings.speechRate,_narrationVolume,
+                error => Debug.LogWarning("Narration unavailable, text remains visible.")));
         }
 
         private void UnsealModalClose()

@@ -33,6 +33,16 @@ assert.ok(gameplayPresentation.includes("_root.Insert(_root.IndexOf(_body), bar)
 assert.ok(shell.includes("DrawPrivateVoteCurtain(body)") && shell.indexOf("DrawPrivateVoteCurtain(body)") < shell.indexOf("DrawGameNavigation();"), "private ballot must suppress public case controls");
 assert.ok(shell.includes("CanCommitActionScene(index") && shell.includes("_interrogationTimerFill.style.width"), "scene guards and live timer must be wired");
 assert.ok(existsSync("Unity/Assets/Scripts/Runtime/LoboGameplayPresentation.cs.meta"), "new gameplay presentation Unity metadata must exist");
+const cinematic=read("Unity/Assets/Scripts/Runtime/LoboCinematicOffice.cs");
+assert.ok(shell.includes("BuildCinematicOfficeProps(brass, paper, wood)") && shell.includes("DrawOfficeStations(body)"),"office graphics must be connected to the player");
+assert.ok(shell.indexOf("DrawPrivateVoteCurtain(body)") < shell.indexOf("DrawCaseSignal(body)"),"case effects must not overlay private ballots");
+assert.ok(cinematic.includes("Resources.Load<GameObject>") && cinematic.includes("PresentationProgress"),"imported assets and reduced-motion transition must be wired");
+for(const asset of ["chair.fbx","cabinet.fbx","television.fbx","chair_diffuse.jpg","cabinet_diffuse.jpg","television_diffuse.jpg","leather.jpg","plaster.jpg"]){
+  const path="Unity/Assets/Resources/Art/Office/"+asset;
+  assert.ok(existsSync(path) && existsSync(path+".meta"),"missing imported office asset "+asset);
+  assert.ok(readFileSync(path).length>1000,"empty imported office asset "+asset);
+}
+assert.ok(shell.includes("TryPlayPreparedClip") && shell.includes("if(UsesVercelNarration())"),"Vercel uses prepared recordings or captions without new paid speech requests");
 const desk = read("Unity/Assets/Scripts/Runtime/LoboDesk.cs");
 const rules = read("Unity/Assets/Scripts/Runtime/LoboClientRules.cs");
 const palettes = read("Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs");

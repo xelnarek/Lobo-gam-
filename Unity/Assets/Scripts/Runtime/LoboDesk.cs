@@ -120,6 +120,7 @@ namespace Lobo.UnityRuntime
                 _rainMaterial.mainTextureOffset = _rainOffset;
             }
 
+            UpdateOfficeSignal();
             if (_office == null) return;
             float t = _motionReduced ? 0f : Time.unscaledTime;
             OfficeLens();
@@ -322,7 +323,7 @@ namespace Lobo.UnityRuntime
                 else
                 {
                     float pulse = Mathf.Sin(Time.unscaledTime * (2.6f + _flickerSeed * 2f)) * 0.08f;
-                    float jitter = _heat >= 70 ? Mathf.Sin(Time.unscaledTime * 17f) * 0.06f : 0f;
+                    float jitter = _heat >= 70 ? Mathf.Sin(Time.unscaledTime * 2f) * 0.035f : 0f;
                     _lampLight.intensity = baseIntensity + pulse + jitter;
                 }
             }
@@ -345,7 +346,10 @@ namespace Lobo.UnityRuntime
             Material steel = MakeMaterial(new Color(.035f, .055f, .066f), Color.black);
             Material glass = CityMaterial();
             Material light = MakeMaterial(new Color(1f, .75f, .39f), new Color(1f, .52f, .16f));
-            CreateBlock("Back wall", new Vector3(0, 3, 3.8f), new Vector3(22, 9, .2f), steel);
+            var wall = MakeMaterial(new Color(.28f,.33f,.36f), Color.black);
+            wall.mainTexture = Resources.Load<Texture2D>("Art/Office/plaster");
+            wall.mainTextureScale = new Vector2(4,2);
+            CreateBlock("Back wall", new Vector3(0, 3, 3.8f), new Vector3(22, 9, .2f), wall);
             CreateBlock("Night window", new Vector3(5.5f, 3.25f, 3.55f), new Vector3(3.2f, 4.7f, .1f), glass);
 
             // Transparent rain streak layer intentionally excluded from static batching.
@@ -377,7 +381,8 @@ namespace Lobo.UnityRuntime
                 CreateBlock("Frame", new Vector3(-3.8f + i * 7.6f, 3.4f, 2.77f), new Vector3(.1f, 3.5f, .15f), wood);
                 CreateBlock("Leg", new Vector3(-3.8f + i * 7.6f, .37f, -1.15f), new Vector3(.19f, .74f, .19f), wood);
             }
-            for (int i = 0; i < 3; i++)
+            var cabinet = ImportOfficeProp("Skanowane drewniane archiwum","cabinet",new Vector3(-5.0f,0f,2.52f),1.65f,-8,new Color(.76f,.68f,.57f));
+            if(cabinet==null) for (int i = 0; i < 3; i++)
             {
                 float x = -5.25f - i * .52f;
                 CreateBlock("Archive cabinet", new Vector3(x, 1.18f, 2.7f), new Vector3(.46f, 2.3f, .62f), steel);

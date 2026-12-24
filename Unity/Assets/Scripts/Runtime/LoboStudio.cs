@@ -25,7 +25,7 @@ namespace Lobo.UnityRuntime
             _tourBar.style.flexWrap = Wrap.Wrap;
             _tourBar.style.justifyContent = Justify.Center;
             _root.Add(_tourBar);
-            string[] labels = { "Biuro", "Telefon", "Laboratorium", "Tablica" };
+            string[] labels = { "Biuro", "Telefon", "Laboratorium", "Tablica", "Monitor", "Archiwum" };
             for (int i = 0; i < labels.Length; i++)
             {
                 int shot = i;
@@ -58,7 +58,7 @@ namespace Lobo.UnityRuntime
             _body.style.alignSelf = split ? Align.FlexEnd : Align.Center;
             _body.style.width = Length.Percent(split ? _framing * 100f : 100f);
             _body.style.maxWidth = split ? w : 880f;
-            _body.style.backgroundColor = new Color(.022f,.036f,.048f,.94f);
+            _body.style.backgroundColor = new Color(.022f,.036f,.048f,_screen=="menu"?.84f:.94f);
             // Menu uses its own theme illustration and doesn't waste phone height.
             _body.style.marginTop = 0;
             foreach(var menuPiece in new[]{_menuNav,_menuFooter,_gameNav})
@@ -90,6 +90,8 @@ namespace Lobo.UnityRuntime
                 case 1: eye = new Vector3(-2.44f,2.1f,-1.62f); focus = new Vector3(-1.5f,1.22f,.4f); break;
                 case 2: eye = new Vector3(.35f,3.8f,-1.1f); focus = new Vector3(0,.92f,.1f); break;
                 case 3: eye = new Vector3(.4f,3.25f,-2.05f); focus = new Vector3(0,3.35f,2.8f); break;
+                case 4: eye = new Vector3(1.05f,2.3f,-1.7f); focus = new Vector3(2.64f,1.35f,1.58f); break;
+                case 5: eye = new Vector3(-5.4f,2.3f,-1.12f); focus = new Vector3(-5f,1.1f,2.52f); break;
                 default: eye = new Vector3(-1.8f,3.62f,-5.1f); focus = new Vector3(.18f,1.93f,.65f); break;
             }
         }

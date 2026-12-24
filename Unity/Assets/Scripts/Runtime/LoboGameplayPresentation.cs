@@ -16,6 +16,9 @@ namespace Lobo.UnityRuntime
         {
             if (_busy || _showSecret || _ballotOpen) return;
             _fileTab = Mathf.Clamp(index, 0, 5);
+            _tts?.Stop();
+            if(_fileTab==2)TryCommonCue("interview-ready");
+            if(_fileTab==5)TryCommonCue("report-ready");
             SaveCurrentProgress();
             ShowGame();
         }
@@ -31,8 +34,10 @@ namespace Lobo.UnityRuntime
             bar.style.width = Length.Percent(100);
             bar.style.maxWidth = 1080;
             bar.style.backgroundColor = new Color(.028f,.039f,.05f,.97f);
+            LeatherPanel(bar,.28f);
             bar.style.marginBottom = 5;
             string[] labels = { "AKTA", "DOWODY", "ŚWIADKOWIE", "LAB", "NOTATKI", "WERDYKT" };
+            string[] glyphs={"koperta","klucz","badge","butelka","notatka","dysk"};
             var buttons = new Button[labels.Length];
             for (int i = 0; i < labels.Length; i++)
             {
@@ -48,6 +53,7 @@ namespace Lobo.UnityRuntime
                 buttons[i].style.fontSize = 13;
                 buttons[i].style.flexGrow = 0;
                 buttons[i].style.flexShrink = 0;
+                DecorateNavigationButton(buttons[i],labels[i],glyphs[i],i==_fileTab?new Color(.095f,.07f,.04f):_paper);
                 if (i == _fileTab) { buttons[i].style.borderBottomWidth = 3; buttons[i].style.borderBottomColor = _paper; }
             }
             bar.RegisterCallback<GeometryChangedEvent>(evt => {

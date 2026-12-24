@@ -221,3 +221,10 @@ Check(LoboClientRules.ApiFailureMessage(503).Contains("niedostępna") && !LoboCl
 Check(LoboClientRules.ApiFailureMessage(429).Contains("limit"), "request limit has an actionable message");
 Check(LoboClientRules.NavigationCellWidth(330,3,4)*3+8<=330, "three mobile navigation cells plus spacing fit exactly");
 Check(LoboClientRules.NavigationCellWidth(330,3,4)>100, "mobile cells use the available width");
+
+Check(LoboClientRules.PresentationProgress(0, .35f, false) == 0f, "cinematic transition begins at the initial frame");
+Check(LoboClientRules.PresentationProgress(.35f, .35f, false) == 1f && LoboClientRules.PresentationProgress(10f,.35f,false)==1f, "cinematic transition ends and cannot overshoot");
+Check(LoboClientRules.PresentationProgress(0,.35f,true)==1f, "reduced motion resolves visual transitions immediately");
+Check(LoboClientRules.CaseSignalLevel(20,25,false)==0 && LoboClientRules.CaseSignalLevel(65,30,false)==1 && LoboClientRules.CaseSignalLevel(30,95,false)==2, "case signal follows public pressure without answer keys");
+Check(LoboClientRules.NarrationCue("case-custom-01","scene/cus-s1")=="Narration/case-custom-01/scene/cus-s1", "prepared narration uses stable case and scene paths");
+Check(LoboClientRules.NarrationCue("../private","intro")=="" && LoboClientRules.NarrationCue("case-a","../secret")=="", "prepared narration rejects unexpected paths");

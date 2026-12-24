@@ -8,6 +8,28 @@ namespace Lobo.UnityEditor
 {
     public static class LoboBuild
     {
+        private static void ValidateOfficeAssets()
+        {
+            const string root = "Assets/Resources/Art/Office/";
+            int vertices = 0;
+            foreach (string model in new[] { "chair", "cabinet", "television" })
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(root + model + ".fbx");
+                if (prefab == null) throw new BuildFailedException("Missing imported office FBX: " + model);
+                var meshes = prefab.GetComponentsInChildren<MeshFilter>(true);
+                if (meshes.Length == 0) throw new BuildFailedException("Office FBX contains no renderable mesh: " + model);
+                foreach (var filter in meshes)
+                    if (filter.sharedMesh != null) vertices += filter.sharedMesh.vertexCount;
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(root + model + "_diffuse.jpg") == null)
+                    throw new BuildFailedException("Missing office diffuse texture: " + model);
+            }
+            if(vertices < 1 || vertices > 60000) throw new BuildFailedException("Office model vertex budget exceeded or empty");
+            foreach(string texture in new[]{"leather","plaster"})
+                if(AssetDatabase.LoadAssetAtPath<Texture2D>(root+texture+".jpg")==null)
+                    throw new BuildFailedException("Missing office material texture: "+texture);
+            Debug.Log("LOBO Office assets imported; combined mesh vertices: " + vertices);
+        }
+
         [MenuItem("LOBO/Build/WebGL")]
         public static void BuildWebGl()
         {
@@ -37,6 +59,7 @@ namespace Lobo.UnityEditor
                 }
             }
             AssetDatabase.SaveAssets();
+            ValidateOfficeAssets();
 
             // Netlify serves static player files. Development builds
             // are uncompressed; keep release builds on the same safe MIME path

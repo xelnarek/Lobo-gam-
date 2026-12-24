@@ -22,7 +22,35 @@ namespace Lobo.UnityRuntime
     {
         private AudioSource _source;
         private AudioClip _activeClip;
+        private bool _ownsActiveClip;
         private int _generation;
+
+        public bool PreparedNarrationAvailable => Resources.Load<TextAsset>("Narration/index") != null;
+        private bool TryGetPrepared(string resourceKey,string expectedText,out AudioClip clip)
+        {
+            clip=null;
+            if(string.IsNullOrEmpty(resourceKey)||string.IsNullOrWhiteSpace(expectedText))return false;
+            TextAsset transcript=Resources.Load<TextAsset>(resourceKey+"_text");
+            if(transcript==null || !string.Equals(transcript.text.Trim(),expectedText.Trim(),StringComparison.Ordinal))return false;
+            clip=Resources.Load<AudioClip>(resourceKey);
+            return clip!=null && clip.samples>0;
+        }
+
+        public bool HasPreparedClip(string resourceKey,string expectedText)
+            => TryGetPrepared(resourceKey,expectedText,out _);
+
+        public bool TryPlayPreparedClip(string resourceKey,string expectedText,float volume,float rate)
+        {
+            if(!TryGetPrepared(resourceKey,expectedText,out AudioClip clip))return false;
+            Stop();
+            _source.volume=Mathf.Clamp01(volume);
+            _source.pitch=Mathf.Clamp(rate,.75f,1.35f);
+            _activeClip=clip;
+            _ownsActiveClip=false;
+            _source.clip=clip;
+            _source.Play();
+            return true;
+        }
 
         private void Awake()
         {
@@ -81,7 +109,9 @@ namespace Lobo.UnityRuntime
                 }
 
                 _source.volume = Mathf.Clamp01(volume);
+                _source.pitch = 1f;
                 _activeClip = clip;
+                _ownsActiveClip = true;
                 _source.clip = clip;
                 _source.Play();
             }
@@ -93,7 +123,9 @@ namespace Lobo.UnityRuntime
         {
             ++_generation; // a delayed network response cannot play after a later action or mute
             if (_source != null) { _source.Stop(); _source.clip = null; }
-            if (_activeClip != null) { Destroy(_activeClip); _activeClip = null; }
+            if (_activeClip != null && _ownsActiveClip) Destroy(_activeClip);
+            _activeClip = null;
+            _ownsActiveClip = false;
         }
     }
 }

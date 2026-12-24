@@ -124,7 +124,8 @@ namespace Lobo.UnityRuntime
             if (pos.x < 0f || pos.y < 0f) return;
             if (_ballotOpen || (!_tour && _framing == 0)) return;
             Vector2 ui = RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(pos.x, Screen.height - pos.y));
-            if (_mast.worldBound.Contains(ui) || (_tour ? _tourBar : _body).worldBound.Contains(ui)) return;
+            if (_mast.worldBound.Contains(ui) || (_tour ? _tourBar : _body).worldBound.Contains(ui)
+                || (!_tour && _gameNav != null && _gameNav.worldBound.Contains(ui))) return;
 
             Ray ray = _office.ScreenPointToRay(pos);
             if (!Physics.Raycast(ray, out RaycastHit hit, 28f)) return;
