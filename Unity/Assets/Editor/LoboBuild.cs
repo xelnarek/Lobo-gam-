@@ -75,12 +75,13 @@ namespace Lobo.UnityEditor
             if (!html.Contains("<head>"))
                 throw new BuildFailedException("Unexpected WebGL HTML template");
             string css = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "Player.css.txt"));
+            string resolutionJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerResolution.js.txt"));
+            if (!html.Contains("var script = document.createElement"))
+                throw new BuildFailedException("Unexpected Unity loader initialization");
             html = html.Replace("</head>", "<style>" + css + "</style></head>")
                 .Replace("en-us", "pl")
                 .Replace("var script = document.createElement",
-                    "const viewportPixels = Math.max(1, innerWidth * innerHeight); " +
-                    "window.loboRenderScale = Math.max(1, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / viewportPixels))); " +
-                    "config.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
+                    resolutionJs + "\nconfig.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
             File.WriteAllText(index, html.Replace("<head>", "<head><base href=\"/unity/\">"));
 
             Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");

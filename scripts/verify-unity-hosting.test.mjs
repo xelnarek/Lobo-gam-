@@ -46,3 +46,26 @@ test('bind the loading cover to the verified release',()=>fixture((root,run)=>{
   rmSync(cover);
   assert.notEqual(run('--check').status,0);
 }));
+
+// Resolution policy is shared verbatim with the generated WebGL entry page.
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+const resolutionSource=readFileSync(new URL('../Unity/Assets/Editor/PlayerResolution.js.txt',import.meta.url),'utf8');
+const resolutionCtx={};
+runInNewContext(resolutionSource,resolutionCtx);
+const scale=resolutionCtx.loboComputeScale;
+test('high-density phone uses a sharper automatic render target',()=>{
+  assert.ok(scale(390,844,3,0)>=2);
+});
+test('resolution choices offer performance and sharper output',()=>{
+  assert.ok(scale(390,844,3,1)<scale(390,844,3,0));
+  assert.ok(scale(390,844,3,2)>scale(390,844,3,0));
+  assert.ok(scale(1920,1080,1,2)>1);
+});
+test('resolution respects mode-specific pixel budgets',()=>{
+  for (const [mode,budget] of [[0,3600000],[1,1800000],[2,5200000]]) {
+    assert.ok(1920*1080*scale(1920,1080,3,mode)**2<=budget+1);
+    assert.ok(3840*2160*scale(3840,2160,3,mode)**2<=budget+1);
+  }
+  assert.equal(scale(0,0,0,0),1);
+});

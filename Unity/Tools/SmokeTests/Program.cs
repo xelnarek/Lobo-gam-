@@ -77,6 +77,9 @@ Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions
 Check(LoboClientRules.UiScale(844, 390) >= .8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390, LoboClientRules.UiScale(390, 844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920, LoboClientRules.UiScale(1920, 1080)), "desktop uses two columns");
+Check(LoboClientRules.WrapMenuIndex(-1,13)==12 && LoboClientRules.WrapMenuIndex(13,13)==0, "world carousel wraps both directions");
+Check(LoboClientRules.WrapMenuIndex(2,0)==0, "empty world gallery has a safe index");
+Check(LoboClientRules.WorldGalleryColumns(320)==3 && LoboClientRules.WorldGalleryColumns(250)==2, "world gallery fits phone content");
 Check(LoboClientRules.MenuNavigationColumns(260f) == 2, "narrow navigation keeps large touch targets");
 Check(LoboClientRules.MenuNavigationColumns(340f) == 3, "phone navigation uses two rows");
 Check(LoboClientRules.MenuNavigationColumns(700f) == 6, "desktop navigation fits one row");

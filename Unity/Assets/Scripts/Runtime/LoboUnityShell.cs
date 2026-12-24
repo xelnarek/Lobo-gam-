@@ -162,7 +162,17 @@ namespace Lobo.UnityRuntime
             catch (Exception error) { Debug.LogException(error); }
         }
 
-        private bool IsCompactDevice => Application.isMobilePlatform || (Application.platform == RuntimePlatform.WebGLPlayer && Mathf.Min(Screen.width, Screen.height) < 720);
+        private bool IsCompactDevice
+        {
+            get {
+                if(Application.isMobilePlatform)return true;
+                #if UNITY_WEBGL && !UNITY_EDITOR
+                return Mathf.Min(Screen.width,Screen.height)/Mathf.Max(.1f,LoboWebRenderScale())<720f;
+                #else
+                return false;
+                #endif
+            }
+        }
 
         private void Update()
         {
@@ -419,7 +429,7 @@ namespace Lobo.UnityRuntime
             var brandWrap = new VisualElement();
             var brand = new Label("LOBO  /  TAJNE AKTA");
             brand.style.whiteSpace = WhiteSpace.Normal;
-            brand.style.color = _amber;
+            brand.style.color = _screen=="menu"?MenuAccent:_amber;
             brand.style.fontSize = 18f;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
             brandWrap.Add(brand);
@@ -472,7 +482,8 @@ namespace Lobo.UnityRuntime
         private VisualElement Surface(VisualElement parent, string title = null)
         {
             var card = new VisualElement();
-            card.style.backgroundColor = _panel;
+            var themePanel=(_activePalette??LoboThemePalettes.Get(_theme)).Panel;
+            card.style.backgroundColor = _screen=="menu"?new Color(themePanel.R,themePanel.G,themePanel.B,.97f):_panel;
             card.style.paddingLeft = 18f;
             card.style.paddingRight = 18f;
             card.style.paddingTop = 15f;
@@ -482,7 +493,8 @@ namespace Lobo.UnityRuntime
             card.style.borderBottomWidth = 1f;
             card.style.borderLeftWidth = 1f;
             card.style.borderRightWidth = 1f;
-            card.style.borderTopColor = new Color(_amber.r, _amber.g, _amber.b, 0.28f);
+            Color rim=_screen=="menu"?MenuAccent:_amber;
+            card.style.borderTopColor = new Color(rim.r,rim.g,rim.b,.48f);
             card.style.borderBottomColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderLeftColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderRightColor = new Color(1f, 1f, 1f, 0.045f);
@@ -494,7 +506,7 @@ namespace Lobo.UnityRuntime
             if (!string.IsNullOrEmpty(title))
             {
                 var heading = new Label(title.ToUpperInvariant());
-                heading.style.color = _amber;
+                heading.style.color = _screen=="menu"?MenuAccent:_amber;
                 heading.style.fontSize = 12f;
                 heading.style.unityFontStyleAndWeight = FontStyle.Bold;
                 heading.style.marginBottom = 10f;
@@ -535,7 +547,8 @@ namespace Lobo.UnityRuntime
             button.style.paddingBottom = 8f;
             button.style.marginRight = 7f;
             button.style.marginBottom = 7f;
-            button.style.backgroundColor = primary ? _amber : new Color(0.14f, 0.15f, 0.17f);
+            Color primaryColor=_screen=="menu"?MenuAccent:_amber;
+            button.style.backgroundColor = primary ? primaryColor : new Color(0.12f, 0.15f, 0.18f);
             button.style.color = primary ? new Color(0.08f, 0.065f, 0.05f) : _paper;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             button.style.fontSize = 14f;
@@ -553,7 +566,7 @@ namespace Lobo.UnityRuntime
             button.style.borderBottomRightRadius = 7f;
             var normal = button.style.backgroundColor;
             button.RegisterCallback<PointerEnterEvent>(evt => button.style.backgroundColor =
-                primary ? new Color(1f,.77f,.43f) : new Color(.16f,.31f,.33f));
+                primary ? Color.Lerp(primaryColor,Color.white,.20f) : Color.Lerp(new Color(.12f,.15f,.18f),primaryColor,.23f));
             button.RegisterCallback<PointerLeaveEvent>(evt => button.style.backgroundColor = normal);
             parent.Add(button);
             return button;
@@ -612,7 +625,12 @@ namespace Lobo.UnityRuntime
                 button.style.paddingLeft=button.style.paddingRight=3;
                 button.style.fontSize=13;
                 button.style.flexShrink=0;
-                if(selected) button.style.borderBottomColor=_paper;
+                if(selected){
+                    button.style.backgroundColor=MenuAccent;
+                    button.style.borderBottomWidth=3;
+                    button.style.borderBottomColor=_paper;
+                    button.RegisterCallback<PointerLeaveEvent>(_=>button.style.backgroundColor=MenuAccent);
+                }
             }
             bar.RegisterCallback<GeometryChangedEvent>(evt=>{
                 float width=evt.newRect.width-10;
@@ -628,18 +646,7 @@ namespace Lobo.UnityRuntime
         private void DrawThemePicker(VisualElement parent)
         {
             var card=Surface(parent,"Klimat sprawy");
-            var themes=new DropdownField("Świat", _themeLabels.ToList(), Math.Max(0,Array.IndexOf(_themeIds,_theme)));
-            themes.style.marginBottom=8;
-            themes.RegisterValueChangedCallback(evt=>{
-                int index=Array.IndexOf(_themeLabels,evt.newValue);
-                if(index<0||_theme==_themeIds[index])return;
-                _presetId="";
-                _theme=_themeIds[index];
-                _catalogPage=0;
-                ApplyThemePalette(_theme);
-                ShowMenu();
-            });
-            card.Add(themes);
+            DrawWorldCarousel(card);
             if(_theme=="custom"){
                 var custom=new TextField("Własne miejsce akcji"){value=_customTheme,maxLength=80};
                 custom.RegisterValueChangedCallback(evt=>_customTheme=evt.newValue);
@@ -656,16 +663,11 @@ namespace Lobo.UnityRuntime
             _screen = "menu";
             VisualElement body = NewRoot();
             var marquee = Surface(body);
-            if(_menuSection==0){
-                var illustration = new Image { image = LoboIcons.LoadThemeBackdrop(_theme), scaleMode = ScaleMode.ScaleAndCrop };
-                illustration.style.height = LoboClientRules.TwoColumns(_width,_panelSettings.scale)?168:100;
-                illustration.style.marginBottom=8;
-                illustration.style.flexShrink=0;
-                marquee.Add(illustration);
-            }
-            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, _amber);
+            if(_menuSection==0) DrawMenuIllustration(marquee);
+            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, MenuAccent);
             Text(marquee,_menuTitles[_menuSection], 27, true);
             Text(marquee,_menuCaptions[_menuSection], 14);
+            if(_menuSection==0) Text(marquee,"Zamknięte akta: "+PlayerPrefs.GetInt("lobo.cases",0)+"  •  Rekord: "+PlayerPrefs.GetInt("lobo.best",0)+" pkt",13,false,_muted);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
             if (!string.IsNullOrEmpty(_status)) Text(body, _status, 13, false, _amber);
             switch (_menuSection)
@@ -720,7 +722,8 @@ namespace Lobo.UnityRuntime
                 string modeId = _modeIds[i];
                 string label = _modeLabels[i];
                 string detail=modeId=="solo_noir"?"Śledztwo":modeId=="solo_action"?"Decyzje":modeId=="solo_interrogate"?"Zeznania":"Wspólna gra";
-                var modeButton = Action(modeGrid, (_mode == modeId ? "✓  " : "") + label + "\n" + detail, () =>
+                string icon=modeId=="solo_noir"?"notatka":modeId=="solo_action"?"klucz":modeId=="solo_interrogate"?"telefon":"badge";
+                var modeButton=MenuTile(modeGrid,label,detail,LoboIcons.GetCategoryIcon(icon),_mode==modeId,false,()=>
                 {
                     _mode = modeId;
                     if (modeId == "pass_play" && _seats.Count < 2)
@@ -728,10 +731,9 @@ namespace Lobo.UnityRuntime
                         while (_seats.Count < 2)
                             _seats.Add(new Seat { Name = "Gracz " + (_seats.Count + 1) });
                     }
-                    ShowMenu();
-                }, _mode == modeId);
+                    RefreshMenuKeepingScroll();
+                });
                 modeButton.style.flexGrow = 0;
-                modeButton.style.minHeight = 64;
                 // Unity's default button margin otherwise pushes the last tile onto a new row.
                 modeButton.style.marginLeft = 0;
                 modeButton.style.paddingLeft = modeButton.style.paddingRight = 5;
@@ -749,7 +751,7 @@ namespace Lobo.UnityRuntime
                     // Leave room for fractional pixels at non-integer panel scales.
                     float tileWidth = Mathf.Floor((width - 2f - 8f * (columns - 1)) / columns);
                     tile.style.width = Mathf.Max(0f, tileWidth);
-                    tile.style.fontSize = tileWidth < 162f ? 14f : 16f;
+
                 }
             });
 
@@ -767,6 +769,8 @@ namespace Lobo.UnityRuntime
             startButton.style.minHeight=52;
             startButton.style.marginRight=startButton.style.marginLeft=0;
             startButton.style.fontSize=16;
+            startButton.style.backgroundColor=MenuAccent;
+            startButton.RegisterCallback<PointerLeaveEvent>(_=>startButton.style.backgroundColor=MenuAccent);
             FrameOffice();
         }
 

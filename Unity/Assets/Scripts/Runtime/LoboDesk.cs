@@ -69,6 +69,9 @@ namespace Lobo.UnityRuntime
         #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern float LoboWebRenderScale();
+        [DllImport("__Internal")] private static extern int LoboWebResolutionMode();
+        [DllImport("__Internal")] private static extern int LoboSaveWebResolutionMode(int mode);
+        [DllImport("__Internal")] private static extern void LoboRestartWebPlayer();
         #endif
 
         private void ScalePanel()
@@ -77,7 +80,7 @@ namespace Lobo.UnityRuntime
             _height = Screen.height;
             float resolutionScale = 1f;
             #if UNITY_WEBGL && !UNITY_EDITOR
-            resolutionScale = Mathf.Max(1f, LoboWebRenderScale());
+            resolutionScale = Mathf.Max(.1f, LoboWebRenderScale());
             #endif
             _panelSettings.scale = resolutionScale * LoboClientRules.UiScale(
                 Mathf.RoundToInt(_width / resolutionScale), Mathf.RoundToInt(_height / resolutionScale));
@@ -202,6 +205,26 @@ namespace Lobo.UnityRuntime
                 }
             });
             parent.Add(dropdown);
+            DrawResolutionSettings(parent);
+        }
+
+        private void DrawResolutionSettings(VisualElement parent)
+        {
+            Text(parent,"Aktualny obraz: "+Screen.width+" × "+Screen.height+" px",14,true,_paper);
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            int current=Mathf.Clamp(LoboWebResolutionMode(),0,2);
+            var resolutions=new List<string>{"Auto HD","Wydajność","Ostrość HD+"};
+            var quality=new DropdownField("Rozdzielczość WebGL",resolutions,current);
+            parent.Add(quality);
+            var note=Text(parent,"HD+ zwiększa liczbę renderowanych pikseli; wydajność ogranicza obciążenie GPU.",13,false,_muted);
+            var apply=Action(parent,"ZASTOSUJ I PRZEŁADUJ GRĘ",()=>{
+                if(quality.index<0||quality.index==current)return;
+                if(LoboSaveWebResolutionMode(quality.index)==1)LoboRestartWebPlayer();
+                else note.text="Przeglądarka zablokowała zapis ustawień rozdzielczości.";
+            },true);
+            apply.SetEnabled(false);
+            quality.RegisterValueChangedCallback(_=>apply.SetEnabled(quality.index>=0&&quality.index!=current));
+            #endif
         }
 
         private void TextureDesk(Material floor, Material wood, Material board, Material paper)

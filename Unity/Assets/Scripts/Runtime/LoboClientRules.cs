@@ -328,6 +328,20 @@ namespace Lobo.UnityRuntime
         public static bool TwoColumns(int width, float scale) => width / Math.Max(.1f, scale) >= 800f;
 
         // A compact fixed navigation stays reachable while the active page scrolls.
+        public static int WrapMenuIndex(int index,int count)
+        {
+            if(count<=0)return 0;
+            int wrapped=index%count;
+            return wrapped<0?wrapped+count:wrapped;
+        }
+
+        public static int WorldGalleryColumns(float width)
+        {
+            if(width>=300)return 3;
+            if(width>=205)return 2;
+            return 1;
+        }
+
         public static int MenuNavigationColumns(float contentWidth)
         {
             if (contentWidth >= 650f) return 6;
