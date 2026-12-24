@@ -48,7 +48,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: lobo-unity-webgl-preview
+  # PR validation must not replace a queued main release build.
+  group: lobo-unity-webgl-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
   cancel-in-progress: false
 
 jobs:
