@@ -1296,7 +1296,12 @@ namespace Lobo.UnityRuntime
                         misses = w.Misses,
                         lastServerState = w.LastServerState
                     }).ToArray(),
-                    voteTimerSeconds = _voteTimerPresetSeconds
+                    voteTimerSeconds = _voteTimerPresetSeconds,
+                    elapsedSeconds = Mathf.Clamp(Mathf.RoundToInt(Time.realtimeSinceStartup - _startedAt), 0, 7200),
+                    interrogationRemainingSeconds = _interrogationDeadline >= 0f
+                        ? Mathf.Clamp(Mathf.CeilToInt(_interrogationDeadline - Time.realtimeSinceStartup), 0, 60)
+                        : -1,
+                    hardcoreFailed = _hardcoreFailed
                 };
                 LoboSaveStore.PrepareForSave(state);
                 PlayerPrefs.SetString(LoboSaveStore.PrefsKey, JsonUtility.ToJson(state));
@@ -1406,8 +1411,11 @@ namespace Lobo.UnityRuntime
             }
 
             _introActive = false;
-            _hardcoreFailed = false;
-            _startedAt = Time.realtimeSinceStartup;
+            _hardcoreFailed = s.hardcoreFailed;
+            _startedAt = Time.realtimeSinceStartup - Mathf.Clamp(s.elapsedSeconds, 0, 7200);
+            _interrogationDeadline = s.interrogationRemainingSeconds >= 0
+                ? Time.realtimeSinceStartup + Mathf.Clamp(s.interrogationRemainingSeconds, 0, 60)
+                : -1f;
             _screen = "game";
             _status = "Wznowiono zapisaną sprawę z tego urządzenia.";
             ApplyThemePalette(_theme);
