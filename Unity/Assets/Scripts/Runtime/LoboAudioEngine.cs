@@ -79,8 +79,6 @@ namespace Lobo.UnityRuntime
             if (!_initialized) Initialize();
             _audioUnlocked = true;
             UpdateRainState();
-            if (_sfxEnabled && _sfxSource != null && _pinClip != null)
-                _sfxSource.PlayOneShot(_pinClip, Mathf.Clamp01(.08f * _sfxVolume));
         }
 
         private void Update()
@@ -118,6 +116,12 @@ namespace Lobo.UnityRuntime
             if (!_audioUnlocked) UnlockOnUserGesture();
             if (!_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
+        }
+
+        public void StopAll()
+        {
+            if (_rainSource != null && _rainSource.isPlaying) _rainSource.Stop();
+            if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
         }
 
         private static AudioClip BuildRainClip()
