@@ -36,9 +36,25 @@ function assertDedicatedSite(site) {
     throw Error("Unexpected Netlify project identity");
   const linkedRepo=site.build_settings?.repo_url;
   if(linkedRepo) {
-    const canonical=linkedRepo.trim().toLowerCase().replace(/\/$/,"").replace(/\.git$/,"");
-    const allowed=["https://github.com/xelnarek/lobo-gam-","git@github.com:xelnarek/lobo-gam-","ssh://git@github.com/xelnarek/lobo-gam-"];
-    if(!allowed.includes(canonical)) throw Error("Netlify project is linked to a different repository");
+    // Accept HTTPS/SSH GitHub URLs and provider metadata without printing the
+    // raw URL (it may contain credentials or refer to a private repository).
+    const raw=linkedRepo.trim();
+    const githubUrl=raw.match(/^(?:https:\/\/(?:[^\s/@]+@)?github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)([^?#]+)(?:[?#].*)?$/i);
+    const onGitHub=Boolean(githubUrl);
+    const path=githubUrl?.[1].toLowerCase().replace(/^\/+|\/+$/g,"").replace(/\.git$/,"");
+    const pathMatches=path==="xelnarek/lobo-gam-";
+    const provider=site.build_settings?.provider;
+    const repoPath=String(site.build_settings?.repo_path??"").toLowerCase().replace(/^\/+|\/+$/g,"").replace(/\.git$/,"");
+    const repoId=String(site.build_settings?.repo_id??"");
+    const metadataMatches=provider==="github" && (repoPath==="xelnarek/lobo-gam-" || repoId===id);
+    if(onGitHub ? !pathMatches : !metadataMatches) {
+      console.log("Netlify source identity:", JSON.stringify({
+        githubHost:onGitHub, githubProvider:provider==="github",
+        repositoryPathMatches:repoPath==="xelnarek/lobo-gam-",
+        repositoryIdMatches:repoId===id
+      }));
+      throw Error("Netlify project is linked to a different or unverified repository");
+    }
   }
 }
 assertDedicatedSite(site);
