@@ -67,6 +67,10 @@ Check(!LoboClientRules.CanRequestTwist(0,5,true), "failed case cannot trigger ad
 Check(LoboClientRules.CanScan(0,true,false) && !LoboClientRules.CanScan(1,true,false), "scan is a single-use special ability");
 Check(!LoboClientRules.CanScan(0,false,false), "disabled special ability remains disabled");
 Check(LoboClientRules.AdvanceRound(5)==6 && LoboClientRules.AdvanceRound(6)==6, "round never exceeds server bounds");
+Check(LoboClientRules.StartingActionBudget == 12, "investigation starts with twelve deliberate actions");
+Check(LoboClientRules.CanSpendActions(1,1) && !LoboClientRules.CanSpendActions(0,1), "action budget blocks free repeated actions");
+Check(LoboClientRules.SpendActions(12,1) == 11 && LoboClientRules.SpendActions(0,1) == 0, "action spending cannot become negative");
+Check(!LoboClientRules.CanSpendActions(3,0) && !LoboClientRules.CanSpendActions(3,-1), "zero or negative costs are rejected");
 Check(LoboClientRules.UiScale(844,390)>=.8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390,LoboClientRules.UiScale(390,844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920,LoboClientRules.UiScale(1920,1080)), "desktop uses two columns");
