@@ -108,7 +108,7 @@ namespace Lobo.Game.Core
         public bool TimelineRebuilt { get; private set; }
         public bool ContradictionExposed { get; private set; }
         public bool IsClosed { get { return Result != null; } }
-        public CaseResult Result { get; private set; }
+        public CaseResult Result { get; private set; } = null!;
 
         public IReadOnlyList<EvidenceRecord> Evidence { get { return _evidence.AsReadOnly(); } }
         public IReadOnlyList<SuspectRecord> Suspects { get { return _suspects.AsReadOnly(); } }
@@ -133,7 +133,7 @@ namespace Lobo.Game.Core
         {
             for (int i = 0; i < _suspects.Count; i++)
                 if (_suspects[i].Id == id) return _suspects[i];
-            return null;
+            return null!;
         }
 
         public EvidenceRecord GetEvidence(string id)
