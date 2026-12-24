@@ -57,6 +57,9 @@ Check(
 );
 
 // --- Synced LoboClientRules checks ---
+Check(LoboClientRules.RoomCodeFromInvite("https://lobo-unity.vercel.app/unity/index.html?room=abcde") == "ABCDE", "native invite pre-fills validated room code");
+Check(LoboClientRules.RoomCodeFromInvite("https://lobo-unity.vercel.app/unity/index.html?room=OO111") == "", "bad invite code is rejected");
+Check(LoboClientRules.RoomCodeFromInvite("https://lobo-unity.vercel.app/unity/index.html?client=web&room=ABCDE") == "", "legacy web invite is not reinterpreted");
 Check(LoboClientRules.CanUseEvidence("clue", false, 1, 1, new[] { "clue" }, Array.Empty<string>()), "revealed evidence can be used");
 Check(!LoboClientRules.CanUseEvidence("clue", false, 2, 1, new[] { "clue" }, Array.Empty<string>()), "locked evidence cannot be used before its round");
 Check(!LoboClientRules.CanUseEvidence("clue", false, 1, 2, new[] { "clue" }, new[] { "clue" }), "burned evidence cannot be reused");

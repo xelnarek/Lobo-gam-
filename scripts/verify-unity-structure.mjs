@@ -14,6 +14,10 @@ for (const name of ["audio", "jsonserialize", "particlesystem", "physics", "uiel
 
 const firebase = JSON.parse(read("Unity/Assets/Resources/LoboFirebaseConfig.json"));
 assert.ok(firebase.projectId && firebase.apiKey && firebase.authDomain, "public Firebase config must include the web app fields");
+const canonicalFirebase = JSON.parse(read("firebase-applet-config.json"));
+assert.ok(canonicalFirebase.databaseId && canonicalFirebase.databaseId !== "(default)", "LOBO must use its dedicated Firestore database");
+assert.equal(firebase.databaseId, canonicalFirebase.databaseId, "Unity online rooms must use the same named Firestore database as the web backend");
+assert.equal(firebase.projectId, canonicalFirebase.projectId, "Unity and web must use the same Firebase project");
 
 const vercel = JSON.parse(read("vercel.json"));
 assert.ok(Array.isArray(vercel.headers), "Vercel must define static Unity headers");
@@ -35,6 +39,9 @@ const themeTss = read("Unity/Assets/Resources/LoboTheme.tss");
 const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
 const api = read("Unity/Assets/Scripts/Services/LoboApiClient.cs");
 const auth = read("Unity/Assets/Scripts/Services/LoboFirebaseClient.cs");
+assert.ok(auth.slice(auth.indexOf("IEnumerator CreateRemoteRoom"), auth.indexOf("IEnumerator JoinRemoteRoom")).includes('\\"updatedAt\\":{\\"integerValue\\":\\"'), "native room creation must match the published Firestore required timestamp");
+assert.ok(desk.includes("_api.CreateCase(StripEmptyOptional(JsonUtility.ToJson(request))"), "remote intro must omit empty optional presetId");
+assert.ok(auth.includes('":runQuery"') && !auth.includes('"/players?pageSize=20"'), "native roster must use authorized structured query rather than listDocuments");
 const tts = read("Unity/Assets/Scripts/Services/LoboTtsClient.cs");
 const build = read("Unity/Assets/Editor/LoboBuild.cs");
 

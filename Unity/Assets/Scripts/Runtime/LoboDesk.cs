@@ -1173,6 +1173,8 @@ namespace Lobo.UnityRuntime
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
+            Text(card, "Poczekalnia Unity · zaproś znajomych kodem lub linkiem. Pełne tryby i finały online są dostępne w kliencie web.", 13, false, _muted);
+            AddStamp(card, _firebase.HasProjectId && _firebase.IsConfigured ? "FIREBASE · GOTOWY DO POŁĄCZENIA" : "FIREBASE · BRAK KONFIGURACJI", "teal");
             var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
             nickField.RegisterValueChangedCallback(evt => _remoteNickInput = evt.newValue);
             card.Add(nickField);
@@ -1198,6 +1200,10 @@ namespace Lobo.UnityRuntime
             {
                 bool isHost = _remoteIdentity != null && _remoteRoom.HostUid == _remoteIdentity.Uid;
                 AddStamp(card, "POKÓJ " + _remoteRoom.Code, "teal");
+                string invite = _api.ApiBaseUrl.TrimEnd('/') + "/unity/index.html?room=" + _remoteRoom.Code;
+                var inviteField = new TextField("Link zaproszenia Unity") { value = invite, isReadOnly = true };
+                card.Add(inviteField);
+                Action(card, "KOPIUJ LINK", () => { GUIUtility.systemCopyBuffer = invite; _remoteStatus = "Link zaproszenia skopiowany (kod: " + _remoteRoom.Code + ")."; ShowMenu(); });
                 Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 13, true, _amber);
                 foreach (var pl in _remoteRoom.Players)
                     Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
@@ -1323,6 +1329,8 @@ namespace Lobo.UnityRuntime
                 snap =>
                 {
                     var previous = _remoteRoom;
+                    bool recovered = _remoteStatus.StartsWith("Synchronizacja:", StringComparison.Ordinal);
+                    if (recovered) _remoteStatus = "Ponownie połączono z pokojem.";
                     _remoteBusy = false;
                     _remoteRoom = snap;
                     _remotePollAt = Time.realtimeSinceStartup + 4f;
@@ -1330,9 +1338,9 @@ namespace Lobo.UnityRuntime
                     bool changed = previous.UpdateTime != snap.UpdateTime
                         || !previous.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator))
                             .SequenceEqual(snap.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator)));
-                    if (changed && _screen == "menu" && _remotePanelOpen) ShowMenu();
+                    if ((changed || recovered) && _screen == "menu" && _remotePanelOpen) ShowMenu();
                 },
-                err => { _remoteBusy = false; _remoteStatus = err; }));
+                err => { _remoteBusy = false; _remoteStatus = "Synchronizacja: " + err; _remotePollAt = Time.realtimeSinceStartup + 10f; if (_screen == "menu" && _remotePanelOpen) ShowMenu(); }));
         }
 
         private void UpdateRemoteRoomPoll()
@@ -1372,7 +1380,7 @@ namespace Lobo.UnityRuntime
             _remoteBusy = true;
             _remoteStatus = "Przygotowywanie wspólnych akt…";
             ShowMenu();
-            StartCoroutine(_api.CreateCase(JsonUtility.ToJson(request), json =>
+            StartCoroutine(_api.CreateCase(StripEmptyOptional(JsonUtility.ToJson(request)), json =>
             {
                 var dossier = JsonUtility.FromJson<LoboIntroResponse>(json);
                 if (dossier == null || string.IsNullOrEmpty(dossier.gameId) || string.IsNullOrEmpty(dossier.solutionBlob))

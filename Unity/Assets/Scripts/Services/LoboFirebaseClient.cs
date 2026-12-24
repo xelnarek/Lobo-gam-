@@ -198,6 +198,7 @@ namespace Lobo.UnityRuntime
                 + "\"gameId\":{\"stringValue\":\"\"},"
                 + "\"caseTitle\":{\"stringValue\":\"\"},"
                 + "\"createdAt\":{\"integerValue\":\"" + nowMs + "\"},"
+                + "\"updatedAt\":{\"integerValue\":\"" + nowMs + "\"},"
                 + "\"settings\":{\"mapValue\":{\"fields\":{"
                 + "\"theme\":{\"stringValue\":\"" + Esc(theme ?? "prl") + "\"},"
                 + "\"mode\":{\"stringValue\":\"" + Esc(mode ?? "party_saboteur") + "\"},"
@@ -335,7 +336,9 @@ namespace Lobo.UnityRuntime
             if (string.IsNullOrEmpty(snapshot.Phase)) snapshot.Phase = "lobby";
 
             string playersJson = null;
-            yield return FirestoreGet(FirestoreBaseUrl() + "/rooms/" + code + "/players?pageSize=20", identity.IdToken, j => playersJson = j, e => err = e);
+            yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
+                "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"players\"}],\"limit\":20}}",
+                identity.IdToken, j => playersJson = j, e => err = e);
             if (!string.IsNullOrEmpty(err))
             {
                 onError?.Invoke(err);

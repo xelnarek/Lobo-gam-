@@ -156,6 +156,8 @@ namespace Lobo.UnityRuntime
             _activePalette = LoboThemePalettes.Get(_theme);
             TryLoadSavedSummary();
             BuildDocument();
+            _remoteRoomCodeInput = LoboClientRules.RoomCodeFromInvite(Application.absoluteURL);
+            if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) { _menuSection = 3; _remotePanelOpen = true; }
             ShowMenu();
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }

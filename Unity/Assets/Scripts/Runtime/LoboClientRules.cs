@@ -51,6 +51,24 @@ namespace Lobo.UnityRuntime
     // Shared by the real Unity player and the .NET regression suite.
     public static class LoboClientRules
     {
+        public static string RoomCodeFromInvite(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "";
+            if (uri.Scheme != "https" && uri.Scheme != "http") return "";
+            string code = "";
+            foreach (var item in uri.Query.TrimStart('?').Split('&'))
+            {
+                var pair = item.Split(new[] {'='}, 2);
+                if (pair.Length != 2) continue;
+                string key = Uri.UnescapeDataString(pair[0]);
+                string value = Uri.UnescapeDataString(pair[1]);
+                if (key == "client" && value == "web") return "";
+                if (key == "room") code = value.Trim().ToUpperInvariant();
+            }
+            const string alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+            return code.Length == 5 && code.All(c => alphabet.IndexOf(c) >= 0) ? code : "";
+        }
+
         public const int LocalSeatLimit = 8;
         public const int ScanLimit = 1; // matches the existing web special ability
         public const int SabotageLimit = 1; // single covert sabotage per local Pass & Play case
