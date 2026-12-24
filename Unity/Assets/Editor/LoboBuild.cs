@@ -42,6 +42,14 @@ namespace Lobo.UnityEditor
                     $"errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
             }
 
+            // The /unity rewrite has no trailing slash. Resolve Build and
+            // TemplateData relative to the player directory on both URLs.
+            string index = Path.Combine(outputPath, "index.html");
+            string html = File.ReadAllText(index);
+            if (!html.Contains("<head>"))
+                throw new BuildFailedException("Unexpected WebGL HTML template");
+            File.WriteAllText(index, html.Replace("<head>", "<head><base href=\"/unity/\">"));
+
             Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");
         }
     }
