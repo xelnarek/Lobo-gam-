@@ -156,8 +156,21 @@ jobs:
           # The CI APP_SECRET is deliberately a placeholder, so health must report
           # encryption as unavailable while still proving the dynamic API route runs.
           HEALTH_STATUS=$(curl --max-time 8 --silent --show-error -o /tmp/lobo-health.json -w '%{http_code}' http://127.0.0.1:4173/api/health)
-          test "$HEALTH_STATUS" = "503"
-          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-health.json','utf8')); if(j.service !== 'lobo-api' || j.encryptionConfigured !== false) process.exit(1); console.log('Dynamic health route and safe secret validation passed')"
+          if [ "$HEALTH_STATUS" != "503" ]; then
+            echo "Health endpoint returned unexpected HTTP status: $HEALTH_STATUS"
+            echo "Health response body:"
+            cat /tmp/lobo-health.json 2>/dev/null || true
+            echo
+            echo "Cloudflare Worker runtime log:"
+            cat /tmp/lobo-cloudflare-preview.log
+            exit 1
+          fi
+          if ! node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-health.json','utf8')); if(j.service !== 'lobo-api' || j.encryptionConfigured !== false) { console.error('Unexpected health payload:',j); process.exit(1); } console.log('Dynamic health route and safe secret validation passed')"; then
+            echo "Health payload validation failed. Response body:"
+            cat /tmp/lobo-health.json
+            cat /tmp/lobo-cloudflare-preview.log
+            exit 1
+          fi
           if ! curl --max-time 8 --silent --show-error --fail -D /tmp/lobo-unity-headers http://127.0.0.1:4173/unity/index.html -o /tmp/lobo-unity.html; then
             echo "Unity index request failed:"
             cat /tmp/lobo-unity-headers 2>/dev/null || true
