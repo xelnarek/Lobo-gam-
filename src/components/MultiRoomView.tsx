@@ -4,6 +4,7 @@ import { NightFile } from './NightFile';
 
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import { buildLegacyRoomInvite } from '@/src/lib/room-links';
 import { Eye, LogOut, ShieldAlert, Trash2, Users } from 'lucide-react';
 import {
   collection,
@@ -424,11 +425,11 @@ export function MultiRoomView({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const joinUrl = `${window.location.origin}/?room=${roomCode}`;
+    const joinUrl = buildLegacyRoomInvite(window.location.origin, roomCode);
     QRCode.toDataURL(joinUrl, {
-      margin: 1,
-      width: 220,
-      color: { dark: '#edeae4', light: '#09090b' },
+      margin: 4,
+      width: 256,
+      color: { dark: '#09090b', light: '#ffffff' },
     })
       .then(setQrUrl)
       .catch(() => undefined);

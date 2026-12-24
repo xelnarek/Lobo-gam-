@@ -57,7 +57,7 @@ jobs:
     # Sync deployment configuration only after the verified Unity WebGL
     # artifact and immutable package are ready.
     needs: [webgl, release]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true))
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_production == true
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.config.outputs.site }}
@@ -207,7 +207,7 @@ jobs:
 
   publish:
     needs: [configure, webgl, release]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true))
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_production == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

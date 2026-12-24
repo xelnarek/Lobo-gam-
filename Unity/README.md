@@ -57,12 +57,12 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 - Legacy web client (`?client=web`) continues to host the 9 specialized party/court/auction modes until full parity tests pass in Unity WebGL.
 - Real Unity Editor compilation, WebGL device QA, and CI `dotnet` execution run in GitHub Actions workflows.
 
-Root route `/` redirects to `/unity/` by default while keeping the Next.js API and legacy `?client=web` entry point available.
+Root route `/` redirects to `/unity/` by default while keeping the Next.js API and legacy `?client=web` entry point available. Existing `?room=CODE` invites open the web lobby with the room code intact; new QR invites include both `client=web` and `room=CODE`.
 
 
 ## Wdrożenie Netlify
 
-Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Pull requesty do `main` tylko budują i walidują klienta. Push na `main` po przejściu builda publikuje zweryfikowaną wersję produkcyjną na przypisanym projekcie Netlify. Dodatkowe ręczne wdrożenie można uruchomić przez `workflow_dispatch` z `publish_production=true`.
+Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Pull requesty do `main` tylko budują i walidują klienta. Push na `main` kompiluje i publikuje artefakt WebGL na GitHub bez wdrażania na Netlify. Produkcyjne wdrożenie wymaga ręcznego `workflow_dispatch` z `publish_production=true` po sprawdzeniu dostępnego limitu.
 
 W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
 
@@ -74,7 +74,7 @@ Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. P
 
 Bezpośredni build Netlify sprawdza `public/unity/unity-build.json` (commit i skróty SHA-256). Jeżeli katalog nie istnieje, pobiera publiczną paczkę z wydania `unity-webgl-<commit>` utworzonego przez GitHub Actions. Publikacja nie może użyć samego Next.js ani WebGL z innego commita. Przy braku paczki build kończy się błędem bez nadpisywania produkcji.
 
-Każdy push na `main`, który zmienia pliki objęte filtrami workflow, zużywa kredyty produkcyjne Netlify i publikuje nowy build Unity WebGL dopiero po weryfikacji artefaktu. Pull requesty nie zmieniają produkcji. Ręczne `workflow_dispatch` z `publish_production=true` pozostaje dostępne do ponownego wdrożenia. Podgląd draft nie przełącza wersji live.
+Push na `main` oraz pull requesty nie zużywają kredytów wdrożeniowych Netlify. Produkcję przełącza jedynie ręczny `workflow_dispatch` z `publish_production=true`, po weryfikacji artefaktu i dostępnego limitu. Podgląd draft nie przełącza wersji live.
 
 ### Expanded Unity investigation
 
