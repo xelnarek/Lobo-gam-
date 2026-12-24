@@ -148,3 +148,46 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; const b=zlib.brotliDecompressSync(fs.readFileSync('/tmp/lobo-unity.wasm.br')); if(b.subarray(0,4).toString() !== '\\0asm') process.exit(1); console.log('Unity WASM Brotli response decoded:',b.length,'bytes')"
           echo "vinext Worker and Unity WebGL static assets returned HTTP 200"
           cat /tmp/lobo-vinext-preview.log
+
+      - name: Check isolated preview deployment credentials
+        id: deploy_gate
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/cloudflare-preview')
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "$CF_API_TOKEN" ] || missing+=("CLOUDFLARE_API_TOKEN")
+          [ -n "$APP_SECRET" ] || missing+=("APP_SECRET (existing value; do not rotate)")
+          [ -n "$GEMINI_API_KEY" ] || missing+=("GEMINI_API_KEY")
+          [ -n "$OPENAI_API_KEY" ] || missing+=("OPENAI_API_KEY")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            printf 'Preview deploy is prepared but skipped. Missing GitHub repository secrets: %s\n' "${missing[*]}"
+            exit 0
+          fi
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const secrets = {
+            APP_SECRET: process.env.APP_SECRET,
+            GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+            OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+          };
+          fs.writeFileSync(".secrets.json", JSON.stringify(secrets), { mode: 0o600 });
+          NODE
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy isolated lobo-preview Worker
+        if: steps.deploy_gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 7e76c8c356171d811d9eee0bf97694b0
+        run: bunx cf deploy --prebuilt --no-provision --secrets-file .secrets.json
+
+      - name: Remove temporary deployment secrets
+        if: always()
+        run: rm -f .secrets.json
