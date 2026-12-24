@@ -24,29 +24,15 @@ namespace Lobo.UnityRuntime
         private void TextureDesk(Material floor, Material wood, Material cork, Material paper)
         {
             floor.color=new Color(.27f,.29f,.31f);
-            floor.mainTexture=TextureArt("Concrete / scored tiles",128,128,(x,y)=>{
-                float n=Mathf.PerlinNoise(x*.11f,y*.11f)*.38f+.25f;
-                if(x%64<2||y%64<2)n*=.45f;
-                return new Color(n,n,n);
-            });
+            floor.mainTexture=LoboTextures.CreateConcrete(128);
             floor.mainTextureScale=new Vector2(8,8);
             wood.color=new Color(.60f,.39f,.23f);
-            wood.mainTexture=TextureArt("Walnut / figured grain",128,128,(x,y)=>{
-                float n=.38f+.26f*Mathf.PerlinNoise(x*.34f,y*.035f)+.09f*Mathf.Sin(x*.57f+Mathf.PerlinNoise(x*.03f,y*.04f)*9f);
-                return new Color(n,n*.77f,n*.51f);
-            });
+            wood.mainTexture=LoboTextures.CreateWood(128);
             wood.SetFloat("_Glossiness",.38f);
             cork.color=new Color(.57f,.36f,.20f);
-            cork.mainTexture=TextureArt("Cork / granules",128,128,(x,y)=>{
-                float n=.34f+Mathf.PerlinNoise(x*.68f,y*.68f)*.49f; return new Color(n,n*.72f,n*.46f);
-            });
+            cork.mainTexture=LoboTextures.CreateCork(128);
             cork.mainTextureScale=new Vector2(5,3);
-            paper.mainTexture=TextureArt("Archive paper / foxing",128,128,(x,y)=>{
-                float n=.78f+.15f*Mathf.PerlinNoise(x*.06f,y*.06f);
-                float edge=Mathf.Min(Mathf.Min(x,127-x),Mathf.Min(y,127-y));
-                n*=Mathf.Lerp(.70f,1f,Mathf.Clamp01(edge/9f));
-                return new Color(n,n*.96f,n*.83f);
-            });
+            paper.mainTexture=LoboTextures.CreatePaper(128);
         }
 
         private Material CityMaterial()
