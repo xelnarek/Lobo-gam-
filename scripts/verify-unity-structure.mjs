@@ -26,7 +26,6 @@ assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.s
 const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
 const desk = read("Unity/Assets/Scripts/Runtime/LoboDesk.cs");
 const experience = read("Unity/Assets/Scripts/Runtime/LoboExperience.cs");
-const runtime = shell + "\n" + desk + "\n" + experience;
 const deskRuntime = desk + "\n" + experience;
 const rules = read("Unity/Assets/Scripts/Runtime/LoboClientRules.cs");
 const palettes = read("Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs");
@@ -71,7 +70,7 @@ for (const requiredExperience of [
   "RunBoardAnalysis",
   "ExecuteSabotage",
   "RebuildDynamicThreads3D",
-  "UnlockOnUserGesture",
+  "DrawNewspaperEditionCard",
 ]) {
   assert.ok(experience.includes(requiredExperience), `Unity experience runtime is missing ${requiredExperience}`);
 }{
@@ -104,6 +103,8 @@ for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewsp
 assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play"), "LoboSaveStore must checksum saves and exclude pass_play tokens");
 assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
 assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
+assert.ok(audio.includes("UnlockOnUserGesture") && shell.includes("_experienceAudio?.UnlockOnUserGesture"), "Unity WebGL audio must unlock from the first user gesture");
+assert.ok(audio.includes("StopAll") && experience.includes("_experienceAudio?.StopAll()"), "Unity procedural audio must stop when the client is disabled");
 assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
 
 // Guard .meta files exist for every new Unity runtime script.
