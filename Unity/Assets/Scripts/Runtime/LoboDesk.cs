@@ -11,8 +11,8 @@ namespace Lobo.UnityRuntime
         private Camera _office;
         private ParticleSystem _dust;
         private int _width, _height, _fileTab, _nerves;
-        private bool _options, _ballotOpen;
-        private string _notebook = "", _dispatch = "";
+        private bool _options, _ballotOpen, _nightFileHintUsed;
+        private string _notebook = "", _dispatch = "", _nightFileChoice = "", _nightFileResolution = "";
         private readonly List<string> _links = new List<string>();
 
         private void ScalePanel()
@@ -139,9 +139,10 @@ namespace Lobo.UnityRuntime
             if (_dispatch.Length>0) { Text(card,_dispatch); return; }
             if (_hardcoreFailed) { Text(card,"Sprawa zakończona. Otwórz werdykt."); return; }
             Text(card,"Na odwrocie są dwie linie pisma. Jedna znika pod światłem. Zdążysz odczytać tylko jedną.");
-            Action(card,"POD LAMPĘ    /    +12 napięcia",()=>{
+            var lamp=Action(card,"POD LAMPĘ    /    +12 napięcia",()=>{
                 var clue=_caseData.evidence?.FirstOrDefault(e=>e!=null && !_revealedEvidence.Contains(e.id) && LoboClientRules.CanRevealEvidence(e.id,e.burned,e.unlockRound,_round,_burnedEvidence));
                 if(clue==null) { _status="Brak dostępnych śladów. Spróbuj w kolejnej rundzie."; ShowGame(); return; }
+                if(!SpendInvestigationAction("Zdjęcie z jutra — pod lampę")) { ShowGame(); return; }
                 _selectedEvidenceId=clue.id;
                 _revealedEvidence.Add(clue.id);
                 _heat=Mathf.Min(100,_heat+12);
@@ -149,12 +150,91 @@ namespace Lobo.UnityRuntime
                 _actionNotes.Add(_dispatch);
                 ShowGame();
             });
-            Action(card,"SCHOWAJ DO KOPERTY    /    −10 napięcia",()=>{
+            lamp.SetEnabled(_actionsRemaining > 0);
+            var envelope=Action(card,"SCHOWAJ DO KOPERTY    /    −10 napięcia",()=>{
+                if(!SpendInvestigationAction("Zdjęcie z jutra — schowaj do koperty")) { ShowGame(); return; }
                 _dispatch="W ciemności wyczuwasz wytłoczone słowa: „Poczekaj, aż świadek drugi raz opowie tę samą historię”.";
                 _heat=Mathf.Max(0,_heat-10);
                 _actionNotes.Add(_dispatch);
                 ShowGame();
             });
+            envelope.SetEnabled(_actionsRemaining > 0);
+        }
+
+        private void DrawNightFile(VisualElement parent)
+        {
+            string title, scene, question, answer, firstDecoy, secondDecoy, clue, ending;
+            switch (_mode)
+            {
+                case "solo_action":
+                    title="Ostatni kurs";
+                    scene="O 02:17 kurier wsiada do windy. Za cztery minuty zamknie bramę. Schody zajmą pięć minut. Tunel to dwie minuty biegu i minuta na kratę. Na windę czekasz cztery minuty.";
+                    question="Którędy zdążysz przed zamknięciem?";
+                    answer="Tunelem"; firstDecoy="Schodami"; secondDecoy="Windą";
+                    clue="Musisz dotrzeć przed 02:21.";
+                    ending="Za kratą leży otwarta torba. Kurier zabrał tylko jedną klatkę filmu.";
+                    break;
+                case "solo_interrogate":
+                    title="Głuchy telefon";
+                    scene="Recepcjonista rozmawiał z portierem od 02:14 do 02:19. Jedyna linia w hotelu była wtedy zajęta. Dzwonienie z zewnątrz nie było możliwe.";
+                    question="Które zeznanie przeczy zapisowi centrali?";
+                    answer="„Dodzwoniłem się z dworca o 02:17”.";
+                    firstDecoy="„O 02:15 słyszałam rozmowę”."; secondDecoy="„O 02:20 nikt nie odebrał”.";
+                    clue="Zwróć uwagę na kierunek i czas połączenia.";
+                    ending="Rozmówca przyznaje, że znał numer z gazety. Ktoś opłacił mu fałszywe alibi.";
+                    break;
+                case "pass_play":
+                    title="Ręka w rękawiczce";
+                    scene="Przekażcie telefon po przeczytaniu jednego zdania na osobę. Koperta była u Izy przed Olkiem. Nina dostała ją po Olku. Tylko druga osoba dotykała jej bez rękawiczek.";
+                    question="Czyich odcisków szukacie?";
+                    answer="Olka"; firstDecoy="Izy"; secondDecoy="Niny";
+                    clue="Zrekonstruujcie kolejność przekazania.";
+                    ending="Drugi komplet odcisków należy do osoby, której dziś nie ma przy stole.";
+                    break;
+                default:
+                    title="Drugi negatyw";
+                    scene="Na zdjęciu peronu zegar wskazuje 02:17. W szybie kiosku widać tarczę tego samego zegara. Technik twierdzi, że fotografia jest montażem.";
+                    question="Co powinna pokazać lustrzana tarcza na prawdziwym zdjęciu?";
+                    answer="09:43"; firstDecoy="10:17"; secondDecoy="02:43";
+                    clue="Odbij wskazówki względem osi od dwunastki do szóstej.";
+                    ending="Odbicie się zgadza. W powiększeniu dostrzegasz za szybą zaginionego fotografa.";
+                    break;
+            }
+            var card=Surface(parent,"02:17   /   Wątek poboczny");
+            Text(card,title,17,true,_paper);
+            Text(card,scene,13,false,_muted);
+            Text(card,question,14,true,_amber);
+            if(string.IsNullOrEmpty(_nightFileChoice))
+            {
+                if(_nightFileHintUsed) Text(card,clue,12,false,_muted);
+                var options=new[]{answer,firstDecoy,secondDecoy};
+                int offset=0;
+                foreach(char ch in (_caseData.gameId ?? "")) offset=(offset*31+ch)%3;
+                for(int i=0;i<options.Length;i++)
+                {
+                    string option=options[(i+offset)%options.Length];
+                    Action(card,option,()=>{
+                        _nightFileChoice=option;
+                        _actionNotes.Add("Wątek poboczny — "+title+": "+(option==answer?"trafny trop":"fałszywy trop")+" ("+option+").");
+                        ShowGame();
+                    });
+                }
+                if(!_nightFileHintUsed)
+                    Action(card,"POPROŚ O WSKAZÓWKĘ",()=>{ _nightFileHintUsed=true; ShowGame(); });
+            }
+            else
+            {
+                bool solved=_nightFileChoice==answer;
+                Text(card,solved ? "TRAFNY TROP  /  "+_nightFileChoice : "FAŁSZYWY TROP  /  "+_nightFileChoice,14,true,solved?_amber:new Color(.92f,.42f,.34f));
+                Text(card,solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: "+answer+". "+clue,13,false,_paper);
+                if(solved && string.IsNullOrEmpty(_nightFileResolution))
+                {
+                    Action(card,"PRZEKAŻ PRASIE",()=>{ _nightFileResolution="Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); },true);
+                    Action(card,"UTAJNIJ",()=>{ _nightFileResolution="Zostawiasz teczkę w sejfie. Nad ranem pod drzwiami ktoś kładzie kolejną odbitkę. Jesteś na niej."; _actionNotes.Add("Wątek poboczny: trop utajniono."); ShowGame(); });
+                }
+                if(!string.IsNullOrEmpty(_nightFileResolution)) Text(card,_nightFileResolution,13,true,_amber);
+            }
+            Text(card,"Osobna zagadka na tym urządzeniu. Nie zmienia wyniku sprawy ani biegu zegara.",10,false,_muted);
         }
 
         private void DrawBallot(VisualElement card)
