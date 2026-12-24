@@ -600,7 +600,10 @@ namespace Lobo.UnityRuntime
                 }, _mode == modeId);
                 modeButton.style.flexGrow = 0;
                 modeButton.style.minHeight = 56;
-                modeButton.style.fontSize = 16;
+                // Unity's default button margin otherwise pushes the last tile onto a new row.
+                modeButton.style.marginLeft = 0;
+                modeButton.style.paddingLeft = modeButton.style.paddingRight = 5;
+                modeButton.style.fontSize = 15;
             }
             modeGrid.RegisterCallback<GeometryChangedEvent>(evt =>
             {
@@ -611,7 +614,10 @@ namespace Lobo.UnityRuntime
                     var tile = modeGrid[i];
                     float gap = i % columns == columns - 1 ? 0f : 8f;
                     tile.style.marginRight = gap;
-                    tile.style.width = Mathf.Floor((width - 8f * (columns - 1)) / columns);
+                    // Leave room for fractional pixels at non-integer panel scales.
+                    float tileWidth = Mathf.Floor((width - 2f - 8f * (columns - 1)) / columns);
+                    tile.style.width = Mathf.Max(0f, tileWidth);
+                    tile.style.fontSize = tileWidth < 162f ? 14f : 16f;
                 }
             });
 
