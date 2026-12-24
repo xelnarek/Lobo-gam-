@@ -1,0 +1,132 @@
+name: Unity WebGL preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lobo-unity-webgl-preview
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-preview:
+    name: Build Unity WebGL and publish Vercel preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check required repository secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          missing=()
+          [ -n "$UNITY_LICENSE" ] || missing+=("UNITY_LICENSE")
+          [ -n "$UNITY_EMAIL" ] || missing+=("UNITY_EMAIL")
+          [ -n "$UNITY_PASSWORD" ] || missing+=("UNITY_PASSWORD")
+          [ -n "$VERCEL_TOKEN" ] || missing+=("VERCEL_TOKEN")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing GitHub repository secrets: %s\n' "${missing[*]}"
+            echo "Configure a Unity license and Vercel token before running this workflow."
+            exit 1
+          fi
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Unity/Library
+          key: Unity-WebGL-6000.6.12f1-${{ hashFiles('Unity/Assets/**', 'Unity/Packages/**', 'Unity/ProjectSettings/**') }}
+          restore-keys: |
+            Unity-WebGL-6000.6.12f1-
+
+      - name: Build Unity WebGL
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity
+          unityVersion: 6000.6.12f1
+          targetPlatform: WebGL
+          buildsPath: build
+          buildName: WebGL
+
+      - name: Stage WebGL files for Vercel
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f build/WebGL/index.html
+          mkdir -p public/unity
+          cp -a build/WebGL/. public/unity/
+          test -f public/unity/index.html
+          echo "Unity WebGL files staged:"
+          du -sh public/unity
+          find public/unity -maxdepth 2 -type f | head -40
+
+      - name: Set up Node and Bun
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Link Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          mkdir -p .vercel
+          printf '{"projectId":"prj_0gtL5x3n4ymnG59tUqfGpTzoOXhB","orgId":"team_EK5r6MALaTYQnjG8LkRLEBSz"}\n' > .vercel/project.json
+          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" --scope=kapi-kluska
+
+      - name: Build Vercel preview output
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          bun install --frozen-lockfile
+          vercel build --target=preview --token="$VERCEL_TOKEN" --scope=kapi-kluska
+
+      - name: Deploy preview only
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN" --scope=kapi-kluska | tee /tmp/vercel-deploy.log
+          url="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' /tmp/vercel-deploy.log | tail -1)"
+          if [ -z "$url" ]; then
+            echo "Could not extract Vercel preview URL from deploy output."
+            exit 1
+          fi
+          echo "preview_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Unity WebGL preview: $url/unity"
+
+      - name: Verify the Unity WebGL entry
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 "$PREVIEW_URL/unity" -o /tmp/unity-index.html
+          grep -q 'UnityLoader\|createUnityInstance\|unity-canvas' /tmp/unity-index.html
+          echo "Unity WebGL entry returned HTTP 200 and contains Unity player bootstrap."
+
+      - name: Upload Unity WebGL build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOBO-Unity-WebGL
+          path: public/unity
+          if-no-files-found: error
+          retention-days: 14
