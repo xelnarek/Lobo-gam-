@@ -337,6 +337,10 @@ namespace Lobo.UnityRuntime
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
                     interrogationChoices = _interrogationChoices.ToArray(),
                     seatNames = Array.Empty<string>(),
+                    elapsedSeconds = Mathf.Clamp(Mathf.RoundToInt(Time.realtimeSinceStartup - _startedAt), 0, 7200),
+                    interrogationRemainingSeconds = _interrogationDeadline >= 0
+                        ? Mathf.Clamp(Mathf.CeilToInt(_interrogationDeadline - Time.realtimeSinceStartup), 0, 60)
+                        : -1,
                     actionsRemaining = _actionsRemaining,
                     actionsSpent = _actionsSpent,
                     hardcoreFailed = _hardcoreFailed,
@@ -405,6 +409,10 @@ namespace Lobo.UnityRuntime
                 _fileTab = state.fileTab;
                 _actionsRemaining = state.actionsRemaining;
                 _actionsSpent = state.actionsSpent;
+                _startedAt = Time.realtimeSinceStartup - Mathf.Clamp(state.elapsedSeconds, 0, 7200);
+                _interrogationDeadline = state.interrogationRemainingSeconds >= 0
+                    ? Time.realtimeSinceStartup + state.interrogationRemainingSeconds
+                    : -1;
                 _hardcoreFailed = state.hardcoreFailed;
                 _revealedEvidence.Clear(); _revealedEvidence.AddRange(state.revealedEvidence ?? Array.Empty<string>());
                 _burnedEvidence.Clear(); _burnedEvidence.AddRange(state.burnedEvidence ?? Array.Empty<string>());
