@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { hasSqlConfig } from '@/src/db';
+import { hasSqlConfig, netlifyConnection } from '@/src/db';
 import {
   getConfiguredModel,
   getConfiguredProvider,
@@ -38,7 +38,8 @@ export async function GET() {
   const missingFirebaseVariables = REQUIRED_FIREBASE_ENV.filter(
     (key) => !process.env[key]?.trim()
   );
-  const missingSqlVariables = REQUIRED_SQL_ENV.filter(
+  const managedDb = netlifyConnection();
+  const missingSqlVariables = managedDb ? [] : REQUIRED_SQL_ENV.filter(
     (key) => !process.env[key]?.trim()
   );
   const firebaseConfigured = missingFirebaseVariables.length === 0;
@@ -61,7 +62,7 @@ export async function GET() {
       multiplayerAvailable: firebaseConfigured,
       missingFirebaseVariables,
       sqlConfigured,
-      sqlSslEnabled: process.env.SQL_SSL === 'true',
+      sqlSslEnabled: managedDb ? /[?&]sslmode=(require|verify-ca|verify-full)/.test(managedDb) : process.env.SQL_SSL === 'true',
       missingSqlVariables,
       model: getConfiguredModel(),
     },

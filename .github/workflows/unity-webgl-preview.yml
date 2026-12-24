@@ -8,6 +8,9 @@ on:
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
       - "netlify.toml"
+      - "netlify/database/**"
+      - "app/**"
+      - "src/**"
       - "scripts/netlify-env.mjs"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
@@ -142,7 +145,7 @@ jobs:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: npm install --global netlify-cli@23
+      - run: npm install --global netlify-cli@latest
       - name: Publish Next.js with Unity
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -159,4 +162,5 @@ jobs:
           curl -fsSL "$URL/unity/Build/unity.loader.js" -o /tmp/loader.js
           curl -fsSI "$URL/unity/Build/unity.wasm" | grep -iq 'content-type: application/wasm'
           curl -fsSL "$URL/api/health" | jq -e '{encryptionConfigured,geminiConfigured,openaiConfigured,firebaseConfigured,sqlConfigured,ttsConfigured} | ., all'
+          curl -fsSL "$URL/api/archive?scope=leaderboard" | jq -e '.leaderboard | type == "array"'
           echo "$URL/ and $URL/unity/" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-import { getAdminAuth } from './firebase-admin.ts';
+import { verifyFirebaseBearerToken } from './auth.ts';
 
 export interface VerifiedAuthUser {
   uid: string;
@@ -8,7 +8,7 @@ export interface VerifiedAuthUser {
 
 export type VerifyAuthResult =
   | { ok: true; user: VerifiedAuthUser }
-  | { ok: false; status: 401 | 403; error: string };
+  | { ok: false; status: 401 | 403 | 503; error: string };
 
 export async function verifyBearerRequest(req: Request): Promise<VerifyAuthResult> {
   const header = req.headers.get('authorization');
@@ -20,30 +20,17 @@ export async function verifyBearerRequest(req: Request): Promise<VerifyAuthResul
     };
   }
 
-  const token = header.slice(7).trim();
-  if (!token || token.length > 8192) {
-    return {
-      ok: false,
-      status: 401,
-      error: 'Nieprawidłowy token sesji.',
-    };
-  }
+  const verified = await verifyFirebaseBearerToken(header);
+  if (!verified.ok) return verified;
 
-  try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
-    return {
-      ok: true,
-      user: {
-        uid: decoded.uid,
-        email: typeof decoded.email === 'string' ? decoded.email : null,
-        name: typeof decoded.name === 'string' ? decoded.name : null,
-      },
-    };
-  } catch {
-    return {
-      ok: false,
-      status: 401,
-      error: 'Sesja wygasła lub jest nieprawidłowa. Zaloguj się ponownie.',
-    };
-  }
+  // Read profile fields only after verification of this same signed payload.
+  const payload = JSON.parse(Buffer.from(header.slice(7).trim().split('.')[1], 'base64url').toString('utf8'));
+  return {
+    ok: true,
+    user: {
+      uid: verified.uid,
+      email: typeof payload.email === 'string' ? payload.email : null,
+      name: typeof payload.name === 'string' ? payload.name : null,
+    },
+  };
 }
