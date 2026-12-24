@@ -37,6 +37,15 @@ namespace Lobo.UnityRuntime
             if (_experiencePump == null) _experiencePump = StartCoroutine(ExperiencePump());
         }
 
+        private void OnDisable()
+        {
+            if (_experiencePump != null)
+            {
+                StopCoroutine(_experiencePump);
+                _experiencePump = null;
+            }
+        }
+
         private Coroutine _experiencePump;
 
         private IEnumerator ExperiencePump()
@@ -155,6 +164,7 @@ namespace Lobo.UnityRuntime
             var clue = (_caseData.evidence ?? new LoboEvidence[0]).FirstOrDefault(e => e != null && !e.burned);
             _experienceCaseKey = key;
             _dispatchAct = 1;
+            _sabotageUsed = 0;
             _dispatchSummary = "";
             _dispatchPressLine = "";
             _dispatchEpisode = LoboStoryEngine.BuildDispatchEpisode(
@@ -428,6 +438,7 @@ namespace Lobo.UnityRuntime
                 _interrogationDeadline = -1;
                 _experienceCaseKey = "";
                 EnsureDispatchEpisode();
+                _dispatchAct = Math.Max(1, Math.Min(3, state.dispatchAct));
                 _screen = "game";
                 _busy = false;
                 _status = "Wznowiono lokalny zapis. Rozwiązanie nadal pozostaje zamknięte na serwerze.";
@@ -449,7 +460,7 @@ namespace Lobo.UnityRuntime
             if (_mode == "pass_play")
             {
                 var sabotage = Surface(parent, "Działania niejawne");
-                if (_settings.mechanics.silentSabotage && _sabotageUsed == 0 && !_hardcoreFailed)
+                if (_settings.mechanics != null && _settings.mechanics.silentSabotage && _sabotageUsed == 0 && !_hardcoreFailed)
                     Action(sabotage, "URUCHOM SABOTAŻ  /  +12 napięcia", ExecuteSabotage, true);
                 else
                     Text(sabotage, "Limit sabotażu został wykorzystany albo tryb jest niedostępny.", 12, false, _muted);
