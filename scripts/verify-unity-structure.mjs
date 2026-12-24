@@ -23,6 +23,7 @@ const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
 const contracts = read("Unity/Assets/Scripts/Services/LoboContracts.cs");
 const api = read("Unity/Assets/Scripts/Services/LoboApiClient.cs");
 const auth = read("Unity/Assets/Scripts/Services/LoboFirebaseClient.cs");
+const tts = read("Unity/Assets/Scripts/Services/LoboTtsClient.cs");
 const build = read("Unity/Assets/Editor/LoboBuild.cs");
 
 for (const required of [
@@ -36,6 +37,11 @@ for (const required of [
   "SubmitFinale",
   "DrawPassAndPlay",
   "UnsealCurrentSeat",
+  "CreateNoirGrain",
+  "CreateThreadLine",
+  "CreateEvidencePin",
+  "LoboTtsClient",
+  "SpeakNarration",
 ]) {
   assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
 }
@@ -46,6 +52,8 @@ for (const endpoint of ["api/gm/intro", "api/gm/twist", "api/gm/finale"]) {
 assert.ok(shell.includes("api/gm/unseal"), "private role reveal must use the server unseal endpoint");
 assert.ok(auth.includes("accounts:signUp"), "Pass & Play needs Firebase anonymous identities");
 assert.ok(auth.includes("idToken"), "Firebase ID tokens must be retained for seat verification");
+assert.ok(tts.includes("api/tts") && tts.includes("AudioType.WAV"), "Unity must use the existing server-side TTS endpoint");
+assert.ok(shell.includes("_settings.subtitlesOnly") && shell.includes("_settings.speechRate"), "Unity narrator must respect audio settings");
 assert.ok(contracts.includes("solutionBlob") && contracts.includes("votes"), "C# finale contract must include sealed solution and votes");
 assert.ok(build.includes('"public", "unity"') && build.includes("BuildTarget.WebGL"), "editor build must target the Vercel Unity static directory");
 
