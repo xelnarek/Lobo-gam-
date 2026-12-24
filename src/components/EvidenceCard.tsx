@@ -105,6 +105,20 @@ function EvidenceSketch({ category, burned }: { category: EvidenceCategory; burn
           <line x1="23" y1="30" x2="41" y2="30" stroke={stroke} strokeWidth="2.5" />
         </g>
       )}
+      {(category === 'raport') && (
+        <g stroke={stroke} strokeWidth="1.8" fill={fill}>
+          <rect x="17" y="7" width="30" height="34" rx="2" />
+          <path d="M23,15 H41 M23,22 H41 M23,29 H37" fill="none" />
+          <path d="M23,35 H32" fill="none" strokeWidth="2.4" />
+        </g>
+      )}
+      {category === 'przedmiot' && (
+        <g stroke={stroke} strokeWidth="2" fill={fill}>
+          <path d="M14,18 L32,9 L50,18 L32,28 Z" />
+          <path d="M14,18 V34 L32,42 L50,34 V18" />
+          <path d="M32,28 V42 M23,14 L41,23" fill="none" />
+        </g>
+      )}
     </svg>
   );
 }

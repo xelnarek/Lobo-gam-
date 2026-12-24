@@ -49,7 +49,7 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 - `LoboStoryEngine.cs` (witness mood/stress gauges consuming `npcNewState`, dynamic 3D red-thread alibi analyzer, 2-act branching `02:17` dispatch episode, newspaper front-page finale edition).
 - `LoboSaveStore.cs` (versioned checksummed offline saves including the 12-action budget, strictly excluding `pass_play` tokens/secrets).
 - Pass & Play vote timer presets (`0/30/60/90 s`), automatic tie-breaker runoff (`Dogrywka`), and single-use covert sabotage (`Sabotaż`).
-- In-client Cloud SQL archive/profile/leaderboard panel (`/api/archive`) and Firestore REST remote rooms panel (create/join/roster/phase sync/secret vote honoring `firestore.rules`).
+- In-client Cloud SQL archive/profile/leaderboard panel (`/api/archive`) and Firestore REST remote-room lobby (create/join/roster, host phase updates and secret vote submission governed by `firestore.rules`). Full remote investigation-state synchronization, remote ballot tally/runoff and the nine specialized party modes are not yet ported to Unity; keep the legacy web client for those modes.
 - Public `GET /api/gm/catalog` endpoint + 6 curated Polish chronicles in `src/lib/fallback-cases-unity.ts` (`case-prl-03`, `case-hotel-03`, `case-spy-03`, `case-cyber-03`, `case-scifi-03`, `case-classic-03`).
 
 ## Remaining parity items

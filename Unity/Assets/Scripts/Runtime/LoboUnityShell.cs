@@ -103,6 +103,7 @@ namespace Lobo.UnityRuntime
         private int _interrogationRoundIndex;
         private int _selectedStatementIndex;
         private float _startedAt;
+        private float _ambientVolume = 0.32f;
         private bool _busy;
         private bool _hardcoreFailed;
         private bool _showSecret;
@@ -414,9 +415,12 @@ namespace Lobo.UnityRuntime
 
             var top = new VisualElement();
             top.AddToClassList("lobo-topbar");
+            top.style.flexWrap = Wrap.Wrap;
+            top.style.flexShrink = 0;
 
             var brandWrap = new VisualElement();
             var brand = new Label("LOBO  /  TAJNE AKTA");
+            brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _amber;
             brand.style.fontSize = 18f;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -439,12 +443,13 @@ namespace Lobo.UnityRuntime
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;
+            _body.style.minHeight = 0;
             _body.style.paddingLeft = 4f;
             _body.style.paddingRight = 4f;
             _root.Add(_body);
             _body.style.maxWidth = _screen == "menu" ? 790 : 1080;
             _body.style.width = Length.Percent(100);
-            _body.style.alignSelf = _screen == "menu" ? Align.FlexStart : Align.Center;
+            _body.style.alignSelf = Align.Center;
             _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
             _body.style.paddingTop = 12;
             _body.style.paddingBottom = 36;
@@ -521,7 +526,11 @@ namespace Lobo.UnityRuntime
 
         private Button Action(VisualElement parent, string label, Action callback, bool primary = false)
         {
-            var button = new Button(callback);
+            var button = new Button(() =>
+            {
+                _audio?.UnlockOnUserGesture();
+                callback?.Invoke();
+            });
             button.text = label;
             button.style.minHeight = 48f;
             button.style.whiteSpace = WhiteSpace.Normal;
@@ -589,11 +598,22 @@ namespace Lobo.UnityRuntime
                     }
                     ShowMenu();
                 }, _mode == modeId);
-                modeButton.style.flexGrow = 1;
-                modeButton.style.flexBasis = Length.Percent(LoboClientRules.TwoColumns(_width,_panelSettings.scale) ? 45 : 90);
-                modeButton.style.minHeight = 68;
+                modeButton.style.flexGrow = 0;
+                modeButton.style.minHeight = 56;
                 modeButton.style.fontSize = 16;
             }
+            modeGrid.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                float width = evt.newRect.width;
+                int columns = LoboClientRules.MenuColumns(width);
+                for (int i = 0; i < modeGrid.childCount; i++)
+                {
+                    var tile = modeGrid[i];
+                    float gap = i % columns == columns - 1 ? 0f : 8f;
+                    tile.style.marginRight = gap;
+                    tile.style.width = Mathf.Floor((width - 8f * (columns - 1)) / columns);
+                }
+            });
 
             Text(modeCard, Briefing(), 15, false, _paper);
             if (!string.IsNullOrEmpty(_savedSummary))
@@ -1093,14 +1113,12 @@ namespace Lobo.UnityRuntime
         private void DrawEvidenceAndSuspects(VisualElement parent)
         {
             var columns = new VisualElement();
-            columns.style.flexDirection = LoboClientRules.TwoColumns(_width,_panelSettings.scale) ? FlexDirection.Row : FlexDirection.Column;
-            columns.style.flexWrap = Wrap.Wrap;
+            columns.style.flexDirection = FlexDirection.Column;
             parent.Add(columns);
 
             var evidenceCard = Surface(columns, "Zabezpieczone dowody");
             evidenceCard.style.flexGrow = 1f;
             evidenceCard.style.minWidth = 0;
-            if (LoboClientRules.TwoColumns(_width,_panelSettings.scale)) evidenceCard.style.flexBasis = Length.Percent(45);
 
             if (_caseData.evidence == null || _caseData.evidence.Length == 0)
             {
@@ -1147,7 +1165,14 @@ namespace Lobo.UnityRuntime
             var suspectCard = Surface(columns, "Świadkowie i podejrzani");
             suspectCard.style.flexGrow = 1f;
             suspectCard.style.minWidth = 0;
-            if (LoboClientRules.TwoColumns(_width,_panelSettings.scale)) suspectCard.style.flexBasis = Length.Percent(45);
+            columns.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                bool wide = evt.newRect.width >= 720f;
+                columns.style.flexDirection = wide ? FlexDirection.Row : FlexDirection.Column;
+                evidenceCard.style.marginRight = wide ? 10f : 0f;
+                evidenceCard.style.flexBasis = wide ? new StyleLength(Length.Percent(49)) : new StyleLength(StyleKeyword.Auto);
+                suspectCard.style.flexBasis = wide ? new StyleLength(Length.Percent(49)) : new StyleLength(StyleKeyword.Auto);
+            });
 
             if (_caseData.suspects == null || _caseData.suspects.Length == 0)
             {
@@ -1294,7 +1319,6 @@ namespace Lobo.UnityRuntime
             request.npcContext = ("Rola: " + suspect.role + ". Alibi: " + suspect.alibi + ". Zeznanie: " + suspect.testimony).SubstringSafe(600);
             request.previousQuestions = _previousQuestions.ToArray();
             request.evidenceContext = RevealedEvidenceContext();
-            LoboStoryEngine.ApplyApproach(GetWitnessState(suspect.id), _approach);
             _audio?.PlayTypewriter();
             SendTwist(request, "Odpowiedź świadka");
         }
@@ -1391,7 +1415,30 @@ namespace Lobo.UnityRuntime
                     }
                     ApplyTwistResponse(_latestTwist);
                     if (!string.IsNullOrEmpty(request.npcId))
-                        LoboStoryEngine.ApplyConfrontation(GetWitnessState(request.npcId), _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                    {
+                        var witnessState = GetWitnessState(request.npcId);
+                        if (request.type == "interrogate")
+                        {
+                            LoboStoryEngine.ApplyApproach(witnessState, request.interrogationApproach);
+                            if (!string.IsNullOrEmpty(_latestTwist.npcNewState))
+                            {
+                                witnessState.LastServerState = _latestTwist.npcNewState;
+                                witnessState.Mood = LoboStoryEngine.ComputeMood(
+                                    witnessState.Stress, witnessState.Hits, witnessState.Misses, witnessState.LastServerState);
+                            }
+                        }
+                        else if (request.type == "confront")
+                        {
+                            LoboStoryEngine.ApplyConfrontation(
+                                witnessState, _latestTwist.confrontOutcome, _latestTwist.npcNewState);
+                        }
+                        else if (request.type == "scan" && !string.IsNullOrEmpty(_latestTwist.npcNewState))
+                        {
+                            witnessState.LastServerState = _latestTwist.npcNewState;
+                            witnessState.Mood = LoboStoryEngine.ComputeMood(
+                                witnessState.Stress, witnessState.Hits, witnessState.Misses, witnessState.LastServerState);
+                        }
+                    }
                     if (request.type == "twist") { _twistsUsed++; _round = LoboClientRules.AdvanceRound(_round); _audio?.PlayAlert(); }
                     else if (request.type == "confront") _audio?.PlayStamp();
                     else if (request.type == "scan") _audio?.PlayPin();

@@ -96,12 +96,15 @@ for (const requiredRule of ["ResolveVotes", "ApplySabotage", "CanSabotage", "Hea
 for (const requiredPalette of ["prl", "classic", "spy", "wesele", "biuro", "rod", "hotel", "horror", "occult", "scifi", "cyber", "fantasy", "custom"]) {
   assert.ok(palettes.includes(`"${requiredPalette}"`), `LoboThemePalettes is missing theme ${requiredPalette}`);
 }
+assert.ok(story.includes("NormalizeKeyword"), "LoboStoryEngine must normalize Polish inflections when comparing evidence");
 for (const requiredStory of ["AnalyzeBoard", "BuildDispatchEpisode", "BuildNewspaperEdition", "ApplyConfrontation", "MoodLabelPl"]) {
   assert.ok(story.includes(requiredStory), `LoboStoryEngine is missing ${requiredStory}`);
 }
 assert.ok(save.includes("ComputeChecksum") && save.includes("pass_play") && save.includes("actionsRemaining"), "LoboSaveStore must checksum saves, track action budget, and exclude pass_play tokens");
+assert.ok(save.includes("Append(payload, state.caseJson)") && save.includes("elapsedSeconds") && save.includes("interrogationRemainingSeconds"), "LoboSaveStore must protect sealed case data and resume timers");
 assert.ok(textures.includes("CreateWood") && textures.includes("CreateCork") && textures.includes("CreateRainStreaks") && textures.includes("CreatePortrait"), "LoboTextures must provide procedural materials");
 assert.ok(audio.includes("AudioClip.Create") && audio.includes("PlayStamp") && audio.includes("PlayGavel"), "LoboAudioEngine must synthesize procedural WebGL-safe audio");
+assert.ok(audio.includes("UnlockOnUserGesture") && shell.includes("_audio?.UnlockOnUserGesture"), "Unity WebGL audio must unlock from the first user gesture");
 assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
 
 // Guard .meta files exist for every new Unity runtime script.

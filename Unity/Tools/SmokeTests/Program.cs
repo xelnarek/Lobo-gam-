@@ -77,6 +77,9 @@ Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions
 Check(LoboClientRules.UiScale(844, 390) >= .8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390, LoboClientRules.UiScale(390, 844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920, LoboClientRules.UiScale(1920, 1080)), "desktop uses two columns");
+Check(LoboClientRules.MenuColumns(260f) == 1, "narrow content uses one mode card per row");
+Check(LoboClientRules.MenuColumns(330f) == 2, "phone content uses two touch tiles");
+Check(LoboClientRules.MenuColumns(700f) == 4, "wide menu fits four mode tiles");
 Check(!LoboClientRules.CanFinalizeSolo("solo_action", 1, 3, 40, 0, 0, false), "action mode cannot skip unplayed scenes");
 Check(LoboClientRules.CanFinalizeSolo("solo_action", 3, 3, 90, 0, 0, false), "action mode completes without suspect selection");
 Check(LoboClientRules.CanFinalizeSolo("solo_action", 1, 3, 95, 0, 0, false), "burned cover ends action mode");
@@ -152,9 +155,23 @@ var soloSave = new LoboSaveState
     actionsSpent = 4,
     heat = 52
 };
+soloSave.elapsedSeconds = 925;
+soloSave.interrogationRemainingSeconds = 17;
 LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
 Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
+
+string sealedCaseBeforeTamper = soloSave.caseJson;
+soloSave.caseJson = "tampered";
+Check(!LoboSaveStore.CanResume(soloSave), "tampering with the sealed case payload invalidates the save");
+soloSave.caseJson = sealedCaseBeforeTamper;
+LoboSaveStore.PrepareForSave(soloSave);
+soloSave.elapsedSeconds++;
+Check(!LoboSaveStore.CanResume(soloSave), "elapsed investigation time is protected by the save checksum");
+LoboSaveStore.PrepareForSave(soloSave);
+soloSave.interrogationRemainingSeconds++;
+Check(!LoboSaveStore.CanResume(soloSave), "interrogation deadline is protected by the save checksum");
+LoboSaveStore.PrepareForSave(soloSave);
 soloSave.actionsRemaining = 99;
 Check(!LoboSaveStore.CanResume(soloSave), "tampered action budget fails checksum");
 
