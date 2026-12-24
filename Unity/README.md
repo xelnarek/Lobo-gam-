@@ -49,3 +49,21 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 - Final asset pass, cinematic animations and real WebGL build/device validation.
 
 The Next.js app and its backend must remain available until these functions have Unity equivalents and parity tests. Production routing must not switch to `/unity` before that gate is met.
+
+
+## Automatyczny build WebGL i podgląd Vercel
+
+Workflow `.github/workflows/unity-webgl-preview.yml` buduje WebGL w Unity Editor, publikuje go jako **preview** Vercel pod ścieżką `/unity` i sprawdza, czy plik startowy gracza odpowiada HTTP 200. Nie zmienia domeny produkcyjnej.
+
+Przed uruchomieniem dodaj w GitHub:
+**Settings → Secrets and variables → Actions → New repository secret**
+
+Wymagane nazwy sekretów:
+- `UNITY_LICENSE` — zawartość pliku licencji Unity aktywowanej dla używanego planu.
+- `UNITY_EMAIL` — adres konta Unity użytego do aktywacji licencji.
+- `UNITY_PASSWORD` — hasło tego konta Unity.
+- `VERCEL_TOKEN` — token Vercel; jest już obecny w konfiguracji repozytorium.
+
+Nie umieszczaj licencji, hasła ani tokenów w plikach repozytorium, issue, pull requestach ani rozmowie. Wartości wpisuj wyłącznie w GitHub Secrets. Po zapisaniu sekretów workflow uruchomi się po zmianie pliku w `Unity/Assets/**`, `Unity/Packages/**`, `Unity/ProjectSettings/**` lub `Unity/README.md`; można go też uruchomić ręcznie z **Actions → Unity WebGL preview → Run workflow**.
+
+Jeśli licencja nie jest dostępna dla runnera, workflow zatrzyma się przed kompilacją i poda brakujące nazwy sekretów. Gdy build oraz test URL przejdą poprawnie, adres podglądu pojawi się w podsumowaniu uruchomienia GitHub Actions.
