@@ -521,7 +521,11 @@ namespace Lobo.UnityRuntime
 
         private Button Action(VisualElement parent, string label, Action callback, bool primary = false)
         {
-            var button = new Button(callback);
+            var button = new Button(() =>
+            {
+                _audio?.UnlockOnUserGesture();
+                callback?.Invoke();
+            });
             button.text = label;
             button.style.minHeight = 48f;
             button.style.whiteSpace = WhiteSpace.Normal;
