@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 const files = ['index.html', 'Build/unity.loader.js', 'Build/unity.framework.js', 'Build/unity.data', 'Build/unity.wasm'];
 const root = resolve('public/unity');
 const manifestName = 'unity-build.json';
-const commit = (process.env.COMMIT_REF || process.env.GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'})).trim().toLowerCase();
+const commit = (process.env.COMMIT_REF || process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'})).trim().toLowerCase();
 if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('A full Git commit SHA is required for a Unity deployment');
 const hash = data => createHash('sha256').update(data).digest('hex');
 function regular(path) {
@@ -35,13 +35,32 @@ function verify(directory) {
   console.log('Verified Unity WebGL for '+commit);
 }
 async function fetchBounded(url,max) {
-  const response = await fetch(url,{signal:AbortSignal.timeout(60000)});
-  if (!response.ok) throw Error('Required verified Unity release is not available yet: HTTP '+response.status);
-  const declared = Number(response.headers.get('content-length'));
-  if (declared > max) throw Error('Unity download exceeds limit');
-  const data = Buffer.from(await response.arrayBuffer());
-  if (data.length > max) throw Error('Unity download exceeds limit');
-  return data;
+  const attempts = 90;
+  const retryable = new Set([404,429,500,502,503,504]);
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let response;
+    try {
+      response = await fetch(url,{signal:AbortSignal.timeout(60000)});
+    } catch (error) {
+      if (attempt === attempts) throw Error('Unity release download failed after '+attempts+' attempts: '+error.message);
+      console.log('Unity release is not reachable yet; retry '+attempt+'/'+attempts+' in 10 seconds.');
+      await new Promise(resolve => setTimeout(resolve,10000));
+      continue;
+    }
+    if (!response.ok) {
+      if (!retryable.has(response.status)) throw Error('Required verified Unity release request failed: HTTP '+response.status);
+      if (attempt === attempts) throw Error('Required verified Unity release is still unavailable after '+attempts+' attempts: HTTP '+response.status);
+      console.log('Unity release asset is not ready yet (HTTP '+response.status+'); retry '+attempt+'/'+attempts+' in 10 seconds.');
+      await new Promise(resolve => setTimeout(resolve,10000));
+      continue;
+    }
+    const declared = Number(response.headers.get('content-length'));
+    if (declared > max) throw Error('Unity download exceeds limit');
+    const data = Buffer.from(await response.arrayBuffer());
+    if (data.length > max) throw Error('Unity download exceeds limit');
+    return data;
+  }
+  throw Error('Unity release download exhausted its retry budget');
 }
 if (process.argv.includes('--stamp')) {
   writeFileSync(join(root,manifestName),JSON.stringify({commit,sha256:inspect(root)},null,2)+'\n');
@@ -49,9 +68,13 @@ if (process.argv.includes('--stamp')) {
 } else if (process.argv.includes('--check') || existsSync(root)) {
   // An existing directory is never silently replaced or passed through stale.
   verify(root);
+} else if (process.env.VERCEL_ENV === 'preview') {
+  // Pull-request previews do not publish commit-specific Unity releases.
+  // Keep the web/API preview buildable without pretending it contains the player.
+  console.log('Skipping Unity player download for Vercel Preview; the immutable player is published from main only.');
 } else {
-  // Direct Netlify builds do not contain the GitHub Actions artifact. Fetch the
-  // immutable, commit-specific public release, never another commit or a fallback.
+  // Vercel Git builds do not receive the GitHub Actions artifact. Wait for and
+  // fetch the immutable, commit-specific release created after the Unity build.
   const base = `https://github.com/xelnarek/Lobo-gam-/releases/download/unity-webgl-${commit}/`;
   const [zip,checksum] = await Promise.all([
     fetchBounded(base+'LOBO-Unity-WebGL.zip',64*1024*1024),
