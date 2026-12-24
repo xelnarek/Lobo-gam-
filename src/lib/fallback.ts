@@ -50,6 +50,68 @@ function pickCase(theme: ThemeSlug, pastThemes: readonly string[] = [], seed: nu
   return selectNextFallbackCase(ALL_FALLBACK_CASES, theme, pastThemes, seed);
 }
 
+export function ensureSoloActionSceneDepth(
+  blueprint: FallbackCaseBlueprint
+): FallbackCaseBlueprint['actionScenes'] {
+  const scenes = [...(blueprint.actionScenes ?? [])].slice(0, 6);
+  if (scenes.length >= 6) return scenes;
+
+  const publicEvidence = blueprint.evidence.filter((item) => item.isRevealed && !item.burned);
+  const primaryClue = publicEvidence[0];
+  const secondaryClue = publicEvidence[1] ?? primaryClue;
+  const firstWitness = blueprint.suspects[0];
+  const secondWitness = blueprint.suspects[1] ?? firstWitness;
+  const firstName = firstWitness?.name ?? 'świadek';
+  const secondName = secondWitness?.name ?? 'drugi świadek';
+  const firstVersion = firstWitness?.alibi ?? firstWitness?.testimony ?? 'wersja wymaga potwierdzenia';
+  const clueTitle = primaryClue?.title ?? 'pierwszy zabezpieczony ślad';
+  const cluePlace = primaryClue?.foundAt || blueprint.settingLabel;
+  const secondClueTitle = secondaryClue?.title ?? clueTitle;
+  const baseId = (blueprint.id || 'case').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 24);
+
+  const additional: FallbackCaseBlueprint['actionScenes'] = [
+    {
+      id: baseId + '-s4',
+      title: 'Oś czasu zaczyna pękać',
+      narration: 'W aktach miejsca „' + blueprint.settingLabel + '” zestawiasz wersję ' + firstName +
+        ' („' + firstVersion.slice(0, 110) + '”) z dotychczas zabezpieczonym materiałem. Nie każda rozbieżność oznacza winę.',
+      choices: [
+        { id: 'A', label: 'Porównujesz godziny z protokołem', consequence: 'Oddzielasz potwierdzony czas od przypuszczeń i zapisujesz lukę do sprawdzenia.', nervesDelta: -3, tensionDelta: -2, suspicionDelta: -3, scoreDelta: 30 },
+        { id: 'B', label: 'Prosisz ' + firstName + ' o odtworzenie minut', consequence: 'Świadek dopowiada szczegół, który trzeba jeszcze zweryfikować w drugim źródle.', nervesDelta: 7, tensionDelta: 8, suspicionDelta: 6, scoreDelta: 38 },
+        { id: 'C', label: 'Oskarżasz go bez drugiego potwierdzenia', consequence: 'Świadek zamyka się, a twoja przedwczesna teza osłabia wiarygodność akt.', nervesDelta: 18, tensionDelta: 20, suspicionDelta: 22, scoreDelta: -10 },
+      ],
+    },
+    {
+      id: baseId + '-s5',
+      title: 'Druga wersja wydarzeń',
+      narration: secondName + ' przedstawia inną wersję dostępu do miejsca. Wracasz do śladu „' + secondClueTitle +
+        '” i sprawdzasz, czy relacje można pogodzić bez zgadywania.',
+      choices: [
+        { id: 'A', label: 'Weryfikujesz pochodzenie śladu', consequence: 'Ustalasz, co materiał potwierdza, a czego nie da się z niego wywnioskować.', nervesDelta: -2, tensionDelta: -3, suspicionDelta: -4, scoreDelta: 34 },
+        { id: 'B', label: 'Konfrontujesz relacje obu świadków', consequence: 'Wskazujesz konkretną różnicę. Presja rośnie, ale otrzymujesz punkt do dalszego sprawdzenia.', nervesDelta: 12, tensionDelta: 10, suspicionDelta: 14, scoreDelta: 44 },
+        { id: 'C', label: 'Ujawniesz cały materiał wszystkim', consequence: 'Tracisz przewagę informacyjną; świadkowie mogą uzgodnić wspólną wersję.', nervesDelta: 16, tensionDelta: 18, suspicionDelta: 18, scoreDelta: 8 },
+      ],
+    },
+    {
+      id: baseId + '-s6',
+      title: 'Ostatnie potwierdzenie',
+      narration: 'Przed zamknięciem akt musisz zdecydować, czy materiał z miejsca „' + cluePlace +
+        '” wystarcza do mocnej konfrontacji, czy potrzebuje jeszcze jednego niezależnego potwierdzenia.',
+      choices: [
+        { id: 'A', label: 'Zabezpieczasz pełny łańcuch dowodowy', consequence: 'Oryginał, kopia i kolejność zdarzeń trafiają do protokołu. To najpewniejsza podstawa werdyktu.', nervesDelta: -4, tensionDelta: -4, suspicionDelta: -5, scoreDelta: 40 },
+        { id: 'B', label: 'Zastawiasz kontrolowaną pułapkę', consequence: 'Ryzykujesz utratę kontroli nad sytuacją, ale reakcja świadka może potwierdzić wcześniejsze ustalenia.', nervesDelta: 15, tensionDelta: 14, suspicionDelta: 12, scoreDelta: 52 },
+        { id: 'C', label: 'Zamykasz sprawę na pierwszej wersji', consequence: 'Oszczędzasz czas, lecz nie sprawdzasz drugiego źródła i pozostawiasz istotną lukę.', nervesDelta: 10, tensionDelta: 8, suspicionDelta: 20, scoreDelta: -15 },
+      ],
+    },
+  ];
+
+  for (const scene of additional) {
+    if (scenes.length >= 6) break;
+    scenes.push({ ...scene, id: baseId + '-s' + (scenes.length + 1) });
+  }
+  return scenes;
+}
+
 export function pickPenalty(settings: GameSettings, seed: number = 0): string {
   if (!settings.penaltiesEnabled) return 'Brak kary — gracie wyłącznie o honor.';
   const isHot = settings.humor === '18+' || settings.intensity >= 4;
@@ -278,7 +340,7 @@ export function buildFallbackIntro(params: {
     methodOptions: bp.methodOptions,
     twists: pickFallbackTwists(params.settings.mode, 6, seed),
     hotSeatQuestions: params.settings.mechanics.hotSeat ? pickHotSeatQuestions(6, seed) : [],
-    actionScenes: params.settings.mode === 'solo_action' ? bp.actionScenes : [],
+    actionScenes: params.settings.mode === 'solo_action' ? ensureSoloActionSceneDepth(bp) : [],
     interrogationRounds:
       params.settings.mode === 'solo_interrogate'
         ? bp.interrogationRounds.map((r) => ({ round: r.round, evidenceHint: r.evidenceHint, statements: r.statements }))
