@@ -58,6 +58,7 @@ namespace Lobo.UnityRuntime
 
         private LoboApiClient _api;
         private LoboFirebaseClient _firebase;
+        private LoboTtsClient _tts;
         private UIDocument _document;
         private PanelSettings _panelSettings;
         private VisualElement _root;
@@ -126,6 +127,7 @@ namespace Lobo.UnityRuntime
             Application.targetFrameRate = 60;
             _api = gameObject.AddComponent<LoboApiClient>();
             _firebase = gameObject.AddComponent<LoboFirebaseClient>();
+            _tts = gameObject.AddComponent<LoboTtsClient>();
 
             TextAsset firebaseConfig = Resources.Load<TextAsset>("LoboFirebaseConfig");
             if (firebaseConfig != null)
@@ -577,6 +579,21 @@ namespace Lobo.UnityRuntime
             custom.RegisterValueChangedCallback(evt => _customTheme = evt.newValue);
             settingsCard.Add(custom);
 
+            var audioToggle = new Toggle("Lektor AI — narracja po polsku");
+            audioToggle.value = _settings.audioEnabled;
+            audioToggle.RegisterValueChangedCallback(evt => _settings.audioEnabled = evt.newValue);
+            settingsCard.Add(audioToggle);
+
+            var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
+            subtitleToggle.value = _settings.subtitlesOnly;
+            subtitleToggle.RegisterValueChangedCallback(evt => _settings.subtitlesOnly = evt.newValue);
+            settingsCard.Add(subtitleToggle);
+
+            var voiceVolume = new Slider("Głośność lektora", 0f, 1f);
+            voiceVolume.value = _settings.sfxVolume;
+            voiceVolume.RegisterValueChangedCallback(evt => _settings.sfxVolume = evt.newValue);
+            settingsCard.Add(voiceVolume);
+
             var passCard = Surface(body, "Pass & Play — lokalnie na jednym urządzeniu");
             Text(passCard,
                 "Każdy uczestnik otrzymuje osobną anonimową tożsamość Firebase. Zapieczętowana rola może zostać odszyfrowana tylko przez token przypisany do tego gracza.",
@@ -760,6 +777,7 @@ namespace Lobo.UnityRuntime
             _screen = "game";
             _status = _caseData.fallbackUsed ? "Sprawa awaryjna: " + _caseData.fallbackReason : "Akta wygenerowane. Każda czynność zostawia ślad.";
             ShowGame();
+            SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration);
         }
 
         private void OnApiError(string message)
@@ -1069,6 +1087,8 @@ namespace Lobo.UnityRuntime
                         ? "Odpowiedź zapasowa. Centrala nie użyła modelu AI."
                         : label + " zakończona.";
                     ShowGame();
+                    if (_latestTwist != null)
+                        SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
                 },
                 OnApiError));
         }
@@ -1410,6 +1430,7 @@ namespace Lobo.UnityRuntime
                 }
                 _screen = "finale";
                 ShowFinale();
+                SpeakNarration(_finale.epilogueNarration);
             }, OnApiError));
         }
 
@@ -1464,6 +1485,21 @@ namespace Lobo.UnityRuntime
                 });
                 ShowMenu();
             }, true);
+        }
+
+        private void SpeakNarration(string text)
+        {
+            if (_tts == null || _api == null || !_settings.audioEnabled || _settings.subtitlesOnly)
+                return;
+            if (string.IsNullOrWhiteSpace(text)) return;
+
+            StartCoroutine(_tts.Speak(
+                _api.ApiBaseUrl,
+                text,
+                _narrator,
+                _settings.speechRate,
+                _settings.sfxVolume,
+                error => Debug.LogWarning(error)));
         }
 
         private void UnsealModalClose()
