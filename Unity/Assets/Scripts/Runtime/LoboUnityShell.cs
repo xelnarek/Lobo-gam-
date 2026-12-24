@@ -125,6 +125,7 @@ namespace Lobo.UnityRuntime
         private void Awake()
         {
             Application.targetFrameRate = 60;
+            if (Application.isMobilePlatform) QualitySettings.shadowDistance = 18f;
             _api = gameObject.AddComponent<LoboApiClient>();
             _firebase = gameObject.AddComponent<LoboFirebaseClient>();
             _tts = gameObject.AddComponent<LoboTtsClient>();
@@ -318,11 +319,11 @@ namespace Lobo.UnityRuntime
             main.startLifetime = 12f;
             main.startSpeed = 0.06f;
             main.startSize = 0.025f;
-            main.maxParticles = 180;
+            main.maxParticles = Application.isMobilePlatform ? 60 : 120;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startColor = new Color(0.88f, 0.66f, 0.38f, 0.5f);
             var emission = system.emission;
-            emission.rateOverTime = 11f;
+            emission.rateOverTime = Application.isMobilePlatform ? 4f : 8f;
             var shape = system.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(12f, 5f, 12f);
@@ -395,6 +396,7 @@ namespace Lobo.UnityRuntime
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
             top.style.justifyContent = Justify.SpaceBetween;
+            top.style.flexWrap = Wrap.Wrap;
             top.style.paddingLeft = 18f;
             top.style.paddingRight = 18f;
             top.style.paddingTop = 12f;
@@ -410,7 +412,7 @@ namespace Lobo.UnityRuntime
 
             var brand = new Label("LOBO  /  TAJNE AKTA");
             brand.style.color = _amber;
-            brand.style.fontSize = 16f;
+            brand.style.fontSize = 18f;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
             top.Add(brand);
 
@@ -463,7 +465,7 @@ namespace Lobo.UnityRuntime
             card.style.borderBottomWidth = 1f;
             card.style.borderLeftWidth = 1f;
             card.style.borderRightWidth = 1f;
-            card.style.borderTopColor = new Color(1f, 1f, 1f, 0.07f);
+            card.style.borderTopColor = new Color(_amber.r, _amber.g, _amber.b, 0.28f);
             card.style.borderBottomColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderLeftColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderRightColor = new Color(1f, 1f, 1f, 0.045f);
@@ -502,7 +504,7 @@ namespace Lobo.UnityRuntime
         {
             var button = new Button(callback);
             button.text = label;
-            button.style.minHeight = 44f;
+            button.style.minHeight = 48f;
             button.style.whiteSpace = WhiteSpace.Normal;
             button.style.maxWidth = Length.Percent(100);
             button.SetEnabled(!_busy);
