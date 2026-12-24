@@ -26,6 +26,8 @@ namespace Lobo.UnityRuntime
         private string _labWitnessId = "";
         private LoboLabComparisonResult _labLastResult;
         private string _lastPropHint = "";
+        private string _lastBoard3DKey = "";
+        private GameObject _propHighlightRoot;
         private LoboCampaignState _campaign = LoboCampaignStore.CreateDefault();
         private Light _rimLight;
         private readonly HashSet<string> _uvScannedEvidence = new HashSet<string>(StringComparer.Ordinal);
@@ -114,9 +116,87 @@ namespace Lobo.UnityRuntime
         {
             _uvModeEnabled = _usedUvLampThisCase = _resolvedRunoffThisCase = _labLastWasWitness = false;
             _labComparisonsDone = 0;
-            _labFirstEvidenceId = _labSecondEvidenceId = _labWitnessId = _lastPropHint = "";
+            _labFirstEvidenceId = _labSecondEvidenceId = _labWitnessId = _lastPropHint = _lastBoard3DKey = "";
             _labLastResult = null;
             _uvScannedEvidence.Clear();
+        }
+
+        private void SyncBoard3DIfDirty()
+        {
+            if (_decor == null) return;
+            string key = string.Join("|",
+                _screen,
+                _caseData?.gameId ?? "",
+                _round,
+                _heat,
+                _dispatchAct,
+                _uvModeEnabled ? "1" : "0",
+                _selectedSuspectId,
+                _selectedEvidenceId,
+                _boardThreads.Count,
+                _revealedEvidence.Count,
+                _burnedEvidence.Count,
+                _uvScannedEvidence.Count);
+            if (string.Equals(_lastBoard3DKey, key, StringComparison.Ordinal)) return;
+            _lastBoard3DKey = key;
+            RebuildDynamicThreads3D();
+        }
+
+        private void UpdatePropHighlights3D()
+        {
+            if (_propHighlightRoot != null) Destroy(_propHighlightRoot);
+            if (_decor == null || _screen != "game" || _caseData == null) return;
+
+            bool hasPinnedThreads = _boardThreads.Count > 0;
+            bool hasUvSignal = _uvModeEnabled || _uvScannedEvidence.Count > 0;
+            bool hasCollisionOrLab = _labComparisonsDone > 0 || hasPinnedThreads;
+            bool verdictReady = _boardAnalysis != null && _boardAnalysis.ReadinessScore >= 70;
+            bool dispatchOpen = _dispatchAct <= 3;
+            bool alertSignal = _latestTwist != null || _heat >= 60;
+
+            if (!hasPinnedThreads && !hasUvSignal && !hasCollisionOrLab && !verdictReady && !dispatchOpen && !alertSignal)
+                return;
+
+            _propHighlightRoot = new GameObject("LOBO Prop Highlights");
+
+            void AddBeacon(string label, Vector3 pos, Vector3 scale, Quaternion rot, Color col)
+            {
+                var beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                beacon.name = label;
+                beacon.transform.SetParent(_propHighlightRoot.transform, true);
+                beacon.transform.position = pos;
+                beacon.transform.rotation = rot;
+                beacon.transform.localScale = scale;
+                beacon.GetComponent<Renderer>().sharedMaterial = MakeMaterial(col, col * 0.9f);
+                Destroy(beacon.GetComponent<Collider>());
+            }
+
+            if (hasPinnedThreads)
+            {
+                // Highlight the corkboard rail and the evidence box when red threads pin clues.
+                AddBeacon("Highlight Board Rail", new Vector3(0f, 1.74f, 2.75f), new Vector3(7.3f, 0.045f, 0.06f), Quaternion.identity, new Color(0.95f, 0.36f, 0.16f));
+                AddBeacon("Highlight Evidence Box", new Vector3(-2.15f, 1.17f, 0.15f), new Vector3(0.72f, 0.03f, 0.52f), Quaternion.Euler(0f, 14f, 0f), new Color(0.98f, 0.68f, 0.24f));
+            }
+            if (hasUvSignal)
+            {
+                AddBeacon("Highlight UV Magnifier", new Vector3(0.95f, 0.938f, -0.58f), new Vector3(0.24f, 0.018f, 0.24f), Quaternion.identity, new Color(0.56f, 0.42f, 1f));
+            }
+            if (hasCollisionOrLab)
+            {
+                AddBeacon("Highlight Lab Watch", new Vector3(-0.78f, 0.938f, -0.45f), new Vector3(0.22f, 0.015f, 0.22f), Quaternion.identity, new Color(0.28f, 0.84f, 0.76f));
+            }
+            if (verdictReady)
+            {
+                AddBeacon("Highlight Verdict Stamp", new Vector3(1.62f, 0.92f, -0.35f), new Vector3(0.18f, 0.02f, 0.18f), Quaternion.identity, new Color(0.96f, 0.72f, 0.26f));
+            }
+            if (dispatchOpen)
+            {
+                AddBeacon("Highlight Dispatch Lamp", new Vector3(-1.55f, 1.66f, 0.69f), new Vector3(0.16f, 0.035f, 0.16f), Quaternion.identity, new Color(0.98f, 0.52f, 0.22f));
+            }
+            if (alertSignal)
+            {
+                AddBeacon("Highlight Monitor Strip", new Vector3(2.64f, 0.92f, 1.18f), new Vector3(0.62f, 0.025f, 0.05f), Quaternion.Euler(0f, -13f, 0f), new Color(0.95f, 0.32f, 0.24f));
+            }
         }
 
         private List<LoboSuspectSummary> BuildSuspectSummaries()
@@ -218,6 +298,7 @@ namespace Lobo.UnityRuntime
             _audio?.PlayPin();
             RunBoardAnalysis();
             RebuildDynamicThreads3D();
+            RegisterVoiceCue("lab-hit", "Z Laboratorium przypięto trop: " + witness.name + " i " + clue.title + ".", false);
             if (_boardThreads.Count >= 3 && _campaign != null)
             {
                 LoboCampaignStore.UnlockAchievement(_campaign, "thread_master");
@@ -246,6 +327,41 @@ namespace Lobo.UnityRuntime
             if (prop == null) return;
 
             _lastPropHint = prop.TooltipPl;
+            if (prop.PropId.StartsWith("board_suspect:", StringComparison.Ordinal))
+            {
+                string suspectId = prop.PropId.Substring("board_suspect:".Length);
+                var suspect = FindSuspect(suspectId);
+                if (suspect != null)
+                {
+                    _selectedSuspectId = suspect.id;
+                    _fileTab = 2;
+                    _audio?.PlayPin();
+                    int linkedCount = _boardThreads.Count(t => t.SuspectId == suspect.id);
+                    _status = "Karta 3D: wybrano świadka „" + suspect.name + "”" + (linkedCount > 0 ? " (" + linkedCount + " przypiętych nici)." : ".");
+                    RebuildDynamicThreads3D();
+                    ShowGame();
+                }
+                return;
+            }
+            if (prop.PropId.StartsWith("board_evidence:", StringComparison.Ordinal))
+            {
+                string evId = prop.PropId.Substring("board_evidence:".Length);
+                var ev = (_caseData?.evidence ?? Array.Empty<LoboEvidence>()).FirstOrDefault(e => e != null && e.id == evId);
+                if (ev != null)
+                {
+                    if (IsUsableEvidence(ev)) _selectedEvidenceId = ev.id;
+                    _fileTab = 1;
+                    _audio?.PlayPaperFlip();
+                    int linkedCount = _boardThreads.Count(t => t.EvidenceId == ev.id);
+                    _status = IsUsableEvidence(ev)
+                        ? "Karta 3D: wybrano dowód „" + ev.title + "”" + (linkedCount > 0 ? " (" + linkedCount + " nici)." : ".")
+                        : "Karta 3D: trop „" + ev.title + "” wymaga najpierw odtajnienia w zakładce Tropy.";
+                    RebuildDynamicThreads3D();
+                    ShowGame();
+                }
+                return;
+            }
+
             switch (prop.PropId)
             {
                 case "uv":

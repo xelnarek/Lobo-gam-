@@ -53,6 +53,8 @@ namespace Lobo.UnityRuntime
         public string Nick = "";
         public bool IsHost;
         public bool IsSpectator;
+        public bool AbilityUsed;
+        public bool ItemUsed;
     }
 
     public sealed class LoboRemotePublicEvent
@@ -62,6 +64,26 @@ namespace Lobo.UnityRuntime
         public string Kind = "system";
         public string Text = "";
         public long CreatedAt;
+    }
+
+    public sealed class LoboRemoteAction
+    {
+        public string ActionId = "";
+        public string FromUid = "";
+        public string FromNick = "";
+        public string Kind = "note";
+        public string TargetUid = "";
+        public string Text = "";
+        public int Round = 1;
+        public bool Processed;
+        public long CreatedAt;
+    }
+
+    public sealed class LoboRemoteSecretEnvelope
+    {
+        public string GameId = "";
+        public string SealedRole = "";
+        public List<LoboSealedLeakEntry> SealedLeaks = new List<LoboSealedLeakEntry>();
     }
 
     public sealed class LoboRemoteRoomSnapshot
@@ -85,6 +107,7 @@ namespace Lobo.UnityRuntime
         public List<string> VotesSubmittedUids = new List<string>();
         public Dictionary<string, string> VotesByUid = new Dictionary<string, string>(StringComparer.Ordinal);
         public List<LoboRemotePublicEvent> PublicEvents = new List<LoboRemotePublicEvent>();
+        public List<LoboRemoteAction> Actions = new List<LoboRemoteAction>();
     }
 
     /// <summary>
@@ -395,7 +418,9 @@ namespace Lobo.UnityRuntime
                         Uid = uid,
                         Nick = ExtractStringField(chunk, "nick"),
                         IsHost = ExtractBoolField(chunk, "isHost"),
-                        IsSpectator = ExtractBoolField(chunk, "isSpectator")
+                        IsSpectator = ExtractBoolField(chunk, "isSpectator"),
+                        AbilityUsed = ExtractBoolField(chunk, "abilityUsed"),
+                        ItemUsed = ExtractBoolField(chunk, "itemUsed")
                     });
                 }
             }
@@ -425,7 +450,49 @@ namespace Lobo.UnityRuntime
                 snapshot.PublicEvents = parsedEvents;
             }
 
-            if (identity.Uid == snapshot.HostUid && (snapshot.Phase == "voting" || snapshot.Phase == "runoff"))
+            bool isHostCaller = identity.Uid == snapshot.HostUid;
+            bool isMemberCaller = false;
+            foreach (var pl in snapshot.Players)
+                if (pl != null && pl.Uid == identity.Uid) { isMemberCaller = true; break; }
+
+            if (isHostCaller || isMemberCaller)
+            {
+                string actionQuery = isHostCaller
+                    ? "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"actions\"}],\"limit\":40}}"
+                    : "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"actions\"}],\"where\":{\"fieldFilter\":{\"field\":{\"fieldPath\":\"fromUid\"},\"op\":\"EQUAL\",\"value\":{\"stringValue\":\"" + Esc(identity.Uid) + "\"}}},\"limit\":20}}";
+                string actionsJson = null;
+                yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
+                    actionQuery, identity.IdToken, j => actionsJson = j, _ => { });
+                if (!string.IsNullOrEmpty(actionsJson))
+                {
+                    var parsedActions = new List<LoboRemoteAction>();
+                    foreach (Match docMatch in Regex.Matches(actionsJson, "\"document\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"fields\"\\s*:\\s*\\{([\\s\\S]*?)\\}\\s*,\\s*\"createTime\""))
+                    {
+                        string docName = docMatch.Groups[1].Value;
+                        string chunk = docMatch.Groups[2].Value;
+                        int slash = docName.LastIndexOf('/');
+                        string actionId = slash >= 0 ? docName.Substring(slash + 1) : docName;
+                        string text = ExtractStringField(chunk, "text");
+                        if (string.IsNullOrEmpty(actionId) || string.IsNullOrEmpty(text)) continue;
+                        parsedActions.Add(new LoboRemoteAction
+                        {
+                            ActionId = actionId,
+                            FromUid = ExtractStringField(chunk, "fromUid"),
+                            FromNick = ExtractStringField(chunk, "fromNick"),
+                            Kind = ExtractStringField(chunk, "kind"),
+                            TargetUid = ExtractStringField(chunk, "targetUid"),
+                            Text = text,
+                            Round = ExtractIntField(chunk, "round", 1),
+                            Processed = ExtractBoolField(chunk, "processed"),
+                            CreatedAt = ExtractLongField(chunk, "createdAt", 0)
+                        });
+                    }
+                    parsedActions.Sort((a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
+                    snapshot.Actions = parsedActions;
+                }
+            }
+
+            if (isHostCaller && (snapshot.Phase == "voting" || snapshot.Phase == "runoff"))
             {
                 string votesJson = null;
                 yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
@@ -468,10 +535,14 @@ namespace Lobo.UnityRuntime
             var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
             var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             var writes = new List<string>();
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             foreach (var role in roles)
             {
                 var name = roomPath + "/secrets/" + role.Key;
-                var fields = StringField("gameId", dossier.gameId) + "," + StringField("sealedRole", role.Value);
+                var fields = StringField("gameId", dossier.gameId)
+                    + "," + StringField("sealedRole", role.Value)
+                    + ",\"sealedLeaks\":{\"arrayValue\":{}}"
+                    + ",\"updatedAt\":{\"integerValue\":\"" + nowMs + "\"}";
                 writes.Add("{\"update\":{\"name\":\"" + Esc(name) + "\",\"fields\":{" + fields + "}}}");
             }
             var roomFields = StringField("phase", "round") + "," + StringField("gameId", dossier.gameId)
@@ -649,8 +720,127 @@ namespace Lobo.UnityRuntime
             yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess?.Invoke(), onError);
         }
 
-        public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,
-            Action<string> onSuccess, Action<string> onError)
+        public IEnumerator AppendRemoteSealedLeaks(string roomCode, LoboFirebaseIdentity host,
+            LoboSealedLeakEntry[] leaks, Action onSuccess, Action<string> onError)
+        {
+            if (!IsValidRoomCode(roomCode) || host == null || leaks == null || leaks.Length == 0)
+            {
+                onSuccess?.Invoke();
+                yield break;
+            }
+            string baseUrl = FirestoreBaseUrl();
+            string roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length))
+                + "/rooms/" + roomCode.Trim().ToUpperInvariant();
+            var byTarget = new Dictionary<string, List<LoboSealedLeakEntry>>(StringComparer.Ordinal);
+            foreach (var leak in leaks)
+            {
+                if (leak == null || string.IsNullOrEmpty(leak.targetUid) || string.IsNullOrEmpty(leak.blob)) continue;
+                if (!byTarget.TryGetValue(leak.targetUid, out var list))
+                    byTarget[leak.targetUid] = list = new List<LoboSealedLeakEntry>();
+                list.Add(leak);
+            }
+            if (byTarget.Count == 0) { onSuccess?.Invoke(); yield break; }
+
+            var writes = new List<string>();
+            foreach (var kv in byTarget)
+            {
+                var elements = new List<string>();
+                foreach (var entry in kv.Value)
+                {
+                    elements.Add("{\"mapValue\":{\"fields\":{"
+                        + StringField("id", entry.id ?? "") + ","
+                        + "\"round\":{\"integerValue\":\"" + Math.Max(1, entry.round) + "\"},"
+                        + StringField("blob", entry.blob)
+                        + "}}}");
+                }
+                string docPath = roomPath + "/secrets/" + kv.Key;
+                writes.Add("{\"transform\":{\"document\":\"" + Esc(docPath) + "\",\"fieldTransforms\":[{\"fieldPath\":\"sealedLeaks\",\"appendMissingElements\":{\"values\":[" + string.Join(",", elements) + "]}}]}}");
+            }
+            yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
+                host.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator PostRemoteAction(string roomCode, LoboFirebaseIdentity identity,
+            string nick, string kind, string targetUid, string text, int round, Action onSuccess, Action<string> onError)
+        {
+            if (!IsValidRoomCode(roomCode) || identity == null || !HasProjectId)
+            {
+                onError?.Invoke("Brak sesji pokoju do wysłania akcji.");
+                yield break;
+            }
+            string cleanText = (text ?? "").Trim();
+            if (string.IsNullOrEmpty(cleanText))
+            {
+                onError?.Invoke("Wpisz krótki opis akcji.");
+                yield break;
+            }
+            if (cleanText.Length > 200) cleanText = cleanText.Substring(0, 200);
+            string allowedKind = kind == "report" || kind == "sabotage" || kind == "leak"
+                || kind == "ability" || kind == "item" || kind == "note" ? kind : "note";
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            int safeRound = Mathf.Clamp(round, 1, 5);
+            string url = FirestoreBaseUrl() + "/rooms/" + roomCode.Trim().ToUpperInvariant() + "/actions";
+            string targetField = !string.IsNullOrWhiteSpace(targetUid)
+                ? StringField("targetUid", targetUid.Trim().Length <= 128 ? targetUid.Trim() : targetUid.Trim().Substring(0, 128)) + ","
+                : "";
+            string body = "{\"fields\":{"
+                + StringField("fromUid", identity.Uid) + ","
+                + StringField("fromNick", SafeNick(nick)) + ","
+                + StringField("kind", allowedKind) + ","
+                + targetField
+                + StringField("text", cleanText) + ","
+                + "\"round\":{\"integerValue\":\"" + safeRound + "\"},"
+                + "\"processed\":{\"booleanValue\":false},"
+                + "\"createdAt\":{\"integerValue\":\"" + nowMs + "\"}"
+                + "}}";
+            yield return FirestoreWrite(url, "POST", body, identity.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator MarkPlayerAbilityUsed(string roomCode, LoboFirebaseIdentity identity, Action onSuccess, Action<string> onError)
+        {
+            if (!IsValidRoomCode(roomCode) || identity == null || !HasProjectId)
+            {
+                onError?.Invoke("Brak sesji Firebase.");
+                yield break;
+            }
+            string url = FirestoreBaseUrl() + "/rooms/" + roomCode.Trim().ToUpperInvariant()
+                + "/players/" + UnityWebRequest.EscapeURL(identity.Uid)
+                + "?updateMask.fieldPaths=abilityUsed";
+            string body = "{\"fields\":{\"abilityUsed\":{\"booleanValue\":true}}}";
+            yield return FirestoreWrite(url, "PATCH", body, identity.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator FlushRemoteActions(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
+            IEnumerable<LoboRemoteAction> pending, int nextTension, Action onSuccess, Action<string> onError)
+        {
+            if (room == null || host == null || room.HostUid != host.Uid)
+            {
+                onError?.Invoke("Tylko gospodarz może przetwarzać kolejkę akcji.");
+                yield break;
+            }
+            var baseUrl = FirestoreBaseUrl();
+            var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
+            var writes = new List<string>();
+            foreach (var action in pending ?? Array.Empty<LoboRemoteAction>())
+            {
+                if (action == null || string.IsNullOrEmpty(action.ActionId) || action.Processed) continue;
+                writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath + "/actions/" + action.ActionId)
+                    + "\",\"fields\":{\"processed\":{\"booleanValue\":true}}},\"updateMask\":{\"fieldPaths\":[\"processed\"]}}");
+            }
+            if (writes.Count == 0)
+            {
+                onSuccess?.Invoke();
+                yield break;
+            }
+            int clampedTension = Mathf.Clamp(nextTension, 0, 100);
+            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath)
+                + "\",\"fields\":{\"tension\":{\"integerValue\":\"" + clampedTension + "\"}}},\"updateMask\":{\"fieldPaths\":[\"tension\"]}}");
+            yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
+                host.IdToken, _ => onSuccess?.Invoke(), onError);
+        }
+
+        public IEnumerator FetchOwnRemoteSecretEnvelope(string code, LoboFirebaseIdentity identity, string gameId,
+            Action<LoboRemoteSecretEnvelope> onSuccess, Action<string> onError)
         {
             if (!IsValidRoomCode(code))
             {
@@ -662,10 +852,24 @@ namespace Lobo.UnityRuntime
             {
                 var sealedRole = ExtractStringField(json, "sealedRole");
                 if (ExtractStringField(json, "gameId") != gameId || string.IsNullOrEmpty(sealedRole))
+                {
                     onError("Brak roli dla tej sprawy.");
-                else
-                    onSuccess(sealedRole);
+                    return;
+                }
+                var envelope = new LoboRemoteSecretEnvelope
+                {
+                    GameId = gameId,
+                    SealedRole = sealedRole,
+                    SealedLeaks = ExtractSealedLeaks(json)
+                };
+                onSuccess?.Invoke(envelope);
             }, onError);
+        }
+
+        public IEnumerator FetchOwnRemoteRole(string code, LoboFirebaseIdentity identity, string gameId,
+            Action<string> onSuccess, Action<string> onError)
+        {
+            yield return FetchOwnRemoteSecretEnvelope(code, identity, gameId, env => onSuccess?.Invoke(env.SealedRole), onError);
         }
 
         public IEnumerator UpdateRemoteRoomPhase(
@@ -815,6 +1019,27 @@ namespace Lobo.UnityRuntime
                     list.Add(item.Groups[1].Value);
             }
             return list;
+        }
+
+        private static List<LoboSealedLeakEntry> ExtractSealedLeaks(string json)
+        {
+            var leaks = new List<LoboSealedLeakEntry>();
+            Match outer = Regex.Match(json ?? "",
+                "\"sealedLeaks\"\\s*:\\s*\\{\\s*\"arrayValue\"\\s*:\\s*\\{(?:\\s*\"values\"\\s*:\\s*\\[([\\s\\S]*?)\\])?\\s*\\}\\s*\\}");
+            if (!outer.Success || string.IsNullOrEmpty(outer.Groups[1].Value)) return leaks;
+            foreach (Match item in Regex.Matches(outer.Groups[1].Value, "\"mapValue\"\\s*:\\s*\\{\\s*\"fields\"\\s*:\\s*\\{([\\s\\S]*?)\\}\\s*\\}"))
+            {
+                string chunk = item.Groups[1].Value;
+                string blob = ExtractStringField(chunk, "blob");
+                if (string.IsNullOrEmpty(blob)) continue;
+                leaks.Add(new LoboSealedLeakEntry
+                {
+                    id = ExtractStringField(chunk, "id"),
+                    round = ExtractIntField(chunk, "round", 1),
+                    blob = blob
+                });
+            }
+            return leaks;
         }
     }
 }

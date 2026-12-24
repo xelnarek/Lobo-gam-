@@ -678,6 +678,7 @@ namespace Lobo.UnityRuntime
         private void ShowMenu()
         {
             _screen = "menu";
+            SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
             var marquee = Surface(body);
             if(_menuSection==0) DrawMenuIllustration(marquee);
@@ -1158,6 +1159,7 @@ namespace Lobo.UnityRuntime
             }
 
             _screen = "game";
+            SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
             // A secret is shown behind its own privacy curtain; the rest of the
             // interface is not rendered until the player closes the envelope.
@@ -1670,6 +1672,8 @@ namespace Lobo.UnityRuntime
                     if (_latestTwist != null) {
                         if(request.type=="interrogate" && !string.IsNullOrWhiteSpace(_latestTwist.npcAnswer))
                             SpeakNarration(_latestTwist.npcAnswer,"witness/"+request.npcId);
+                        else if(request.type=="confront" && _latestTwist.npcNewState=="cracked")
+                            SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.npcAnswer ?? _latestTwist.narration ?? ""), "witness-cracked");
                         else SpeakNarration((_latestTwist.headline ?? label) + ". " + (_latestTwist.narration ?? "") + " " + (_latestTwist.detail ?? ""));
                     }
                     ShowGame();
@@ -2214,6 +2218,27 @@ namespace Lobo.UnityRuntime
             }, true);
         }
 
+        private void ReplayCurrentNarration()
+        {
+            if(_tts==null || string.IsNullOrWhiteSpace(_narrationText))return;
+            if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
+            if(UsesVercelNarration() || _api==null)return;
+            _tts.Stop();
+            StartCoroutine(_tts.Speak(_api.ApiBaseUrl,_narrationText,_narrator,_settings.speechRate,_narrationVolume,
+                error => Debug.LogWarning("Narration unavailable, text remains visible.")));
+        }
+
+        private void RegisterVoiceCue(string cue,string fallbackText,bool autoSpeak)
+        {
+            if(string.IsNullOrWhiteSpace(fallbackText))return;
+            if(autoSpeak) { SpeakNarration(fallbackText,cue); return; }
+            _narrationCase=_caseData?.gameId??"";
+            _narrationIsCommon=true;
+            _narrationText=fallbackText.Trim();
+            _narrationResource=LoboClientRules.NarrationCue("Common",cue);
+            TryCommonCue(cue);
+        }
+
         private void SpeakNarration(string text,string cue="")
         {
             if (_tts==null || _api==null || _showSecret || _ballotOpen || string.IsNullOrWhiteSpace(text))return;
@@ -2227,6 +2252,8 @@ namespace Lobo.UnityRuntime
             // Vercel intentionally has no paid TTS API. Missing audio remains readable.
             if(UsesVercelNarration()) {
                 if(cue=="intro")TryCommonCue("desk-open");
+                else if(cue=="witness-cracked")TryCommonCue("witness-cracked");
+                else if(cue.StartsWith("dispatch",StringComparison.Ordinal))TryCommonCue("dispatch-0217");
                 else if(!cue.StartsWith("finale",StringComparison.Ordinal))TryCommonCue("case-update");
                 return;
             }

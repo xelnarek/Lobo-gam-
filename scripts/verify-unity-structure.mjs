@@ -137,9 +137,15 @@ assert.ok(!audio.includes("BuildRainClip") && !audio.includes("_rainSource") && 
 assert.ok(audio.includes("UnlockOnUserGesture") && shell.includes("_audio?.UnlockOnUserGesture"), "Unity WebGL audio must unlock from the first user gesture");
 assert.ok(lab.includes("FindTimelineCollisions") && lab.includes("EvaluateDeductionReadiness"), "LoboLabEngine must analyze timeline collisions and deduction readiness");
 assert.ok(officeInteract.includes("ScanEvidenceWithUv") && officeInteract.includes("PinLabDiscoveryThread") && officeInteract.includes('case "archive":') && officeInteract.includes('case "monitor":'), "3D office props and lab panel must support UV scans, collision pinning, archive, and monitor readout");
+assert.ok(officeInteract.includes("UpdatePropHighlights3D") && officeInteract.includes("SyncBoard3DIfDirty") && officeInteract.includes("board_suspect:") && officeInteract.includes("board_evidence:"), "3D board must highlight desk props and handle interactive suspect/evidence cards");
+assert.ok(desk.includes("board_suspect:") && desk.includes("board_evidence:") && desk.includes("UpdatePropHighlights3D"), "LoboDesk 3D corkboard must render interactive dossier cards and prop highlights");
+assert.ok(cinematic.includes("DrawNarrationControls") && shell.includes("RegisterVoiceCue") && shell.includes("ReplayCurrentNarration") && shell.includes("witness-cracked"), "Polish voice cue bar and narration replay must be wired");
 assert.ok(cinematic.includes('"monitor"') && desk.includes('"archive"'), "CRT monitor and archive cabinet must be tagged as interactive 3D props");
 assert.ok(auth.includes("PublishRemoteLiveTwist") && auth.includes("PublishRemoteRunoff") && auth.includes("PublishRemoteFinale") && auth.includes("PostRemotePublicEvent"), "LoboFirebaseClient must sync live twists, publicEvents, runoff candidates, and online finale");
+assert.ok(auth.includes("AppendRemoteSealedLeaks") && auth.includes("PostRemoteAction") && auth.includes("FlushRemoteActions") && auth.includes("FetchOwnRemoteSecretEnvelope"), "LoboFirebaseClient must support secret envelopes, sealed leaks, and covert action queue");
 assert.ok(desk.includes("ResolveAndAdvanceRemoteVoting") && desk.includes("StartRemoteVotingFlow") && desk.includes("SubmitRemoteFinale"), "Unity Online room UI must support live voting, tie-breaker runoff, and shared finale");
+assert.ok(desk.includes("FetchOnlineSecretAndLeaks") && desk.includes("SubmitRemoteActionFlow") && desk.includes("FlushRemoteActionsFlow"), "Unity Online room UI must deal secret roles, unseal leaks, and process covert action queue");
+assert.ok(desk.includes("SaveFinaleToCloudArchive") && desk.includes("SaveRemoteFinaleToCloudArchive") && desk.includes("PostArchivePayloadWithIdentity"), "Finished Unity cases must auto-sync to the cloud archive");
 assert.ok(themeTss.includes(".lobo-newspaper") && themeTss.includes(".lobo-stamp") && themeTss.includes(".lobo-suspect-card"), "LoboTheme.tss must define neo-noir UI classes");
 
 // Guard .meta files exist for every new Unity runtime script.

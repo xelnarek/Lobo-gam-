@@ -36,7 +36,7 @@ namespace Lobo.UnityRuntime
         private bool _catalogLoaded, _catalogLoading;
         private bool _sfxEnabled = true;
         private bool _cloudArchiveOpen, _cloudArchiveLoading;
-        private bool _remotePanelOpen, _remoteBusy;
+        private bool _remotePanelOpen, _remoteBusy, _onlineEnvelopeOpen, _onlineEnvelopeLoading;
 
         private string _notebook = "", _dispatch = "", _nightFileChoice = "", _nightFileResolution = "";
         private string _presetId = "", _catalogError = "";
@@ -45,6 +45,7 @@ namespace Lobo.UnityRuntime
         private string _savedSummary = "";
         private string _cloudArchiveError = "";
         private string _remoteRoomCodeInput = "", _remoteNickInput = "Śledczy", _remoteStatus = "", _remoteVoteTarget = "", _remoteNoteInput = "";
+        private string _onlineActionText = "", _onlineActionTargetUid = "", _onlineFetchedGameId = "";
 
         private LoboThemePalette _activePalette;
         private LoboAudioEngine _audio;
@@ -63,6 +64,8 @@ namespace Lobo.UnityRuntime
         private readonly List<string> _runoffCandidates = new List<string>();
         private readonly List<LoboCatalogEntry> _catalogEntries = new List<LoboCatalogEntry>();
         private readonly List<LoboBoardThread> _boardThreads = new List<LoboBoardThread>();
+        private readonly List<LoboLeakPayload> _onlineLeaks = new List<LoboLeakPayload>();
+        private readonly HashSet<string> _syncedArchiveGameIds = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, LoboWitnessState> _witnessStates = new Dictionary<string, LoboWitnessState>();
         private readonly Dictionary<string, Texture2D> _portraitCache = new Dictionary<string, Texture2D>();
 
@@ -508,6 +511,7 @@ namespace Lobo.UnityRuntime
             _audio?.PlayPin();
             RunBoardAnalysis();
             RebuildDynamicThreads3D();
+            RegisterVoiceCue(_boardAnalysis.ReadinessScore >= 70 ? "report-ready" : "board-pin", _boardAnalysis.Recommendation, false);
             if (_boardThreads.Count >= 3 && _campaign != null)
             {
                 LoboCampaignStore.UnlockAchievement(_campaign, "thread_master");
@@ -521,57 +525,161 @@ namespace Lobo.UnityRuntime
         private void RebuildDynamicThreads3D()
         {
             if (_threadRoot != null) Destroy(_threadRoot);
-            if (_boardThreads.Count == 0 && _links.Count == 0) return;
+            if (_caseData == null || _screen == "menu")
+            {
+                UpdatePropHighlights3D();
+                return;
+            }
 
             _threadRoot = new GameObject("LOBO Dynamic 3D Threads");
+            LoboThemePalette pal = _activePalette ?? LoboThemePalettes.Get(_theme);
+            Color accent = new Color(pal.Accent.R, pal.Accent.G, pal.Accent.B);
             Material threadMat = _threadMat ?? MakeMaterial(new Color(0.82f, 0.14f, 0.12f), new Color(0.32f, 0.03f, 0.03f));
-            Material highlightMat = MakeMaterial(new Color(1f, 0.65f, 0.18f), new Color(0.6f, 0.25f, 0.04f));
+            Material highlightMat = MakeMaterial(new Color(1f, 0.65f, 0.18f), new Color(0.75f, 0.30f, 0.05f));
             Material pinMat = _brassPinMat ?? MakeMaterial(new Color(0.65f, 0.45f, 0.18f), Color.black);
+            Material pinnedPinMat = MakeMaterial(new Color(1f, 0.72f, 0.24f), new Color(0.85f, 0.42f, 0.08f));
+            Material cardPaperMat = MakeMaterial(new Color(0.82f, 0.77f, 0.66f), Color.black);
+            Material cardPinnedMat = MakeMaterial(new Color(0.95f, 0.76f, 0.44f), new Color(0.28f, 0.14f, 0.03f));
+            Material uvStripMat = MakeMaterial(new Color(0.45f, 0.36f, 0.98f), new Color(0.38f, 0.25f, 0.95f));
+            Material sealedCardMat = MakeMaterial(new Color(0.16f, 0.14f, 0.14f), Color.black);
+
+            var pinnedSuspects = new HashSet<string>(_boardThreads.Select(t => t.SuspectId ?? ""), StringComparer.Ordinal);
+            var pinnedEvidence = new HashSet<string>(_boardThreads.Select(t => t.EvidenceId ?? ""), StringComparer.Ordinal);
+            var suspectPinPos = new Dictionary<string, Vector3>(StringComparer.Ordinal);
+            var evidencePinPos = new Dictionary<string, Vector3>(StringComparer.Ordinal);
+
+            var suspects = (_caseData.suspects ?? Array.Empty<LoboSuspect>()).Where(s => s != null && !string.IsNullOrEmpty(s.id)).Take(6).ToArray();
+            for (int i = 0; i < suspects.Length; i++)
+            {
+                var s = suspects[i];
+                bool isPinned = pinnedSuspects.Contains(s.id);
+                bool isSelected = s.id == _selectedSuspectId;
+                Vector3 pos = new Vector3(-1.95f + i * 0.90f, 4.02f + (i % 2) * 0.12f, 2.66f);
+
+                var card = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                card.name = "Board suspect card " + s.id;
+                card.transform.SetParent(_threadRoot.transform, true);
+                card.transform.position = pos;
+                card.transform.localScale = new Vector3(0.56f, 0.66f, 0.024f);
+                card.transform.rotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? -2.5f : 2.5f);
+                card.GetComponent<Renderer>().sharedMaterial = (isPinned || isSelected) ? cardPinnedMat : cardPaperMat;
+                TagProp(card, "board_suspect:" + s.id, "Karta podejrzanego: " + s.name + " (" + s.role + ")");
+
+                var portrait = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                portrait.name = "Board suspect portrait " + s.id;
+                portrait.transform.SetParent(card.transform, false);
+                portrait.transform.localPosition = new Vector3(0f, 0.04f, -0.58f);
+                portrait.transform.localScale = new Vector3(0.82f, 0.72f, 0.25f);
+                var pMat = MakeMaterial(Color.white, (isPinned || isSelected) ? new Color(0.18f, 0.14f, 0.08f) : Color.black);
+                pMat.mainTexture = GetSuspectPortrait(s.id, accent);
+                portrait.GetComponent<Renderer>().sharedMaterial = pMat;
+                Destroy(portrait.GetComponent<Collider>());
+
+                Vector3 pinPos = pos + new Vector3(0f, 0.27f, -0.03f);
+                suspectPinPos[s.id] = pinPos;
+                var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                pin.name = "Suspect pin " + s.id;
+                pin.transform.SetParent(_threadRoot.transform, true);
+                pin.transform.position = pinPos;
+                pin.transform.localScale = (isPinned || isSelected) ? new Vector3(0.095f, 0.095f, 0.07f) : new Vector3(0.07f, 0.07f, 0.05f);
+                pin.GetComponent<Renderer>().sharedMaterial = (isPinned || isSelected) ? pinnedPinMat : pinMat;
+                Destroy(pin.GetComponent<Collider>());
+            }
+
+            var evidence = (_caseData.evidence ?? Array.Empty<LoboEvidence>()).Where(e => e != null && !string.IsNullOrEmpty(e.id)).Take(6).ToArray();
+            for (int i = 0; i < evidence.Length; i++)
+            {
+                var ev = evidence[i];
+                bool usable = IsUsableEvidence(ev);
+                bool isPinned = pinnedEvidence.Contains(ev.id);
+                bool isSelected = ev.id == _selectedEvidenceId;
+                bool isUvScanned = _uvScannedEvidence.Contains(ev.id);
+                Vector3 pos = new Vector3(-2.35f + i * 0.94f, 2.26f + (i % 2) * 0.16f, 2.66f);
+
+                var card = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                card.name = "Board evidence card " + ev.id;
+                card.transform.SetParent(_threadRoot.transform, true);
+                card.transform.position = pos;
+                card.transform.localScale = new Vector3(0.54f, 0.56f, 0.024f);
+                card.transform.rotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 2f : -2f);
+                card.GetComponent<Renderer>().sharedMaterial = !usable
+                    ? sealedCardMat
+                    : ((isPinned || isSelected) ? cardPinnedMat : cardPaperMat);
+                TagProp(card, "board_evidence:" + ev.id, usable
+                    ? ("Karta dowodu: " + ev.title + " (" + ev.foundAt + ")")
+                    : ("Zabezpieczony trop: " + ev.title));
+
+                if (usable)
+                {
+                    var badge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    badge.name = "Board evidence icon " + ev.id;
+                    badge.transform.SetParent(card.transform, false);
+                    badge.transform.localPosition = new Vector3(0f, 0f, -0.58f);
+                    badge.transform.localScale = new Vector3(0.70f, 0.70f, 0.25f);
+                    var bMat = MakeMaterial(Color.white, isPinned ? new Color(0.22f, 0.14f, 0.06f) : new Color(0.06f, 0.08f, 0.10f));
+                    Texture2D iconTex = LoboIcons.GetCategoryIcon(ev.category);
+                    if (iconTex != null) bMat.mainTexture = iconTex;
+                    badge.GetComponent<Renderer>().sharedMaterial = bMat;
+                    Destroy(badge.GetComponent<Collider>());
+
+                    if (isUvScanned)
+                    {
+                        var uvBar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        uvBar.name = "Board evidence UV mark " + ev.id;
+                        uvBar.transform.SetParent(card.transform, false);
+                        uvBar.transform.localPosition = new Vector3(0f, -0.44f, -0.62f);
+                        uvBar.transform.localScale = new Vector3(0.88f, 0.12f, 0.28f);
+                        uvBar.GetComponent<Renderer>().sharedMaterial = uvStripMat;
+                        Destroy(uvBar.GetComponent<Collider>());
+                    }
+                }
+
+                Vector3 pinPos = pos + new Vector3(0f, 0.22f, -0.03f);
+                evidencePinPos[ev.id] = pinPos;
+                var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                pin.name = "Evidence pin " + ev.id;
+                pin.transform.SetParent(_threadRoot.transform, true);
+                pin.transform.position = pinPos;
+                pin.transform.localScale = (isPinned || isSelected) ? new Vector3(0.095f, 0.095f, 0.07f) : new Vector3(0.07f, 0.07f, 0.05f);
+                pin.GetComponent<Renderer>().sharedMaterial = (isPinned || isSelected) ? pinnedPinMat : pinMat;
+                Destroy(pin.GetComponent<Collider>());
+            }
 
             for (int i = 0; i < _boardThreads.Count; i++)
             {
                 var thread = _boardThreads[i];
-                int sIdx = 0;
-                if (_caseData?.suspects != null)
-                {
-                    for (int s = 0; s < _caseData.suspects.Length; s++)
-                        if (_caseData.suspects[s] != null && _caseData.suspects[s].id == thread.SuspectId) { sIdx = s; break; }
-                }
-                int eIdx = i % 6;
-                if (_caseData?.evidence != null)
-                {
-                    for (int e = 0; e < _caseData.evidence.Length; e++)
-                        if (_caseData.evidence[e] != null && _caseData.evidence[e].id == thread.EvidenceId) { eIdx = e; break; }
-                }
+                if (!suspectPinPos.TryGetValue(thread.SuspectId ?? "", out Vector3 start))
+                    start = new Vector3(-1.95f + (i % 6) * 0.90f, 4.29f, 2.63f);
+                if (!evidencePinPos.TryGetValue(thread.EvidenceId ?? "", out Vector3 end))
+                    end = new Vector3(-2.35f + (i % 6) * 0.94f, 2.48f, 2.63f);
 
-                Vector3 start = new Vector3(-2.55f + (sIdx % 6) * 1.02f, 3.30f + (sIdx % 2) * 0.18f, 2.66f);
-                Vector3 end = new Vector3(-2.45f + (eIdx % 6) * 0.96f, 2.25f + (eIdx % 2) * 0.26f, 2.66f);
+                bool isLit = thread.Highlighted
+                    || (!string.IsNullOrEmpty(_selectedSuspectId) && thread.SuspectId == _selectedSuspectId)
+                    || (!string.IsNullOrEmpty(_selectedEvidenceId) && thread.EvidenceId == _selectedEvidenceId);
 
                 var obj = new GameObject("Dynamic thread " + i);
                 obj.transform.SetParent(_threadRoot.transform, true);
                 var lr = obj.AddComponent<LineRenderer>();
                 lr.useWorldSpace = true;
-                lr.positionCount = 2;
-                lr.SetPosition(0, start);
-                lr.SetPosition(1, end);
-                lr.startWidth = thread.Highlighted ? 0.028f : 0.018f;
-                lr.endWidth = thread.Highlighted ? 0.022f : 0.014f;
+                lr.positionCount = 5;
+                float sag = 0.09f + (i % 3) * 0.03f;
+                for (int pt = 0; pt < 5; pt++)
+                {
+                    float u = pt / 4f;
+                    Vector3 p = Vector3.Lerp(start, end, u);
+                    p.y -= Mathf.Sin(u * Mathf.PI) * sag;
+                    p.z -= Mathf.Sin(u * Mathf.PI) * 0.025f;
+                    lr.SetPosition(pt, p);
+                }
+                lr.startWidth = isLit ? 0.028f : 0.018f;
+                lr.endWidth = isLit ? 0.024f : 0.015f;
                 lr.numCapVertices = 4;
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 lr.receiveShadows = false;
-                lr.sharedMaterial = thread.Highlighted ? highlightMat : threadMat;
-
-                for (int p = 0; p < 2; p++)
-                {
-                    var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    pin.name = "Dynamic pin " + i + "_" + p;
-                    pin.transform.SetParent(_threadRoot.transform, true);
-                    pin.transform.position = p == 0 ? start : end;
-                    pin.transform.localScale = new Vector3(0.085f, 0.085f, 0.06f);
-                    pin.GetComponent<Renderer>().sharedMaterial = pinMat;
-                    Destroy(pin.GetComponent<Collider>());
-                }
+                lr.sharedMaterial = isLit ? highlightMat : threadMat;
             }
+
+            UpdatePropHighlights3D();
         }
 
         private void RunBoardAnalysis()
@@ -711,6 +819,7 @@ namespace Lobo.UnityRuntime
                     _actionNotes.Add("02:17 — " + current.Stamp + ": " + current.Outcome);
                     _audio?.PlayStamp();
                     SaveCurrentProgress();
+                    SpeakNarration(current.Outcome, "dispatch/act" + (_dispatchAct - 1));
                     ShowGame();
                 }, _dispatchAct >= 2);
                 if (_dispatchAct == 1) btn.SetEnabled(_actionsRemaining > 0);
@@ -1165,18 +1274,40 @@ namespace Lobo.UnityRuntime
                 _cloudIdentity.IdToken));
         }
 
+        private void PostArchivePayloadWithIdentity(string gameId, string payload)
+        {
+            if (string.IsNullOrEmpty(gameId) || string.IsNullOrEmpty(payload) || _syncedArchiveGameIds.Contains(gameId)) return;
+            _syncedArchiveGameIds.Add(gameId);
+            var id = _cloudIdentity ?? _remoteIdentity;
+            if (id != null && !string.IsNullOrEmpty(id.IdToken))
+            {
+                _cloudIdentity = id;
+                StartCoroutine(_api.SaveArchive(payload, _ => { _cloudArchiveData = null; }, _ => _syncedArchiveGameIds.Remove(gameId), id.IdToken));
+                return;
+            }
+            if (_firebase == null || !_firebase.IsConfigured) return;
+            StartCoroutine(_firebase.SignInAnonymously(
+                signed =>
+                {
+                    _cloudIdentity = signed;
+                    StartCoroutine(_api.SaveArchive(payload, _ => { _cloudArchiveData = null; }, _ => _syncedArchiveGameIds.Remove(gameId), signed.IdToken));
+                },
+                _ => _syncedArchiveGameIds.Remove(gameId)));
+        }
+
         private void SaveFinaleToCloudArchive()
         {
-            if (_cloudIdentity == null || _finale == null || _caseData == null || IsVercelArchiveCase()) return;
+            if (_finale == null || _caseData == null) return;
+            string gameId = string.IsNullOrEmpty(_caseData.gameId) ? Guid.NewGuid().ToString("N") : _caseData.gameId;
             string payload;
             if (_mode == "pass_play")
             {
                 payload = JsonUtility.ToJson(new LoboSavePassPlayArchiveRequest
                 {
-                    gameId = _caseData.gameId ?? Guid.NewGuid().ToString("N"),
+                    gameId = gameId,
                     title = _caseData.title ?? "Sprawa Pass & Play",
                     theme = _theme,
-                    playerCount = Math.Max(2, _seats.Count),
+                    playerCount = Mathf.Clamp(_seats.Count, 2, 8),
                     modeVariant = _settings.mechanics.silentSabotage ? "saboteur" : "coop_npc",
                     won = _finale.won,
                     culpritName = _finale.culpritName ?? ""
@@ -1186,7 +1317,7 @@ namespace Lobo.UnityRuntime
             {
                 payload = JsonUtility.ToJson(new LoboSaveSoloArchiveRequest
                 {
-                    gameId = _caseData.gameId ?? Guid.NewGuid().ToString("N"),
+                    gameId = gameId,
                     title = _caseData.title ?? "Sprawa Solo",
                     theme = _theme,
                     mode = _mode,
@@ -1199,7 +1330,25 @@ namespace Lobo.UnityRuntime
                     method = _finale.method ?? ""
                 });
             }
-            StartCoroutine(_api.SaveArchive(payload, _ => { _cloudArchiveData = null; }, _ => { }, _cloudIdentity.IdToken));
+            PostArchivePayloadWithIdentity(gameId, payload);
+        }
+
+        private void SaveRemoteFinaleToCloudArchive(LoboRemoteRoomSnapshot room, LoboFinaleResponse finale)
+        {
+            if (room == null || finale == null) return;
+            string gameId = string.IsNullOrEmpty(room.GameId) ? (room.Code + "-" + DateTimeOffset.UtcNow.ToUnixTimeSeconds()) : room.GameId;
+            int activeCount = room.Players.Count(p => p != null && !p.IsSpectator);
+            string payload = JsonUtility.ToJson(new LoboSavePassPlayArchiveRequest
+            {
+                gameId = gameId,
+                title = !string.IsNullOrEmpty(finale.caseTitle) ? finale.caseTitle : (!string.IsNullOrEmpty(room.CaseTitle) ? room.CaseTitle : "Pokój online " + room.Code),
+                theme = string.IsNullOrEmpty(room.Theme) ? _theme : room.Theme,
+                playerCount = Mathf.Clamp(activeCount, 2, 8),
+                modeVariant = room.Mode != null && room.Mode.Contains("saboteur") ? "saboteur" : "coop_npc",
+                won = finale.won,
+                culpritName = finale.culpritName ?? ""
+            });
+            PostArchivePayloadWithIdentity(gameId, payload);
         }
 
         private readonly string[] _onlineModes = {
@@ -1342,16 +1491,116 @@ namespace Lobo.UnityRuntime
 
                     if (isActiveMember)
                     {
+                        var envelopeCard = Surface(card, "Twoja tajna rola i przecieki");
+                        var envRow = new VisualElement();
+                        envRow.style.flexDirection = FlexDirection.Row;
+                        envRow.style.flexWrap = Wrap.Wrap;
+                        envelopeCard.Add(envRow);
                         if (_onlineRole == null)
-                            Action(card, "OTWÓRZ SWOJĄ KOPERTĘ", OpenOnlineRole).SetEnabled(!_remoteBusy);
+                        {
+                            Text(envelopeCard, _onlineEnvelopeLoading
+                                ? "Odszyfrowywanie koperty z centrali…"
+                                : "Tajna rola jest przypisana do Twojego UID w pokoju.", 13, false, _muted);
+                            Action(envRow, "OTWÓRZ SWOJĄ KOPERTĘ", OpenOnlineRole, true).SetEnabled(!_remoteBusy && !_onlineEnvelopeLoading);
+                        }
                         else
                         {
-                            Text(card, _onlineRole.roleTitle, 18, true, _amber);
-                            Text(card, _onlineRole.objective, 14, false, _paper);
-                            Text(card, _onlineRole.secret, 14, false, _paper);
-                            Text(card, _onlineRole.clue, 14, false, _paper);
-                            Action(card, "ZAMKNIJ KOPERTĘ", () => { _onlineRole = null; ShowMenu(); });
+                            Action(envRow, _onlineEnvelopeOpen ? "UKRYJ KOPERTĘ" : "POKAŻ KOPERTĘ ROLI", () =>
+                            {
+                                _onlineEnvelopeOpen = !_onlineEnvelopeOpen;
+                                ShowMenu();
+                            }, !_onlineEnvelopeOpen);
+                            Action(envRow, "ODŚWIEŻ PRZECIEKI", () => FetchOnlineSecretAndLeaks(true)).SetEnabled(!_remoteBusy && !_onlineEnvelopeLoading);
+                            if (_onlineEnvelopeOpen)
+                            {
+                                AddStamp(envelopeCard, _onlineRole.isCulprit ? "ROLA UKRYTA: SPRAWCA" : "ŚLEDCZY POKOJU", _onlineRole.isCulprit ? "red" : "teal");
+                                Text(envelopeCard, _onlineRole.roleTitle, 18, true, _amber);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.objective)) Text(envelopeCard, "Cel: " + _onlineRole.objective, 14, false, _paper);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.secret)) Text(envelopeCard, "Sekret: " + _onlineRole.secret, 14, false, _paper);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.item)) Text(envelopeCard, "Przedmiot: " + _onlineRole.item, 13, true, _amber);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.ability)) Text(envelopeCard, "Zdolność: " + _onlineRole.ability, 13, false, _paper);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.forbiddenWord)) Text(envelopeCard, "Zakazane słowo: " + _onlineRole.forbiddenWord, 13, true, new Color(.96f, .45f, .32f));
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.targetNick)) Text(envelopeCard, "Cel nacisku: " + _onlineRole.targetNick, 13, false, _muted);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.partnerNick)) Text(envelopeCard, "Partner: " + _onlineRole.partnerNick, 13, false, _muted);
+                                if (!string.IsNullOrWhiteSpace(_onlineRole.clue)) Text(envelopeCard, "Trop startowy: " + _onlineRole.clue, 14, false, _paper);
+                                if (_onlineLeaks.Count > 0)
+                                {
+                                    Text(envelopeCard, "ODSZYFROWANE PRZECIEKI", 12, true, _amber);
+                                    foreach (var leak in _onlineLeaks)
+                                        Text(envelopeCard, "• Runda " + leak.round + ": " + leak.text, 13, false, _paper);
+                                }
+                                else
+                                {
+                                    Text(envelopeCard, "Brak przypisanych przecieków w tej rundzie.", 12, false, _muted);
+                                }
+                            }
                         }
+
+                        if (_remoteRoom.Phase == "round")
+                        {
+                            var myPlayer = _remoteRoom.Players.FirstOrDefault(p => p.Uid == _remoteIdentity.Uid);
+                            var covertBox = Surface(card, "Tajne akcje i kolejka pokoju");
+                            var targetChoices = new List<LoboRemotePlayer> { null };
+                            var targetNames = new List<string> { "(bez wskazanego gracza)" };
+                            foreach (var p in _remoteRoom.Players.Where(p => p != null && !p.IsSpectator && p.Uid != _remoteIdentity.Uid))
+                            {
+                                targetChoices.Add(p);
+                                targetNames.Add(p.Nick);
+                            }
+                            int selectedTargetIdx = 0;
+                            if (!string.IsNullOrEmpty(_onlineActionTargetUid))
+                            {
+                                int foundIdx = targetChoices.FindIndex(p => p != null && p.Uid == _onlineActionTargetUid);
+                                if (foundIdx > 0) selectedTargetIdx = foundIdx;
+                            }
+                            var targetField = new DropdownField("Cel tajnej akcji", targetNames, selectedTargetIdx);
+                            targetField.RegisterValueChangedCallback(evt =>
+                            {
+                                int idx = targetNames.IndexOf(evt.newValue);
+                                _onlineActionTargetUid = idx > 0 && idx < targetChoices.Count ? targetChoices[idx].Uid : "";
+                            });
+                            covertBox.Add(targetField);
+
+                            var actField = new TextField("Opis tajnego ruchu (max 200 znaków)") { maxLength = 200, value = _onlineActionText };
+                            actField.RegisterValueChangedCallback(evt => _onlineActionText = evt.newValue);
+                            covertBox.Add(actField);
+
+                            var covertRow = new VisualElement();
+                            covertRow.style.flexDirection = FlexDirection.Row;
+                            covertRow.style.flexWrap = Wrap.Wrap;
+                            covertBox.Add(covertRow);
+                            Action(covertRow, "WYŚLIJ SABOTAŻ", () => SubmitRemoteActionFlow("sabotage")).SetEnabled(!_remoteBusy);
+                            Action(covertRow, "TAJNY DONOS", () => SubmitRemoteActionFlow("report")).SetEnabled(!_remoteBusy);
+                            Action(covertRow, myPlayer != null && myPlayer.AbilityUsed ? "ZDOLNOŚĆ ZUŻYTA" : "UŻYJ ZDOLNOŚCI", () => SubmitRemoteActionFlow("ability"), true)
+                                .SetEnabled(!_remoteBusy && myPlayer != null && !myPlayer.AbilityUsed);
+                            Action(covertRow, "NOTATKA DO MISTRZA", () => SubmitRemoteActionFlow("note")).SetEnabled(!_remoteBusy);
+
+                            var myActions = _remoteRoom.Actions.Where(a => a.FromUid == _remoteIdentity.Uid).Take(5).ToList();
+                            if (myActions.Count > 0)
+                            {
+                                Text(covertBox, "TWOJE WYSŁANE RUCHY", 12, true, _muted);
+                                foreach (var act in myActions)
+                                    Text(covertBox, (act.Processed ? "[ROZLICZONE] " : "[OCZEKUJE] ") + "R" + act.Round + " (" + act.Kind + "): " + act.Text, 12, false, act.Processed ? _muted : _paper);
+                            }
+                        }
+                    }
+
+                    if (isHost && _remoteRoom.Phase == "round")
+                    {
+                        var pendingActions = _remoteRoom.Actions.Where(a => !a.Processed).ToList();
+                        var queueBox = Surface(card, "Kolejka tajnych akcji (tylko gospodarz)");
+                        Text(queueBox, "Oczekujące ruchy w kolejce: " + pendingActions.Count, 13, true, pendingActions.Count > 0 ? _amber : _muted);
+                        foreach (var act in pendingActions.Take(10))
+                        {
+                            string targetNick = string.IsNullOrEmpty(act.TargetUid)
+                                ? ""
+                                : _remoteRoom.Players.FirstOrDefault(p => p.Uid == act.TargetUid)?.Nick ?? act.TargetUid;
+                            string line = "R" + act.Round + " [" + act.Kind.ToUpperInvariant() + "] " + act.FromNick
+                                + (string.IsNullOrEmpty(targetNick) ? "" : " → " + targetNick) + ": " + act.Text;
+                            Text(queueBox, line, 12, false, _paper);
+                        }
+                        Action(queueBox, "PRZETWÓRZ KOLEJKĘ AKCJI", FlushRemoteActionsFlow, true)
+                            .SetEnabled(!_remoteBusy && pendingActions.Count > 0);
                     }
                 }
 
@@ -1453,7 +1702,7 @@ namespace Lobo.UnityRuntime
                     }).SetEnabled(!_remoteBusy);
                 }
 
-                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _remoteVoteTarget = ""; _remoteNoteInput = ""; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
+                Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _onlineLeaks.Clear(); _onlineFetchedGameId = ""; _onlineEnvelopeOpen = false; _onlineActionText = ""; _onlineActionTargetUid = ""; _remoteVoteTarget = ""; _remoteNoteInput = ""; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
             }
 
             Action(card, "OTWÓRZ PEŁNY KLIENT WEB (9 TRYBÓW)", () => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
@@ -1545,17 +1794,37 @@ namespace Lobo.UnityRuntime
                     _remoteBusy = false;
                     _remoteRoom = snap;
                     _remotePollAt = Time.realtimeSinceStartup + 4f;
-                    if (previous.GameId != snap.GameId) _onlineRole = null;
+                    if (previous.GameId != snap.GameId)
+                    {
+                        _onlineRole = null;
+                        _onlineLeaks.Clear();
+                        _onlineFetchedGameId = "";
+                        _onlineEnvelopeOpen = false;
+                        _onlineActionText = "";
+                        _onlineActionTargetUid = "";
+                    }
                     if (previous.Phase != snap.Phase || previous.VoteRound != snap.VoteRound)
                     {
                         _remoteVoteTarget = "";
                         if (snap.Phase == "voting" || snap.Phase == "runoff" || snap.Phase == "finale")
                             _audio?.PlayGavel();
                     }
-                    if (snap.LatestTwist != null && previous.LatestTwist?.headline != snap.LatestTwist.headline)
+                    bool twistChanged = snap.LatestTwist != null && previous.LatestTwist?.headline != snap.LatestTwist.headline;
+                    if (twistChanged)
+                    {
                         _audio?.PlayAlert();
+                        if (_tts != null && _settings.audioEnabled && !_settings.subtitlesOnly && !UsesVercelNarration() && _screen == "menu" && _menuSection == 3 && _remotePanelOpen)
+                            SpeakNarration(snap.LatestTwist.headline + ". " + snap.LatestTwist.narration, "online/twist/r" + snap.Round);
+                    }
                     else if (CountRevealedRemoteEvidence(snap.CaseFile) > CountRevealedRemoteEvidence(previous.CaseFile))
                         _audio?.PlayPaperFlip();
+
+                    bool isActivePollMember = _remoteIdentity != null && snap.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator);
+                    if (snap.Phase != "lobby" && !string.IsNullOrEmpty(snap.GameId) && isActivePollMember
+                        && (_onlineFetchedGameId != snap.GameId || twistChanged || previous.Round != snap.Round))
+                    {
+                        FetchOnlineSecretAndLeaks(_onlineEnvelopeOpen);
+                    }
 
                     bool changed = previous.UpdateTime != snap.UpdateTime
                         || previous.Phase != snap.Phase
@@ -1564,8 +1833,10 @@ namespace Lobo.UnityRuntime
                         || previous.Tension != snap.Tension
                         || previous.VotesByUid.Count != snap.VotesByUid.Count
                         || previous.PublicEvents.Count != snap.PublicEvents.Count
-                        || !previous.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator))
-                            .SequenceEqual(snap.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator)));
+                        || previous.Actions.Count != snap.Actions.Count
+                        || previous.Actions.Count(a => !a.Processed) != snap.Actions.Count(a => !a.Processed)
+                        || !previous.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator, p.AbilityUsed, p.ItemUsed))
+                            .SequenceEqual(snap.Players.Select(p => (p.Uid, p.Nick, p.IsSpectator, p.AbilityUsed, p.ItemUsed)));
                     if ((changed || recovered) && _screen == "menu" && _remotePanelOpen) ShowMenu();
                 },
                 err => { _remoteBusy = false; _remoteStatus = "Synchronizacja: " + err; _remotePollAt = Time.realtimeSinceStartup + 10f; if (_screen == "menu" && _remotePanelOpen) ShowMenu(); }));
@@ -1639,31 +1910,108 @@ namespace Lobo.UnityRuntime
             ShowMenu();
         }
 
-        private void OpenOnlineRole()
+        private void OpenOnlineRole() => FetchOnlineSecretAndLeaks(true);
+
+        private void FetchOnlineSecretAndLeaks(bool openEnvelopeAfter)
         {
-            if (_remoteBusy || _remoteRoom?.CaseFile == null || _remoteIdentity == null) return;
             var room = _remoteRoom;
             var identity = _remoteIdentity;
-            _remoteBusy = true;
-            StartCoroutine(_firebase.FetchOwnRemoteRole(room.Code, identity, room.GameId, sealedRole =>
+            if (_onlineEnvelopeLoading || room?.CaseFile == null || identity == null || string.IsNullOrEmpty(room.GameId)) return;
+            _onlineEnvelopeLoading = true;
+            if (openEnvelopeAfter && _screen == "menu" && _remotePanelOpen) ShowMenu();
+            StartCoroutine(_firebase.FetchOwnRemoteSecretEnvelope(room.Code, identity, room.GameId, envelope =>
             {
+                void FinishLeaks()
+                {
+                    var pendingLeaks = (envelope.SealedLeaks ?? new List<LoboSealedLeakEntry>())
+                        .Where(l => l != null && !string.IsNullOrEmpty(l.blob)
+                            && !_onlineLeaks.Any(existing => existing.round == Math.Max(1, l.round) && existing.id == l.id))
+                        .ToList();
+                    if (pendingLeaks.Count == 0)
+                    {
+                        _onlineEnvelopeLoading = false;
+                        _onlineFetchedGameId = room.GameId;
+                        if (openEnvelopeAfter) _onlineEnvelopeOpen = true;
+                        if (_screen == "menu" && _remotePanelOpen) ShowMenu();
+                        return;
+                    }
+                    int remaining = pendingLeaks.Count;
+                    bool addedAny = false;
+                    foreach (var leakEntry in pendingLeaks)
+                    {
+                        var leakReq = new LoboUnsealRequest
+                        {
+                            kind = "leak",
+                            @sealed = leakEntry.blob,
+                            roomCode = room.Code,
+                            gameId = room.GameId,
+                            uid = identity.Uid,
+                            round = Math.Max(1, leakEntry.round)
+                        };
+                        StartCoroutine(_api.PostJson("api/gm/unseal", JsonUtility.ToJson(leakReq), json =>
+                        {
+                            var unsealed = JsonUtility.FromJson<LoboUnsealResponse>(json)?.leak;
+                            if (unsealed != null && !string.IsNullOrEmpty(unsealed.text)
+                                && !_onlineLeaks.Any(existing => existing.round == unsealed.round && existing.id == unsealed.id))
+                            {
+                                _onlineLeaks.Add(unsealed);
+                                _onlineLeaks.Sort((a, b) => a.round.CompareTo(b.round));
+                                addedAny = true;
+                            }
+                            if (--remaining == 0)
+                            {
+                                _onlineEnvelopeLoading = false;
+                                _onlineFetchedGameId = room.GameId;
+                                if (openEnvelopeAfter) _onlineEnvelopeOpen = true;
+                                if (addedAny) _audio?.PlayPaperFlip();
+                                if (_screen == "menu" && _remotePanelOpen) ShowMenu();
+                            }
+                        }, _ =>
+                        {
+                            if (--remaining == 0)
+                            {
+                                _onlineEnvelopeLoading = false;
+                                _onlineFetchedGameId = room.GameId;
+                                if (openEnvelopeAfter) _onlineEnvelopeOpen = true;
+                                if (_screen == "menu" && _remotePanelOpen) ShowMenu();
+                            }
+                        }, identity.IdToken));
+                    }
+                }
+
+                if (_onlineRole != null && _onlineRole.gameId == room.GameId)
+                {
+                    FinishLeaks();
+                    return;
+                }
+
                 var request = new LoboUnsealRequest
                 {
-                    kind = "secret", @sealed = sealedRole, roomCode = room.Code,
+                    kind = "secret", @sealed = envelope.SealedRole, roomCode = room.Code,
                     gameId = room.GameId, uid = identity.Uid
                 };
                 StartCoroutine(_api.PostJson("api/gm/unseal", JsonUtility.ToJson(request), json =>
                 {
-                    _onlineRole = JsonUtility.FromJson<LoboUnsealResponse>(json)?.secret;
-                    if (_onlineRole == null) RemoteInvestigationFailed("Nie udało się otworzyć koperty.");
-                    else
+                    var secret = JsonUtility.FromJson<LoboUnsealResponse>(json)?.secret;
+                    if (secret == null)
                     {
-                        _remoteBusy = false;
-                        _remoteStatus = "";
-                        ShowMenu();
+                        _onlineEnvelopeLoading = false;
+                        if (openEnvelopeAfter) RemoteInvestigationFailed("Nie udało się otworzyć koperty.");
+                        return;
                     }
-                }, RemoteInvestigationFailed, identity.IdToken));
-            }, RemoteInvestigationFailed));
+                    _onlineRole = secret;
+                    _remoteStatus = "";
+                    FinishLeaks();
+                }, err =>
+                {
+                    _onlineEnvelopeLoading = false;
+                    if (openEnvelopeAfter) RemoteInvestigationFailed(err);
+                }, identity.IdToken));
+            }, err =>
+            {
+                _onlineEnvelopeLoading = false;
+                if (openEnvelopeAfter) RemoteInvestigationFailed(err);
+            }));
         }
 
         private void AdvanceRemoteInvestigation(bool advanceRound)
@@ -1674,11 +2022,17 @@ namespace Lobo.UnityRuntime
                 || room.Phase != "round" || (advanceRound && room.Round >= 5)) return;
 
             int requestRound = advanceRound ? room.Round + 1 : Mathf.Clamp(room.Round, 1, 5);
+            var recentReports = room.Actions
+                .Where(a => a != null && (a.Kind == "report" || a.Kind == "sabotage" || a.Kind == "note"))
+                .Take(8)
+                .Select(a => ("[" + a.Kind + "] " + a.Text).SubstringSafe(180))
+                .ToArray();
             var request = new LoboTwistRequest
             {
                 type = "twist", settings = new LoboGameSettings { mode = room.Mode, theme = room.Theme },
                 roomCode = room.Code, gameId = room.GameId, caseTitle = room.CaseFile.title,
                 solutionBlob = room.CaseFile.solutionBlob, round = requestRound, tension = room.Tension,
+                reports = recentReports,
                 players = room.Players.Where(p => !p.IsSpectator)
                     .Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray()
             };
@@ -1701,7 +2055,7 @@ namespace Lobo.UnityRuntime
                     if (!string.IsNullOrEmpty(twist.burnedEvidenceId) && clue.id == twist.burnedEvidenceId) clue.burned = true;
                 dossier.evidence = evidence.ToArray();
 
-                void AfterPublish()
+                void AfterLeaks()
                 {
                     _audio?.PlayAlert();
                     StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "twist", twist.headline, () =>
@@ -1717,11 +2071,101 @@ namespace Lobo.UnityRuntime
                     }));
                 }
 
+                void AfterPublish()
+                {
+                    if (twist.sealedLeaks != null && twist.sealedLeaks.Length > 0)
+                        StartCoroutine(_firebase.AppendRemoteSealedLeaks(room.Code, host, twist.sealedLeaks, AfterLeaks, _ => AfterLeaks()));
+                    else
+                        AfterLeaks();
+                }
+
                 if (advanceRound)
                     StartCoroutine(_firebase.PublishRemoteRound(room, host, dossier, twist, AfterPublish, RemoteInvestigationFailed));
                 else
                     StartCoroutine(_firebase.PublishRemoteLiveTwist(room, host, dossier, twist, AfterPublish, RemoteInvestigationFailed));
             }, RemoteInvestigationFailed, host.IdToken));
+        }
+
+        private void SubmitRemoteActionFlow(string kind)
+        {
+            var room = _remoteRoom;
+            var identity = _remoteIdentity;
+            if (_remoteBusy || room == null || identity == null || room.Phase != "round") return;
+            string text = (_onlineActionText ?? "").Trim();
+            if (string.IsNullOrEmpty(text) && kind == "ability" && _onlineRole != null && !string.IsNullOrWhiteSpace(_onlineRole.ability))
+                text = _onlineRole.ability.Trim();
+            if (string.IsNullOrEmpty(text))
+            {
+                _remoteStatus = "Wpisz krótki opis ruchu przed wysłaniem do kolejki.";
+                ShowMenu();
+                return;
+            }
+            _remoteBusy = true;
+            _remoteStatus = "Wysyłanie tajnej akcji do kolejki…";
+            ShowMenu();
+            StartCoroutine(_firebase.PostRemoteAction(room.Code, identity, _remoteNickInput, kind, _onlineActionTargetUid, text, room.Round, () =>
+            {
+                void Done()
+                {
+                    _onlineActionText = "";
+                    _onlineActionTargetUid = "";
+                    _remoteBusy = false;
+                    _remoteStatus = "Akcja dodana do tajnej kolejki rundy.";
+                    _audio?.PlayStamp();
+                    PollRemoteRoomNow();
+                }
+                if (kind == "ability")
+                    StartCoroutine(_firebase.MarkPlayerAbilityUsed(room.Code, identity, Done, _ => Done()));
+                else
+                    Done();
+            }, RemoteInvestigationFailed));
+        }
+
+        private void FlushRemoteActionsFlow()
+        {
+            var room = _remoteRoom;
+            var host = _remoteIdentity;
+            if (_remoteBusy || room == null || host == null || room.HostUid != host.Uid || room.Phase != "round") return;
+            var pending = room.Actions.Where(a => a != null && !a.Processed).ToList();
+            if (pending.Count == 0)
+            {
+                _remoteStatus = "Kolejka tajnych akcji jest pusta.";
+                ShowMenu();
+                return;
+            }
+            int tensionDelta = 0;
+            bool hadSabotage = false;
+            foreach (var act in pending)
+            {
+                if (act.Kind == "sabotage") { tensionDelta += 8; hadSabotage = true; }
+                else if (act.Kind == "report") tensionDelta += 4;
+                else if (act.Kind == "ability") tensionDelta -= 5;
+                else if (act.Kind == "leak") tensionDelta += 3;
+                else tensionDelta += 2;
+            }
+            int nextTension = Mathf.Clamp(room.Tension + tensionDelta, 0, 100);
+            _remoteBusy = true;
+            _remoteStatus = "Przetwarzanie tajnej kolejki akcji…";
+            ShowMenu();
+            StartCoroutine(_firebase.FlushRemoteActions(room, host, pending, nextTension, () =>
+            {
+                string summaryKind = hadSabotage ? "sabotage" : "system";
+                string summaryText = hadSabotage
+                    ? "Centrala rozliczyła " + pending.Count + " tajne ruchy — wykryto anonimowy sabotaż (napięcie " + nextTension + "%)."
+                    : "Centrala rozliczyła " + pending.Count + " ukryte meldunki w rundzie " + room.Round + " (napięcie " + nextTension + "%).";
+                _audio?.PlayAlert();
+                StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, "Centrala", summaryKind, summaryText, () =>
+                {
+                    _remoteBusy = false;
+                    _remoteStatus = "Rozliczono " + pending.Count + " akcji z kolejki.";
+                    PollRemoteRoomNow();
+                }, _ =>
+                {
+                    _remoteBusy = false;
+                    _remoteStatus = "Rozliczono " + pending.Count + " akcji z kolejki.";
+                    PollRemoteRoomNow();
+                }));
+            }, RemoteInvestigationFailed));
         }
 
         private void RevealRemoteEvidence(string clueId)
@@ -1898,6 +2342,7 @@ namespace Lobo.UnityRuntime
                 }
                 StartCoroutine(_firebase.PublishRemoteFinale(room, host, finale, () =>
                 {
+                    SaveRemoteFinaleToCloudArchive(room, finale);
                     _audio?.PlayGavel();
                     StartCoroutine(_firebase.PostRemotePublicEvent(room.Code, host, _remoteNickInput, "vote",
                         "Finał pokoju: " + finale.rankTitle + " (" + finale.score + "/" + finale.maxScore + " pkt).", () =>

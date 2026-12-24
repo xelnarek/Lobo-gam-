@@ -23,6 +23,10 @@ namespace Lobo.UnityRuntime
                 case "interview-ready": return "Świadek jest gotowy. Otwórz protokół, kiedy będziesz gotów.";
                 case "case-update": return "Coś się zmieniło. Sprawdź najnowszą notatkę.";
                 case "report-ready": return "Czas połączyć fakty. Werdykt należy do ciebie.";
+                case "board-pin": return "Nowa czerwona nić na tablicy. Zobacz, czy domyka alibi.";
+                case "lab-hit": return "Laboratorium wykryło zbieżność czasową. Przyjrzyj się aktom.";
+                case "dispatch-0217": return "Połączenie z godziny drugiej siedemnaście. Zapisz szczegóły.";
+                case "witness-cracked": return "Świadek traci spójność. Wykorzystaj to przy konfrontacji.";
                 default:return "";
             }
         }
@@ -45,9 +49,11 @@ namespace Lobo.UnityRuntime
 
         private void DrawNarrationControls(VisualElement parent)
         {
-            if(_caseData==null || _showSecret || _ballotOpen || !UsesVercelNarration())return;
+            if(_caseData==null || _showSecret || _ballotOpen)return;
+            bool vercel=UsesVercelNarration();
             bool prepared=_narrationCase==_caseData.gameId && _tts!=null && _tts.HasPreparedClip(_narrationResource,_narrationText);
-            if(!prepared && _fileTab!=0 && _screen!="finale")return;
+            if(vercel && !prepared && _fileTab!=0 && _screen!="finale")return;
+            if(!vercel && string.IsNullOrWhiteSpace(_narrationText))return;
             var panel=new VisualElement();
             panel.style.flexDirection=FlexDirection.Row;
             panel.style.flexWrap=Wrap.Wrap;
@@ -56,10 +62,25 @@ namespace Lobo.UnityRuntime
             panel.style.paddingLeft=6;panel.style.paddingRight=6;
             panel.style.backgroundColor=new Color(.025f,.045f,.055f,.9f);
             parent.Add(panel);
-            Text(panel,prepared?(_narrationIsCommon?"KOMUNIKAT CENTRALI · PL":"NAGRANA NARRACJA · PL"):"NARRACJA TEKSTOWA · PL",11,true,_muted);
-            if(prepared && _narrationIsCommon)Text(panel,_narrationText,13,false,_paper);
-            if(prepared && _settings.audioEnabled && !_settings.subtitlesOnly)
-                Action(panel,"ODTWÓRZ LEKTORA",()=>_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate)).style.minHeight=36;
+            bool voiceActive=_settings.audioEnabled && !_settings.subtitlesOnly;
+            Text(panel,prepared?(_narrationIsCommon?"KOMUNIKAT CENTRALI · PL":"NAGRANA NARRACJA · PL"):(vercel?"NARRACJA TEKSTOWA · PL":(voiceActive?"LEKTOR POLSKI · PL":"LEKTOR WYCISZONY · PL")),11,true,_muted);
+            if((prepared && _narrationIsCommon) || (!vercel && !string.IsNullOrWhiteSpace(_narrationText)))
+            {
+                string preview=_narrationText.Length>130?_narrationText.Substring(0,127)+"...":_narrationText;
+                Text(panel,preview,13,false,_paper);
+            }
+            if(_tts!=null && (prepared || !vercel))
+            {
+                Action(panel,"ODTWÓRZ LEKTORA",ReplayCurrentNarration).style.minHeight=36;
+                Action(panel,voiceActive?"TYLKO NAPISY":"WŁĄCZ LEKTORA",()=>{
+                    _settings.subtitlesOnly=!_settings.subtitlesOnly;
+                    if(_settings.subtitlesOnly)_tts.Stop();
+                    PlayerPrefs.SetInt("lobo.captions",_settings.subtitlesOnly?1:0);
+                    PlayerPrefs.Save();
+                    if(!_settings.subtitlesOnly)ReplayCurrentNarration();
+                    if(_screen=="finale")ShowFinale(); else ShowGame();
+                }).style.minHeight=36;
+            }
         }
 
         private Texture2D OfficeLeather()

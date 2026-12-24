@@ -213,6 +213,15 @@ namespace Lobo.UnityRuntime
     }
 
     [Serializable]
+    public sealed class LoboSealedLeakEntry
+    {
+        public string targetUid;
+        public int round;
+        public string id;
+        public string blob;
+    }
+
+    [Serializable]
     public sealed class LoboTwistResponse
     {
         public string archetype;
@@ -222,6 +231,7 @@ namespace Lobo.UnityRuntime
         public string stamp;
         public string hotSeatQuestion;
         public string leakHint;
+        public LoboSealedLeakEntry[] sealedLeaks = new LoboSealedLeakEntry[0];
         public LoboEvidence newEvidence;
         public string npcAnswer;
         public string confrontOutcome;
@@ -327,6 +337,17 @@ namespace Lobo.UnityRuntime
         public string roomCode = "solo";
         public string gameId;
         public string uid;
+        public int round;
+    }
+
+    [Serializable]
+    public sealed class LoboLeakPayload
+    {
+        public string id;
+        public string gameId;
+        public string uid;
+        public int round;
+        public string text;
     }
 
     [Serializable]
@@ -353,6 +374,7 @@ namespace Lobo.UnityRuntime
     {
         public string kind;
         public LoboPlayerSecret secret;
+        public LoboLeakPayload leak;
     }
 
     [Serializable]
