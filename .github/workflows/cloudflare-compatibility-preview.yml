@@ -1,0 +1,56 @@
+name: Cloudflare compatibility preview
+
+on:
+  push:
+    branches:
+      - cloudflare-preview
+  pull_request:
+    branches:
+      - main
+      - cloudflare-preview
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Check Cloudflare runtime compatibility (no deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated preview branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Inspect vinext compatibility
+        run: npx --yes vinext check
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Unit tests
+        run: bunx --package=tsx@4.20.6 tsx --test src/lib/*.test.ts
+
+      - name: Build current Next.js app as baseline
+        run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          # No production secrets are injected into this compatibility-only workflow.
