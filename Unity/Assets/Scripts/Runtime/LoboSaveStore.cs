@@ -73,6 +73,8 @@ namespace Lobo.UnityRuntime
         public LoboSaveWitnessRecord[] witnesses = Array.Empty<LoboSaveWitnessRecord>();
         public string[] seatNames = Array.Empty<string>();
         public int voteTimerSeconds;
+        public int elapsedSeconds;
+        public int interrogationRemainingSeconds = -1;
         public int actionsRemaining;
         public int actionsSpent;
         public bool hardcoreFailed;
@@ -81,8 +83,8 @@ namespace Lobo.UnityRuntime
 
     public static class LoboSaveStore
     {
-        public const int CurrentSchemaVersion = 1;
-        public const string PrefsKey = "lobo.active_save.v1";
+        public const int CurrentSchemaVersion = 2;
+        public const string PrefsKey = "lobo.active_save.v2";
 
         private static void Append(StringBuilder builder, string value)
         {
@@ -126,6 +128,8 @@ namespace Lobo.UnityRuntime
             Append(payload, state.notebook);
             Append(payload, state.fileTab.ToString());
             Append(payload, state.voteTimerSeconds.ToString());
+            Append(payload, state.elapsedSeconds.ToString());
+            Append(payload, state.interrogationRemainingSeconds.ToString());
             Append(payload, state.actionsRemaining.ToString());
             Append(payload, state.actionsSpent.ToString());
             Append(payload, state.hardcoreFailed.ToString());
@@ -176,6 +180,8 @@ namespace Lobo.UnityRuntime
             state.nerves = Math.Max(0, Math.Min(100, state.nerves));
             state.suspicion = Math.Max(0, Math.Min(100, state.suspicion));
             state.score = Math.Max(0, Math.Min(1000, state.score));
+            state.elapsedSeconds = Math.Max(0, Math.Min(7200, state.elapsedSeconds));
+            state.interrogationRemainingSeconds = state.interrogationRemainingSeconds < 0 ? -1 : Math.Min(60, state.interrogationRemainingSeconds);
             state.actionsRemaining = Math.Max(0, Math.Min(LoboClientRules.StartingActionBudget, state.actionsRemaining));
             state.actionsSpent = Math.Max(0, Math.Min(LoboClientRules.StartingActionBudget, state.actionsSpent));
             state.dispatchAct = Math.Max(1, Math.Min(3, state.dispatchAct));
