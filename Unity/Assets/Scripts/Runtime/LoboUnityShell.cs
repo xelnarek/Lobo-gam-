@@ -440,6 +440,11 @@ namespace Lobo.UnityRuntime
                 Action(modeGrid, (_mode == modeId ? "✓  " : "") + label, () =>
                 {
                     _mode = modeId;
+                    if (modeId == "pass_play" && _seats.Count < 2)
+                    {
+                        while (_seats.Count < 2)
+                            _seats.Add(new Seat { Name = "Gracz " + (_seats.Count + 1) });
+                    }
                     ShowMenu();
                 }, _mode == modeId);
             }
