@@ -12,6 +12,22 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        id: "145f7aa4-e1b6-4b0d-b44d-6c41555db569",
+        name: "lobo-preview-eu",
+      }),
+      APP_SECRET: bindings.secret(),
+      GEMINI_API_KEY: bindings.secret(),
+      OPENAI_API_KEY: bindings.secret(),
+      AI_PROVIDER: bindings.text("gemini"),
+      GEMINI_MODEL: bindings.text("gemini-helium"),
+      OPENAI_MODEL: bindings.text("gpt-4.1-mini"),
+    },
+    observability: {
+      enabled: true,
+      headSamplingRate: 1,
+      logs: { enabled: true, invocationLogs: true },
+      traces: { enabled: true, headSamplingRate: 0.1 },
     },
   }),
 });
