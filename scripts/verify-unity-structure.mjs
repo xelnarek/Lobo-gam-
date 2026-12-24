@@ -25,6 +25,9 @@ assert.ok(vercel.headers.filter((item) => item.source.includes("wasm") || item.s
 
 const shell = read("Unity/Assets/Scripts/Runtime/LoboUnityShell.cs");
 const desk = read("Unity/Assets/Scripts/Runtime/LoboDesk.cs");
+const experience = read("Unity/Assets/Scripts/Runtime/LoboExperience.cs");
+const runtime = shell + "\n" + desk + "\n" + experience;
+const deskRuntime = desk + "\n" + experience;
 const rules = read("Unity/Assets/Scripts/Runtime/LoboClientRules.cs");
 const palettes = read("Unity/Assets/Scripts/Runtime/LoboThemePalettes.cs");
 const story = read("Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs");
@@ -54,12 +57,24 @@ for (const required of [
   "CreateEvidencePin",
   "LoboTtsClient",
   "SpeakNarration",
+]) {
+  assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
+}
+
+for (const requiredExperience of [
   "LoboAudioEngine",
   "ApplyThemePalette",
   "BuildNewspaperEdition",
   "DrawIntroSequence",
   "ResumeSavedCase",
+  "SaveCurrentProgress",
+  "RunBoardAnalysis",
+  "ExecuteSabotage",
+  "RebuildDynamicThreads3D",
+  "UnlockOnUserGesture",
 ]) {
+  assert.ok(experience.includes(requiredExperience), `Unity experience runtime is missing ${requiredExperience}`);
+}{
   assert.ok(shell.includes(required), `Unity shell is missing ${required}`);
 }
 
@@ -74,7 +89,7 @@ for (const requiredDesk of [
   "DrawIntroSequence",
   "GetSuspectPortrait",
 ]) {
-  assert.ok(desk.includes(requiredDesk), `Unity desk partial is missing ${requiredDesk}`);
+  assert.ok(deskRuntime.includes(requiredDesk), `Unity desk/experience runtime is missing ${requiredDesk}`);
 }
 
 for (const requiredRule of ["ResolveVotes", "ApplySabotage", "CanSabotage", "HeartbeatBpm", "VignetteAlpha"]) {
@@ -98,6 +113,7 @@ for (const script of [
   "Unity/Assets/Scripts/Runtime/LoboSaveStore.cs.meta",
   "Unity/Assets/Scripts/Runtime/LoboTextures.cs.meta",
   "Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs.meta",
+  "Unity/Assets/Scripts/Runtime/LoboExperience.cs.meta",
 ]) {
   assert.ok(existsSync(script), `Missing Unity .meta file: ${script}`);
 }
@@ -129,6 +145,7 @@ for (const [path, source] of [
   ["Unity/Assets/Scripts/Runtime/LoboSaveStore.cs", save],
   ["Unity/Assets/Scripts/Runtime/LoboTextures.cs", textures],
   ["Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs", audio],
+  ["Unity/Assets/Scripts/Runtime/LoboExperience.cs", experience],
   ["Unity/Assets/Scripts/Services/LoboContracts.cs", contracts],
   ["Unity/Assets/Scripts/Services/LoboApiClient.cs", api],
   ["Unity/Assets/Scripts/Services/LoboFirebaseClient.cs", auth],
