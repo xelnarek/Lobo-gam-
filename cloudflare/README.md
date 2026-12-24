@@ -12,7 +12,9 @@ This directory contains isolated Cloudflare migration assets. It is not the prod
 - `src/crypto.ts` preserves the legacy AES-256-GCM wire format; compatibility tests verify old Node seals can be opened by Web Crypto and vice versa.
 - `src/rate-limit.ts` implements per-IP, fixed-window D1 rate limiting for the AI generation and TTS endpoints.
 - `worker.ts` routes `/api/archive` to D1, applies shared rate limits to AI/TTS routes, and delegates other requests to vinext.
-- `cloudflare.config.ts` declares the isolated Worker, D1 binding, secret bindings, and observability.
+- `cloudflare.config.ts` declares the isolated Worker, D1 binding, secret bindings, static assets, and observability.
+- Preview CI downloads the immutable Unity WebGL release for source commit `67a3c110b58c3a9ae7d304a9d4e3127b9de729f5`, verifies its SHA-256 and embedded commit stamp, and copies only the player into `public/unity`. The server-only archive engine is never copied into public assets.
+- `worker.ts` explicitly forwards `/unity/*` to the Workers Static Assets binding because those paths are configured to run Worker-first.
 - `cloudflare.config.ts` and `vite.config.ts` were generated with the non-destructive vinext initializer. Existing Next.js scripts and Vercel deployment remain in place.
 - The existing Next.js routes retain their original PostgreSQL and Node.js implementations for the old deployment. Cloudflare preview routes are handled by the Worker wrapper.
 - Firebase remains the source of truth for rooms, membership, game state, and live multiplayer synchronization.
