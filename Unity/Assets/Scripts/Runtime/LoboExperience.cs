@@ -267,7 +267,7 @@ namespace Lobo.UnityRuntime
                 return;
             }
             Text(card, LoboSaveStore.BuildSummaryLabel(state), 13, true, _paper);
-            Action(card, "WZNÓW ŚLEDZTWO", ResumeSavedCase, true);
+            Action(card, "WZNÓW ŚLEDZTWO", () => { ResumeSavedCase(); }, true);
             Action(card, "USUŃ ZAPIS", () =>
             {
                 PlayerPrefs.DeleteKey(LoboSaveStore.PrefsKey);
@@ -469,7 +469,7 @@ namespace Lobo.UnityRuntime
             {
                 var sabotage = Surface(parent, "Działania niejawne");
                 if (_settings.mechanics != null && _settings.mechanics.silentSabotage && _sabotageUsed == 0 && !_hardcoreFailed)
-                    Action(sabotage, "URUCHOM SABOTAŻ  /  +12 napięcia", ExecuteSabotage, true);
+                    Action(sabotage, "URUCHOM SABOTAŻ  /  +12 napięcia", () => { ExecuteSabotage(); }, true);
                 else
                     Text(sabotage, "Limit sabotażu został wykorzystany albo tryb jest niedostępny.", 12, false, _muted);
             }
