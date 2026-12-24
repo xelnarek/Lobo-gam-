@@ -59,10 +59,11 @@ Przed uruchomieniem dodaj w GitHub:
 **Settings → Secrets and variables → Actions → New repository secret**
 
 Wymagane nazwy sekretów:
-- `UNITY_LICENSE` — zawartość pliku licencji Unity aktywowanej dla używanego planu.
-- `UNITY_EMAIL` — adres konta Unity użytego do aktywacji licencji.
-- `UNITY_PASSWORD` — hasło tego konta Unity.
+- **Unity Personal:** `UNITY_LICENSE` — zawartość aktywowanego pliku `.ulf`, plus `UNITY_EMAIL` i `UNITY_PASSWORD`.
+- **Unity Professional:** `UNITY_SERIAL` — numer seryjny licencji, plus `UNITY_EMAIL` i `UNITY_PASSWORD`.
 - `VERCEL_TOKEN` — token Vercel; jest już obecny w konfiguracji repozytorium.
+
+Ustaw jedną z dwóch ścieżek licencji: Personal (`UNITY_LICENSE`) albo Professional (`UNITY_SERIAL`). Nie musisz dodawać obu.
 
 Nie umieszczaj licencji, hasła ani tokenów w plikach repozytorium, issue, pull requestach ani rozmowie. Wartości wpisuj wyłącznie w GitHub Secrets. Po zapisaniu sekretów workflow uruchomi się po zmianie pliku w `Unity/Assets/**`, `Unity/Packages/**`, `Unity/ProjectSettings/**` lub `Unity/README.md`; można go też uruchomić ręcznie z **Actions → Unity WebGL preview → Run workflow**.
 
