@@ -47,6 +47,10 @@ namespace Lobo.UnityEditor
             string html = File.ReadAllText(index);
             if (!html.Contains("<head>"))
                 throw new BuildFailedException("Unexpected WebGL HTML template");
+            string css = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "Player.css.txt"));
+            html = html.Replace("</head>", "<style>" + css + "</style></head>")
+                .Replace("en-us", "pl")
+                .Replace("var script = document.createElement", "config.devicePixelRatio = 1; var script = document.createElement");
             File.WriteAllText(index, html.Replace("<head>", "<head><base href=\"/unity/\">"));
 
             Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");
