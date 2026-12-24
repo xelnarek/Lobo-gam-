@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,4 +122,16 @@ test('native invite presents code, link and independent copy controls', async()=
   assert.equal(nodes[0].children.find(e=>e.className==='lobo-invite-status').textContent,'Link skopiowany.');
   nodes[0].children.find(e=>e.textContent==='Wróć do gry').handlers.click();
   assert.equal(nodes[0].removed,true);
+});
+test('Vercel Preview builds without a main-only Unity release',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'lobo-preview-hosting-test-'));
+  try {
+    const run=spawnSync(process.execPath,[script],{
+      cwd:dir,
+      env:{...process.env,COMMIT_REF:commit,VERCEL_ENV:'preview'},
+      encoding:'utf8',
+    });
+    assert.equal(run.status,0,run.stderr || run.stdout);
+    assert.equal(existsSync(join(dir,'public','unity')),false);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });
