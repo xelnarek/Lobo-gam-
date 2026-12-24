@@ -62,3 +62,5 @@ Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. P
 ### Walidacja klienta
 
 `LoboClientRules.cs` współdzieli reguły dostępności dowodów, limitów zwrotów, prześwietlenia alibi oraz skalowania dotykowego z zestawem .NET SmokeTests. Testy nie zastępują kompilacji Unity i testu użytkownika. Przy zmianie połączenia Netlify nie należy nadpisywać starej produkcji wersją Next.js bez sprawdzonego artefaktu WebGL; do tego czasu zachowujemy oba wejścia.
+
+Bezpośredni build Netlify sprawdza `public/unity/unity-build.json` (commit i skróty SHA-256). Jeżeli katalog nie istnieje, pobiera publiczną paczkę z wydania `unity-webgl-<commit>` utworzonego przez GitHub Actions. Publikacja nie może użyć samego Next.js ani WebGL z innego commita. Przy braku paczki build kończy się błędem bez nadpisywania produkcji.

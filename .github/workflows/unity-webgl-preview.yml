@@ -16,6 +16,8 @@ on:
       - "app/**"
       - "src/**"
       - "scripts/netlify-env.mjs"
+      - "scripts/prepare-unity-webgl.mjs"
+      - "scripts/verify-unity-hosting.test.mjs"
       - ".github/workflows/unity-webgl-preview.yml"
   workflow_dispatch:
 
@@ -30,7 +32,7 @@ jobs:
   configure:
     # Never sync deployment credentials/configuration until the actual Unity
     # WebGL artifact exists. The build remains useful when the host is blocked.
-    needs: webgl
+    needs: [webgl, release]
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.config.outputs.site }}
@@ -74,6 +76,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Test WebGL deployment validation
+        run: node --test scripts/verify-unity-hosting.test.mjs
 
       - name: Check required repository secrets
         env:
@@ -126,6 +131,9 @@ jobs:
           du -sh public/unity
           find public/unity -maxdepth 3 -type f | head -50
 
+      - name: Stamp and verify the exact source commit
+        run: node scripts/prepare-unity-webgl.mjs --stamp
+
       - name: Upload Unity WebGL build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -134,8 +142,44 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  release:
+    name: Publish verified WebGL package
+    needs: webgl
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: LOBO-Unity-WebGL
+          path: public/unity
+      - run: node scripts/prepare-unity-webgl.mjs --check
+      - name: Create immutable commit-specific package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="unity-webgl-${GITHUB_SHA}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir -p /tmp/lobo-existing
+            gh release download "$TAG" --pattern 'LOBO-Unity-WebGL*' --dir /tmp/lobo-existing
+            (cd /tmp/lobo-existing && sha256sum -c LOBO-Unity-WebGL.sha256)
+            unzip -p /tmp/lobo-existing/LOBO-Unity-WebGL.zip unity-build.json | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha'
+          else
+            (cd public/unity && zip -q -r /tmp/LOBO-Unity-WebGL.zip .)
+            (cd /tmp && sha256sum LOBO-Unity-WebGL.zip > LOBO-Unity-WebGL.sha256)
+            gh release create "$TAG" /tmp/LOBO-Unity-WebGL.zip /tmp/LOBO-Unity-WebGL.sha256 \
+              --target "$GITHUB_SHA" --title "LOBO Unity WebGL ${GITHUB_SHA:0:7}" \
+              --notes "Verified WebGL player for source commit ${GITHUB_SHA}. Requires the LOBO Next.js backend." \
+              --prerelease --latest=false
+          fi
+
   publish:
-    needs: [configure, webgl]
+    needs: [configure, webgl, release]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
