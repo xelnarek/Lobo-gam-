@@ -152,9 +152,23 @@ var soloSave = new LoboSaveState
     actionsSpent = 4,
     heat = 52
 };
+soloSave.elapsedSeconds = 925;
+soloSave.interrogationRemainingSeconds = 17;
 LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
 Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
+
+string sealedCaseBeforeTamper = soloSave.caseJson;
+soloSave.caseJson = "{\\"gameId\\":\\"tampered\\"}";
+Check(!LoboSaveStore.CanResume(soloSave), "tampering with the sealed case payload invalidates the save");
+soloSave.caseJson = sealedCaseBeforeTamper;
+LoboSaveStore.PrepareForSave(soloSave);
+soloSave.elapsedSeconds++;
+Check(!LoboSaveStore.CanResume(soloSave), "elapsed investigation time is protected by the save checksum");
+LoboSaveStore.PrepareForSave(soloSave);
+soloSave.interrogationRemainingSeconds++;
+Check(!LoboSaveStore.CanResume(soloSave), "interrogation deadline is protected by the save checksum");
+LoboSaveStore.PrepareForSave(soloSave);
 soloSave.actionsRemaining = 99;
 Check(!LoboSaveStore.CanResume(soloSave), "tampered action budget fails checksum");
 
