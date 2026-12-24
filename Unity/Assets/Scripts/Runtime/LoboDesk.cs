@@ -109,6 +109,7 @@ namespace Lobo.UnityRuntime
             if(witness==null || !IsUsableEvidence(clue)) return;
             string line=witness.name+"   /   "+clue.title+"   /   "+clue.foundAt;
             if(!_links.Contains(line)) _links.Add(line);
+            RegisterStoryThread(witness.id,witness.name,clue.id,clue.title,clue.foundAt);
             _fileTab=3;
             ShowGame();
         }
@@ -120,7 +121,7 @@ namespace Lobo.UnityRuntime
             foreach(string link in _links.ToArray()) {
                 var linkCard = Surface(board);
                 Text(linkCard,link,15,true,_amber);
-                Action(linkCard,"ODEPNIJ POWIĄZANIE",()=>{_links.Remove(link); ShowGame();});
+                Action(linkCard,"ODEPNIJ POWIĄZANIE",()=>{_links.Remove(link); RemoveStoryThread(link); ShowGame();});
             }
             var note=new TextField("Własna hipoteza") { multiline=true, maxLength=600, value=_notebook };
             note.style.minHeight=94;
@@ -240,7 +241,11 @@ namespace Lobo.UnityRuntime
         private void DrawBallot(VisualElement card)
         {
             Text(card,"Zapieczętowane głosy: "+_currentVoterIndex+" / "+_seats.Count,14,true,_amber);
-            if(_currentVoterIndex>=_seats.Count) { Text(card,"Głosowanie zamknięte. Przejdź do werdyktu."); return; }
+            if(_currentVoterIndex>=_seats.Count) {
+                Text(card,"Głosowanie zamknięte. Przejdź do werdyktu.");
+                Text(card,"Najwięcej głosów: "+ResolvePassPlayBallot(),14,true,_amber);
+                return;
+            }
             Seat voter=_seats[_currentVoterIndex];
             if (!_ballotOpen) {
                 Action(card,"GŁOSUJE: "+voter.Name+"   /   OTWÓRZ KARTĘ",()=>{
