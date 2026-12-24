@@ -19,8 +19,15 @@ jobs:
           if (!response.ok) throw Error("Site settings HTTP "+response.status);
           const site=await response.json();
           if(site.name!=="lobo-gam-1506803969") throw Error("Unexpected site");
-          for(const [key,value] of Object.entries(site)){
-            if(!/login|access|protec|password|sso|visitor|public|private|auth/.test(key)) continue;
-            console.log("Setting",key,typeof value==="boolean" || ["all","none","non-production","production","deploy-previews"].includes(value) ? value : value===null ? "unset" : typeof value==="object"?Object.keys(value):typeof value);
+          if(site.sso_login && site.sso_login_context==="all"){
+            const update=await fetch(endpoint,{
+              method:"PATCH",headers:{...headers,"Content-Type":"application/json"},
+              redirect:"error",body:JSON.stringify({sso_login:true,sso_login_context:"non_production"})
+            });
+            if (!update.ok) throw Error("Site access HTTP "+update.status);
+            const changed=await update.json();
+            console.log("Setting sso_login_context", changed.sso_login_context);
           }
           JS
+      - name: Verify anonymous access
+        run: curl -fsSL --retry 3 https://lobo-gam-1506803969.netlify.app/ -o /dev/null
