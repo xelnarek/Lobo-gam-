@@ -42,6 +42,9 @@ jobs:
       - name: Inspect vinext compatibility
         run: npx --yes vinext check
 
+      - name: Validate D1 archive migration schema
+        run: node cloudflare/scripts/check-d1-schema.mjs
+
       - name: Type check
         run: bun run typecheck
 
