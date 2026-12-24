@@ -37,4 +37,23 @@ Check(falseLead.SearchLocation("archive").Success, "false-lead test finds ledger
 Check(falseLead.Confront("lena", "ledger").Success, "ledger clears the false lead when used on the right witness");
 Check(falseLead.GetSuspect("lena")!.RedHerringCleared, "false lead resolution persists on the suspect");
 
+
+var rushed = new CaseSession();
+Check(rushed.SearchLocation("archive").Success, "rushed case collects only one clue");
+Check(
+    rushed.SubmitVerdict(CaseSession.CorrectSuspectId, CaseSession.CorrectMethod, CaseSession.CorrectMotive).Success,
+    "a player may choose to file an early verdict"
+);
+Check(rushed.Result!.Score < 80, "early verdict is penalized for a thin evidence file");
+
+var failedConfrontation = new CaseSession();
+Check(failedConfrontation.SearchLocation("archive").Success, "failed-confrontation test secures a clue");
+int heatBeforeFailure = failedConfrontation.Heat;
+Check(failedConfrontation.Confront("roman", "ledger").Success, "wrong target can be confronted");
+Check(
+    failedConfrontation.GetEvidence("ledger")!.Burned &&
+    failedConfrontation.Heat > heatBeforeFailure,
+    "wrong confrontation burns the evidence and increases pressure"
+);
+
 Console.WriteLine("LOBO Unity core smoke checks: OK");
