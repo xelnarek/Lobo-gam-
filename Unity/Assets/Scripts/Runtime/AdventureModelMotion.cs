@@ -61,9 +61,7 @@ namespace Lobo.UnityRuntime
         }
 
 
-        // The browser may render the glTF material white even though its JPEG
-        // is embedded. Explicitly reuse the exact same recolored UV map with the
-        // built-in Standard shader used by the rest of the WebGL environment.
+        // A single external albedo serves each rig. WebGL loads no duplicate embedded atlas.
         private void ApplyHeroTexture(GameObject model,string resource)
         {
             var texture=Resources.Load<Texture2D>(resource);

@@ -49,3 +49,5 @@ Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844
 - Połączono kod 3355bac z aktualnym osiedlem. Ruchoma brama, stół i tablica sześciu kluczy, ślad dla Kluski i opcjonalna kalka mająca wpływ na epilog. Warsztat powstaje po odblokowaniu. Po przejściu do urzędu usuwane są obiekty poprzedniej lokacji.
 - Profile Niskie / Średnie / Wysokie / Ultra w menu przygody. Limit na telefonie, redukcja rozdzielczości po dwóch słabych oknach pomiaru, przywrócenie preferencji poza przygodą. Built-in pozostaje ze względu na materiały Standard i WebGL.
 - Lokalnie 381 kontroli C# oraz kontrola struktury. Smoke Chrome rozszerzony o ponowne otwarcie zapisu po rozmowie z Haliną. Pełne przejście kampanii, aparat fizyczny i stabilne FPS niepotwierdzone. Priorytet po wdrożeniu to test stacja → urząd i dalsza rozbudowa sklepu.
+
+**Budżet WebGL.** Pierwszy build PR 60 przekroczył 30 MiB (31 514 482 B). Siedem rigów CC0 używa teraz wyłącznie atlasów AdventureMaterials ładowanych przez AdventureModelMotion. Usunięto niewykorzystywane tekstury z GLB. Dane siatek, UV, szkieletów i animacji sprawdzone bajt po bajcie. Build kontroluje obecność atlasów.

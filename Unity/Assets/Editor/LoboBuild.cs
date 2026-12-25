@@ -83,6 +83,9 @@ namespace Lobo.UnityEditor
             foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
+                if(new[]{"Joanna","Kluska","Halina","Sprzedawczyni","Dozorca","Tesciowa","Piotr"}.Contains(model) &&
+                   AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/"+model+"-albedo.jpg")==null)
+                    throw new BuildFailedException("Missing Adventure albedo: "+model);
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
