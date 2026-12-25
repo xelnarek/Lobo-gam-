@@ -65,6 +65,17 @@ namespace Lobo.UnityRuntime
             };
         }
 
+        public static bool CanAcceptPlayer(string mode, IEnumerable<LoboRemotePlayer> players, bool joiningAsSpectator)
+        {
+            var roster = (players ?? Enumerable.Empty<LoboRemotePlayer>())
+                .Where(p => p != null && !string.IsNullOrWhiteSpace(p.Uid))
+                .GroupBy(p => p.Uid, StringComparer.Ordinal)
+                .Select(g => g.First()).ToList();
+            if (joiningAsSpectator) return roster.Count(p => p.IsSpectator) < 8;
+            int maximum = (mode ?? "").StartsWith("duo_", StringComparison.Ordinal) ? 2 : 12;
+            return roster.Count(p => !p.IsSpectator) < maximum;
+        }
+
         public static bool CanJoin(string roomCode, string nickname)
             => LoboFirebaseClient.IsValidRoomCode(roomCode) && IsValidNickname(nickname);
     }
