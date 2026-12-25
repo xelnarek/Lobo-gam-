@@ -317,6 +317,22 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
 
+            LoboRemoteRoomSnapshot currentRoom = null;
+            string rosterError = null;
+            yield return FetchRemoteRoom(code, identity, snap => currentRoom = snap, e => rosterError = e);
+            if (currentRoom == null)
+            {
+                onError?.Invoke(rosterError ?? "Nie udało się sprawdzić składu pokoju.");
+                yield break;
+            }
+            if (!LoboRoomRules.CanAcceptPlayer(currentRoom.Mode, currentRoom.Players, isSpectator))
+            {
+                onError?.Invoke(isSpectator
+                    ? "Limit 8 obserwatorów w tym pokoju został osiągnięty."
+                    : "Pokój jest pełny dla wybranego trybu.");
+                yield break;
+            }
+
             string joinErr = null;
             yield return UpsertRemotePlayer(code, identity, SafeNick(nick), false, isSpectator, e => joinErr = e);
             if (!string.IsNullOrEmpty(joinErr))
