@@ -84,20 +84,19 @@ namespace Lobo.UnityRuntime
             AdventureMenuBlock(root,"Blok / cokół",new Vector3(0,.9f,10.48f),new Vector3(25,1.8f,.18f),dark);
             AdventureMenuBlock(root,"Blok / dach",new Vector3(0,12.12f,11.0f),new Vector3(25,.28f,1.0f),dark);
             for(int side=-1;side<=1;side+=2)
-            {
                 AdventureMenuBlock(root,"Blok / ściana boczna",new Vector3(side*12.35f,6,11.0f),new Vector3(.3f,12,.95f),dark);
-                for(int level=0;level<5;level++)
-                for(int bay=0;bay<6;bay++)
-                {
-                    float x=-10.3f+bay*4.12f;
-                    float y=2.2f+level*1.95f;
-                    bool lit=((level*7+bay*3+side+8)%6)==0;
-                    AdventureMenuBlock(root,"Okno klatki",new Vector3(x,y,10.52f),
-                        new Vector3(1.48f,1.08f,.055f),lit?warm:glass);
-                    if(bay%2==0)
-                        AdventureMenuBlock(root,"Balkon",new Vector3(x,y-.68f,10.15f),
-                            new Vector3(1.72f,.08f,.68f),metal);
-                }
+            // One façade layer only: avoid drawing identical windows twice.
+            for(int level=0;level<5;level++)
+            for(int bay=0;bay<6;bay++)
+            {
+                float x=-10.3f+bay*4.12f;
+                float y=2.2f+level*1.95f;
+                bool lit=((level*7+bay*3+8)%6)==0;
+                AdventureMenuBlock(root,"Okno klatki",new Vector3(x,y,10.52f),
+                    new Vector3(1.48f,1.08f,.055f),lit?warm:glass);
+                if(bay%2==0)
+                    AdventureMenuBlock(root,"Balkon",new Vector3(x,y-.68f,10.15f),
+                        new Vector3(1.72f,.08f,.68f),metal);
             }
 
             // Entrance, stair, door phone, parcel boxes and the famous board of notices.
