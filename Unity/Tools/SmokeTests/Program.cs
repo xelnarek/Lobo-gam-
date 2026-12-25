@@ -35,6 +35,15 @@ Check(combatAdventure.health==100 && combatAdventure.cassetteCollected && combat
 Check(LoboAdventureRules.MarkDefeated(combatAdventure,1) && LoboAdventureRules.OpenArchive(combatAdventure), "two defeated enemies unlock finale");
 LoboAdventureRules.InitializeCombat(adventure);
 Check(LoboAdventureRules.CombatCleared(adventure), "existing completed adventure save remains compatible");
+var estate=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(estate,false);
+Check(estate.playerZ < -30 && !estate.estateSolved,"new story starts at housing estate");
+Check(!LoboAdventureRules.SolveEstate(estate,0),"estate puzzle requires all clues");
+foreach(int clue in new[]{1,2,4,8,16})Check(LoboAdventureRules.RecordEstateClue(estate,clue),"estate clue retained");
+Check(!LoboAdventureRules.RecordEstateClue(estate,16),"estate clue not duplicated");
+Check(!LoboAdventureRules.SolveEstate(estate,1)&&estate.estateMistakes==1,"wrong chronology retry");
+Check(LoboAdventureRules.SolveEstate(estate,0)&&estate.estateSolved,"chronology unlocks station");
+var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
+Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
 var stops=LoboClientRules.CourierRoute("room-51");
 Check(stops.Distinct().Count()==4 && stops.SequenceEqual(LoboClientRules.CourierRoute("room-51")),"courier route consistent across clients");

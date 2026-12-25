@@ -59,9 +59,9 @@ try {
   await page.keyboard.down('w');
   try { await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000}); }
   finally {await page.keyboard.up('w');}
-  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='entry-door',{},{timeout:20000});
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-list',{},{timeout:20000});
   await page.keyboard.press('e');
-  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureEntrance==='1',{},{timeout:15000});
+  await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
   await clickVisible('loboAdventureExit');await scene('production-selector');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');
