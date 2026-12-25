@@ -143,8 +143,8 @@ Check(LoboAdventureRules.ToggleDepositScent(deposit)&&deposit.trackingDeposit&&
     !deposit.trackingList&&!deposit.trackingIkar,"Kluska follows only the bottle-label scent");
 Check(LoboAdventureRules.RecordDepositLabel(deposit)&&!deposit.trackingDeposit&&
     !LoboAdventureRules.RecordDepositLabel(deposit),"the label can be recovered only once");
-Check(!LoboAdventureRules.CompleteDepositQuest(deposit,0)==false,
-    "deposit solution remains available after the label has been recovered");
+Check(!deposit.depositQuestDone && deposit.depositLabelFound,
+    "deposit solution is available after the label has been recovered");
 Check(!LoboAdventureRules.CompleteDepositQuest(deposit,1)&&deposit.depositMistakes==1&&!deposit.depositQuestDone,
     "forcing the bottle into the slot is rejected and counted");
 Check(LoboAdventureRules.CompleteDepositQuest(deposit,0)&&deposit.depositQuestDone&&
@@ -158,7 +158,7 @@ Check(depositReload.depositQuestDone&&depositReload.depositCreditCents==50,
 var holiday=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(holiday,false);
 Check(LoboAdventureRules.StartHolidayEvent(holiday)&&!LoboAdventureRules.StartHolidayEvent(holiday),
     "the winter event starts once from the courtyard tree");
-Check(!LoboAdventureRules.FixHolidayLights(holiday)&&!LoboAdventureRules.CanTrackHoliday(holiday)==false,
+Check(!LoboAdventureRules.FixHolidayLights(holiday)&&LoboAdventureRules.CanTrackHoliday(holiday),
     "Christmas lights cannot be fixed before the cable is recovered");
 Check(LoboAdventureRules.ToggleHolidayScent(holiday)&&holiday.trackingHoliday,
     "Kluska can follow the holiday extension-cord scent");
