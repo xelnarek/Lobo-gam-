@@ -29,7 +29,7 @@ CI checks the original Next.js build, vinext compatibility, TypeScript, unit tes
 
 ## Remaining migration gates
 
-1. Configure the scoped `CLOUDFLARE_API_TOKEN` in GitHub. Deployment first checks only the names of remote secret bindings, and preserves an existing encrypted `APP_SECRET` without reading or replacing it. If missing, an existing stable GitHub `APP_SECRET` can be supplied. A new random key may be initialized only when the Worker has never been deployed and the isolated D1 archive is proven empty. Otherwise deployment fails closed until the original key is restored. No paid AI key is needed; secret values are never logged.
+1. Configure the scoped `CLOUDFLARE_API_TOKEN` in GitHub. The workflow accepts the token alone or unambiguous pasted authorization command; ambiguous input and global keys are rejected without logging any credential. Deployment first checks only the names of remote secret bindings, and preserves an existing encrypted `APP_SECRET` without reading or replacing it. If missing, an existing stable GitHub `APP_SECRET` can be supplied. A new random key may be initialized only when the Worker has never been deployed and the isolated D1 archive is proven empty. Otherwise deployment fails closed until the original key is restored. No paid AI key is needed; secret values are never logged.
 2. Merge only after branch runtime checks pass; Main builds its own WebGL release. CI waits for this release rather than publishing an older player.
 3. Publish only the isolated `lobo-preview` Worker and verify the actual D1 binding and secret.
 4. Test full online multiplayer across two authenticated clients separately, including private roles and invite links. Local tests do not prove complete online lifecycle.

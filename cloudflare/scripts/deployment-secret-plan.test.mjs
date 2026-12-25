@@ -27,3 +27,10 @@ test("blocks initialization on populated or unreadable D1",async()=>{
 test("fails closed on permission errors",async()=>{
   await assert.rejects(plan(async()=>{throw Error("HTTP 403")}),/403/);
 });
+
+import {normalizeCloudflareToken} from "./cloudflare-token.mjs";
+test("normalizes pasted API token without reading unrelated secrets",()=>{
+  const legacy="X".repeat(40), pref="cfut_"+"Z".repeat(48), account="cfat_"+"Q".repeat(48);
+  for(const [raw,expected] of [[legacy,legacy],[" \r\n"+pref+"\n",pref],['curl --header "Authorization: Bearer '+pref+'"\n',pref],['CLOUDFLARE_API_TOKEN="'+legacy+'"\r\n',legacy],["Token created\n"+account+"\nExample command",account],["Bearer "+pref+"\nBearer "+pref,pref]]) assert.equal(normalizeCloudflareToken(raw),expected);
+  for(const bad of ["","cfk_"+"a".repeat(50),pref+"\n"+account,"Bearer "+legacy+"\nBearer "+"Y".repeat(40)]) assert.throws(()=>normalizeCloudflareToken(bad),/one scoped API token/);
+});

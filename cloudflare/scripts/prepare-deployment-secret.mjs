@@ -1,9 +1,12 @@
 import {writeFileSync, appendFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {planSecret} from "./deployment-secret-plan.mjs";
+import {normalizeCloudflareToken} from "./cloudflare-token.mjs";
 
-const token=process.env.CLOUDFLARE_API_TOKEN;
-if (!token) throw new Error("Missing CLOUDFLARE_API_TOKEN");
+const token = normalizeCloudflareToken(process.env.CLOUDFLARE_API_TOKEN);
+// Mask the extracted token separately, in case the repository secret was a multi-line command.
+process.stdout.write("::add-mask::"+token+"\n");
+appendFileSync(process.env.GITHUB_ENV,"CLOUDFLARE_API_TOKEN="+token+"\n");
 const account="7e76c8c356171d811d9eee0bf97694b0";
 async function read(path, body, allowNotFound=false) {
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+account+path, {

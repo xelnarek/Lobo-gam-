@@ -111,7 +111,6 @@ jobs:
       - name: Deploy isolated lobo-preview Worker
         if: steps.deploy_gate.outputs.ready == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 7e76c8c356171d811d9eee0bf97694b0
         run: bunx cf deploy --prebuilt --no-provision --secrets-file .secrets.json
 
@@ -119,7 +118,6 @@ jobs:
         if: steps.deploy_gate.outputs.ready == 'true'
         shell: bash
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 7e76c8c356171d811d9eee0bf97694b0
         run: |
           set -euo pipefail
