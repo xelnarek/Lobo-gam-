@@ -33,12 +33,14 @@ namespace UnityEngine.Networking
         public int timeout;
         public string error;
         private readonly HttpRequestMessage request;
+        private string contentType="application/json";
         public UnityWebRequest(string url,string method)
         {
             var uri=new Uri(url);
             string baseUrl=uri.Host switch
             {
                 "identitytoolkit.googleapis.com"=>"http://127.0.0.1:9296/identitytoolkit.googleapis.com",
+                "securetoken.googleapis.com"=>"http://127.0.0.1:9296/securetoken.googleapis.com",
                 "firestore.googleapis.com"=>"http://127.0.0.1:8286",
                 _=>throw new InvalidOperationException()
             };
@@ -46,14 +48,14 @@ namespace UnityEngine.Networking
         }
         public void SetRequestHeader(string key,string value)
         {
-            if(key!="Content-Type") request.Headers.Add(key,value);
+            if(key=="Content-Type")contentType=value;else request.Headers.Add(key,value);
         }
         public object SendWebRequest()
         {
             if(uploadHandler!=null)
             {
                 request.Content=new ByteArrayContent(uploadHandler.Bytes);
-                request.Content.Headers.ContentType=new("application/json");
+                request.Content.Headers.ContentType=new(contentType);
             }
             using var cancel=new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
             using var resp=Http.Send(request,cancel.Token);

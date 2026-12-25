@@ -35,15 +35,35 @@ namespace Lobo.UnityRuntime
         public string expiresIn;
     }
 
+    [Serializable]
+    internal sealed class FirebaseRefreshResponse
+    {
+        public string user_id;
+        public string id_token;
+        public string refresh_token;
+        public string expires_in;
+    }
+
     public sealed class LoboFirebaseIdentity
     {
         public string Uid { get; private set; }
         public string IdToken { get; private set; }
-
-        public LoboFirebaseIdentity(string uid, string idToken)
+        internal string RefreshToken { get; private set; }
+        private DateTimeOffset _expiresAt;
+        public bool CanRefresh => !string.IsNullOrEmpty(RefreshToken);
+        public bool NeedsRefresh => CanRefresh && DateTimeOffset.UtcNow>=_expiresAt.AddSeconds(-120);
+        public LoboFirebaseIdentity(string uid,string idToken,string refreshToken=null,int lifetime=3600)
         {
-            Uid = uid;
-            IdToken = idToken;
+            Uid=uid;IdToken=idToken;RefreshToken=refreshToken;
+            _expiresAt=DateTimeOffset.UtcNow.AddSeconds(Math.Max(1,Math.Min(86400,lifetime)));
+        }
+        internal bool RenewSameUser(FirebaseRefreshResponse response)
+        {
+            if(response==null || response.user_id!=Uid || string.IsNullOrEmpty(response.id_token) || string.IsNullOrEmpty(response.refresh_token))return false;
+            IdToken=response.id_token;RefreshToken=response.refresh_token;
+            int seconds=int.TryParse(response.expires_in,out var parsed)?parsed:3600;
+            _expiresAt=DateTimeOffset.UtcNow.AddSeconds(Math.Max(1,Math.Min(86400,seconds)));
+            return true;
         }
     }
 
@@ -205,7 +225,30 @@ namespace Lobo.UnityRuntime
                     yield break;
                 }
 
-                onSuccess?.Invoke(new LoboFirebaseIdentity(response.localId, response.idToken));
+                int seconds=int.TryParse(response.expiresIn,out var parsed)?parsed:3600;
+                onSuccess?.Invoke(new LoboFirebaseIdentity(response.localId,response.idToken,response.refreshToken,seconds));
+            }
+        }
+
+        // Secure Token REST: renew exactly the existing UID, never replace a
+        // room member with a fresh anonymous account. Refresh credentials stay in RAM.
+        public IEnumerator RefreshIdentity(LoboFirebaseIdentity identity,Action onSuccess,Action<string> onError)
+        {
+            if(!IsConfigured || identity==null || !identity.CanRefresh)
+            {onError?.Invoke("Nie można odnowić sesji tego gracza.");yield break;}
+            string url="https://securetoken.googleapis.com/v1/token?key="+UnityWebRequest.EscapeURL(_config.apiKey);
+            string form="grant_type=refresh_token&refresh_token="+Uri.EscapeDataString(identity.RefreshToken);
+            using(var request=new UnityWebRequest(url,UnityWebRequest.kHttpVerbPOST))
+            {
+                request.uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(form));
+                request.downloadHandler=new DownloadHandlerBuffer();request.timeout=20;
+                request.SetRequestHeader("Content-Type","application/x-www-form-urlencoded");request.SetRequestHeader("Accept","application/json");
+                yield return request.SendWebRequest();
+                if(request.result!=UnityWebRequest.Result.Success){onError?.Invoke("Odnowienie sesji Firebase: HTTP "+request.responseCode);yield break;}
+                FirebaseRefreshResponse response=null;
+                try{response=JsonUtility.FromJson<FirebaseRefreshResponse>(request.downloadHandler.text);}catch(ArgumentException){}
+                if(!identity.RenewSameUser(response)){onError?.Invoke("Odnowienie odrzucone: niezgodna tożsamość lub niekompletna sesja.");yield break;}
+                onSuccess?.Invoke();
             }
         }
 
@@ -559,6 +602,17 @@ namespace Lobo.UnityRuntime
             return "\"" + key + "\":{\"stringValue\":\"" + Esc(value) + "\"}";
         }
 
+        // A commit carries the timestamp precondition as canonical protobuf JSON
+        // instead of an ambiguous nested query parameter on REST PATCH.
+        private IEnumerator CommitRoomFields(LoboRemoteRoomSnapshot room,LoboFirebaseIdentity host,string fields,string[] names,Action onSuccess,Action<string> onError)
+        {
+            var baseUrl=FirestoreBaseUrl();
+            string roomPath=Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length))+"/rooms/"+room.Code;
+            var paths=new List<string>();foreach(var name in names)paths.Add("\""+Esc(name)+"\"");
+            string write="{\"update\":{\"name\":\""+Esc(roomPath)+"\",\"fields\":{"+fields+"}},\"updateMask\":{\"fieldPaths\":["+string.Join(",",paths)+"]},\"currentDocument\":{\"updateTime\":\""+Esc(room.UpdateTime)+"\"}}";
+            yield return FirestoreWrite(baseUrl+":commit","POST","{\"writes\":["+write+"]}",host.IdToken,_=>onSuccess?.Invoke(),onError);
+        }
+
         public IEnumerator PublishRemoteRound(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
             LoboIntroResponse dossier, LoboTwistResponse twist, Action onSuccess, Action<string> onError)
         {
@@ -568,15 +622,12 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
             int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
-            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
-                + "?updateMask.fieldPaths=round&updateMask.fieldPaths=tension&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
-                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
             var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
             var fields = "\"round\":{\"integerValue\":\"" + (room.Round + 1) + "\"},"
                 + "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
                 + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
-            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
+            yield return CommitRoomFields(room,host,fields,new[]{"round","tension","unityCaseFile","unityLatestTwist"},onSuccess,onError);
         }
 
         public IEnumerator PublishRemoteLiveTwist(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
@@ -588,14 +639,11 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
             int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
-            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
-                + "?updateMask.fieldPaths=tension&updateMask.fieldPaths=unityCaseFile&updateMask.fieldPaths=unityLatestTwist"
-                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
             var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
             var fields = "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
                 + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
-            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess(), onError);
+            yield return CommitRoomFields(room,host,fields,new[]{"tension","unityCaseFile","unityLatestTwist"},onSuccess,onError);
         }
 
         public IEnumerator PublishRemoteEvidence(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
@@ -606,11 +654,8 @@ namespace Lobo.UnityRuntime
                 onError("Nie można teraz odtajnić dowodu.");
                 yield break;
             }
-            var url = FirestoreBaseUrl() + "/rooms/" + room.Code + "?updateMask.fieldPaths=unityCaseFile"
-                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
             var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
-            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + StringField("unityCaseFile", encoded) + "}}",
-                host.IdToken, _ => onSuccess(), onError);
+            yield return CommitRoomFields(room,host,StringField("unityCaseFile",encoded),new[]{"unityCaseFile"},onSuccess,onError);
         }
 
         public IEnumerator PostRemotePublicEvent(string roomCode, LoboFirebaseIdentity identity,
@@ -713,11 +758,8 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
             var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(finale)));
-            var url = FirestoreBaseUrl() + "/rooms/" + room.Code
-                + "?updateMask.fieldPaths=phase&updateMask.fieldPaths=unityFinale"
-                + "&currentDocument.updateTime=" + Uri.EscapeDataString(room.UpdateTime);
             var fields = StringField("phase", "finale") + "," + StringField("unityFinale", encoded);
-            yield return FirestoreWrite(url, "PATCH", "{\"fields\":{" + fields + "}}", host.IdToken, _ => onSuccess?.Invoke(), onError);
+            yield return CommitRoomFields(room,host,fields,new[]{"phase","unityFinale"},onSuccess,onError);
         }
 
         public IEnumerator AppendRemoteSealedLeaks(string roomCode, LoboFirebaseIdentity host,
