@@ -77,6 +77,9 @@ try{
     assert.equal(stale.status,409,'stale '+name+' must be rejected');
     assert.match(stale.headers.get('cache-control'),/no-store/);
   }
+  const missing=await req('/unity/Build/missing.js?v='+expected);
+  assert.equal(missing.status,404);
+  assert.match(missing.headers.get('cache-control'),/no-store/,'missing assets must not be cached as immutable');
   const stale=await req('/unity/Build/unity.wasm?v='+'0'.repeat(40));assert.equal(stale.status,409);assert.match(stale.headers.get('cache-control'),/no-store/);
   const wasm=await req('/unity/Build/unity.wasm?v='+expected,{headers:{'accept-encoding':'br'}});assert.equal(wasm.status,200);
   assert.equal(wasm.headers.get('content-type'),'application/wasm');assert.equal(wasm.headers.get('cache-control'),immutable);
