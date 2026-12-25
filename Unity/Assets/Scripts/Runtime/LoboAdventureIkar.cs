@@ -85,6 +85,11 @@ namespace Lobo.UnityRuntime
             switch(id)
             {
                 case "estate-ikar-board":
+                    if(_adventureProgress.ikarSolved)
+                    {
+                        SetAdventureStatus("Sprawa 7B jest już zamknięta. Ławka nadal czeka na przegląd za trzy lata.");
+                        return true;
+                    }
                     if((_adventureProgress.ikarClues&LoboAdventureRules.IkarAll)==LoboAdventureRules.IkarAll)
                     {
                         OpenEstateDialogue("Rada Osiedla / protokół 02-17",
