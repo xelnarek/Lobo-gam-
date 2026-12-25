@@ -171,3 +171,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Kontrole domenowe zapisu, jednorazowego odtwarzania i bezpiecznego rozwiązania parkowych wydarzeń; przed scaleniem konieczny rzeczywisty build i test przerywnika, pominięcia, finału, muzyków oraz zachowania Kluski. Nie zmieniono limitów WebGL/Cloudflare.
 
 - Weryfikacja rzeczywistego WebGL (telefon 390 × 844): parkowy duet, ugoda i epilog zapisują stan. Wykryto ucięte postacie w pionowym szerokim kadrze mieszkania; dopasowano kamerę do proporcji ekranu, przedłużono podłogę i poprawiono orientację napisu. Zmiana wymaga ponownego buildu i potwierdzenia kadru.
+
+- 26.12: PR #76 (f567072) scalony wcześniej do Main. Zintegrowano oba zestawy zmian: nowe zadania, krasnale i grafikę #76 oraz sceny domowe i komedię #75; w UpdateEstate zachowano aktualizację obu systemów. Ponowny build i test zintegrowanej gałęzi wymagane przed publikacją.

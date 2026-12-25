@@ -54,6 +54,25 @@ namespace Lobo.UnityRuntime
         public int parkFoxRewardIndex = -1;
         public bool parkKrasnalFound;
         public bool parkFountainReported;
+        // Bulwar Ikara expansion: additive v1 save fields preserve all existing saves.
+        public bool grazynaStarted;
+        public bool grazynaCoinFound;
+        public bool grazynaDone;
+        public bool trackingGrazyna;
+        public int grazynaMistakes;
+        public bool zdzislawStarted;
+        public int zdzislawAnomalies;
+        public bool zdzislawDone;
+        public bool damianStarted;
+        public bool damianStampFound;
+        public bool damianDone;
+        public int damianMistakes;
+        public int extraDwarvesMask;
+        public int intercomBuzzMask;
+        public int busCheckCount;
+        public int pigeonScares;
+        public int kluskaPets;
+        public bool dumpsterRead;
         public bool tomaszQuestStarted;
         public bool tomaszQuestDone;
         public bool courierStamped;
@@ -154,12 +173,13 @@ namespace Lobo.UnityRuntime
             if(p.trackingIkar&&CanTrackIkar(p))return "estate-ikar-scent";
             if(p.trackingDeposit&&CanTrackDeposit(p))return "estate-deposit-label";
             if(p.trackingHoliday&&CanTrackHoliday(p))return "estate-holiday-cord";
+            if(p.trackingGrazyna&&CanTrackGrazyna(p))return "estate-grazyna-coin";
             return "";
         }
 
         public static void ToggleLetter(LoboAdventureProgress p){
             if(p==null||!p.whistlerEaten||p.letterStage!=0||p.finaleStarted)return;
-            p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=false;
+            p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=p.trackingGrazyna=false;
             p.trackingLetter=!p.trackingLetter;
         }
 
@@ -282,6 +302,7 @@ namespace Lobo.UnityRuntime
                 "estate-ikar-scent" => CanTrackIkar(p),
                 "estate-deposit-label" => CanTrackDeposit(p)&&p.trackingDeposit,
                 "estate-holiday-cord" => CanTrackHoliday(p)&&p.trackingHoliday,
+                "estate-grazyna-coin" => CanTrackGrazyna(p)&&p.trackingGrazyna,
                 "estate-letter" => ActiveScent(p)==id,
                 "estate-bread-bag" => p.breadLeadStage==1,
                 "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
@@ -349,6 +370,7 @@ namespace Lobo.UnityRuntime
             p.trackingIkar=ikar&&active;
             p.trackingDeposit=false;
             p.trackingHoliday=false;
+            p.trackingGrazyna=false;
             return active;
         }
         public static bool SolveIkarCase(LoboAdventureProgress p,int choice)
@@ -377,7 +399,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackDeposit(p)&&!p.trackingDeposit;
-            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;
+            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;p.trackingGrazyna=false;
             p.trackingDeposit=active;return active;
         }
         public static bool RecordDepositLabel(LoboAdventureProgress p)
@@ -405,7 +427,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackHoliday(p)&&!p.trackingHoliday;
-            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;
+            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;p.trackingGrazyna=false;
             p.trackingHoliday=active;return active;
         }
         public static bool RecordHolidayCord(LoboAdventureProgress p)
@@ -467,6 +489,147 @@ namespace Lobo.UnityRuntime
         {
             if(p==null || !p.estateInitialized || p.parkFountainReported)return false;
             p.parkFountainReported=true;return true;
+        }
+
+        // --- Bulwar Ikara expansion: Grażyna, Zdzisław, Damian, Dwarves & Street Easter Eggs ---
+        public const int ZdzislawBusAnomaly=1, ZdzislawManholeAnomaly=2, ZdzislawAllAnomalies=3;
+        public const int DwarfParagonek=1, DwarfWiertarus=2, DwarfZaginionek=4;
+        public static readonly string[] ExtraDwarfNames = {
+            "Krasnal Paragonek",
+            "Krasnal Wiertaruś",
+            "Krasnal Zaginionek"
+        };
+        public static readonly string[] BusScheduleJokes = {
+            "Linia 000 • DO NIGDZIE: odjazd za 2 minuty.",
+            "Linia 000 • DO NIGDZIE: odjazd za 4 minuty (korek na rondzie absurdu).",
+            "Linia 000 • DO NIGDZIE: autobus już odjechał w zeszłym tygodniu.",
+            "Linia 000 • DO NIGDZIE: odjazd po zakończeniu kadencji zarządu.",
+            "Linia 000 • DO NIGDZIE: kierowca poszedł po bułki (patrz: sprawa Piotra)."
+        };
+
+        public static bool StartGrazynaQuest(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.finaleStarted || p.grazynaStarted || p.grazynaDone)return false;
+            p.grazynaStarted=true;return true;
+        }
+        public static bool CanTrackGrazyna(LoboAdventureProgress p)
+            => p!=null && p.estateInitialized && !p.finaleStarted && p.grazynaStarted && !p.grazynaCoinFound && !p.grazynaDone;
+        public static bool ToggleGrazynaScent(LoboAdventureProgress p)
+        {
+            if(p==null)return false;
+            bool active=CanTrackGrazyna(p)&&!p.trackingGrazyna;
+            p.trackingLetter=p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=false;
+            p.trackingGrazyna=active;return active;
+        }
+        public static bool FindGrazynaCoin(LoboAdventureProgress p,bool dogNear)
+        {
+            if(!CanTrackGrazyna(p)||!dogNear)return false;
+            p.grazynaCoinFound=true;p.trackingGrazyna=false;return true;
+        }
+        public static bool CompleteGrazynaQuest(LoboAdventureProgress p,int choice)
+        {
+            if(p==null||!p.grazynaStarted||!p.grazynaCoinFound||p.grazynaDone)return false;
+            if(choice!=0){p.grazynaMistakes=Math.Min(99,p.grazynaMistakes+1);return false;}
+            p.grazynaDone=true;p.trackingGrazyna=false;return true;
+        }
+
+        public static bool StartZdzislawQuest(LoboAdventureProgress p)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.zdzislawStarted||p.zdzislawDone)return false;
+            p.zdzislawStarted=true;return true;
+        }
+        public static bool RecordZdzislawAnomaly(LoboAdventureProgress p,int bit)
+        {
+            if(p==null||!p.zdzislawStarted||p.zdzislawDone||(bit!=ZdzislawBusAnomaly&&bit!=ZdzislawManholeAnomaly))return false;
+            if((p.zdzislawAnomalies&bit)!=0)return false;
+            p.zdzislawAnomalies|=bit;return true;
+        }
+        public static bool CompleteZdzislawQuest(LoboAdventureProgress p)
+        {
+            if(p==null||!p.zdzislawStarted||p.zdzislawDone||(p.zdzislawAnomalies&ZdzislawAllAnomalies)!=ZdzislawAllAnomalies)return false;
+            p.zdzislawDone=true;return true;
+        }
+
+        public static bool StartDamianQuest(LoboAdventureProgress p)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.damianStarted||p.damianDone)return false;
+            p.damianStarted=true;return true;
+        }
+        public static bool FindDamianStamp(LoboAdventureProgress p)
+        {
+            if(p==null||!p.damianStarted||p.damianDone||p.damianStampFound)return false;
+            p.damianStampFound=true;return true;
+        }
+        public static bool CompleteDamianQuest(LoboAdventureProgress p,int choice)
+        {
+            if(p==null||!p.damianStarted||!p.damianStampFound||p.damianDone)return false;
+            if(choice!=0){p.damianMistakes=Math.Min(99,p.damianMistakes+1);return false;}
+            p.damianDone=true;return true;
+        }
+
+        public static bool FindExtraDwarf(LoboAdventureProgress p,int bit)
+        {
+            if(p==null||!p.estateInitialized||(bit!=DwarfParagonek&&bit!=DwarfWiertarus&&bit!=DwarfZaginionek))return false;
+            if((p.extraDwarvesMask&bit)!=0)return false;
+            p.extraDwarvesMask|=bit;return true;
+        }
+        public static int TotalDwarvesFound(LoboAdventureProgress p)
+        {
+            if(p==null)return 0;
+            int n=p.parkKrasnalFound?1:0;
+            if((p.extraDwarvesMask&DwarfParagonek)!=0)n++;
+            if((p.extraDwarvesMask&DwarfWiertarus)!=0)n++;
+            if((p.extraDwarvesMask&DwarfZaginionek)!=0)n++;
+            return n;
+        }
+        public static int TotalSideQuestsDone(LoboAdventureProgress p)
+        {
+            if(p==null)return 0;
+            int n=0;
+            if(p.ikarSolved)n++;
+            if(p.depositQuestDone)n++;
+            if(p.holidayLightsFixed)n++;
+            if(p.parkGoblinRevealed)n++;
+            if(p.tomaszQuestDone)n++;
+            if(p.breadLeadStage==3)n++;
+            if(p.grazynaDone)n++;
+            if(p.zdzislawDone)n++;
+            if(p.damianDone)n++;
+            return n;
+        }
+        public static int TotalDiscoveries(LoboAdventureProgress p)
+        {
+            if(p==null)return 0;
+            int n=0;
+            for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
+            return n;
+        }
+        public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
+        {
+            if(p==null||slot<0||slot>4)return false;
+            int bit=1<<slot;
+            if((p.intercomBuzzMask&bit)!=0)return false;
+            p.intercomBuzzMask|=bit;return true;
+        }
+        public static void RecordBusCheck(LoboAdventureProgress p)
+        {
+            if(p==null)return;
+            if(p.busCheckCount<999)p.busCheckCount++;
+        }
+        public static void RecordPigeonScare(LoboAdventureProgress p)
+        {
+            if(p==null)return;
+            if(p.pigeonScares<999)p.pigeonScares++;
+        }
+        public static void RecordKluskaPet(LoboAdventureProgress p)
+        {
+            if(p==null)return;
+            if(p.kluskaPets<999)p.kluskaPets++;
+        }
+        public static bool RecordDumpsterRead(LoboAdventureProgress p)
+        {
+            if(p==null||p.dumpsterRead)return false;
+            p.dumpsterRead=true;return true;
         }
 
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
@@ -571,6 +734,18 @@ namespace Lobo.UnityRuntime
             if(progress.parkFoxCaught && progress.parkFoxRewardIndex>=0 && progress.parkFoxRewardIndex<ParkFoxRewards.Length)
                 entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
+            if((progress.extraDwarvesMask&DwarfParagonek)!=0)entries.Add("Krasnal Paragonek (przy Biedronce): nie rusza się bez faktury VAT i pieczątki.");
+            if((progress.extraDwarvesMask&DwarfWiertarus)!=0)entries.Add("Krasnal Wiertaruś (przy klatce 4): świętuje wiercenie punktualnie o 06:01.");
+            if((progress.extraDwarvesMask&DwarfZaginionek)!=0)entries.Add("Krasnal Zaginionek (przy przystanku): podpowiedział, że Piotr poszedł odebrać niespodziankę na rocznicę.");
+            if(progress.grazynaStarted&&!progress.grazynaDone)entries.Add("Grażyna spod Biedronki: zgubiła złotówkę do wózka. Kluska może ją wywęszyć przy wózkach.");
+            if(progress.grazynaDone)entries.Add("Paragon VIP od Grażyny: Piotr zostawił na wózku dopisek „Kupuję Asi rocznicową niespodziankę — tylko nie daj się wciągnąć w kolejkę!”.");
+            if(progress.zdzislawStarted&&!progress.zdzislawDone)entries.Add("Dziadek Zdzisław (radiesteta 5G): sprawdź przystanek Linii 000 i parującą studzienkę.");
+            if(progress.zdzislawDone)entries.Add("Mapa żył wodnych i spisków: o 19:16 ze studzienki było słychać pasmo 98,4 MHz — ten sam sygnał wabił Piotra w stronę Martwej Anteny.");
+            if(progress.damianStarted&&!progress.damianDone)entries.Add("Barista Damian: Piotr zostawił kartę stałego klienta (9/10 pieczątek). Brakująca pieczątka leży przy kiosku w parku.");
+            if(progress.damianDone)entries.Add("Złota Karta Kawowa +100% Ironii: Piotr zamawiał „espresso z nadzieją na punktualność” i pytał, gdzie jest Urząd Rzeczy Zaginionych.");
+            if(progress.dumpsterRead)entries.Add("Segregacja osiedlowa: żółty na obietnice, niebieski na wnioski, zielony na wolny czas, czarny na „zaraz wracam”.");
+            if(progress.intercomBuzzMask!=0)entries.Add("Domofon klatki 4: sprawdzono "+CountBits(progress.intercomBuzzMask)+"/5 mieszkań. Tajemniczy głos z nr 217 wspomniał o 02:17.");
+            if(progress.kluskaPets>0)entries.Add("Kluska pogłaskana "+progress.kluskaPets+"×. Morale śledztwa wzrosło o "+Math.Min(100,progress.kluskaPets*15)+"%.");
             if(progress.parkFountainReported)entries.Add("Fontanna w parku: zgłoszenie przyjęte. Numer sprawy 000/bezterminowo.");
             if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał zgubiony pistolet. Kluska zamknęła trop przy ławce.");
             else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił pistolet. Kluska może wywęszyć go przy ławce.");
@@ -591,6 +766,8 @@ namespace Lobo.UnityRuntime
             if(progress.finaleEnding==2)entries.Add("Finał: Piotr wrócił do domu, akta zachowano w prywatnym archiwum rodziny.");
             return entries.ToArray();
         }
+
+        private static int CountBits(int mask){int n=0;while(mask!=0){n+=mask&1;mask>>=1;}return n;}
 
         public static string EstateObjective(LoboAdventureProgress progress)
         {

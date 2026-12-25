@@ -295,6 +295,245 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // --- Rich procedural surface textures for Bulwar Ikara (0 bytes in WebGL .data) ---
+
+        public static Texture2D CreatePanelBlock(int size = 256)
+        {
+            var tex = NewTex("LOBO Wielka Plyta", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            int seamX = size / 2;
+            int seamY = size / 2;
+            for (int y = 0; y < size; y++)
+            {
+                int dy = y % seamY;
+                float streakSeed = Mathf.PerlinNoise(0.3f, y * 0.02f);
+                for (int x = 0; x < size; x++)
+                {
+                    int dx = x % seamX;
+                    float u = x / (float)size, v = y / (float)size;
+                    bool joint = dx < 3 || dx > seamX - 2 || dy < 3 || dy > seamY - 2;
+                    float panelVar = (((x / seamX) * 13 + (y / seamY) * 7) % 5 - 2) * 0.018f;
+                    float macro = Mathf.PerlinNoise(u * 5.2f, v * 5.2f) * 0.14f;
+                    float grit = (Hash2(x, y) - 0.5f) * 0.07f;
+                    float drip = Mathf.PerlinNoise(u * 18f, v * 2.2f) * 0.11f * (1f - v);
+                    float lum = Mathf.Clamp01(0.46f + panelVar + macro + grit - drip * 0.65f + streakSeed * 0.03f);
+                    float moss = Mathf.Max(0f, Mathf.PerlinNoise(u * 9f + 4f, v * 9f) - 0.62f) * (dy < 16 ? 0.55f : 0.12f);
+                    if (joint) lum *= 0.54f;
+                    float r = lum * (0.98f - moss * 0.25f);
+                    float g = lum * (0.96f + moss * 0.08f);
+                    float b = lum * (0.89f - moss * 0.30f);
+                    px[y * size + x] = new Color32(ToByte(r), ToByte(g), ToByte(b), 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateWindowTexture(int size = 128, bool lit = true, int variant = 0)
+        {
+            var tex = NewTex("LOBO Window " + (lit ? "Lit" : "Dark") + variant, size, size, TextureWrapMode.Clamp);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = x / (float)(size - 1);
+                    bool frame = x < 6 || x >= size - 6 || y < 6 || y >= size - 6 || Mathf.Abs(x - size / 2) < 3 || (ny > 0.66f && ny < 0.70f);
+                    if (frame)
+                    {
+                        px[y * size + x] = new Color32(52, 58, 62, 255);
+                        continue;
+                    }
+                    if (lit)
+                    {
+                        float glow = Mathf.Clamp01(1.05f - Vector2.Distance(new Vector2(nx, ny), new Vector2(0.5f, 0.38f)) * 0.95f);
+                        float curtain = (variant % 2 == 0 && (nx < 0.22f || nx > 0.78f))
+                            ? 0.58f + 0.14f * Mathf.Sin(nx * 55f)
+                            : (variant % 3 == 1 && ny > 0.58f + 0.05f * Mathf.Sin(nx * 40f)) ? 0.52f : 1.0f;
+                        float blind = (variant == 2 && ny > 0.4f && (y % 6 < 2)) ? 0.42f : 1.0f;
+                        float r = Mathf.Lerp(0.44f, 1.00f, glow) * curtain * blind;
+                        float g = Mathf.Lerp(0.24f, 0.74f, glow) * curtain * blind;
+                        float b = Mathf.Lerp(0.10f, 0.36f, glow) * curtain * blind;
+                        px[y * size + x] = new Color32(ToByte(r), ToByte(g), ToByte(b), 255);
+                    }
+                    else
+                    {
+                        float reflect = Mathf.Clamp01(0.18f + (1f - ny) * 0.22f + Mathf.PerlinNoise(nx * 4f + variant, ny * 6f) * 0.15f);
+                        bool glint = Mathf.Abs((nx * 1.1f + ny * 0.9f) - 0.85f) < 0.08f;
+                        float r = reflect * 0.35f + (glint ? 0.10f : 0f);
+                        float g = reflect * 0.58f + (glint ? 0.14f : 0f);
+                        float b = reflect * 0.80f + (glint ? 0.18f : 0f);
+                        px[y * size + x] = new Color32(ToByte(r), ToByte(g), ToByte(b), 255);
+                    }
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateBrickWall(int size = 256)
+        {
+            var tex = NewTex("LOBO Brick Wall", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            int rowH = size / 8;
+            int brickW = size / 4;
+            for (int y = 0; y < size; y++)
+            {
+                int row = y / rowH;
+                int dy = y % rowH;
+                int offset = (row % 2) * (brickW / 2);
+                for (int x = 0; x < size; x++)
+                {
+                    int col = (x + offset) / brickW;
+                    int dx = (x + offset) % brickW;
+                    bool mortar = dy < 3 || dx < 3;
+                    float noise = (Hash2(x, y) - 0.5f) * 0.09f;
+                    if (mortar)
+                    {
+                        float m = Mathf.Clamp01(0.38f + noise);
+                        px[y * size + x] = new Color32(ToByte(m * 0.95f), ToByte(m * 0.91f), ToByte(m * 0.84f), 255);
+                        continue;
+                    }
+                    float vary = ((col * 17 + row * 29) % 11) / 11f;
+                    float r = Mathf.Clamp01(0.46f + vary * 0.22f + noise);
+                    float g = Mathf.Clamp01(0.22f + vary * 0.10f + noise * 0.6f);
+                    float b = Mathf.Clamp01(0.16f + vary * 0.06f + noise * 0.5f);
+                    px[y * size + x] = new Color32(ToByte(r), ToByte(g), ToByte(b), 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateWetAsphalt(int size = 256)
+        {
+            var tex = NewTex("LOBO Wet Asphalt", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size, v = y / (float)size;
+                    float basePatch = Mathf.PerlinNoise(u * 4.5f, v * 4.5f);
+                    float aggregate = Hash2(x, y) * 0.12f;
+                    float crack = Mathf.Abs(Mathf.PerlinNoise(u * 7.5f + 2f, v * 7.5f) - 0.5f) < 0.012f ? -0.08f : 0f;
+                    float lum = Mathf.Clamp01(0.16f + basePatch * 0.13f + aggregate + crack);
+                    bool puddle = basePatch > 0.66f;
+                    byte r = ToByte(lum * (puddle ? 0.72f : 0.90f));
+                    byte g = ToByte(lum * (puddle ? 0.85f : 0.96f));
+                    byte b = ToByte(lum * (puddle ? 1.18f : 1.06f));
+                    px[y * size + x] = new Color32(r, g, b, 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateCorrugatedMetal(int size = 192)
+        {
+            var tex = NewTex("LOBO Corrugated Metal", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float rib = 0.76f + 0.24f * Mathf.Sin(y * 0.42f);
+                for (int x = 0; x < size; x++)
+                {
+                    float wear = Mathf.PerlinNoise(x * 0.04f, y * 0.04f) * 0.16f;
+                    float grit = (Hash2(x, y) - 0.5f) * 0.05f;
+                    float rust = Mathf.Max(0f, Mathf.PerlinNoise(x * 0.03f + 9f, y * 0.02f) - 0.68f) * 0.9f;
+                    float v = Mathf.Clamp01((0.36f + wear + grit) * rib);
+                    px[y * size + x] = new Color32(
+                        ToByte(v * 0.86f + rust * 0.28f),
+                        ToByte(v * 0.98f + rust * 0.05f),
+                        ToByte(v * 1.05f - rust * 0.10f), 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateNoticeBoardCollage(int size = 256)
+        {
+            var tex = NewTex("LOBO Notice Collage", size, size, TextureWrapMode.Clamp);
+            var px = new Color32[size * size];
+            // Cork base
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float c = 0.28f + Mathf.PerlinNoise(x * 0.08f, y * 0.08f) * 0.18f + Hash2(x, y) * 0.08f;
+                px[y * size + x] = new Color32(ToByte(c * 0.95f), ToByte(c * 0.66f), ToByte(c * 0.40f), 255);
+            }
+            void Flyer(int fx, int fy, int fw, int fh, Color bg, Color accent)
+            {
+                for (int y = Mathf.Max(0, fy); y < Mathf.Min(size, fy + fh); y++)
+                for (int x = Mathf.Max(0, fx); x < Mathf.Min(size, fx + fw); x++)
+                {
+                    bool header = y > fy + fh - 12 && y < fy + fh - 3 && x > fx + 4 && x < fx + fw - 4;
+                    bool line = !header && y > fy + 8 && y < fy + fh - 16 && (y % 8 < 2) && x > fx + 6 && x < fx + fw - 8 - ((y * 7) % 14);
+                    bool pin = Vector2.Distance(new Vector2(x, y), new Vector2(fx + fw / 2f, fy + fh - 5f)) < 4f;
+                    Color c = pin ? new Color(0.85f, 0.16f, 0.14f) : header ? accent : line ? new Color(0.20f, 0.22f, 0.24f) : bg;
+                    px[y * size + x] = new Color32(ToByte(c.r), ToByte(c.g), ToByte(c.b), 255);
+                }
+            }
+            Flyer(12, 132, 68, 108, new Color(0.92f, 0.88f, 0.75f), new Color(0.75f, 0.18f, 0.14f));
+            Flyer(92, 146, 76, 94, new Color(0.96f, 0.84f, 0.42f), new Color(0.18f, 0.24f, 0.30f));
+            Flyer(180, 124, 62, 114, new Color(0.84f, 0.90f, 0.86f), new Color(0.12f, 0.42f, 0.36f));
+            Flyer(22, 18, 96, 96, new Color(0.95f, 0.92f, 0.84f), new Color(0.14f, 0.30f, 0.56f));
+            Flyer(132, 22, 104, 88, new Color(0.92f, 0.78f, 0.62f), new Color(0.62f, 0.14f, 0.14f));
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateTreeBark(int size = 128)
+        {
+            var tex = NewTex("LOBO Tree Bark", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float groove = Mathf.PerlinNoise(x * 0.22f, y * 0.04f) * 0.5f + Mathf.PerlinNoise(x * 0.08f, y * 0.12f) * 0.3f;
+                float lum = Mathf.Clamp01(0.22f + groove * 0.42f + (Hash2(x, y) - 0.5f) * 0.08f);
+                px[y * size + x] = new Color32(ToByte(lum * 0.85f), ToByte(lum * 0.62f), ToByte(lum * 0.42f), 255);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        public static Texture2D CreateSkyGradient(int width = 64, int height = 128)
+        {
+            var tex = NewTex("LOBO Wroclaw Night Sky", width, height, TextureWrapMode.Clamp);
+            var px = new Color32[width * height];
+            Color zenith = new Color(0.025f, 0.042f, 0.095f);
+            Color mid = new Color(0.075f, 0.115f, 0.225f);
+            Color horizon = new Color(0.26f, 0.20f, 0.24f);
+            Color glow = new Color(0.40f, 0.25f, 0.19f);
+            for (int y = 0; y < height; y++)
+            {
+                float t = y / (float)(height - 1);
+                Color band = t < 0.22f ? Color.Lerp(glow, horizon, t / 0.22f)
+                    : t < 0.55f ? Color.Lerp(horizon, mid, (t - 0.22f) / 0.33f)
+                    : Color.Lerp(mid, zenith, (t - 0.55f) / 0.45f);
+                for (int x = 0; x < width; x++)
+                {
+                    float wisp = Mathf.PerlinNoise(x * 0.14f, y * 0.09f);
+                    float cloud = (t > 0.18f && t < 0.62f && wisp > 0.58f) ? (wisp - 0.58f) * 0.32f : 0f;
+                    Color c = Color.Lerp(band, new Color(0.32f, 0.36f, 0.46f), cloud);
+                    px[y * width + x] = new Color32(ToByte(c.r), ToByte(c.g), ToByte(c.b), 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
         private static Texture2D NewTex(string name, int w, int h, TextureWrapMode wrap)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false);

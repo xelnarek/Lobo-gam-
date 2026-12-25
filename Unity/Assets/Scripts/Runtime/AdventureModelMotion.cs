@@ -85,13 +85,16 @@ namespace Lobo.UnityRuntime
             motion.Locomotion("idle");
             if (resource == "AdventureCC0/Joanna") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Joanna-albedo");
-                // Keep the original skinned clothing. The rigid fabricated shell clipped through the animated body.
+                // Keep the original skinned clothing. Add lightweight bone-attached detective accessories
+                // (scarf, angled beret, leather satchel) that animate cleanly with the skeleton.
+                motion.AddJoannaAccessories(model);
             } else if (resource == "AdventureCC0/Kluska") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
                        resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
+                motion.AddResidentAccessories(model, resource);
             }
             if(motion._grip!=null)motion.AddShoppingBag();
             return motion;
@@ -333,6 +336,123 @@ namespace Lobo.UnityRuntime
             return texture;
         }
 
+        private Material MakeAccessoryMaterial(string name, Color color, float metallic = 0f, float smoothness = 0.25f)
+        {
+            var m = new Material(Shader.Find("Standard")) { name = "LOBO / acc / " + name, color = color };
+            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Glossiness", smoothness);
+            _ownedMaterials.Add(m);
+            return m;
+        }
+
+        private GameObject AccPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Vector3 euler = default)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            float unit = Mathf.Max(0.001f, parent.lossyScale.x);
+            go.transform.localPosition = pos / unit;
+            go.transform.localScale = scale / unit;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            var col = go.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            return go;
+        }
+
+        private void AddJoannaAccessories(GameObject model)
+        {
+            var scarfMat = MakeAccessoryMaterial("scarf", new Color(0.72f, 0.16f, 0.14f), 0f, 0.12f);
+            var hatMat = MakeAccessoryMaterial("beret", new Color(0.18f, 0.13f, 0.10f), 0f, 0.18f);
+            var leather = MakeAccessoryMaterial("satchel", new Color(0.32f, 0.18f, 0.09f), 0.05f, 0.32f);
+            var brass = MakeAccessoryMaterial("brass", new Color(0.84f, 0.62f, 0.22f), 0.78f, 0.65f);
+            var torchMetal = MakeAccessoryMaterial("torch", new Color(0.12f, 0.14f, 0.16f), 0.72f, 0.45f);
+            var torchLens = MakeAccessoryMaterial("lens", new Color(1f, 0.90f, 0.64f), 0f, 0.8f);
+            torchLens.EnableKeyword("_EMISSION");
+            torchLens.SetColor("_EmissionColor", new Color(1f, 0.86f, 0.55f) * 1.4f);
+
+            // Warm crimson detective scarf wrapped around neck/shoulders
+            Transform neck = FindBone(model.transform, "Neck") ?? FindBone(model.transform, "Spine02");
+            if (neck != null)
+            {
+                AccPart(neck, "Joanna / szalik obręcz", PrimitiveType.Cylinder, new Vector3(0, 0.01f, 0), new Vector3(0.18f, 0.045f, 0.18f), scarfMat);
+                AccPart(neck, "Joanna / szalik koniec L", PrimitiveType.Cube, new Vector3(-0.05f, -0.14f, 0.10f), new Vector3(0.055f, 0.22f, 0.025f), scarfMat, new Vector3(12, 0, 8));
+                AccPart(neck, "Joanna / szalik koniec P", PrimitiveType.Cube, new Vector3(0.05f, -0.10f, 0.10f), new Vector3(0.05f, 0.15f, 0.025f), scarfMat, new Vector3(8, 0, -6));
+            }
+            // Stylish tilted detective beret
+            Transform head = FindBone(model.transform, "Head");
+            if (head != null)
+            {
+                AccPart(head, "Joanna / beret detektywki", PrimitiveType.Sphere, new Vector3(0.02f, 0.15f, -0.01f), new Vector3(0.24f, 0.08f, 0.24f), hatMat, new Vector3(6, 0, -14));
+                AccPart(head, "Joanna / przypinka beretu", PrimitiveType.Sphere, new Vector3(0.08f, 0.16f, 0.08f), new Vector3(0.032f, 0.032f, 0.02f), brass);
+            }
+            // Crossbody leather satchel on hip
+            Transform hips = FindBone(model.transform, "Hips") ?? FindBone(model.transform, "Spine");
+            if (hips != null)
+            {
+                AccPart(hips, "Joanna / torba detektywki", PrimitiveType.Cube, new Vector3(0.21f, -0.02f, 0.02f), new Vector3(0.11f, 0.21f, 0.24f), leather, new Vector3(0, 0, 6));
+                AccPart(hips, "Joanna / klamra torby", PrimitiveType.Cube, new Vector3(0.268f, 0.02f, 0.02f), new Vector3(0.02f, 0.045f, 0.055f), brass);
+            }
+            // Handheld flashlight prop in right hand
+            Transform rHand = FindBone(model.transform, "RightHand");
+            if (rHand != null)
+            {
+                AccPart(rHand, "Joanna / latarka", PrimitiveType.Cylinder, new Vector3(0, 0.05f, 0.04f), new Vector3(0.042f, 0.095f, 0.042f), torchMetal, new Vector3(90, 0, 0));
+                AccPart(rHand, "Joanna / soczewka", PrimitiveType.Sphere, new Vector3(0, 0.05f, 0.14f), new Vector3(0.046f, 0.046f, 0.025f), torchLens);
+            }
+        }
+
+        private void AddResidentAccessories(GameObject model, string resource)
+        {
+            Transform head = FindBone(model.transform, "Head");
+            Transform hand = FindBone(model.transform, "RightHand");
+            Transform chest = FindBone(model.transform, "Spine02");
+            if (resource.EndsWith("Halina", StringComparison.Ordinal))
+            {
+                if (head != null)
+                {
+                    var glasses = MakeAccessoryMaterial("glasses", new Color(0.16f, 0.14f, 0.12f), 0.7f, 0.6f);
+                    AccPart(head, "Halina / okulary", PrimitiveType.Cube, new Vector3(0, 0.05f, 0.115f), new Vector3(0.12f, 0.025f, 0.015f), glasses);
+                }
+                if (hand != null)
+                {
+                    var basket = MakeAccessoryMaterial("basket", new Color(0.62f, 0.42f, 0.22f), 0f, 0.15f);
+                    AccPart(hand, "Halina / koszyk", PrimitiveType.Cube, new Vector3(0, -0.10f, 0.02f), new Vector3(0.18f, 0.16f, 0.24f), basket);
+                }
+            }
+            else if (resource.EndsWith("Dozorca", StringComparison.Ordinal))
+            {
+                if (chest != null)
+                {
+                    var vest = MakeAccessoryMaterial("vest", new Color(0.95f, 0.56f, 0.08f), 0.05f, 0.35f);
+                    vest.EnableKeyword("_EMISSION");
+                    vest.SetColor("_EmissionColor", new Color(0.95f, 0.56f, 0.08f) * 0.25f);
+                    AccPart(chest, "Dozorca / pas odblaskowy", PrimitiveType.Cube, new Vector3(0, 0.0f, 0.0f), new Vector3(0.32f, 0.05f, 0.24f), vest);
+                }
+                if (hand != null)
+                {
+                    var board = MakeAccessoryMaterial("clipboard", new Color(0.48f, 0.32f, 0.16f));
+                    AccPart(hand, "Dozorca / podkładka", PrimitiveType.Cube, new Vector3(0.02f, -0.02f, 0.06f), new Vector3(0.16f, 0.22f, 0.02f), board);
+                }
+            }
+            else if (resource.EndsWith("Sprzedawczyni", StringComparison.Ordinal))
+            {
+                if (chest != null)
+                {
+                    var badge = MakeAccessoryMaterial("badge", new Color(0.96f, 0.94f, 0.88f), 0.1f, 0.4f);
+                    AccPart(chest, "Sprzedawczyni / identyfikator", PrimitiveType.Cube, new Vector3(-0.08f, 0.05f, 0.125f), new Vector3(0.075f, 0.045f, 0.012f), badge);
+                }
+            }
+            else if (resource.EndsWith("Tesciowa", StringComparison.Ordinal))
+            {
+                if (chest != null)
+                {
+                    var pearls = MakeAccessoryMaterial("pearls", new Color(0.95f, 0.93f, 0.88f), 0.3f, 0.8f);
+                    AccPart(chest, "Teściowa / naszyjnik", PrimitiveType.Cylinder, new Vector3(0, 0.12f, 0.02f), new Vector3(0.15f, 0.018f, 0.15f), pearls);
+                }
+            }
+        }
+
         private void AddShoppingBag(){
             // The folded kraft bag stays upright under the moving wrist.
             _bagHandle=new GameObject("Piotr / torba z piekarni").transform;
@@ -357,6 +477,11 @@ namespace Lobo.UnityRuntime
                 Part("Uchwyt",PrimitiveType.Cube,new Vector3(side*.044f,-.057f,0),new Vector3(.014f,.15f,.012f),logo,side*27f);
                 Part("Bułka",PrimitiveType.Sphere,new Vector3(side*.069f,-.119f,.023f),new Vector3(.106f,.135f,.108f),crumb,side*18f);
             }
+            // Tiny iconic long receipt peeking out of Piotr's bakery bag!
+            var receipt=new Material(Shader.Find("Standard")){color=new Color(.96f,.93f,.82f)};
+            receipt.EnableKeyword("_EMISSION");receipt.SetColor("_EmissionColor",new Color(.42f,.38f,.28f));
+            _ownedMaterials.Add(receipt);
+            Part("Paragon",PrimitiveType.Cube,new Vector3(-.05f,-.085f,.068f),new Vector3(.055f,.17f,.006f),receipt,-14f);
         }
 
         private void AddKluskaCollar(GameObject wrapper, GameObject model)

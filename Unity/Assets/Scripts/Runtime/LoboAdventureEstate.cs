@@ -19,8 +19,36 @@ namespace Lobo.UnityRuntime
         private GameObject _estateGate;
         private GameObject _breadLeadBag;
 
-        private void EstateSign(string title,Vector3 position,float size=.22f,float facing=0)
+        private void EstateSign(string title,Vector3 position,float size=.22f,float facing=0,bool doubleSided=false)
         {
+            if(doubleSided){
+                var board=new GameObject("Osiedle / tablica dwustronna");
+                board.transform.SetParent(_adventureRoot.transform,false);
+                board.transform.localPosition=position;
+                board.transform.localRotation=Quaternion.Euler(0,facing,0);
+                float w=Mathf.Clamp(0.65f+title.Length*size*0.24f,1.4f,5.6f);
+                float h=Mathf.Clamp(size*2.4f,0.28f,0.68f);
+                var plaque=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plaque.name="Tablica / emalia";
+                plaque.transform.SetParent(board.transform,false);
+                plaque.transform.localScale=new Vector3(w,h,0.06f);
+                plaque.GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.05f,.11f,.13f));
+                Destroy(plaque.GetComponent<Collider>());
+                for(int side=-1;side<=1;side+=2){
+                    var face=new GameObject("Napis");
+                    face.transform.SetParent(board.transform,false);
+                    face.transform.localPosition=new Vector3(0,0,side*0.036f);
+                    face.transform.localRotation=Quaternion.Euler(0,side>0?180:0,0);
+                    var t=face.AddComponent<TextMesh>();
+                    t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    face.GetComponent<MeshRenderer>().sharedMaterial=t.font.material;
+                    t.text=title;t.characterSize=size*.50f;t.fontSize=44;
+                    t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
+                    t.color=new Color(.96f,.92f,.76f);
+                }
+                _estateSigns.Add(board.transform);
+                return;
+            }
             var label=new GameObject("Osiedle / napis");
             label.transform.SetParent(_adventureRoot.transform,false);
             _estateSigns.Add(label.transform);
@@ -88,7 +116,7 @@ namespace Lobo.UnityRuntime
                 var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
                 store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;
             }
-            EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,180);
+            EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
             EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
@@ -170,6 +198,8 @@ namespace Lobo.UnityRuntime
             BuildDistributedEstateProps();
             BuildBreadLeadProp();
             BuildWhistler();BuildLetters();
+            BuildRichEstateDressing();
+            BuildNewWroclawQuests();
         }
 
         // A small physical scene with reused materials and no new collision on the walkway.
@@ -248,7 +278,7 @@ namespace Lobo.UnityRuntime
             Part("Drzwiczki",new Vector3(0,.67f,.29f),new Vector3(.63f,.55f,.036f),new Color(.14f,.37f,.37f),_mailDoor);
             Part("Rygiel",new Vector3(.22f,.67f,.33f),new Vector3(.05f,.11f,.05f),brass,_mailDoor);
             _hiddenLetter=_adventureCreateBlock("Koperta dla Haliny",pos+new Vector3(0,.62f,.28f),new Vector3(.41f,.25f,.01f),new Color(.88f,.76f,.58f),false);
-            EstateSign("PSOCZTA",pos+new Vector3(0,1.01f,.293f),.071f,180);
+            EstateSign("PSOCZTA",pos+new Vector3(0,1.01f,.31f),.071f,180,true);
             if(_adventureProgress.letterStage>0){
                 _mailDoor.localRotation=Quaternion.Euler(0,-108,0);_hiddenLetter.SetActive(false);
             }
@@ -306,6 +336,7 @@ namespace Lobo.UnityRuntime
             if(id=="estate-bread-bag")return TryBreadLeadBag();
             if(TryIkarInteraction(id))return true;
             if(TryParkInteraction(id))return true;
+            if(TryNewWroclawInteraction(id))return true;
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved&&!_estateActors.ContainsKey(id)){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
@@ -514,7 +545,22 @@ namespace Lobo.UnityRuntime
                     },true);
                 if(p.holidayCordFound)Item("Przedłużacz","Kluska odnalazła kabel. Zanieś go do skrzynki choinki.");
                 if(p.holidayLightsFixed)Item("Światła choinki","Bulwar Ikara ma świąteczne oświetlenie zatwierdzone przez komisję.");
+                if(p.grazynaStarted)
+                    Item("Grażyna / złotówka do wózka",p.grazynaDone?"Paragon VIP zdobyty! Piotr zostawił dopisek o rocznicowej niespodziance.":"Grażyna czeka na złotówkę zagubioną przy barierze wózków.");
+                if(LoboAdventureRules.CanTrackGrazyna(p))
+                    Action(scroll,p.trackingGrazyna?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ZŁOTÓWKĘ",()=>{
+                        LoboAdventureRules.ToggleGrazynaScent(p);Close();
+                        _kluskaMotion?.OneShot(p.trackingGrazyna?"wag-tail":"eat",.9f);
+                        SetAdventureStatus(p.trackingGrazyna?"Kluska szuka złotówki Grażyny przy wózkach.":"Kluska wraca do nogi.");
+                        SaveAdventureProgress();
+                    },true);
+                if(p.zdzislawStarted)
+                    Item("Zdzisław / anomalie 5G",p.zdzislawDone?"Mapa żył wodnych zdobyta! Sygnał 98,4 MHz słychać ze studzienki.":"Zbadano anomalii: "+((p.zdzislawAnomalies&1)!=0?1:0)+((p.zdzislawAnomalies&2)!=0?1:0)+" / 2 (przystanek i studzienka).");
+                if(p.damianStarted)
+                    Item("Barista Damian / karta 9/10",p.damianDone?"Złota Karta Kawowa +100% Ironii! Piotr pytał o drogę do Urzędu.":"Znajdź brakującą pieczątkę przy kiosku w parku.");
                 if(p.santaFound)Item("Sekret / Święty Mikołaj","Za paletami ukrywał się Mikołaj. Kluska dostała prezent.");
+                int dCount=LoboAdventureRules.TotalDwarvesFound(p);
+                if(dCount>0)Item("Łowca Krasnali ("+dCount+"/4)","Odnalezione wrocławskie figurki strzegą sekretów Bulwaru Ikara.");
                 if(p.parkGoblinFootprintsFound)Item("Ślady za zjeżdżalnią","Trzy palce i głęboki odcisk. Mały pasażer nie jest zwykłym dzieckiem.");
                 if(p.parkGoblinRevealed)Item("Goblin z placu zabaw","Goblin przyznał się do pilnowania piaskownicy. Ma 300 lat i legitymację na siedem.");
                 if(p.parkFoxCaught && p.parkFoxRewardIndex>=0 && p.parkFoxRewardIndex<LoboAdventureRules.ParkFoxRewards.Length)
@@ -528,8 +574,24 @@ namespace Lobo.UnityRuntime
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
                 if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
-            bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=4;
-            notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=4;
+            void Progress(){
+                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                SetFieldButtonFace(bag,false);SetFieldButtonFace(notes,false);
+                heading.text="POSTĘP SPRAWY";
+                var p=_adventureProgress;
+                int mainClues=0;for(int b=0;b<5;b++)if((p.estateClues&(1<<b))!=0)mainClues++;
+                int sideDone=LoboAdventureRules.TotalSideQuestsDone(p);
+                int dwarves=LoboAdventureRules.TotalDwarvesFound(p);
+                int disc=LoboAdventureRules.TotalDiscoveries(p);
+                Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
+                Card("Zadania poboczne",sideDone+" / 9 ukończonych (Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
+                Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
+                Card("Odkrycia & Easter Eggi","Notatki: "+disc+"/6  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
+                FitJournal();
+            }
+            bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=3;
+            notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=3;
+            var stats=FieldMenuButton(row,"POSTĘP",Progress,false,"settings");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
             var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
             Items();FitJournal();_audio?.PlayPaperFlip();
         }
@@ -585,7 +647,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateAmbientSocialLife();UpdateParkComedy();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

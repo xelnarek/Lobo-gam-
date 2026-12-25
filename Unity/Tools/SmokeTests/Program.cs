@@ -752,3 +752,39 @@ Check(true,"Night shift: 72 combinations of identity, rescue, witness and accusa
 
 Check(LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?mode=adventure"), "direct adventure deep link");
 Check(!LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?room=ABCDE"), "room link does not select adventure");
+
+// --- Bulwar Ikara visual/quest expansion regression checks ---
+var exp = new LoboAdventureProgress();
+LoboAdventureRules.InitializeEstate(exp, false);
+Check(LoboAdventureRules.StartGrazynaQuest(exp) && !LoboAdventureRules.StartGrazynaQuest(exp), "Grazyna quest starts once");
+Check(LoboAdventureRules.CanTrackGrazyna(exp) && LoboAdventureRules.ToggleGrazynaScent(exp), "Grazyna coin scent tracks exclusively");
+Check(LoboAdventureRules.ActiveScent(exp) == "estate-grazyna-coin", "Grazyna active scent id matches target");
+Check(LoboAdventureRules.FindGrazynaCoin(exp, true) && !LoboAdventureRules.FindGrazynaCoin(exp, true), "Grazyna coin collected once");
+Check(!LoboAdventureRules.CompleteGrazynaQuest(exp, 1) && exp.grazynaMistakes == 1, "wrong Grazyna answer records mistake");
+Check(LoboAdventureRules.CompleteGrazynaQuest(exp, 0) && exp.grazynaDone, "correct Grazyna answer completes quest");
+
+Check(LoboAdventureRules.StartZdzislawQuest(exp), "Zdzislaw quest starts");
+Check(!LoboAdventureRules.CompleteZdzislawQuest(exp), "Zdzislaw locked before both anomalies");
+Check(LoboAdventureRules.RecordZdzislawAnomaly(exp, LoboAdventureRules.ZdzislawBusAnomaly), "Zdzislaw bus anomaly recorded");
+Check(LoboAdventureRules.RecordZdzislawAnomaly(exp, LoboAdventureRules.ZdzislawManholeAnomaly), "Zdzislaw manhole anomaly recorded");
+Check(LoboAdventureRules.CompleteZdzislawQuest(exp) && exp.zdzislawDone, "Zdzislaw quest completes with both anomalies");
+
+Check(LoboAdventureRules.StartDamianQuest(exp), "Damian quest starts");
+Check(!LoboAdventureRules.CompleteDamianQuest(exp, 0), "Damian locked before stamp found");
+Check(LoboAdventureRules.FindDamianStamp(exp) && !LoboAdventureRules.CompleteDamianQuest(exp, 1), "wrong Damian answer retries");
+Check(LoboAdventureRules.CompleteDamianQuest(exp, 0) && exp.damianDone, "correct Damian answer completes quest");
+
+Check(LoboAdventureRules.FindExtraDwarf(exp, LoboAdventureRules.DwarfParagonek) &&
+      LoboAdventureRules.FindExtraDwarf(exp, LoboAdventureRules.DwarfWiertarus) &&
+      LoboAdventureRules.FindExtraDwarf(exp, LoboAdventureRules.DwarfZaginionek) &&
+      LoboAdventureRules.TotalDwarvesFound(exp) == 3, "all three new Wroclaw dwarves count toward total");
+Check(LoboAdventureRules.FindParkKrasnal(exp) && LoboAdventureRules.TotalDwarvesFound(exp) == 4, "Biletus + 3 new dwarves equal 4/4");
+Check(LoboAdventureRules.RecordIntercomBuzz(exp, 4) && !LoboAdventureRules.RecordIntercomBuzz(exp, 4), "intercom buzz records once per slot");
+Check(LoboAdventureRules.RecordDumpsterRead(exp) && !LoboAdventureRules.RecordDumpsterRead(exp), "dumpster note records once");
+LoboAdventureRules.RecordBusCheck(exp);
+LoboAdventureRules.RecordPigeonScare(exp);
+LoboAdventureRules.RecordKluskaPet(exp);
+Check(exp.busCheckCount == 1 && exp.pigeonScares == 1 && exp.kluskaPets == 1, "Easter egg counters increment");
+Check(LoboAdventureRules.TotalSideQuestsDone(exp) == 3, "side quest counter reflects Grazyna, Zdzislaw, Damian");
+var expJournal = LoboAdventureRules.JournalEntries(exp);
+Check(expJournal.Any(j => j.Contains("Paragon VIP")) && expJournal.Any(j => j.Contains("98,4 MHz")) && expJournal.Any(j => j.Contains("Złota Karta Kawowa")), "new quest lore appears in journal");
