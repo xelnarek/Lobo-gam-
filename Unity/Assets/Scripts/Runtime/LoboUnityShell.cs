@@ -181,11 +181,14 @@ namespace Lobo.UnityRuntime
 
         private void Update()
         {
+            if (_adventureActive)
+            {
+                UpdateAdventure();
+                return;
+            }
             UpdateRoom();
             UpdateInterrogationClock();
             UpdateThemeLighting();
-
-
         }
 
         private Texture2D CreateNoirGrain()
@@ -694,6 +697,7 @@ namespace Lobo.UnityRuntime
             Text(modeCard, modePlayers, 13, true, MenuAccent);
             Text(modeCard, "Pokoje i tryby dla większej grupy znajdziesz w zakładce ONLINE.", 13, false, _muted);
             DrawOfficeStations(body);
+            DrawAdventureEntry(body);
             DrawThemePicker(body);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             // Keep the main action visible while the setup card scrolls.
