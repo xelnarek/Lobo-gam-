@@ -256,12 +256,12 @@ namespace Lobo.UnityRuntime
                     if(!t.root.activeSelf)continue;
                     if(now>=t.deathAt)t.root.SetActive(false);
                     else if((_adventureProgress.releasedMask&(1<<t.index))!=0){
-                        var dir=t.root.transform.position-_adventurePlayer.transform.position;dir.y=0;
-                        if(dir.sqrMagnitude>.001f){
-                            dir.Normalize();
-                            t.root.transform.rotation=Quaternion.Slerp(t.root.transform.rotation,Quaternion.LookRotation(dir),Time.deltaTime*6);
-                            if(!Physics.SphereCast(t.root.transform.position+Vector3.up,.32f,dir,out _,.45f))
-                                t.root.transform.position+=dir*Mathf.Min(Time.deltaTime,.10f);
+                        var retreatDir=t.root.transform.position-_adventurePlayer.transform.position;retreatDir.y=0;
+                        if(retreatDir.sqrMagnitude>.001f){
+                            retreatDir.Normalize();
+                            t.root.transform.rotation=Quaternion.Slerp(t.root.transform.rotation,Quaternion.LookRotation(retreatDir),Time.deltaTime*6);
+                            if(!Physics.SphereCast(t.root.transform.position+Vector3.up,.32f,retreatDir,out _,.45f))
+                                t.root.transform.position+=retreatDir*Mathf.Min(Time.deltaTime,.10f);
                             else t.motion?.Locomotion("idle");
                         }
                     }

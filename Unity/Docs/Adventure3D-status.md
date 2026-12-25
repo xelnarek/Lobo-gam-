@@ -56,3 +56,6 @@ Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844
 - Menu z wektorową panoramą osiedla, priorytetem wznowienia oraz rozwijanym wyborem jakości. Krótsze opisy, elastyczne przyciski dotykowe i działania zależne od obiektu.
 - Torba (I lub dotyk) i tropy. Lista pozwala prowadzić Kluskę po zapachu. Paragon 0000 z pieczątką Zenka oraz jedyna kalka z warsztatu umożliwiają dwa pokojowe spotkania przy stacji. Wymagane są bliskość i widoczność. Oddanie kalki zmienia epilog, także w zapisach v1. NPC reagują na odpowiedzi, powtarzane animacje korzystają z pamięci podręcznej. Blat ma teksturę desek z projektu, szafki mają metaliczne wykończenie.
 - 392 kontrole C# i verify-unity-structure OK. Dodano do testu WebGL otwarcie torby po zabraniu listy. Wynik WebGL i publikacji w GitHub Actions dla danego SHA. Nadal do ręcznej weryfikacji pełna ścieżka pokojowa i FPS na fizycznym telefonie.
+
+### Korekta kompilacji Unity 6.6
+PR61: CS0619 (GetInstanceID API wycofane) i CS0136 (powtórzona nazwa zmiennej dir). Faza animacji ma teraz niezależny prosty licznik, kierunek odwrotu ma osobną nazwę. Bez zmiany logiki walki, grafiki ani budżetu; wymaga ponownego WebGL CI.

@@ -16,6 +16,7 @@ namespace Lobo.UnityRuntime
         private Quaternion _headRest,_chestRest;
         private bool _idlePose;
         private float _gestureStart=-10f,_phase;
+        private static int _nextPhase;
         private PlayableGraph _graph;
         private AnimationClipPlayable _play;
         private AnimationMixerPlayable _mixer;
@@ -39,7 +40,7 @@ namespace Lobo.UnityRuntime
         public static AdventureModelMotion Attach(GameObject wrapper,string resource)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
-            motion._phase=(wrapper.GetInstanceID()&255)*.07f;
+            motion._phase=(unchecked(_nextPhase++)&255)*.07f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
