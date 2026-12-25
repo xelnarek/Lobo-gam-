@@ -10,6 +10,8 @@ namespace Lobo.UnityRuntime
         public string Id = "";
         public string Title = "";
         public string Subtitle = "";
+        public string[] Missions = Array.Empty<string>();
+        public string[] Leads = Array.Empty<string>();
         public string[] Themes = Array.Empty<string>();
         public string ClosingHook = "";
     }
@@ -37,6 +39,7 @@ namespace Lobo.UnityRuntime
         public string[] completedThemes = Array.Empty<string>();
         public string[] completedArcIds = Array.Empty<string>();
         public string[] recentCaseTitles = Array.Empty<string>();
+        public string[] protectedMissions = Array.Empty<string>();
         public int checksum;
     }
 
@@ -70,6 +73,12 @@ namespace Lobo.UnityRuntime
                 Id = "nocny_szlak",
                 Title = "Nocny Szlak",
                 Subtitle = "3 akta: PRL → Classic Noir → Hotel",
+                Missions = new[]{"case-prl-01","case-classic-01","case-hotel-01"},
+                Leads = new[]{
+                    "Listonosz Witek przynosi donos z własnym podpisem. Od wczoraj nie czuje dłoni.",
+                    "Witek rozpoznaje papier z oranżerii. Mecenas zamawiał koperty z nadrukiem „Do rąk zmarłego”.",
+                    "W recepcji czeka przesyłka dla Witka. Nadano ją w pokoju, który według księgi nigdy nie istniał."
+                },
                 Themes = new[] { "prl", "classic", "hotel" },
                 ClosingHook = "Trzy sprawy z różnych dzielnic łączy ta sama koperta nadana dokładnie o 02:17."
             },
@@ -78,6 +87,12 @@ namespace Lobo.UnityRuntime
                 Id = "archiwum_cienia",
                 Title = "Archiwum Cienia",
                 Subtitle = "3 akta: Okultyzm → Horror → Fantasy",
+                Missions = new[]{"case-occult-02","case-horror-01","case-fantasy-04"},
+                Leads = new[]{
+                    "Mira, konserwatorka ksiąg, prosi o odzyskanie strony. Na odwrocie widnieje jej akt zgonu.",
+                    "Mira rozpoznaje głos z taśmy. To ona czyta tekst, którego jeszcze nie odtworzyła.",
+                    "Aptekarz żąda brakującej strony zamiast zapłaty. Mira chce wiedzieć, czy recepta na odwrocie ma datę ważności."
+                },
                 Themes = new[] { "occult", "horror", "fantasy" },
                 ClosingHook = "Wyrwana strona kroniki pojawia się kolejno w krypcie, opuszczonym dworze i miejskiej aptece."
             },
@@ -86,6 +101,12 @@ namespace Lobo.UnityRuntime
                 Id = "sygnal_orbitalny",
                 Title = "Sygnał Orbitalny",
                 Subtitle = "3 akta: Szpiegowski → Cyberpunk → Sci-Fi",
+                Missions = new[]{"case-spy-03","case-cyber-03","case-scifi-03"},
+                Leads = new[]{
+                    "Operatorka Echo odbiera własny meldunek z ambasady. Wyśle go dopiero rano.",
+                    "Echo znajduje ten sam rytm w nagraniu z korytarza. Ktoś nadaje przerwami w obrazie.",
+                    "Ze śluzy dochodzi ostatni meldunek Echo. Centrala każe rozliczyć jej nadgodziny przed otwarciem drzwi."
+                },
                 Themes = new[] { "spy", "cyber", "scifi" },
                 ClosingHook = "Każdy przeciek prowadzi wyżej: od ambasady, przez sieć miejską, po korytarz stacji na orbicie."
             }
@@ -175,6 +196,8 @@ namespace Lobo.UnityRuntime
                     (state.completedThemes?.Length ?? 0).ToString(),
                     (state.completedArcIds?.Length ?? 0).ToString()
                 });
+                if(state.protectedMissions!=null && state.protectedMissions.Length>0)
+                    payload+="|sources:"+string.Join(",",state.protectedMissions);
                 int hash = 29;
                 foreach (char ch in payload) hash = hash * 31 + ch;
                 return Math.Abs(hash == int.MinValue ? 37 : hash);
@@ -209,6 +232,22 @@ namespace Lobo.UnityRuntime
         {
             string id = state?.activeArcId ?? "";
             return Arcs.FirstOrDefault(a => a.Id == id) ?? Arcs[0];
+        }
+
+        public static void ProtectSource(LoboCampaignState state,string mission)
+        {
+            if(state==null || !Arcs.Any(a=>a.Missions.Contains(mission)))return;
+            state.protectedMissions=(state.protectedMissions??Array.Empty<string>()).Append(mission).Distinct().ToArray();
+        }
+
+        public static bool HasContact(LoboCampaignState state,string mission)
+        {
+            foreach(var arc in Arcs)
+            {
+                int i=Array.IndexOf(arc.Missions,mission);
+                if(i>0)return state?.protectedMissions?.Contains(arc.Missions[i-1])==true;
+            }
+            return false;
         }
 
         public static string GetNextArcTheme(LoboCampaignState state)

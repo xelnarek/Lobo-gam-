@@ -909,12 +909,17 @@ namespace Lobo.UnityRuntime
             _actionsSpent = 0;
             _backupUsed=_extraTimeUsed=false;
             _markedStatement=-1;
-            _extraOpen=false;
+            _extraOpen=_protectedSource=false;
             _nightFileHintUsed = false;
             _nightFileChoice = "";
             _nightFileResolution = "";
             _heat = 22;
             _suspicion = 20;
+            if(_mode=="solo_noir" && LoboCampaignStore.HasContact(_campaign,_caseData.caseId))
+            {
+                _suspicion-=10;
+                _actionNotes.Add("Chronione źródło potwierdza twoją przykrywkę. Podejrzenia −10.");
+            }
             _score = 0;
             _confrontBonus = 0;
             _confrontMistakes = 0;
@@ -1110,7 +1115,7 @@ namespace Lobo.UnityRuntime
             DrawLeaveCase(body);
         }
 
-        private bool _extraOpen;
+        private bool _extraOpen, _protectedSource;
         private void DrawExtraFile(VisualElement body)
         {
             var file=LoboCaseFiles.Find(_caseData.caseId);
@@ -2010,6 +2015,8 @@ namespace Lobo.UnityRuntime
                 PlayerPrefs.SetInt("lobo.cases", PlayerPrefs.GetInt("lobo.cases",0) + 1);
                 PlayerPrefs.SetInt("lobo.best", Mathf.Max(_finale.score, PlayerPrefs.GetInt("lobo.best",0)));
                 PlayerPrefs.Save();
+                if(_mode=="solo_noir" && _finale.won && _protectedSource)
+                    LoboCampaignStore.ProtectSource(_campaign,_caseData.caseId);
                 LoboCampaignStore.RecordCaseOutcome(_campaign, new LoboCampaignOutcomeInput {
                     CaseTitle = _caseData.title, ThemeId = _theme, Won = _finale.won, Score = _finale.score,
                     ThreadsPinned = _boardThreads.Count, DispatchActReached = _dispatchAct - 1,

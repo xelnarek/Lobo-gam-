@@ -876,6 +876,7 @@ namespace Lobo.UnityRuntime
                     void Resolve(bool publish)
                     {
                         if(_nightFileResolution.Length!=0 || _busy || _screen!="game")return;
+                        _protectedSource=!publish;
                         _nightFileResolution=publish
                             ? "Świadek rozpoznaje trop w ogłoszeniu. Dostajesz 10 pkt, podejrzenia rosną o 8."
                             : "Źródło pozostaje anonimowe. Podejrzenia spadają o 5.";
@@ -2533,7 +2534,7 @@ namespace Lobo.UnityRuntime
                     fileTab = _fileTab,
                     revealedEvidence = _revealedEvidence.ToArray(),
                     burnedEvidence = _burnedEvidence.ToArray(),
-                    sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
+                    protectedSource=_protectedSource, sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
                     actionNotes = _actionNotes.ToArray(),
                     previousQuestions = _previousQuestions.ToArray(),
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
@@ -2647,6 +2648,7 @@ namespace Lobo.UnityRuntime
             _fileTab = s.schemaVersion == 2 && s.fileTab >= 3 ? s.fileTab + 1 : s.fileTab;
             _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
             _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
+            _protectedSource=s.protectedSource;
             _nightFileHintUsed=s.sideHint;
             _nightFileChoice=s.sideChoice??"";
             _nightFileResolution=s.sideResolution??"";

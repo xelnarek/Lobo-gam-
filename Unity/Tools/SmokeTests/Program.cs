@@ -7,6 +7,13 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+foreach(var route in LoboCampaignStore.Arcs)
+{
+    var routeState=new LoboCampaignState();
+    Check(route.Missions.Length==3 && route.Leads.Length==3 && route.Missions.All(m=>LoboCaseFiles.Find(m)!=null),"playable route "+route.Title);
+    LoboCampaignStore.ProtectSource(routeState,route.Missions[0]);
+    Check(LoboCampaignStore.HasContact(routeState,route.Missions[1]) && !LoboCampaignStore.HasContact(routeState,route.Missions[2]),"source helps only the next mission");
+}
 var mapState=new LoboCampaignState();var mapArc=LoboCampaignStore.Arcs[0];
 Check(LoboCampaignStore.StageStatus(mapState,mapArc,0)==CampaignStageStatus.Available && LoboCampaignStore.StageStatus(mapState,mapArc,1)==CampaignStageStatus.Locked,"campaign map shows only next uncompleted stage");
 mapState.completedThemes=new[]{mapArc.Themes[0],mapArc.Themes[2]};

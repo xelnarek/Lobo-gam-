@@ -769,8 +769,13 @@ namespace Lobo.UnityRuntime
                 var info=new VisualElement();info.style.flexGrow=1;info.style.minWidth=0;link.Add(info);
                 Text(info,"AKT "+(i+1).ToString("00")+"  /  "+palette.Label,15,true,Color.white);
                 Text(info,status==CampaignStageStatus.Completed?"ZAKOŃCZONY":status==CampaignStageStatus.Available?"GOTOWY DO OTWARCIA":"ODKRYJ POPRZEDNI AKT",12,true,status==CampaignStageStatus.Available?Gold:Ice);
-                if(compact && status==CampaignStageStatus.Available)
-                    Action(info,"Przejdź do akt",()=>OpenCampaignStage(theme),true).style.marginBottom=0;
+                if(status!=CampaignStageStatus.Locked)
+                {
+                    Text(info,active.Leads[i],13,false,_paper);
+                    if(LoboCampaignStore.HasContact(_campaign,active.Missions[i]))
+                        Text(info,"Kontakt z poprzednich akt • −10 podejrzeń na starcie",12,true,Ice);
+                    if(compact)Action(info,status==CampaignStageStatus.Completed?"Zagraj ponownie":"Przejdź do akt",()=>OpenCampaignStage(theme),true).style.marginBottom=0;
+                }
                 if(i<active.Themes.Length-1)
                 {
                     var connector=new VisualElement();connector.style.height=10;connector.style.width=3;connector.style.marginLeft=18;connector.style.backgroundColor=status==CampaignStageStatus.Completed?Ice:new Color(.22f,.33f,.39f);map.Add(connector);
@@ -782,7 +787,10 @@ namespace Lobo.UnityRuntime
 
         private void OpenCampaignStage(string theme)
         {
-            _theme=theme;_customTheme="";_presetId="";_catalogPage=0;
+            var arc=LoboCampaignStore.GetActiveArc(_campaign);
+            int stage=Array.IndexOf(arc.Themes,theme);
+            if(stage<0 || LoboCampaignStore.StageStatus(_campaign,arc,stage)==CampaignStageStatus.Locked)return;
+            _theme=theme;_customTheme="";_presetId=arc.Missions[stage];_catalogPage=0;
             _mode="solo_noir";_audio?.PlayStamp();ApplyThemePalette(_theme);SelectMenuSection(0);
         }
 
