@@ -234,7 +234,7 @@ namespace Lobo.UnityEditor
 
             var controller = AnimatorController.CreateAnimatorControllerAtPath(KluskaController);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            if (sniff != null) controller.AddParameter("Sniff", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Sniff", AnimatorControllerParameterType.Trigger);
             var machine = controller.layers[0].stateMachine;
             var idleState = machine.AddState("Idle");
             idleState.motion = idle;
