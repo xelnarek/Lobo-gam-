@@ -24,6 +24,7 @@ namespace Lobo.UnityRuntime
         public bool estateMotherSeen;
         public bool estateClockSeen;
         public bool estateSecretFound;
+        public int neighborhoodDiscoveries;
         public bool courierStamped;
         public bool trackingList;
         public int releasedMask;
@@ -114,6 +115,17 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        public static readonly string[] DiscoveryText={
+            "Kiosk: ogłoszenie o sprzedaży działającego domofonu. Oględziny po wcześniejszym domofonowaniu.",
+            "Plac zabaw: uchwała o huśtawce. Prawy wychył wymaga zgody zarządu.",
+            "Pralnia: zaginęła skarpetka. Druga nadal składa zeznania.",
+            "Ławka: rezerwacja dla komisji do spraw wolnych miejsc.",
+            "Garaż: zgubiono klucz. Znalazca proszony o odkręcenie tabliczki."};
+        public static bool RecordDiscovery(LoboAdventureProgress p,int index){
+            if(p==null || index<0 || index>=DiscoveryText.Length || (p.neighborhoodDiscoveries&(1<<index))!=0)return false;
+            p.neighborhoodDiscoveries|=1<<index;return true;
+        }
+
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
         public const int NeighborhoodBombel=1,NeighborhoodNeighbor=2,NeighborhoodMichal=4;
         public const int NeighborhoodAll=7;
@@ -188,6 +200,8 @@ namespace Lobo.UnityRuntime
             if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
             if((progress.releasedMask&2)!=0)entries.Add("Strażnik zabrał jedyną kalkę jako dowód zaległych nadgodzin.");
             else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
+            for(int i=0;i<DiscoveryText.Length;i++)
+                if((progress.neighborhoodDiscoveries&(1<<i))!=0)entries.Add(DiscoveryText[i]);
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

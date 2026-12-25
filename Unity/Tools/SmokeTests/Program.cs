@@ -99,6 +99,10 @@ reloadedBag.garageProof=true;
 Check(LoboAdventureRules.Release(reloadedBag,1)&&LoboAdventureRules.CombatCleared(reloadedBag)&&reloadedBag.releasedMask==3,"two peaceful encounters resolve station");
 Check(!LoboAdventureRules.OpenArchive(reloadedBag),"peaceful route still requires radio");
 Check(LoboAdventureRules.JournalEntries(reloadedBag).Any(line=>line.Contains("jedyną kalkę")),"journal reports lost evidence");
+var discoveries=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(discoveries,false);
+Check(!LoboAdventureRules.RecordDiscovery(discoveries,-1)&&!LoboAdventureRules.RecordDiscovery(discoveries,5),"discovery bounds checked");
+for(int i=0;i<5;i++)Check(LoboAdventureRules.RecordDiscovery(discoveries,i)&&!LoboAdventureRules.RecordDiscovery(discoveries,i),"discovery collected once");
+Check(LoboAdventureRules.JournalEntries(discoveries).Length==5&&!discoveries.estateSolved,"discoveries persist without solving mystery");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

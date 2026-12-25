@@ -75,3 +75,6 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 - Usunięto walkę i przyciski ataku z aktywnej przygody. Zapis pozostaje zgodny, stacja nie wymaga pokonania Cieni.
 - Poprawiono kierunek napisów sklepu, usunięto zawieszony napis, dodano ogłoszenia na tablicy i zwiększono przycisk powrotu.
 - Kontrole C# i struktury wykonane lokalnie. Animowane tło menu, pełna rozbudowa świata oraz pomiar FPS wymagają dalszych prac.
+
+### Eksploracja osiedla
+- Pięć niezależnych satyrycznych notatek do odnalezienia. Zapisują się osobno w dzienniku i nie rozwiązują zagadki. Kontrole C# i struktury przeszły.
