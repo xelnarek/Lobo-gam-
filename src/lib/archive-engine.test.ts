@@ -116,3 +116,31 @@ test('private roles require a valid identity for the same seat; host checks use 
   const d=IntroResponseSchema.parse(room.body);
   assert.equal((await archiveRoute('gm/unseal',{...role,roomCode:'ABCDE',gameId:d.gameId,sealed:d.sealedSecrets.a},token('a'))).status,200);
 });
+
+test('satirical office case has six distinct decisions, five timed contradictions and a coherent solution',async()=>{
+  const entry=ALL_FALLBACK_CASES.find(c=>c.id==='case-biuro-04');
+  assert.ok(entry,'satirical office case must be in the archive');
+  assert.equal(entry.actionScenes.length,6);
+  assert.equal(new Set(entry.actionScenes.map(scene=>scene.id)).size,6);
+  assert.equal(entry.interrogationRounds.length,5);
+  assert.ok(entry.plan.lieMatrix.every(l=>entry.evidence.some(e=>e.id===l.evidenceId)&&entry.suspects.some(s=>s.id===l.npcId)));
+  assert.ok(entry.motiveOptions.includes(entry.plan.motive));
+  assert.ok(entry.methodOptions.includes(entry.plan.crimeMethod));
+  for (const mode of ['solo_noir','solo_action','solo_interrogate']){
+    const settings={theme:'biuro',mode};
+    const intro=await run('gm/intro',{settings,presetId:entry.id});
+    assert.equal(intro.status,200);
+    const c=IntroResponseSchema.parse(intro.body);
+    assert.equal(c.caseId,entry.id);
+    assert.equal(c.evidence.length,5);
+    assert.ok(!JSON.stringify(c.interrogationRounds).includes('lieIndex'));
+    if(mode==='solo_action') assert.equal(c.actionScenes.length,6);
+    if(mode==='solo_interrogate') assert.equal(c.interrogationRounds.length,5);
+    const lie=entry.plan.lieMatrix[0];
+    const hit=await run('gm/twist',{type:'confront',gameId:c.gameId,solutionBlob:c.solutionBlob,settings,caseTitle:c.title,npcId:lie.npcId,evidenceId:lie.evidenceId});
+    assert.equal(TwistResponseSchema.parse(hit.body).confrontOutcome,'hit');
+    const finale=await run('gm/finale',{gameId:c.gameId,solutionBlob:c.solutionBlob,settings,caseTitle:c.title,verdict:{}});
+    assert.equal(finale.status,200);
+    assert.equal(FinaleResponseSchema.parse(finale.body).culpritName,entry.plan.culpritName);
+  }
+});

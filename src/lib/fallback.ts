@@ -22,6 +22,7 @@ import { FALLBACK_CASES_EXTRA } from './fallback-cases-extra';
 import { FALLBACK_CASES_EXTRA_B } from './fallback-cases-extra-b';
 import { FALLBACK_CASES_UNITY } from './fallback-cases-unity';
 import { FALLBACK_CASES_UNITY_B } from './fallback-cases-unity-b';
+import { FALLBACK_CASES_SATIRE } from './fallback-cases-satire';
 import {
   ABILITY_POOL,
   FALLBACK_TWISTS,
@@ -44,6 +45,7 @@ export const ALL_FALLBACK_CASES: FallbackCaseBlueprint[] = [
   ...FALLBACK_CASES_EXTRA_B,
   ...FALLBACK_CASES_UNITY,
   ...FALLBACK_CASES_UNITY_B,
+  ...FALLBACK_CASES_SATIRE,
 ];
 
 function pickCase(theme: ThemeSlug, pastThemes: readonly string[] = [], seed: number): FallbackCaseBlueprint {
