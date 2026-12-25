@@ -42,8 +42,8 @@ namespace Lobo.UnityRuntime
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
             if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
             motion.Locomotion("idle");
-            if (resource == "AdventureCC0/Joanna") AddDetectiveTrenchCoat(wrapper, model);
-            else if (resource == "AdventureCC0/Kluska") AddKluskaCollar(wrapper, model);
+            if (resource == "AdventureCC0/Joanna") motion.AddDetectiveTrenchCoat(wrapper, model);
+            else if (resource == "AdventureCC0/Kluska") motion.AddKluskaCollar(wrapper, model);
             return motion;
         }
 
