@@ -23,3 +23,7 @@ All GLB files in `Assets/Resources/AdventureCC0/` are bundled, optimized game as
 - **Pallet**, **Lamp**, **Barrel** and **Pipes** — [Post Apocalypse Pack by Quaternius](https://poly.pizza/bundle/Post-Apocolypse-Pack-jg0We8Clu0), corresponding models [Pallet](https://poly.pizza/m/MwOFAOgOhg), [Street Light](https://poly.pizza/m/0lxF8Dl1jU), [Barrel](https://poly.pizza/m/MraIiFnpAY) and [Pipes](https://poly.pizza/m/LqinclZKTn), CC0 1.0.
 
 The Wrocław estate is fictional and uses no private photos, real residential address, or likeness of a real neighbour. The game loads the bundled models locally from Unity Resources.
+
+## AdventureMaterials — original generated material maps
+
+- `asphalt.jpg` and `trench.jpg` are original OpenAI image-generated albedo images (overhead weathered asphalt and camel cotton gabardine). The bundled files are resized/mipmapped for WebGL. The two normal maps are approximate local micro-relief maps derived from high-frequency luminance, not scanned geometry. No private reference photos, API credentials, or runtime generation are used.

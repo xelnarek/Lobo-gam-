@@ -107,8 +107,18 @@ namespace Lobo.UnityRuntime
 
             // The estate needs its own concrete, asphalt, plaster and worn timber
             // surfaces; they share a tiny local texture set across all repeated props.
-            ApplyAdventureSurface(asphalt,CreateAdventureTexture(LoboTextures.CreateConcrete(256)),
-                new Vector2(8,6),new Color(.80f,.85f,.89f),.10f,0f);
+            var asphaltTex=Resources.Load<Texture2D>("AdventureMaterials/asphalt");
+            if(asphaltTex==null)asphaltTex=CreateAdventureTexture(LoboTextures.CreateConcrete(256));
+            Vector2 asphaltTiling=new Vector2(8,6);
+            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.90f,.93f,.96f),.15f,0f);
+            var asphaltNormal=Resources.Load<Texture2D>("AdventureMaterials/asphalt-normal");
+            if(asphaltNormal!=null && _adventureMaterials.TryGetValue(asphalt,out Material asphaltMaterial))
+            {
+                asphaltMaterial.EnableKeyword("_NORMALMAP");
+                asphaltMaterial.SetTexture("_BumpMap",asphaltNormal);
+                asphaltMaterial.SetTextureScale("_BumpMap",asphaltTiling);
+                asphaltMaterial.SetFloat("_BumpScale",.38f);
+            }
             ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),
                 new Vector2(3,2),new Color(.78f,.80f,.77f),.14f,0f);
             Texture2D facade=Resources.Load<Texture2D>("Art/Office/plaster");
