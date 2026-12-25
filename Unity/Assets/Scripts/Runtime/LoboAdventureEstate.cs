@@ -391,7 +391,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureCamera()
         {
             if(_office==null || _adventurePlayer==null)return;
-            var rig=_adventureCameraRig;
+            var rig=_adventureCameraRig!=null?_adventureCameraRig.transform:null;
             if(rig==null)
             {
                 _office.transform.localPosition=_adventureCameraOffset;
