@@ -33,9 +33,36 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-lobo-ready'),'true','Unity must actually initialize');
   const commit=process.env.GITHUB_SHA;
   if(commit)for(const path of ['unity.loader.js','unity.framework.js','unity.data','unity.wasm'])assert.ok(requested.some(u=>u.includes(path+'?v='+commit)),`Player requested mixed version: ${path}`);
-  await page.waitForTimeout(5000);
+  // createUnityInstance can resolve while the splash is still visible. Wait
+  // for the actual Unity UI to publish a laid-out local solo control.
+  const scene=async name=>page.waitForFunction(value=>document.documentElement.dataset.loboScene===value||document.documentElement.dataset.loboFailed==='true',name,{timeout:180000});
+  const clickVisible=async()=>{
+    await page.waitForFunction(()=>{
+      const d=document.documentElement.dataset;const x=Number(d.loboVisibleX),y=Number(d.loboVisibleY);
+      const c=document.querySelector('#unity-canvas')?.getBoundingClientRect();
+      return c&&c.width>0&&c.height>0&&Number.isFinite(x)&&Number.isFinite(y)&&x>0&&x<1&&y>0&&y<1;
+    },{},{timeout:30000});
+    const coords=await page.evaluate(()=>{
+      const d=document.documentElement.dataset;
+      const c=document.querySelector('#unity-canvas').getBoundingClientRect();
+      return {x:c.left+Number(d.loboVisibleX)*c.width,y:c.top+Number(d.loboVisibleY)*c.height};
+    });
+    console.log('Clicking laid-out Unity control at',coords.x,coords.y);
+    assert.ok(Number.isFinite(coords.x)&&Number.isFinite(coords.y),'Unity control coordinates must be finite');
+    await page.mouse.click(coords.x,coords.y);
+  };
+  await scene('night-home');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
+  await clickVisible();await scene('night-desk-0');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-desk-0','new game must open Studio B');
+  await clickVisible();await scene('night-detail-0');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-detail-0','clicking actual recorder must open its unique inspector');
   assert.equal(await page.locator('html').getAttribute('data-lobo-failed'),null,'Unity failed after initialization');
   assert.deepEqual(errors,[],'Unity startup raised errors');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(3000);
+  assert.equal(await page.locator('html').getAttribute('data-lobo-failed'),null,'Portrait resize triggered a runtime failure');
+  assert.deepEqual(errors,[],'Portrait resize raised errors');
   await page.screenshot({path:process.env.LOBO_SMOKE_SCREENSHOT||'/tmp/lobo-startup.png',timeout:60000});
-  console.log('Actual Chromium WebGL startup successful; no exception dialogs or page errors.');
+  console.log('Actual Chromium WebGL: home, new game and recorder inspection successful; no exception dialogs or page errors.');
 } finally { await browser?.close(); await new Promise(r=>server.close(r)); }

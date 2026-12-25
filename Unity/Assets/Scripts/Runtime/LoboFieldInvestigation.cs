@@ -330,7 +330,7 @@ namespace Lobo.UnityRuntime
                 var camera=cameraObject.AddComponent<Camera>();
                 camera.CopyFrom(_office);
                 camera.enabled=false;
-                var subject=closeUp?_nightProps[_item].position:marker.bounds.center;
+                var subject=closeUp?NightPhotoSubject():marker.bounds.center;
                 camera.transform.position=subject+(closeUp?-_office.transform.forward*3.4f:new Vector3(1.25f,1.45f,-2.45f));
                 camera.transform.LookAt(subject);
                 camera.fieldOfView=39f;

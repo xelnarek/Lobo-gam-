@@ -1,4 +1,10 @@
 mergeInto(LibraryManager.library, {
+  LoboWebSceneReady: function(state,x,y) {
+    var root=document.documentElement;
+    root.dataset.loboVisibleX=String(x);
+    root.dataset.loboVisibleY=String(y);
+    root.dataset.loboScene=UTF8ToString(state);
+  },
   LoboDeviceVoice: function (ptr, volume, speed) {
     try {
       var voice = window.speechSynthesis;
