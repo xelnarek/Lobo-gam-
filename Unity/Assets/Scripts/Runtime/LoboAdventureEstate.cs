@@ -409,6 +409,22 @@ namespace Lobo.UnityRuntime
             bool talk=_adventureRadioOpen && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
             var desired=talk?new Vector3(.53f,2.07f,-1.72f):
                 new Vector3(.35f,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
+            Vector3 playerPosition=_adventurePlayer.transform.position;
+            float horizontalSpeed=0f;
+            if(_adventureCameraHasPlayerSample && dt>.001f)
+            {
+                Vector3 playerDelta=playerPosition-_adventureCameraPreviousPlayerPosition;
+                playerDelta.y=0f;
+                horizontalSpeed=playerDelta.magnitude/dt;
+            }
+            _adventureCameraPreviousPlayerPosition=playerPosition;
+            _adventureCameraHasPlayerSample=true;
+            float gait=(!_motionReduced&&!talk)?Mathf.Clamp01(horizontalSpeed/3.6f):0f;
+            _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,9f,gait);
+            // A restrained shoulder-height gait gives movement weight without making
+            // the screen wobble; reduced-motion mode disables it completely.
+            desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.018f*gait,
+                Mathf.Abs(Mathf.Sin(_adventureCameraGaitPhase*2f))*.026f*gait,0f);
             Vector3 head=rig.TransformPoint(new Vector3(0,1.55f,0));
             Vector3 world=rig.TransformPoint(desired);
             Vector3 dir=world-head;float distance=dir.magnitude;
