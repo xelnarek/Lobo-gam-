@@ -1,0 +1,253 @@
+using UnityEngine;
+
+namespace Lobo.UnityRuntime
+{
+    // A compact, optional neighbourhood investigation on Bulwar Ikara.
+    // The case is independent from the main chronology and stays inside the v1 save.
+    public sealed partial class LoboUnityShell
+    {
+        private static readonly Vector3[] IkarNeighborRoute =
+        {
+            new Vector3(10.2f,0,-47.5f),
+            new Vector3(7.7f,0,-51.8f),
+            new Vector3(10.0f,0,-56.7f),
+            new Vector3(12.0f,0,-53.4f)
+        };
+        private static readonly Vector3[] IkarCaretakerRoute =
+        {
+            new Vector3(-10.2f,0,-62.2f),
+            new Vector3(-6.8f,0,-64.7f),
+            new Vector3(-8.8f,0,-67.0f),
+            new Vector3(-12.0f,0,-65.1f)
+        };
+        private int _ikarNeighborStop,_ikarCaretakerStop;
+        private float _ikarNeighborWait,_ikarCaretakerWait;
+
+        private void BuildIkarLife()
+        {
+            // The second courtyard gets its own residents instead of remaining a dead set.
+            EstateActorAt("Sasiad","estate-ikar-neighbor","Sąsiad z anteną",IkarNeighborRoute[0],1.77f);
+            EstateActorAt("Bombel","estate-ikar-bombel","Bombel / komisja ławkowa",new Vector3(-10.0f,0,-48.7f),1.79f);
+            EstateActorAt("Halina","estate-ikar-halina","Pani Halina z rady",new Vector3(-10.2f,0,-55.4f),1.63f);
+            EstateActorAt("Sprzedawczyni","estate-ikar-shop","Pani z punktu odbioru",new Vector3(10.1f,0,-60.4f),1.69f);
+            EstateActorAt("Michal","estate-ikar-michal","Michał / złota rączka",new Vector3(6.6f,0,-63.3f),1.81f);
+            EstateActorAt("Dozorca","estate-ikar-watch","Pan Staszek / konserwator",IkarCaretakerRoute[0],1.72f);
+
+            // A real 3D notice board and readable paper slips form the first investigation station.
+            var wood=new Color(.27f,.18f,.12f);
+            var paper=new Color(.84f,.79f,.65f);
+            var board=_adventureCreateBlock("Bulwar Ikara / gablota wspólnoty",
+                new Vector3(-2.2f,1.58f,-65.2f),new Vector3(2.15f,1.32f,.16f),wood);
+            board.transform.localRotation=Quaternion.Euler(0,0,0);
+            _adventureCreateBlock("Gablota / daszek",new Vector3(-2.2f,2.28f,-65.2f),
+                new Vector3(2.34f,.09f,.25f),new Color(.14f,.17f,.18f),false);
+            EstateSign("RADA OSIEDLA  /  IKARA",new Vector3(-2.2f,2.08f,-65.295f),.095f,0);
+            for(int i=0;i<4;i++)
+            {
+                float x=-2.92f+(i%2)*.73f;
+                float y=1.48f-(i/2)*.43f;
+                var notice=_adventureCreateBlock("Gablota / ogłoszenie mieszkańców",
+                    new Vector3(x,y,-65.295f),new Vector3(.62f,.31f,.012f),i==1?new Color(.86f,.77f,.53f):paper,false);
+                notice.transform.localRotation=Quaternion.Euler(0,0,(i%2==0?1:-2));
+            }
+            var boardTarget=AdventureTarget("Protokół wspólnoty","estate-ikar-board",
+                "Zbadaj ogłoszenie o zaginionej kopercie i uchwale dotyczącej ławki.",
+                new Vector3(-2.2f,1.58f,-65.10f),new Vector3(1.7f,1.0f,.16f),new Color(.42f,.31f,.20f));
+            boardTarget.GetComponent<Renderer>().enabled=false;
+
+            // The scent clue sits beside the existing bench, not inside its collision space.
+            var scent=AdventureTarget("Ślad koperty pod ławką","estate-ikar-scent",
+                "Kluska może sprawdzić papierowy ślad pod ławką.",
+                new Vector3(-5.3f,.12f,-54.4f),new Vector3(.27f,.035f,.19f),new Color(.76f,.68f,.48f));
+            scent.SetActive((_adventureProgress.ikarClues&LoboAdventureRules.IkarScent)==0);
+            _adventureClueTargets.Add(scent.GetComponent<LoboAdventureInteractable>());
+
+            // A few physical details make the second courtyard read as a lived-in place.
+            _adventureCreateBlock("Ikara / skrzynki pocztowe",new Vector3(15.7f,1.08f,-51.8f),
+                new Vector3(.34f,1.65f,2.7f),new Color(.22f,.25f,.25f));
+            _adventureCreateBlock("Ikara / panel domofonu",new Vector3(15.48f,1.12f,-51.8f),
+                new Vector3(.10f,.75f,.42f),new Color(.12f,.17f,.19f));
+            for(int i=0;i<8;i++)
+            {
+                _adventureCreateBlock("Ikara / wizytówka skrzynki",
+                    new Vector3(15.40f,1.65f-(i/2)*.18f,-52.55f+(i%2)*.65f),
+                    new Vector3(.05f,.09f,.43f),i==3?new Color(.76f,.57f,.24f):paper,false);
+            }
+            EstateSign("DOMOFON  /  AWARIE: 7B",new Vector3(15.3f,2.05f,-51.8f),.085f,90);
+
+            _ikarNeighborStop=1;_ikarCaretakerStop=1;
+            _ikarNeighborWait=Time.unscaledTime+2.2f;
+            _ikarCaretakerWait=Time.unscaledTime+4f;
+        }
+
+        private bool TryIkarInteraction(string id)
+        {
+            switch(id)
+            {
+                case "estate-ikar-board":
+                    if(_adventureProgress.ikarSolved)
+                    {
+                        SetAdventureStatus("Sprawa 7B jest już zamknięta. Ławka nadal czeka na przegląd za trzy lata.");
+                        return true;
+                    }
+                    if((_adventureProgress.ikarClues&LoboAdventureRules.IkarAll)==LoboAdventureRules.IkarAll)
+                    {
+                        OpenEstateDialogue("Rada Osiedla / protokół 02-17",
+                            "Cztery ślady, jedna koperta. Co naprawdę stało się z uchwałą o naprawie ławki?",
+                            new[]{
+                                "Michał użył koperty jako klina pod chwiejącą się ławkę.",
+                                "Sąsiad zabrał dokument do skrzynki numer 12.",
+                                "Kopertę wywiał wiatr w stronę kiosku."
+                            },choice=>{
+                                if(!LoboAdventureRules.SolveIkarCase(_adventureProgress,choice))
+                                {
+                                    SetAdventureStatus("Wniosek odrzucony. Porównaj ślad smaru, drewna i zeznanie Michała.");
+                                    SaveAdventureProgress();return false;
+                                }
+                                _audio?.PlayStamp();
+                                SetAdventureStatus("Sprawa rozwiązana: koperta była podkładką pod ławkę. Naprawa zatwierdzona jednogłośnie przez trzy osoby, z których dwie nie przyszły.");
+                                SaveAdventureProgress();return true;
+                            });
+                        return true;
+                    }
+                    if((_adventureProgress.ikarClues&LoboAdventureRules.IkarNotice)==0)
+                    {
+                        OpenEstateDialogue("Rada Osiedla / ogłoszenie",
+                            "ZGŁOSZENIE 7B. Zaginęła koperta z uchwałą o naprawie ławki przy latarni. Ostatni wpis w książce: 19:17. Dokument należy odnaleźć przed kolejnym posiedzeniem, czyli przed końcem kadencji.",
+                            new[]{"Zabezpiecz ogłoszenie jako poszlakę.","Zostaw. I tak jest już po terminie."},choice=>{
+                                if(choice!=0)return false;
+                                LoboAdventureRules.RecordIkarClue(_adventureProgress,LoboAdventureRules.IkarNotice);
+                                SetAdventureStatus("Ogłoszenie zapisane. Porozmawiaj z sąsiadem krążącym po bulwarze.");
+                                SaveAdventureProgress();return true;
+                            });
+                        return true;
+                    }
+                    SetAdventureStatus("Protokół jest w notatniku. Zbierz zeznanie, ślad Kluski i wyjaśnienie Michała.");
+                    return true;
+
+                case "estate-ikar-neighbor":
+                    OpenEstateDialogue("Sąsiad z anteną",
+                        "Ja niczego nie widziałem. Tylko stałem przy oknie, bo antena odbiera lepiej, gdy człowiek trzyma ją za kabel. Kopertę widziałem przy ławce, a Michał kręcił się obok.",
+                        new[]{"Zapisz zeznanie o kopercie.","A remont anteny ma zgodę wspólnoty?"},choice=>{
+                            if(choice!=0){SetAdventureStatus("Sąsiad: zgoda jest w drodze. Wyszła z urzędu w 2019 roku.");return false;}
+                            bool added=LoboAdventureRules.RecordIkarClue(_adventureProgress,LoboAdventureRules.IkarWitness);
+                            SetAdventureStatus(added?"Zeznanie zapisane. Ślad papieru prowadzi w okolice ławki.":"To zeznanie jest już w aktach.");
+                            SaveAdventureProgress();return true;
+                        });
+                    return true;
+
+                case "estate-ikar-michal":
+                    if((_adventureProgress.ikarClues&LoboAdventureRules.IkarScent)==0)
+                    {
+                        OpenEstateDialogue("Michał / złota rączka",
+                            "Ławka kiwała się od zeszłego zebrania. Zgłosiłem naprawę, ale system pokazuje: „oczekuje na akceptację”. Bez papieru niczego nie dotykam. Prawie niczego.",
+                            new[]{"Co pan robił przy ławce?","Gdzie jest dział techniczny?"},choice=>{
+                                SetAdventureStatus(choice==0?"Michał: niczego nie ruszałem. Tylko sprawdzałem, czy koperta wytrzyma obciążenie.":"Michał: za blokiem. Drzwi otwierają się po złożeniu wniosku.");
+                                return false;
+                            });
+                        return true;
+                    }
+                    if((_adventureProgress.ikarClues&LoboAdventureRules.IkarRepair)==0)
+                    {
+                        OpenEstateDialogue("Michał / złota rączka",
+                            "Dobra, podłożyłem kopertę pod krótszą nogę ławki. Miałem zamówić podkładkę, ale wniosek o podkładkę wymagał numeru ławki. Numer ławki jest na formularzu, który leży pod ławką.",
+                            new[]{"Zapisz wyjaśnienie i porównaj je z kopertą.","Zgłoś go do komisji."},choice=>{
+                                if(choice!=0)return false;
+                                LoboAdventureRules.RecordIkarClue(_adventureProgress,LoboAdventureRules.IkarRepair);
+                                _audio?.PlayPaperFlip();
+                                SetAdventureStatus("Wyjaśnienie Michała zapisane. Została analiza na tablicy wspólnoty.");
+                                SaveAdventureProgress();return true;
+                            });
+                        return true;
+                    }
+                    SetAdventureStatus("Michał: ławka już się nie kiwa. Teraz kiwa się tylko termin rozpatrzenia.");
+                    return true;
+
+                case "estate-ikar-scent":
+                    if(!LoboAdventureRules.CanTrackIkar(_adventureProgress) || !_adventureProgress.trackingIkar)
+                    {
+                        SetAdventureStatus("Najpierw zabezpiecz ogłoszenie i zeznanie, a potem daj Klusce powąchać kopertę w torbie.");
+                        return true;
+                    }
+                    if(_adventureKluska==null || _adventureFocus==null ||
+                       Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)>3.15f)
+                    {
+                        SetAdventureStatus("Kluska jeszcze prowadzi. Daj jej chwilę i nie wyprzedzaj tropu.");
+                        return true;
+                    }
+                    if(LoboAdventureRules.RecordIkarClue(_adventureProgress,LoboAdventureRules.IkarScent))
+                    {
+                        _adventureFocus.gameObject.SetActive(false);
+                        _kluskaMotion?.OneShot("eat",1.1f);_audio?.PlayStamp();
+                        SetAdventureStatus("Kluska znalazła kopertę pod ławką. Na rogu został grafit i smar; Michał ma coś do wyjaśnienia.");
+                    }
+                    else SetAdventureStatus("Ten ślad jest już zabezpieczony.");
+                    SaveAdventureProgress();return true;
+
+                case "estate-ikar-bombel":
+                    OpenEstateDialogue("Bombel / komisja ławkowa",
+                        "Ławka jest wspólna, więc nikt nie może na niej siedzieć bez zgody pozostałych. Zwołaliśmy zebranie w tej sprawie. Potrwa do przyszłego zebrania.",
+                        new[]{"Kto ostatnio naprawiał ławkę?","Czy można na niej usiąść?"},choice=>{
+                            SetAdventureStatus(choice==0?"Bombel: Michał miał klucz do schowka. Ale klucz jest wspólny, czyli niczyj.":"Bombel: można, ale trzeba zgłosić zamiar siedzenia.");
+                            return false;
+                        });
+                    return true;
+
+                case "estate-ikar-halina":
+                    OpenEstateDialogue("Pani Halina / rada osiedla",
+                        "Ja tylko przyszłam przypilnować, żeby ławka była przesunięta dokładnie tam, gdzie stała. Wrocławskie powietrze robi swoje, ale protokół musi być na papierze.",
+                        new[]{"Co pani wie o zaginionej kopercie?","Czy zebranie już się odbyło?"},choice=>{
+                            SetAdventureStatus(choice==0?"Halina: widziałam Michała z papierem. Powiedział, że to dokument techniczny.":"Halina: odbyło się trzy razy. Za każdym razem ustaliliśmy termin następnego.");
+                            return false;
+                        });
+                    return true;
+
+                case "estate-ikar-shop":
+                    OpenEstateDialogue("Punkt odbioru / okienko",
+                        "Tu można odebrać paczkę, awizo, decyzję i numer do kolejki. Nie wydajemy tylko świętego spokoju — skończył się w zeszłym kwartale.",
+                        new[]{"Czy ktoś oddawał kopertę?","Poproszę numer do administracji."},choice=>{
+                            SetAdventureStatus(choice==0?"Pani z okienka: nie. Ale koperty wracają, gdy brakuje im pieczątki.":"Pani z okienka: proszę wypełnić formularz 7B, żeby dostać numer telefonu.");
+                            return false;
+                        });
+                    return true;
+
+                case "estate-ikar-watch":
+                    OpenEstateDialogue("Pan Staszek / konserwator",
+                        "Zgłaszanie napraw odbywa się w godzinach pracy. Godziny pracy wyznacza zegar, który spieszy pięć minut. To nie błąd, tylko standard.",
+                        new[]{"Czy ktoś zgłaszał naprawę ławki?","Gdzie jest skrzynka narzędziowa?"},choice=>{
+                            SetAdventureStatus(choice==0?"Staszek: Michał składał wniosek. Wniosek czeka na zgodę na wniosek.":"Staszek: za garażem. Klucz ma Michał, ale Michał jest na urlopie.");
+                            return false;
+                        });
+                    return true;
+            }
+            return false;
+        }
+
+        private void UpdateIkarResidents()
+        {
+            UpdateIkarWalker("estate-ikar-neighbor",IkarNeighborRoute,ref _ikarNeighborStop,ref _ikarNeighborWait,.9f);
+            UpdateIkarWalker("estate-ikar-watch",IkarCaretakerRoute,ref _ikarCaretakerStop,ref _ikarCaretakerWait,.72f);
+        }
+
+        private void UpdateIkarWalker(string id,Vector3[] route,ref int stop,ref float wait,float speed)
+        {
+            if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
+            var t=actor.root.transform;
+            if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.8f)
+            {
+                actor.motion?.Locomotion("idle");return;
+            }
+            if(Time.unscaledTime<wait){actor.motion?.Locomotion("idle");return;}
+            Vector3 delta=route[stop]-t.localPosition;
+            if(delta.sqrMagnitude<.035f)
+            {
+                stop=(stop+1)%route.Length;wait=Time.unscaledTime+2.8f;
+                actor.motion?.Locomotion("idle");return;
+            }
+            t.localPosition=Vector3.MoveTowards(t.localPosition,route[stop],speed*Time.unscaledDeltaTime);
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),
+                Mathf.Clamp01(6.5f*Time.unscaledDeltaTime));
+            actor.motion?.Locomotion("walk");
+        }
+    }
+}

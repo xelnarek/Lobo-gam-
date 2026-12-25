@@ -151,6 +151,7 @@ namespace Lobo.UnityRuntime
             if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);}
             if((_adventureProgress.neighborhoodDiscoveries&32)==0)
                 AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
+            BuildIkarLife();
         }
 
         private void BuildBiedronkaFront()

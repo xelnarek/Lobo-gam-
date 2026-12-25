@@ -13,6 +13,7 @@ namespace Lobo.UnityRuntime
 
         private VisualElement ProductionRoot(string screen, string heading, string subtitle)
         {
+            if(screen!="adventure-menu")ClearAdventureMenuScene();
             NightVoice();
             _audio?.StopAll();
             _tour=false;
@@ -77,9 +78,9 @@ namespace Lobo.UnityRuntime
             var main=Action(classic,"OTWÓRZ GŁÓWNĄ GRĘ",NightHome,true);
             main.style.minHeight=52;
 
-            Text(adventure,"02  /  PRZYGODA TPP",12,true,Ice);
-            Text(adventure,"LOBO — Przygoda 3D",22,true,Color.white);
-            Text(adventure,"Joanna i Kluska. Wrocławskie blokowisko, rozmowy ze świadkami, tropienie zapachu i stara stacja radiowa.",14,false,_paper);
+            Text(adventure,"02  /  BULWAR IKARA",12,true,Ice);
+            Text(adventure,"LOBO — Dwie godziny po bułkach",22,true,Color.white);
+            Text(adventure,"Satyryczna przygodówka 3D/2D. Joanna i Kluska, mieszkańcy Wrocławia, osiedlowe śledztwa, tropienie i sprawy, których nie da się zamknąć jednym formularzem.",14,false,_paper);
             var side=Action(adventure,"OTWÓRZ PRZYGODĘ 3D",ShowAdventureMenu,true);
             side.style.minHeight=52;
             PublishProductionSelection(content,"production-selector",main,side);
@@ -89,9 +90,10 @@ namespace Lobo.UnityRuntime
         {
             if (_adventureActive) return;
             var content=ProductionRoot("adventure-menu","","");
+            BuildAdventureMenuScene();
             var nav=new VisualElement();nav.style.flexDirection=FlexDirection.Row;
             nav.style.alignItems=Align.Center;nav.style.marginBottom=6;content.Add(nav);
-            var brand=Text(nav,"LOBO   /   PRZYGODA 3D",13,true,Ice);
+            var brand=Text(nav,"WROCŁAW  /  BULWAR IKARA  /  ZARZĄD OSIEDLA",11,true,Ice);
             brand.style.flexGrow=1;brand.style.marginBottom=0;
             var back=AdventureAction(nav,"← WRÓĆ",ShowProductionLauncher);
             back.style.height=44;back.style.minHeight=44;back.style.minWidth=90;back.style.flexShrink=0;

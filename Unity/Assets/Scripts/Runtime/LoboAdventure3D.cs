@@ -102,6 +102,14 @@ namespace Lobo.UnityRuntime
         private float _adventureSaveAt;
         private float _adventureVerticalVelocity;
         private Vector3 _adventureSafeGround;
+        private GameObject _adventureCameraRig;
+        private Vector3 _adventureCameraRigVelocity,_adventureCameraPositionVelocity;
+        private float _adventureCameraPitchVelocity;
+        private Vector3 _adventureCameraPreviousPlayerPosition;
+        private float _adventureCameraGaitPhase;
+        private bool _adventureCameraHasPlayerSample;
+        private float _adventureCameraSensitivity=1f,_adventureCameraDistance=4.65f;
+        private bool _adventureCameraSmooth=true,_adventureInvertLookY,_adventureClueHints=true;
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
         private readonly List<Texture2D> _adventureGeneratedTextures = new List<Texture2D>();
         private readonly Vector3 _adventureCameraOffset = new Vector3(.35f, 2.48f, -4.65f);
@@ -210,21 +218,21 @@ namespace Lobo.UnityRuntime
 
         private void DrawAdventureEntry(VisualElement parent)
         {
-            // The empty stage exposes the actual animated Unity office behind the UI.
-            var stage=new VisualElement{pickingMode=PickingMode.Ignore};
-            stage.style.flexShrink=0;stage.style.height=180;parent.Add(stage);
-            var card=Surface(parent);card.style.borderTopColor=Ice;
-            card.style.backgroundColor=new Color(.025f,.045f,.065f,.92f);
-            var title=Text(card,"Dwie godziny po bułkach",24,true,Gold);
-            parent.RegisterCallback<GeometryChangedEvent>(e=>{
-                stage.style.height=e.newRect.height<400?80:e.newRect.height<560?120:200;
-                title.style.fontSize=e.newRect.width<425?21:30;
-            });
-            Text(card,
-                "Piotr wyszedł po chleb. Dwie godziny później pod drzwiami leży lista zakupów. Jeszcze ciepła.",
-                14, false, _paper);
-            Text(card, "TORBA  /  Tropienie, dowody i wyjścia bez walki",
-                12, true, Ice);
+            var hero=Surface(parent);
+            hero.style.backgroundColor=new Color(.018f,.033f,.045f,.93f);
+            hero.style.borderLeftWidth=3;hero.style.borderLeftColor=Gold;
+            Text(hero,"WROCŁAW  /  BULWAR IKARA  /  CENTRUM ZGŁOSZEŃ",11,true,Ice);
+            Text(hero,"Dwie godziny po bułkach",IsCompactDevice?25:32,true,Gold);
+            Text(hero,"Joanna i Kluska prowadzą dochodzenie na osiedlu, na którym nawet ławka ma własny regulamin.",14,false,_paper);
+            Text(hero,"SEKTOR 04  •  ZAGINIĘCIE MIESZKAŃCA  •  OSTATNI ŚLAD: 19:17",11,true,Ice);
+
+            var notices=Surface(parent);
+            notices.style.backgroundColor=new Color(.035f,.055f,.065f,.94f);
+            Text(notices,"TABLICA OGŁOSZEŃ SPÓŁDZIELNI",13,true,Gold);
+            Text(notices,"UCHWAŁA 08/19: ławka może zostać przesunięta o 2 cm po zebraniu trzech podpisów.",13,false,Color.white);
+            Text(notices,"AWARIA DOMOFONU: działa po 22:00, ale tylko dla osób z aktywnym numerem lokalu.",13,false,Color.white);
+            Text(notices,"KOMUNIKAT: cisza nocna od 22:00. Wiercenie rozpoczyna się o 6:00 w ramach wyjątku.",13,false,Color.white);
+            Text(notices,"NUMER SPRAWY: 02:17  /  STATUS: nikt nic nie widział, wszyscy mają nagranie.",11,true,Ice);
 
             bool ready = LoadAdventureCharacter("Joanna") != null &&
                 LoadAdventureCharacter("Kluska") != null;
@@ -232,13 +240,14 @@ namespace Lobo.UnityRuntime
             if (ready)
             {
                 bool inProgress=saved!=null && !LoboAdventureRules.CampaignFinished(saved);
-                var start=Action(card,inProgress?"ZACZNIJ OD NOWA":"RUSZAJ Z KLUSKĄ",ShowAdventureIntro,!inProgress);
-                start.style.minHeight = 50;
-                PublishAdventureStart(card,start);
-                if (saved != null && !LoboAdventureRules.CampaignFinished(saved))
+                var start=Action(hero,inProgress?"NOWE DOCHODZENIE":"PRZYJMIJ SPRAWĘ",ShowAdventureIntro,!inProgress);
+                start.style.minHeight=52;
+                PublishAdventureStart(hero,start);
+                if(saved!=null && !LoboAdventureRules.CampaignFinished(saved))
                 {
-                    var resumeButton=Action(card, saved.completed && !saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW PRZYGODĘ", () => EnterAdventure(true),true);
-                    resumeButton.PlaceBehind(start);
+                    var resumeButton=Action(hero,saved.completed&&!saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW DOCHODZENIE",()=>EnterAdventure(true),true);
+                    resumeButton.style.minHeight=48;
+                    Text(hero,"Zapis lokalny: "+LoboAdventureRules.Objective(saved),12,false,_muted);
                     #if UNITY_WEBGL && !UNITY_EDITOR
                     resumeButton.schedule.Execute(()=>{
                         if(_screen!="adventure-menu")return;
@@ -246,36 +255,79 @@ namespace Lobo.UnityRuntime
                         if(point.x>0)LoboWebAdventureResume(point.x,point.y);
                     }).Every(250);
                     #endif
-                    Text(card, "Zapis: " + LoboAdventureRules.Objective(saved), 12, false, _muted);
                 }
-                var graphics=new VisualElement();
-                var quality=AdventureAction(card,"OPCJE GRY   +",()=>{
-                    bool show=graphics.style.display.value!=DisplayStyle.Flex;
-                    graphics.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
-                });
-                quality.style.marginTop=6;quality.style.minHeight=42;
-                graphics.style.display=DisplayStyle.None;
-                graphics.RegisterCallback<GeometryChangedEvent>(_=>quality.text=graphics.style.display.value==DisplayStyle.Flex?"OPCJE GRY   −":"OPCJE GRY   +");
-                card.Add(graphics);
-                OptionSwitch(graphics,"Dźwięk efektów",_sfxEnabled,on=>{
-                    _sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();
-                });
-                OptionSwitch(graphics,"Tylko napisy",_settings.subtitlesOnly,on=>{
-                    _settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();
-                    if(on){_tts?.Stop();NightVoice();}
-                });
-                OptionChoices(graphics,"Jakość przygody",new[]{"Niskie","Średnie","Wysokie","Ultra"},
-                    Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3),
-                    i=>{PlayerPrefs.SetInt("lobo.adventure.graphics",i);PlayerPrefs.Save();},
-                    "Telefon ogranicza Ultra. Przy spadku płynności gra zmniejsza rozdzielczość.");
             }
             else
             {
-                Text(card, "MODELE POSTACI NIE SĄ JESZCZE PRZYGOTOWANE.", 13, true, new Color(1f, .68f, .35f));
-                Text(card,
-                    "Brakuje wymaganych zasobów. Ten build nie jest kompletny; nie zastępujemy postaci kapsułkami.",
-                    12, false, _muted);
+                Text(hero,"MODELE JOANNY LUB KLUSKI SĄ NIEDOSTĘPNE.",13,true,new Color(1f,.68f,.35f));
+                Text(hero,"Nie uruchamiamy przygody z atrapami postaci. Sprawdź zasoby Unity/AdventureCC0.",12,false,_muted);
             }
+
+            var optionsPanel=new VisualElement();
+            optionsPanel.style.display=DisplayStyle.None;
+            optionsPanel.style.paddingLeft=10;optionsPanel.style.paddingRight=10;
+            optionsPanel.style.paddingTop=8;optionsPanel.style.paddingBottom=8;
+            optionsPanel.style.backgroundColor=new Color(.025f,.045f,.06f,.96f);
+            optionsPanel.style.borderLeftWidth=2;optionsPanel.style.borderLeftColor=Ice;
+            Button options=null;
+            options=AdventureAction(parent,"USTAWIENIA GRY  +",()=>{
+                bool show=optionsPanel.style.display.value!=DisplayStyle.Flex;
+                optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
+                if(options!=null)options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
+            });
+            options.style.minHeight=44;
+            parent.Add(optionsPanel);
+
+            OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Telefon automatycznie ogranicza najwyższe ustawienia.");
+            OptionChoices(optionsPanel,"Jakość grafiki",new[]{"Niska","Średnia","Wysoka","Ultra"},
+                Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3),
+                i=>{PlayerPrefs.SetInt("lobo.adventure.graphics",i);PlayerPrefs.Save();});
+            OptionSwitch(optionsPanel,"Efekty dźwiękowe",_sfxEnabled,on=>{
+                _sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();UpdateAudioConfig();
+            });
+            OptionSwitch(optionsPanel,"Polski lektor",_settings.audioEnabled,on=>{
+                _settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();
+                if(!on){_tts?.Stop();NightVoice();}
+            });
+            OptionSwitch(optionsPanel,"Tylko napisy",_settings.subtitlesOnly,on=>{
+                _settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();
+                if(on){_tts?.Stop();NightVoice();}
+            });
+            OptionStepper(optionsPanel,"Głośność lektora",_narrationVolume,0,1,.1f,
+                v=>Mathf.RoundToInt(v*100)+"%",v=>{
+                    _narrationVolume=v;PlayerPrefs.SetFloat("lobo.narration_vol",v);PlayerPrefs.Save();
+                    _tts?.ApplyPlaybackSettings(v,_settings.speechRate);
+                });
+            OptionStepper(optionsPanel,"Głośność efektów",_settings.sfxVolume,0,1,.1f,
+                v=>Mathf.RoundToInt(v*100)+"%",v=>{
+                    _settings.sfxVolume=v;PlayerPrefs.SetFloat("lobo.sfx_vol",v);PlayerPrefs.Save();UpdateAudioConfig();
+                });
+
+            OptionBlock(optionsPanel,"KAMERA","Ustawienia działają podczas chodzenia, biegu i obracania widoku.");
+            OptionStepper(optionsPanel,"Czułość kamery",_adventureCameraSensitivity,.5f,2f,.1f,
+                v=>v.ToString("0.0")+"×",v=>{
+                    _adventureCameraSensitivity=v;PlayerPrefs.SetFloat("lobo.adventure.camera_sensitivity",v);PlayerPrefs.Save();
+                });
+            OptionStepper(optionsPanel,"Odległość kamery",_adventureCameraDistance,3.2f,5.8f,.2f,
+                v=>v.ToString("0.0")+" m",v=>{
+                    _adventureCameraDistance=v;PlayerPrefs.SetFloat("lobo.adventure.camera_distance",v);PlayerPrefs.Save();
+                });
+            OptionSwitch(optionsPanel,"Płynne prowadzenie kamery",_adventureCameraSmooth,on=>{
+                _adventureCameraSmooth=on;PlayerPrefs.SetInt("lobo.adventure.camera_smooth",on?1:0);PlayerPrefs.Save();
+            },"Wygładza obrót i podążanie za Asią. Wyłącz, gdy wolisz kamerę bardziej bezpośrednią.");
+            OptionSwitch(optionsPanel,"Odwróć oś pionową",_adventureInvertLookY,on=>{
+                _adventureInvertLookY=on;PlayerPrefs.SetInt("lobo.adventure.invert_y",on?1:0);PlayerPrefs.Save();
+            });
+            OptionSwitch(optionsPanel,"Ogranicz ruch kamery",_motionReduced,on=>{
+                _motionReduced=on;PlayerPrefs.SetInt("lobo.still",on?1:0);PlayerPrefs.Save();
+            });
+
+            OptionBlock(optionsPanel,"ŚLEDZTWO I DOSTĘPNOŚĆ","Podpowiedzi nie rozwiązują zagadek i nie dopisują dowodów do akt.");
+            OptionSwitch(optionsPanel,"Podpowiedzi Kluski",_adventureClueHints,on=>{
+                _adventureClueHints=on;PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();
+            },"Większy zasięg sygnału, gdy pies wyczuje trop.");
+            Text(optionsPanel,"STEROWANIE  /  PC: WASD, Shift, prawy przycisk myszy, E — interakcja, I — torba i dziennik, F — latarka. Telefon: lewy drążek — ruch, prawy — kamera, przyciski ekranowe — akcje.",12,false,_paper);
+            Text(optionsPanel,"Wszystkie ustawienia przygody są niezależne od głównych ustawień Tajnych Akt.",11,false,_muted);
         }
 
         private LoboAdventureProgress LoadAdventureProgress()
@@ -317,6 +369,8 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
+            // The menu set is only a backdrop. Release its models before creating the playable world.
+            ClearAdventureMenuScene();
             _tts?.Stop();
             _audio?.StopAll();
             ReleaseFieldScene();
@@ -354,6 +408,15 @@ namespace Lobo.UnityRuntime
             }
 
             _estateLevel=Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,IsCompactDevice?1:3);
+            _adventureCameraSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("lobo.adventure.camera_sensitivity",1f),.5f,2f);
+            _adventureCameraDistance=Mathf.Clamp(PlayerPrefs.GetFloat("lobo.adventure.camera_distance",4.65f),3.2f,5.8f);
+            _adventureCameraSmooth=PlayerPrefs.GetInt("lobo.adventure.camera_smooth",1)==1;
+            _adventureInvertLookY=PlayerPrefs.GetInt("lobo.adventure.invert_y",0)==1;
+            _adventureClueHints=PlayerPrefs.GetInt("lobo.adventure.dog_hints",1)==1;
+            _adventureCameraRigVelocity=Vector3.zero;_adventureCameraPositionVelocity=Vector3.zero;
+            _adventureCameraPitchVelocity=0f;
+            _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
+            _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
             _estateFrames=0;_estateWindow=_estateSlow=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
@@ -691,7 +754,13 @@ namespace Lobo.UnityRuntime
 
             if (_office != null)
             {
-                _office.transform.SetParent(_adventurePlayer.transform, false);
+                _adventureCameraRig=new GameObject("Kamera / miękki rig");
+                _adventureCameraRig.transform.SetParent(_adventureRoot.transform,false);
+                _adventureCameraRig.transform.position=_adventurePlayer.transform.position;
+                _adventureCameraRig.transform.rotation=Quaternion.Euler(0,_adventureYaw,0);
+                _adventureCameraPreviousPlayerPosition=_adventurePlayer.transform.position;
+                _adventureCameraHasPlayerSample=true;_adventureCameraGaitPhase=0f;
+                _office.transform.SetParent(_adventureCameraRig.transform, false);
                 _office.transform.localPosition = _adventureCameraOffset;
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
                 _office.fieldOfView = 64f;
@@ -1033,17 +1102,18 @@ namespace Lobo.UnityRuntime
 
             if (Input.GetMouseButton(1))
             {
-                _adventureYaw += Input.GetAxis("Mouse X") * 2.1f;
-                _adventurePitch = Mathf.Clamp(_adventurePitch - Input.GetAxis("Mouse Y") * 1.5f, 4f, 34f);
+                float invertY=_adventureInvertLookY?-1f:1f;
+                _adventureYaw += Input.GetAxis("Mouse X") * 2.1f * _adventureCameraSensitivity;
+                _adventurePitch = Mathf.Clamp(_adventurePitch - Input.GetAxis("Mouse Y") * 1.5f * _adventureCameraSensitivity * invertY, 4f, 34f);
                 if (Input.GetKeyDown(KeyCode.Mouse1)) Cursor.visible = false;
             }
             else Cursor.visible = true;
 
             float step=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
-            _adventureYaw += _adventureMobileLook.x * 110f * step;
-            _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*step,4f,34f);
+            float invertMobileY=_adventureInvertLookY?-1f:1f;
+            _adventureYaw += _adventureMobileLook.x * 110f * step * _adventureCameraSensitivity;
+            _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*step*_adventureCameraSensitivity*invertMobileY,4f,34f);
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0f, _adventureYaw, 0f);
-            if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * step);
 
@@ -1086,12 +1156,14 @@ namespace Lobo.UnityRuntime
                 _adventurePlayer.transform.right * .78f;
             // Follow an unobstructed scent only when Joanna is near the same trail.
             bool tracking=_adventureProgress.trackingList && LoboAdventureRules.CanTrackList(_adventureProgress);
-            float scentDistance=tracking?17f:4.8f;
+            bool trackingIkar=_adventureProgress.trackingIkar && LoboAdventureRules.CanTrackIkar(_adventureProgress);
+            bool trackingAny=tracking||trackingIkar;
+            float scentDistance=trackingAny?17f:4.8f;
             bool following=false;
             foreach(var clue in _adventureClueTargets)
             {
                 if(clue==null || !clue.gameObject.activeInHierarchy)continue;
-                if(tracking&&clue.Id!="estate-scent")continue;
+                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||(trackingIkar&&clue.Id=="estate-ikar-scent")))continue;
                 Vector3 p=clue.transform.position;
                 float d=Vector3.Distance(p,_adventurePlayer.transform.position);
                 if(d>=scentDistance)continue;
@@ -1132,7 +1204,7 @@ namespace Lobo.UnityRuntime
                 return;
 
             LoboAdventureInteractable best = null;
-            float bestDistance = 4.6f;
+            float bestDistance = _adventureClueHints?4.6f:2.8f;
             Vector3 origin = _adventureKluska.transform.position + Vector3.up * .32f;
             foreach (var clue in _adventureClueTargets)
             {
@@ -1222,9 +1294,9 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
-                    "estate-board"=>"POŁĄCZ TROPY","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
-                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ",_=>"ZBADAJ"};
+                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             }
         }
@@ -1456,6 +1528,7 @@ namespace Lobo.UnityRuntime
                 if (texture != null) Destroy(texture);
             _adventureGeneratedTextures.Clear();
             _adventureRoot = _adventurePlayer = _adventureJoanna = _adventureKluska = null;
+            _adventureCameraRig=null;
             _adventureController = null;
             _adventureDogAnimator = null;
             _adventureFocus = null;
