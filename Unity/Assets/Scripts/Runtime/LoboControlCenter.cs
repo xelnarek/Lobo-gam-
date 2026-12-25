@@ -150,6 +150,10 @@ namespace Lobo.UnityRuntime
             OptionChoices(panel,"Poziom intensywności",new[]{"Spokojna","Normalna","Trudna","Ekstremalna"},Mathf.Clamp(_settings.intensity-1,0,3),i=>_settings.intensity=i+1,"Wpływa na tempo i presję w sprawach.");
             int timer=Math.Max(0,Array.IndexOf(LoboClientRules.VoteTimerPresets,_voteTimerPresetSeconds));
             OptionChoices(panel,"Zegar głosowania / Pass & Play",new[]{"Bez limitu","30 s","60 s","90 s"},timer,i=>{_voteTimerPresetSeconds=LoboClientRules.VoteTimerPresets[i];PlayerPrefs.SetInt("lobo.vote_timer",_voteTimerPresetSeconds);PlayerPrefs.Save();});
+            OptionSwitch(panel,"Bez timera • Przesłuchanie",PlayerPrefs.GetInt("lobo.noTimer",0)==1,
+                on=>{PlayerPrefs.SetInt("lobo.noTimer",on?1:0);PlayerPrefs.Save();},"Od następnej rundy. Zegar głosowania ma osobne ustawienie.");
+            OptionSwitch(panel,"Wibracje",PlayerPrefs.GetInt("lobo.pulse",0)==1,
+                on=>{PlayerPrefs.SetInt("lobo.pulse",on?1:0);PlayerPrefs.Save();if(on)PulseDevice();},"Na urządzeniach obsługujących wibracje w przeglądarce.");
             OptionSwitch(panel,"Cichy sabotaż",_settings.mechanics.silentSabotage,on=>_settings.mechanics.silentSabotage=on,"Opcja gier lokalnych z tajnymi rolami.");
         }
 

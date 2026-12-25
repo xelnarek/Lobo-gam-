@@ -141,6 +141,8 @@ namespace Lobo.UnityRuntime
         public static bool CanCommitPrivateVote(int expected, int current, int total, bool ballotOpen, bool busy)
             => ballotOpen && !busy && expected == current && current >= 0 && current < total;
 
+        public static bool CleanSignal(float phase) => phase >= .42f && phase <= .58f;
+
         public static int InterrogationSeconds(int intensity) => 50 - (Math.Max(1, Math.Min(4, intensity)) - 1) * 10;
 
         public static int AdvanceRound(int currentRound) => Math.Max(1, Math.Min(6, currentRound + 1));

@@ -907,6 +907,8 @@ namespace Lobo.UnityRuntime
             _round = 1;
             _actionsRemaining = LoboClientRules.StartingActionBudget;
             _actionsSpent = 0;
+            _backupUsed=_extraTimeUsed=false;
+            _markedStatement=-1;
             _extraOpen=false;
             _nightFileHintUsed = false;
             _nightFileChoice = "";
@@ -1071,7 +1073,7 @@ namespace Lobo.UnityRuntime
                 DrawMeter(hero,"NERWY",_nerves,new Color(.76f,.63f,.29f));
                 DrawMeter(hero,"PODEJRZENIA",_suspicion,new Color(.92f,.27f,.24f));
             }
-            if(_mode=="solo_interrogate" && _interrogationDeadline>0 && _fileTab!=0)
+            if(_mode=="solo_interrogate" && !NoRoundClock && _interrogationDeadline>0 && _fileTab!=0)
                _interrogationTimerLabel=Text(hero,"CZAS: "+Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup))+" s",14,true,_amber);
             if (_hardcoreFailed) Text(hero,"LIMIT BŁĘDÓW WYCZERPANY — ZŁÓŻ RAPORT KOŃCOWY",13,true,new Color(.96f,.45f,.32f));
 
@@ -1591,11 +1593,58 @@ namespace Lobo.UnityRuntime
             if (_hardcoreFailed && _mode != "pass_play") _fileTab = 5;
         }
 
+        private bool _backupUsed, _extraTimeUsed;
+        private int _markedStatement=-1;
+        private bool NoRoundClock => _interrogationDeadline>=0 ? float.IsPositiveInfinity(_interrogationDeadline) : PlayerPrefs.GetInt("lobo.noTimer",0)==1;
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboPulse();
+        #endif
+        private void PulseDevice()
+        {
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            if(PlayerPrefs.GetInt("lobo.pulse",0)==1)LoboPulse();
+            #endif
+        }
+
+        private void DrawBackup(VisualElement card,int index)
+        {
+            if(_backupUsed)return;
+            var fold=new Foldout{text="Radio • jedna próba wezwania osłony"};
+            card.Add(fold);
+            bool steady=_motionReduced || PlayerPrefs.GetInt("lobo.noTimer",0)==1;
+            Text(fold,steady?"Cichy kanał obniża podejrzenia o 6.":"Nadaj na turkusowym polu. Trafienie −15 podejrzeń, pudło +8.",13,false,Ice);
+            float phase=0;
+            if(!steady)
+            {
+                var bar=new VisualElement();
+                bar.style.height=16;bar.style.backgroundColor=new Color(.14f,.2f,.25f);fold.Add(bar);
+                var zone=new VisualElement();zone.style.position=Position.Absolute;zone.style.height=16;
+                zone.style.left=Length.Percent(42);zone.style.width=Length.Percent(16);zone.style.backgroundColor=Ice;bar.Add(zone);
+                var pin=new VisualElement();pin.style.position=Position.Absolute;pin.style.width=4;pin.style.height=16;
+                pin.style.backgroundColor=Gold;pin.style.marginLeft=-2;bar.Add(pin);
+                bar.schedule.Execute(()=>{
+                    if(!fold.value)return;
+                    phase=Mathf.PingPong(Time.unscaledTime*.65f,1);
+                    pin.style.left=Length.Percent(phase*100);
+                }).Every(32);
+            }
+            Action(fold,steady?"CICHY KANAŁ":"NADAJ",()=>{
+                if(_backupUsed || _mode!="solo_action" || _screen!="game" || _busy || index!=_actionSceneIndex || _suspicion>=95)return;
+                _backupUsed=true;
+                int change=steady?-6:LoboClientRules.CleanSignal(phase)?-15:8;
+                _suspicion=Mathf.Clamp(_suspicion+change,0,100);
+                _status=change<0?"Wsparcie odciąga patrol. Podejrzenia "+change+".":"Przechwycili sygnał. Podejrzenia +8.";
+                _actionNotes.Add(_status);
+                if(_suspicion>=95)_fileTab=5;
+                PulseDevice();SaveCurrentProgress();ShowGame();
+            },true);
+        }
+
         private void DrawActionScene(VisualElement parent)
         {
             var card = Surface(parent, "Scena decyzyjna");
             if(!IsCompactDevice)DrawMenuIllustration(card);
-            if (_actionSceneIndex > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
+            if ((_actionSceneIndex > 0 || _backupUsed) && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
             if (_caseData.actionScenes == null || _caseData.actionScenes.Length == 0)
             {
                 Text(card, "Serwer nie dostarczył scen akcji dla tej sprawy.", 11, false, _muted);
@@ -1606,6 +1655,7 @@ namespace Lobo.UnityRuntime
             Meter(card,"NERWY",_nerves,new Color(.92f,.40f,.30f));
             Meter(card,"PODEJRZENIA",_suspicion,_amber);
             int index = Mathf.Clamp(_actionSceneIndex, 0, _caseData.actionScenes.Length - 1);
+            DrawBackup(card,index);
             LoboActionScene scene = _caseData.actionScenes[index];
             Text(card, "SCENA " + (index + 1) + " / " + _caseData.actionScenes.Length + "  •  " + scene.title, 15, true, _amber);
             Text(card, scene.narration, 15,false,Color.white);
@@ -1656,32 +1706,52 @@ namespace Lobo.UnityRuntime
             if (_interrogationDeadline < 0)
             {
                 if (index > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
-                Text(card,"W każdej rundzie wskaż jedno zeznanie sprzeczne z dowodem. Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
+                Text(card,NoRoundClock?"Bez limitu czasu. Wskaż sprzeczność i potwierdź wybór.":"W każdej rundzie wskaż jedno zeznanie sprzeczne z dowodem. Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
                     _tts?.Stop();
                     NightVoice();
-                    _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
+                    _markedStatement=-1;
+                    _interrogationDeadline = NoRoundClock ? float.PositiveInfinity : Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
                     SaveCurrentProgress();
                     ShowGame();
                 },true);
                 return;
             }
+            if(!NoRoundClock)
+            {
             _interrogationTimerLabel = Text(card,"CZAS: " + Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)) + " s",16,true,_amber);
             int totalSeconds = LoboClientRules.InterrogationSeconds(_settings.intensity);
             _interrogationTimerFill = AddProgress(card,"POZOSTAŁY CZAS",Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)),totalSeconds,new Color(.48f,.88f,.95f));
+            if(!_extraTimeUsed)Action(card,"DOPYTAJ   +10 s raz na sprawę",()=>{
+                if(_extraTimeUsed || index!=_interrogationRoundIndex || _interrogationDeadline<=Time.realtimeSinceStartup || NoRoundClock)return;
+                _extraTimeUsed=true;_interrogationDeadline+=10;
+                _actionNotes.Add("Runda "+(index+1)+" • wykorzystano dodatkowe pytanie.");
+                SaveCurrentProgress();ShowGame();
+            });
+            }
+            else Text(card,"BEZ LIMITU CZASU",13,true,Ice);
             Text(card,"DOWÓD / PRZECZYTAJ UWAŻNIE",12,true,Ice);Text(card,round.evidenceHint,17,true);Text(card,"Która wypowiedź przeczy temu dowodowi?",13,true,_paper);
             var statements = round.statements ?? new string[0];
             for(int i=0;i<Math.Min(4,statements.Length);i++) {
                 int choice=i; string statement=statements[i];
-                Action(card,((char)('A'+i))+"  /  "+statement,()=>CompleteInterrogation(index,choice,statement));
+                Action(card,((char)('A'+i))+"  /  "+statement,()=>{
+                    if(index!=_interrogationRoundIndex || _busy)return;
+                    _markedStatement=choice; ShowGame();
+                },choice==_markedStatement);
             }
+            int marked=_markedStatement;
+            if(marked>=0 && marked<statements.Length)
+                Action(card,"SKONFRONTUJ Z DOWODEM   /   "+(char)('A'+marked),()=>{
+                    if(marked==_markedStatement)CompleteInterrogation(index,marked,statements[marked]);
+                },true);
         }
 
         private void CompleteInterrogation(int index,int answer,string note)
         {
             if (_screen!="game" || _mode!="solo_interrogate" || !LoboClientRules.CanCommitInterrogationRound(index,_interrogationRoundIndex,InterrogationTotal,_interrogationDeadline>=0,_busy)) return;
             if (_interrogationDeadline>=0 && Time.realtimeSinceStartup>=_interrogationDeadline) {answer=-1;note="Czas minął";}
+            _markedStatement=-1;PulseDevice();
             _interrogationChoices.Add(answer);
             _interrogationRoundIndex++;
             _interrogationDeadline=-1;
@@ -1696,7 +1766,7 @@ namespace Lobo.UnityRuntime
 
         private void UpdateInterrogationClock()
         {
-            if (_screen!="game" || _mode!="solo_interrogate" || _interrogationDeadline<0 || _busy) return;
+            if (_screen!="game" || _mode!="solo_interrogate" || _interrogationDeadline<0 || NoRoundClock || _busy) return;
             var left=Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup);
             if (left<=0) { CompleteInterrogation(_interrogationRoundIndex,-1,"Czas minął"); return; }
             if (_interrogationTimerLabel!=null) {

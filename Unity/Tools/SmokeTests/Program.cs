@@ -407,6 +407,7 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interroga
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
 
 // A photograph alone is not evidence; old one-angle click-through must fail.
+Check(LoboClientRules.CleanSignal(.42f) && LoboClientRules.CleanSignal(.58f) && !LoboClientRules.CleanSignal(.41f) && !LoboClientRules.CleanSignal(.59f),"radio marks only the visible interval");
 var vault=new LoboNightCase{tests=1};
 Check(!vault.OpenSafe(217) && vault.wrongCodes==0,"safe needs UV and key");
 vault.drawer=vault.ultraviolet=true;

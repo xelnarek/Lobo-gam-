@@ -2562,7 +2562,9 @@ namespace Lobo.UnityRuntime
                     }).ToArray(),
                     voteTimerSeconds = _voteTimerPresetSeconds,
                     elapsedSeconds = Mathf.Clamp(Mathf.RoundToInt(Time.realtimeSinceStartup - _startedAt), 0, 7200),
-                    interrogationRemainingSeconds = _interrogationDeadline >= 0f
+                    backupUsed=_backupUsed, extraTimeUsed=_extraTimeUsed,
+                    unlimitedRound=float.IsPositiveInfinity(_interrogationDeadline),
+                    interrogationRemainingSeconds = _interrogationDeadline >= 0f && !NoRoundClock
                         ? Mathf.Clamp(Mathf.CeilToInt(_interrogationDeadline - Time.realtimeSinceStartup), 0, 60)
                         : -1,
                     hardcoreFailed = _hardcoreFailed
@@ -2697,7 +2699,9 @@ namespace Lobo.UnityRuntime
             _introActive = false;
             _hardcoreFailed = s.hardcoreFailed;
             _startedAt = Time.realtimeSinceStartup - Mathf.Clamp(s.elapsedSeconds, 0, 7200);
-            _interrogationDeadline = s.interrogationRemainingSeconds >= 0
+            _backupUsed=s.backupUsed; _extraTimeUsed=s.extraTimeUsed;
+            _markedStatement=-1; _extraOpen=false;
+            _interrogationDeadline = s.unlimitedRound && _mode=="solo_interrogate" ? float.PositiveInfinity : s.interrogationRemainingSeconds >= 0
                 ? Time.realtimeSinceStartup + Mathf.Clamp(s.interrogationRemainingSeconds, 0, 60)
                 : -1f;
             _screen = "game";
