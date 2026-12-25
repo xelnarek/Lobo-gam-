@@ -21,6 +21,8 @@ namespace Lobo.UnityRuntime
         public bool estateSolved;
         public int estateClues;
         public int estateMistakes;
+        public bool estateMotherSeen;
+        public bool estateClockSeen;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -37,6 +39,18 @@ namespace Lobo.UnityRuntime
         public const string SaveKey = "lobo.adventure.v1";
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
+
+        public static bool WantsDirectAdventure(string url)
+        {
+            if(!Uri.TryCreate(url,UriKind.Absolute,out var uri))return false;
+            foreach(string item in uri.Query.TrimStart('?').Split('&'))
+            {
+                string[] part=item.Split(new[]{'='},2);
+                if(part.Length==2 && string.Equals(part[0],"mode",StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(part[1],"adventure",StringComparison.OrdinalIgnoreCase))return true;
+            }
+            return false;
+        }
 
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
         public const int AllEstateClues=31;

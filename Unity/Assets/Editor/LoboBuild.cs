@@ -80,13 +80,13 @@ namespace Lobo.UnityEditor
             AssetDatabase.SaveAssets();
             ValidateOfficeAssets();
             ValidateFieldAssets();
-            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok"})
+            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
-                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca")
+                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))

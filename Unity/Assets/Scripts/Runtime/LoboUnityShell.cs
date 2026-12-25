@@ -164,6 +164,7 @@ namespace Lobo.UnityRuntime
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
             if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) ShowMenu();
+            else if (LoboAdventureRules.WantsDirectAdventure(Application.absoluteURL)) ShowAdventureMenu();
             else ShowProductionLauncher();
         }
 

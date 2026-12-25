@@ -51,19 +51,9 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Osiedle / dziedziniec",new Vector3(0,-.2f,-31),new Vector3(23,.4f,22),asphalt);
             _adventureCreateBlock("Osiedle / chodnik lewy",new Vector3(-6,.04f,-31),new Vector3(2,.08f,20),concrete);
             _adventureCreateBlock("Osiedle / chodnik prawy",new Vector3(6,.04f,-31),new Vector3(2,.08f,20),concrete);
-            for(int side=-1;side<=1;side+=2)
-            {
-                _adventureCreateBlock("Blok / wielka płyta",new Vector3(side*10.2f,4.7f,-32),new Vector3(2.6f,9.4f,17.4f),plaster);
-                for(int row=0;row<4;row++)for(int bay=0;bay<5;bay++)
-                {
-                    float z=-38+bay*2.9f;
-                    Color c=(row+bay+side)%3==0?warm:windows;
-                    _adventureCreateBlock("Blok / okno",new Vector3(side*8.86f,1.9f+row*2f,z),
-                        new Vector3(.045f,1.2f,1.8f),c,false);
-                    _adventureCreateBlock("Blok / parapet",new Vector3(side*8.72f,1.25f+row*2f,z),
-                        new Vector3(.33f,.08f,1.95f),concrete,false);
-                }
-            }
+            BuildTallEstateFacades(plaster,windows,warm,concrete);
+            BuildEstatePlayground();
+            BuildBiedronkaFront();
             // Boundaries are actual collisions, with a single release gate.
             _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
             EstateSign("WROCŁAW  •  OSIEDLE 02:17",new Vector3(0,2.45f,-37.2f),.19f);
@@ -83,15 +73,16 @@ namespace Lobo.UnityRuntime
             var kiosk=LoadAdventureCharacter("Kiosk");if(kiosk!=null)
             {
                 var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
-                store.transform.localPosition=new Vector3(6.7f,0,-27.7f);store.transform.localRotation=Quaternion.identity;
+                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;
             }
-            EstateSign("SKLEP U BUŁY\nOSTATNIA CHWILÓWKA",new Vector3(6.3f,2.65f,-28.1f),.16f);
+            EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
             EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
+            EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
 
             var scent=AdventureTarget("Szal Piotra","estate-scent","Podejdź z Kluską. Pies rozpoznaje zapach szala.",
-                new Vector3(3.4f,.12f,-22.5f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
+                new Vector3(-5.4f,.12f,-22.8f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
             _adventureClueTargets.Add(scent.GetComponent<LoboAdventureInteractable>());
             _adventureCreateBlock("Tablica / słup",new Vector3(0,.9f,-20.4f),new Vector3(.12f,1.8f,.12f),wood);
             AdventureTarget("Tablica osiedlowa","estate-board","Połącz godziny z zeznań, wybierz następny trop.",
@@ -107,6 +98,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
             {
@@ -186,6 +178,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
+            UpdateEstateSwing();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

@@ -640,7 +640,7 @@ namespace Lobo.UnityRuntime
             _adventureHud.pickingMode = PickingMode.Ignore;
             _root.Add(_adventureHud);
 
-            var mission = new VisualElement();
+            var mission = _adventureMissionPanel = new VisualElement();
             mission.pickingMode = PickingMode.Position;
             mission.style.position = Position.Absolute;
             mission.style.top = 0; mission.style.left = 0; mission.style.width = IsCompactDevice ? 260 : 360;
@@ -653,7 +653,7 @@ namespace Lobo.UnityRuntime
             _adventureClues = Text(mission, "", 11, false, Ice);
             _combatVitals = Text(mission, "", 12, true, Gold);
 
-            var promptPanel = new VisualElement();
+            var promptPanel = _adventurePromptPanel = new VisualElement();
             promptPanel.pickingMode = PickingMode.Position;
             promptPanel.style.position = Position.Absolute;
             promptPanel.style.bottom = IsCompactDevice ? 90 : 20;
@@ -669,7 +669,7 @@ namespace Lobo.UnityRuntime
             Action(actions, "UDERZ / Q", TryAdventureStrike);
             Action(actions, "UNIK / SPACJA", TryAdventureDodge);
 
-            var statusPanel = new VisualElement();
+            var statusPanel = _adventureStatusPanel = new VisualElement();
             statusPanel.pickingMode = PickingMode.Ignore;
             statusPanel.style.position = Position.Absolute;
             statusPanel.style.top = IsCompactDevice ? 114 : 0; statusPanel.style.right = 0;
@@ -680,12 +680,13 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(statusPanel);
             _adventureStatus = Text(statusPanel, "", 12, true, Gold);
 
-            if (IsCompactDevice) BuildAdventureMobileControls();
+            BuildAdventureMobileControls();
+            LayoutAdventureViewport();
         }
 
         private void BuildAdventureMobileControls()
         {
-            var controls = new VisualElement();
+            var controls = _adventureMobileControls = new VisualElement();
             controls.pickingMode = PickingMode.Position;
             controls.style.position = Position.Absolute;
             controls.style.left = 4; controls.style.right = 4; controls.style.bottom = 0;
@@ -766,6 +767,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventure()
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
+            RefreshAdventureViewport();
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (_adventureRadioOpen)
@@ -1150,7 +1152,7 @@ namespace Lobo.UnityRuntime
             }
 
             ClearAdventureCombat();
-            _estateActors.Clear();_estateGate=null;
+            _estateActors.Clear();_estateGate=null;ClearEstateScenery();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);

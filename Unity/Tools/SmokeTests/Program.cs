@@ -511,3 +511,6 @@ foreach(int reason in new[]{0,1,2})
     if(!night.Submit(suspect,reason) || night.verdict!=expected || night.Submit(variant,1))throw new Exception("Finality");
 }
 Check(true,"Night shift: 72 combinations of identity, rescue, witness and accusation");
+
+Check(LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?mode=adventure"), "direct adventure deep link");
+Check(!LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?room=ABCDE"), "room link does not select adventure");
