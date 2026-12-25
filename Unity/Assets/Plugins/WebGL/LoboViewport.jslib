@@ -3,6 +3,7 @@ mergeInto(LibraryManager.library, {
     var d=document.documentElement.dataset;d.loboAudioX=String(ax);d.loboAudioY=String(ay);d.loboDataX=String(dx);d.loboDataY=String(dy);d.loboBackX=String(bx);d.loboBackY=String(by);d.loboVoiceTestX=String(vx);d.loboVoiceTestY=String(vy);d.loboPreparedVoice=playing?"playing":"idle";d.loboControlAspect=String(aspect);d.loboControlPage=String(page);d.loboScene='night-settings';
   },
   LoboWebSettingsTarget: function(x,y,aspect) { var d=document.documentElement.dataset;d.loboSettingsX=String(x);d.loboSettingsY=String(y);d.loboSettingsAspect=String(aspect); },
+  LoboWebHomePanelState: function(collapsed,x,y,mascot) { var d=document.documentElement.dataset;d.loboHomeMenuCollapsed=String(collapsed);d.loboHomeToggleX=String(x);d.loboHomeToggleY=String(y);d.loboMascotVisible=String(mascot); },
   LoboWebSceneReady: function(state,x,y) {
     var root=document.documentElement;
     root.dataset.loboVisibleX=String(x);
@@ -16,7 +17,7 @@ mergeInto(LibraryManager.library, {
     try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }
   },
   LoboWebRenderScale: function () {
-    return window.loboRenderScale || 1;
+    var canvas=document.querySelector("#unity-canvas");var rect=canvas&&canvas.getBoundingClientRect();var measured=rect&&rect.width>0?canvas.width/rect.width:0;return Number.isFinite(measured)&&measured>0?measured:(window.loboRenderScale||1);
   },
   LoboWebResolutionMode: function () {
     return window.loboResolutionMode || 0;

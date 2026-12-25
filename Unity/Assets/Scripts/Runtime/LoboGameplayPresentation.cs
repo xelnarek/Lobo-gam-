@@ -15,7 +15,7 @@ namespace Lobo.UnityRuntime
         private void SwitchGameTab(int index)
         {
             if (_busy || _showSecret || _ballotOpen || !LoboClientRules.ModeTabs(_mode).Contains(index)) return;
-            _fileTab = Mathf.Clamp(index, 0, 5);
+            _fileTab = Mathf.Clamp(index, 0, 5);if(_collapseOnSelect)_gameNavCollapsed=true;
             NightVoice();
             if(_fileTab==2)TryCommonCue("interview-ready");
             if(_fileTab==5)TryCommonCue("report-ready");
@@ -25,6 +25,7 @@ namespace Lobo.UnityRuntime
 
         private void DrawGameNavigation()
         {
+            if(_gameNavCollapsed){_gameNav=null;FrameOffice();return;}
             var bar=new VisualElement();_gameNav=bar;
             bar.style.flexDirection=FlexDirection.Row;bar.style.flexWrap=Wrap.Wrap;bar.style.flexShrink=0;
             bar.style.alignSelf=Align.Center;bar.style.width=Length.Percent(100);bar.style.maxWidth=1040;
@@ -113,7 +114,7 @@ namespace Lobo.UnityRuntime
             Text(mode,title,15,true,accent);
             AddProgress(mode, done + " / " + total + (_mode == "solo_noir" ? " dowodów" : " ukończone"),done,total,accent);
             if (_fileTab == 0 || _fileTab == 5) Text(mode,instruction,13,false,_paper);
-            if(_fileTab==0&&!_busy)DrawModeVoice(mode,_mode);
+            if(_fileTab==0&&!_busy&&_contextHelp)DrawModeVoice(mode,_mode);
             Text(mode,LoboDirector.Dispatch(step),11,false,_muted);
             if (_fileTab != target && !_busy && !_hardcoreFailed)
                 Action(mode,"→ " + next,()=>{ if(_mode=="solo_noir") NavigateMissionStep(step); else SwitchGameTab(target); },true);
@@ -169,7 +170,7 @@ namespace Lobo.UnityRuntime
 
         private void DrawMissionShortcut(VisualElement parent)
         {
-            if (_fileTab==0 || _busy || _showSecret || _ballotOpen || _introActive || _hardcoreFailed) return;
+            if (!_contextHelp || _fileTab==0 || _busy || _showSecret || _ballotOpen || _introActive || _hardcoreFailed) return;
             var step=CurrentMissionStep();
             if (_fileTab==MissionTarget(step) || step==LoboMissionStep.Team) return;
             var strip=new VisualElement();

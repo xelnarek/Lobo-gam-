@@ -53,6 +53,9 @@ try {
   };
   await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'1','real capybara model loaded');
+  await clickVisible('loboHomeToggle');await scene('night-home-collapsed');
+  await clickVisible('loboHomeToggle');await scene('night-home');
   const settingsPage=async n=>page.waitForFunction(value=>document.documentElement.dataset.loboScene==='night-settings'&&document.documentElement.dataset.loboControlPage===String(value),n,{timeout:90000});
   await clickVisible('loboSettings');await settingsPage(0);
   await clickVisible('loboAudio');await settingsPage(1);

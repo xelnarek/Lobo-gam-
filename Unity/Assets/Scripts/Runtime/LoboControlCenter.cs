@@ -8,6 +8,20 @@ namespace Lobo.UnityRuntime
     {
         private bool _networkPolishVoice;
         private int _controlPage;
+        private int _interfacePreset,_panelWidthPreset;
+        private bool _collapseOnSelect,_showMascot=true,_contextHelp=true;
+        private bool _menuNavCollapsed,_gameNavCollapsed,_homeMenuCollapsed;
+        private void LoadInterfaceOptions(){
+            _interfacePreset=Mathf.Clamp(PlayerPrefs.GetInt("lobo.ui_scale",0),0,3);
+            _panelWidthPreset=Mathf.Clamp(PlayerPrefs.GetInt("lobo.panel_width",0),0,3);
+            _collapseOnSelect=PlayerPrefs.GetInt("lobo.collapse_nav",0)==1;
+            _showMascot=PlayerPrefs.GetInt("lobo.mascot",1)==1;
+            _contextHelp=PlayerPrefs.GetInt("lobo.context_help",1)==1;
+        }
+        private void ToggleSectionNavigation(){
+            if(_screen=="menu"){_menuNavCollapsed=!_menuNavCollapsed;RefreshMenuKeepingScroll();}
+            else if(_screen=="game"){_gameNavCollapsed=!_gameNavCollapsed;ShowGame();}
+        }
         private Label _deviceVoiceStatus;
         private Button _controlAudioTab,_controlDataTab,_controlBackButton,_controlVoiceTest;
         private readonly string[] _controlTitles={"Rozgrywka","Dźwięk","Grafika","Dane gracza"};
@@ -103,6 +117,7 @@ namespace Lobo.UnityRuntime
 
         private void DrawUnifiedSubmenu(VisualElement body)
         {
+            if(_menuNavCollapsed){_menuNav=null;FrameOffice();return;}
             var bar=new VisualElement();bar.style.flexDirection=FlexDirection.Row;bar.style.flexShrink=0;bar.style.paddingTop=3;bar.style.paddingBottom=3;bar.style.paddingLeft=3;bar.style.paddingRight=3;
             bar.style.backgroundColor=Ink;bar.style.marginBottom=5;bar.style.borderBottomWidth=1;bar.style.borderBottomColor=ControlEdge;
             string[] labels={"Graj","Akta","Kamp.","Online","Profil","Opcje"};string[] icons={"player-play","folder","map","users","user","settings"};
@@ -180,6 +195,11 @@ namespace Lobo.UnityRuntime
         {
             OptionChoices(panel,"Jakość grafiki",new[]{"Auto","Wydajna","Kinowa"},Mathf.Clamp(_qualityProfile,0,2),i=>{_qualityProfile=i;PlayerPrefs.SetInt("lobo.graphics",i);PlayerPrefs.Save();ApplyGraphics();},"Auto dopasowuje efekty do urządzenia.");
             OptionSwitch(panel,"Ogranicz ruch i migotanie",_motionReduced,on=>{_motionReduced=on;PlayerPrefs.SetInt("lobo.still",on?1:0);PlayerPrefs.Save();ApplyGraphics();});
+            OptionChoices(panel,"Rozmiar elementów i tekstu",new[]{"Auto","Kompaktowy","Większy","Bardzo duży"},_interfacePreset,i=>{_interfacePreset=i;PlayerPrefs.SetInt("lobo.ui_scale",i);PlayerPrefs.Save();ScalePanel();FrameOffice();},"Skala menu niezależna od ostrości renderowania.");
+            OptionChoices(panel,"Szerokość panelu na komputerze",new[]{"Auto","Wąski / widok 3D","Szeroki","Pełny"},_panelWidthPreset,i=>{_panelWidthPreset=i;PlayerPrefs.SetInt("lobo.panel_width",i);PlayerPrefs.Save();FrameOffice();},"Na telefonie panel sam dopasowuje się do ekranu.");
+            OptionSwitch(panel,"Zwijaj zakładki po wyborze",_collapseOnSelect,on=>{_collapseOnSelect=on;PlayerPrefs.SetInt("lobo.collapse_nav",on?1:0);PlayerPrefs.Save();},"Pasek możesz zawsze pokazać ponownie w nagłówku.");
+            OptionSwitch(panel,"Kapibara na ekranie głównym",_showMascot,on=>{_showMascot=on;PlayerPrefs.SetInt("lobo.mascot",on?1:0);PlayerPrefs.Save();});
+            OptionSwitch(panel,"Podpowiedzi kontekstowe",_contextHelp,on=>{_contextHelp=on;PlayerPrefs.SetInt("lobo.context_help",on?1:0);PlayerPrefs.Save();},"Dodatkowe wskazówki do narzędzi śledczych; nie ujawniają sprawcy.");
             #if UNITY_WEBGL && !UNITY_EDITOR
             int current=Mathf.Clamp(LoboWebResolutionMode(),0,3),selected=current;
             Button apply=null;

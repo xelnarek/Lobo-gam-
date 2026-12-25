@@ -110,6 +110,9 @@ Check(LoboClientRules.ActionRisk(3,5,0)=="NISKIE"&&LoboClientRules.ActionRisk(20
 Check(!LoboClientRules.TableEvidenceReady(3,3,0,0,0,false)&&LoboClientRules.TableEvidenceReady(3,3,1,0,0,false),"table mode investigates before first vote");
 Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&LoboRoomRules.CanOpenBallot(2,4,1),"online players investigate before voting");
 Check(LoboClientRules.ModeGuideResource("solo_action")=="Narration/Mode/action"&&LoboClientRules.ModeGuideResource("secret text")=="","prepared rules narration has a fixed public mapping");
+Check(LoboControlPolicy.InterfaceScale(1366,768,1)<LoboControlPolicy.InterfaceScale(1366,768,0)&&LoboControlPolicy.InterfaceScale(1366,768,2)>LoboControlPolicy.InterfaceScale(1366,768,0),"UI scale presets genuinely change logical element size");
+Check(320/LoboControlPolicy.InterfaceScale(320,640,3)>=319,"large type never pushes narrow phone below usable width");
+Check(LoboControlPolicy.PanelFraction(1300,720,false,1)<LoboControlPolicy.PanelFraction(1300,720,false,0)&&LoboControlPolicy.PanelFraction(1300,720,false,3)==1,"panel width options preserve 3D or offer full-width reading");
 Check(LoboClientRules.UiScale(1366,768)<=1.2f && LoboClientRules.UiScale(1920,1080)<=1.35f,"desktop auto-scale leaves real room for the investigation");
 Check(LoboClientRules.ModeTabs("solo_action").SequenceEqual(new[]{0,4,5}) && LoboClientRules.ModeTabs("solo_interrogate").SequenceEqual(new[]{0,4,5}),"fixed challenges keep only the relevant tabs");
 Check(LoboClientRules.ModeTabs("solo_noir").Length==6 && LoboClientRules.ModeTabs("pass_play").Length==6,"investigation and table mode retain evidence and lab");
@@ -395,6 +398,9 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interroga
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
 
 // A photograph alone is not evidence; old one-angle click-through must fail.
+var assistance=new LoboNightCase();
+Check(assistance.UseHint(0).Length>0 && assistance.hints==1 && !assistance.IsPrepared(0) && assistance.UseHint(0)=="" && assistance.UseHint(2)=="","hints are optional, local, once per item, and cannot solve evidence");
+Check(assistance.UseHint(1).Length>0 && assistance.MoveTo(1) && assistance.UseHint(2).Length>0 && assistance.hints==3 && !assistance.CanHint(3) && assistance.Valid,"hint allowance persists globally across zones");
 var interactive=new LoboNightCase();
 Check(!interactive.Photograph(LoboNightCase.Tape,0),"unexamined tape cannot be registered by a photo");
 Check(!interactive.TuneRecorder(0) && interactive.TuneRecorder(1) && interactive.Photograph(0,0),"recorder requires selecting the matching audio segment");
