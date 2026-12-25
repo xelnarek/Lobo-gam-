@@ -264,6 +264,19 @@ namespace Lobo.UnityRuntime
             p.santaFound=true;p.santaGiftClaimed=true;return true;
         }
 
+        // Tomasz's optional neighbourhood thread: a recoverable lost prop, not a whistle.
+        public static bool StartTomaszPistolQuest(LoboAdventureProgress progress)
+        {
+            if(progress==null || progress.tomaszQuestStarted || progress.tomaszQuestDone)return false;
+            progress.tomaszQuestStarted=true;return true;
+        }
+
+        public static bool RecoverTomaszPistol(LoboAdventureProgress progress)
+        {
+            if(progress==null || !progress.tomaszQuestStarted || progress.tomaszQuestDone)return false;
+            progress.tomaszQuestDone=true;return true;
+        }
+
         public static readonly string[] ParkFoxRewards = {
             "Moneta 2 zł", "Bateria do latarki", "Klucz do piwnicy 7B",
             "Kulka z automatu", "Przysmak dla Kluski"
@@ -390,8 +403,8 @@ namespace Lobo.UnityRuntime
                 entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
             if(progress.parkFountainReported)entries.Add("Fontanna w parku: zgłoszenie przyjęte. Numer sprawy 000/bezterminowo.");
-            if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
-            else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
+            if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał zgubiony pistolet. Kluska zamknęła trop przy ławce.");
+            else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił pistolet. Kluska może wywęszyć go przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

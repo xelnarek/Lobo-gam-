@@ -1,8 +1,0 @@
-# LOBO — polish pass: operational flow, visual detail and safe narration
-Reference research: The Case of the Golden Idol (free exploration, deduction instead of arbitrary hints), Return of the Obra Dinn (spatial investigation and coherent art direction), The Operator (useful evidence tools instead of dashboard decoration). References: https://www.playstack.com/games/goldenidol/ ; https://obradinn.com/media/prerelease.html ; https://store.steampowered.com/app/1771980/The_Operator/ .
-LOBO keeps its own stories, art, names and scoring. No copied proprietary assets, scripts or text.
-1. Local modes get one contextual recommended next step, never a forced answer: terrain -> witness -> lab -> board -> verdict. Action mode retains tactical scenes; interrogation retains timer; Pass & Play retains private roles and ballot. No recommendation reveals a sealed solution.
-2. Visually meaningful field station: import two compact CC0 3D props (industrial lamp, CCTV camera) with 1K albedo, no runtime downloads. Light and framing emphasize the selected evidence without increasing mobile shadow overhead.
-3. Improve Polish narration: respect subtitle/mute/private/timed state for all replay paths. Free archive hosts cannot send paid TTS API requests; prepared Polish clips remain supported, text remains readable. No generated audio until Sound is available. Voice volume changes apply immediately.
-4. Resolution: preserve existing bounded render target budget and show clarity/performance guidance. No unsupported automatic GPU settings.
-5. Verify core/hosting/Unity WebGL and production Cloudflare separately. Existing secrets are checked by name/status only, never exposed. No new paid service.
