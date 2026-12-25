@@ -31,6 +31,8 @@ namespace Lobo.UnityRuntime
         private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models,string focus,int entrance,int estateClues);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureHud(float missionBottom,float promptTop,float ix,float iy,int combat,int modal,int expanded,float tx,float ty,string action);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureDialogue(float ax,float ay,float cx,float cy);
         #endif
 
         private void PublishAdventureStart(VisualElement panel,Button start)
@@ -62,6 +64,8 @@ namespace Lobo.UnityRuntime
                 LoboWebAdventureHud((_adventureMissionPanel?.worldBound.yMax??0)/Mathf.Max(1,NH),
                     (_adventurePromptPanel?.worldBound.yMin??NH)/Mathf.Max(1,NH),
                     interact.x,interact.y,_adventureInCombat?1:0,_adventureRadioOpen?1:0,_adventureTaskExpanded?1:0,task.x,task.y,_adventureInteractControl?.text??"");
+                var answer=ControlTarget(_adventureDialogChoice);var close=ControlTarget(_adventureDialogClose);
+                LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y);
                 LoboWebSceneReady("adventure-active",point.x,point.y);
             }).Every(250);
             #endif

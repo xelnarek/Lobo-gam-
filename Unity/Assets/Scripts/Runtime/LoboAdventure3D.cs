@@ -130,6 +130,8 @@ namespace Lobo.UnityRuntime
         private float _adventureCameraOldFov;
         private float _adventureCameraOldNear;
         private float _adventureCameraOldFar;
+        private CameraClearFlags _adventureCameraOldClear;
+        private Color _adventureCameraOldBackground;
         private bool _adventureOldFog;
         private Color _adventureOldFogColor;
         private FogMode _adventureOldFogMode;
@@ -279,6 +281,7 @@ namespace Lobo.UnityRuntime
                 _adventureCameraOldFov = _office.fieldOfView;
                 _adventureCameraOldNear = _office.nearClipPlane;
                 _adventureCameraOldFar = _office.farClipPlane;
+                _adventureCameraOldClear=_office.clearFlags;_adventureCameraOldBackground=_office.backgroundColor;
             }
 
             _adventureYaw = _adventureProgress.playerYaw;
@@ -606,6 +609,7 @@ namespace Lobo.UnityRuntime
                 _office.transform.localPosition = _adventureCameraOffset;
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
                 _office.fieldOfView = 64f;
+                _office.clearFlags=CameraClearFlags.SolidColor;_office.backgroundColor=new Color(.055f,.075f,.115f);
                 _office.nearClipPlane = .08f;
                 _office.farClipPlane = 90f;
                 _office.enabled = true;
@@ -625,6 +629,7 @@ namespace Lobo.UnityRuntime
         }
 
         private Button _adventureTaskToggle,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
+        private Button _adventureDialogChoice,_adventureDialogClose;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
         private bool _adventureTaskExpanded;
@@ -701,6 +706,7 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=DisplayStyle.None;
             var actions=_adventureActionRow=new VisualElement{pickingMode=PickingMode.Ignore};
             actions.style.flexDirection=FlexDirection.Row;actions.style.flexWrap=Wrap.Wrap;actions.style.justifyContent=Justify.Center;
+            actions.style.width=Length.Percent(100);actions.style.maxWidth=360;
             promptPanel.Add(actions);
             _adventureInteractControl=AdventureAction(actions,"ZBADAJ",TryAdventureInteract,true);
             _adventureStrikeControl=AdventureAction(actions,"UDERZ",TryAdventureStrike);
@@ -903,7 +909,7 @@ namespace Lobo.UnityRuntime
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=!modal&&_adventureTouchMode?DisplayStyle.Flex:DisplayStyle.None;
             if(modal){
                 if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.None;
-                ResetAdventureTouch();return;
+                ResetAdventureTouch();UpdateAdventureCamera();return;
             }
             if (Input.GetKeyDown(KeyCode.Q)) TryAdventureStrike();
             if (Input.GetKeyDown(KeyCode.Space)) TryAdventureDodge();
@@ -1290,6 +1296,7 @@ namespace Lobo.UnityRuntime
                 _office.fieldOfView = _adventureCameraOldFov;
                 _office.nearClipPlane = _adventureCameraOldNear;
                 _office.farClipPlane = _adventureCameraOldFar;
+                _office.clearFlags=_adventureCameraOldClear;_office.backgroundColor=_adventureCameraOldBackground;
             }
 
             ResetAdventureTouch();

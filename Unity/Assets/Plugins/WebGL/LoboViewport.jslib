@@ -22,6 +22,7 @@ mergeInto(LibraryManager.library, {
     d.loboAdventureTaskExpanded=String(expanded);d.loboAdventureTaskX=String(tx);d.loboAdventureTaskY=String(ty);
     d.loboAdventureAction=UTF8ToString(action);
   },
+  LoboWebAdventureDialogue: function(ax,ay,cx,cy) {var d=document.documentElement.dataset;d.loboAdventureAnswerX=String(ax);d.loboAdventureAnswerY=String(ay);d.loboAdventureCloseX=String(cx);d.loboAdventureCloseY=String(cy);},
   LoboWebAdventureTarget: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureX=String(x);d.loboAdventureY=String(y); },
   LoboWebIntroMedia: function(prepared,playing,seconds) { var d=document.documentElement.dataset;d.loboIntroPrepared=String(prepared);d.loboIntroPlaying=String(playing);d.loboIntroSeconds=String(seconds); },
   LoboWebSceneReady: function(state,x,y) {

@@ -140,7 +140,7 @@ namespace Lobo.UnityRuntime
         private int _neighborStop;
         private float _neighborWait;
         private static readonly Vector3[] NeighborRoute={
-            new Vector3(-6.3f,0,-33.5f),new Vector3(-4.9f,0,-34.9f),new Vector3(-3.1f,0,-32.9f)
+            new Vector3(-6.3f,0,-33.5f),new Vector3(-5.3f,0,-34.9f),new Vector3(-5.25f,0,-32.9f)
         };
         private void BuildNeighborhoodCharacters()
         {
@@ -156,7 +156,7 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Garaż / brama segmentowa",new Vector3(3.85f,1.16f,-23),new Vector3(.12f,2.3f,3.10f),steel);
             for(int i=1;i<7;i++)
                 _adventureCreateBlock("Garaż / prowadnica",new Vector3(3.76f,i*.30f,-23),new Vector3(.05f,.035f,3.05f),roof,false);
-            EstateSign("GARAŻ MICHAŁA",new Vector3(3.73f,2.48f,-23),.15f);
+            EstateSign("GARAŻ MICHAŁA",new Vector3(3.73f,2.48f,-23),.15f,90);
             _adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
             AdventureTarget("Skrzynka Michała","estate-garage","Zamek szyfrowy: odczytaj cztery cyfry z zeznań.",
                 new Vector3(3.20f,.97f,-21.6f),new Vector3(.49f,.22f,.40f),steel);

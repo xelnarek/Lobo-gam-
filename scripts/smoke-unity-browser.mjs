@@ -84,6 +84,8 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAction==='ROZMAWIAJ',{},{timeout:10000});
   await clickVisible('loboAdventureInteract');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await clickVisible('loboAdventureAnswer');
+  await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&2)===2,{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-dialogue.png',timeout:60000});
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
@@ -172,6 +174,23 @@ try {
   await touch.waitForFunction(()=>{const d=document.documentElement.dataset;return d.loboAdventureFocus==='estate-list'&&Number(d.loboAdventureInteractX)>0&&d.loboAdventureAction==='ZBADAJ';},{},{timeout:20000});
   await tap('loboAdventureInteract');
   await touch.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
+  const walkTouch=async(dx,dy,condition)=>{
+    const pad=await stick('Move');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pad.x,y:pad.y}]});
+    try{
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:pad.x+dx*pad.radius*.80,y:pad.y+dy*pad.radius*.80}]});
+      await touch.waitForFunction(condition,{},{timeout:20000});
+    }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  };
+  await walkTouch(-1,0,()=>Number(document.documentElement.dataset.loboAdventurePlayerX)<-3.85);
+  await walkTouch(0,-1,()=>document.documentElement.dataset.loboAdventureFocus==='estate-halina');
+  await tap('loboAdventureInteract');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await tap('loboAdventureAnswer');
+  await touch.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&2)===2,{},{timeout:15000});
+  await touch.screenshot({path:'/tmp/lobo-adventure-mobile-dialogue.png',timeout:60000});
+  await tap('loboAdventureClose');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0'&&Number(document.documentElement.dataset.loboAdventureMoveRadius)>0,{},{timeout:15000});
   const lookPad=await stick('Look'),yaw=Number(await touch.locator('html').getAttribute('data-lobo-adventure-yaw'));
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:lookPad.x,y:lookPad.y}]});
   try{
