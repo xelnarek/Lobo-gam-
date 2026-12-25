@@ -25,6 +25,7 @@ namespace Lobo.UnityRuntime
         private bool _ownsActiveClip;
         private int _generation;
 
+        public bool PreparedPlaybackActive => _source!=null && _activeClip!=null && !_ownsActiveClip && _source.isPlaying;
         public bool PreparedNarrationAvailable => Resources.Load<TextAsset>("Narration/index") != null;
         private bool TryGetPrepared(string resourceKey,string expectedText,out AudioClip clip)
         {

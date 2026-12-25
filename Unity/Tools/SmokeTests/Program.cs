@@ -19,6 +19,11 @@ var resetKeys=LoboControlPolicy.HistoryKeys(false);
 Check(resetKeys.Contains("lobo.cases")&&resetKeys.Contains("lobo.best")&&resetKeys.Contains(LoboCampaignStore.PrefsKey)&&!resetKeys.Contains(LoboSaveStore.PrefsKey)&&!resetKeys.Contains("lobo.night.v1")&&!resetKeys.Contains("lobo.graphics"),"reset only history and preserve active cases and settings");
 Check(LoboControlPolicy.HistoryKeys(true).Contains("lobo.night.v1"),"completed separate night case can be cleared with history");
 
+Check(LoboNightCase.NarrationResource(LoboNightCase.OpeningNarration)=="Narration/Night/opening", "exact opening caption selects the bundled narrator");
+Check(LoboNightCase.NarrationResource(LoboNightCase.AlarmNarration)=="Narration/Night/alarm", "alarm choice has an exact bundled recording");
+Check(LoboNightCase.NarrationResource("prywatny tekst gracza")=="" && LoboNightCase.NarrationResource(LoboNightCase.OpeningNarration+"?")=="", "arbitrary text never selects a mismatched prepared clip");
+Check(LoboNightCase.SuspectRoles.Length==3 && LoboNightCase.SuspectRoles.Distinct().Count()==3,"all three suspects have distinct readable roles");
+
 var full = new CaseSession();
 Check(full.ActionsRemaining == 10, "case starts with a finite action budget");
 Check(full.SearchLocation("archive").Success, "archive search reveals financial evidence");

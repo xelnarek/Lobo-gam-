@@ -1,6 +1,6 @@
 mergeInto(LibraryManager.library, {
-  LoboWebControlCenterReady: function(page,ax,ay,dx,dy,bx,by,aspect) {
-    var d=document.documentElement.dataset;d.loboAudioX=String(ax);d.loboAudioY=String(ay);d.loboDataX=String(dx);d.loboDataY=String(dy);d.loboBackX=String(bx);d.loboBackY=String(by);d.loboControlAspect=String(aspect);d.loboControlPage=String(page);d.loboScene='night-settings';
+  LoboWebControlCenterReady: function(page,ax,ay,dx,dy,bx,by,vx,vy,playing,aspect) {
+    var d=document.documentElement.dataset;d.loboAudioX=String(ax);d.loboAudioY=String(ay);d.loboDataX=String(dx);d.loboDataY=String(dy);d.loboBackX=String(bx);d.loboBackY=String(by);d.loboVoiceTestX=String(vx);d.loboVoiceTestY=String(vy);d.loboPreparedVoice=playing?"playing":"idle";d.loboControlAspect=String(aspect);d.loboControlPage=String(page);d.loboScene='night-settings';
   },
   LoboWebSettingsTarget: function(x,y,aspect) { var d=document.documentElement.dataset;d.loboSettingsX=String(x);d.loboSettingsY=String(y);d.loboSettingsAspect=String(aspect); },
   LoboWebSceneReady: function(state,x,y) {

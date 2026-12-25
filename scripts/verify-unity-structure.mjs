@@ -219,3 +219,13 @@ assert.ok(shell.includes("StyleRebornField") && desk.includes("StyleRebornField(
 assert.ok(shell.includes("DrawControlCenter(body)") && controls.includes("OptionSwitch") && controls.includes("OptionStepper"),"settings must use native compact controls rather than default sliders/toggles");
 assert.ok(controls.includes("ConfirmHistoryReset(false)")&&controls.includes("LoboControlPolicy.HistoryKeys(closed)"),"confirmed local history reset wired without deleting active saves");
 assert.ok(build.includes("PlayerVoice.js.txt") && webBridge.includes("LoboDeviceVoiceStatus"),"voice availability and asynchronous playback must be wired");
+
+const nightCase=read('Unity/Assets/Scripts/Runtime/LoboNightCase.cs');
+for(const [id,constant] of [['opening','Opening'],['alarm','Alarm'],['studio','Studio'],['corridor','Corridor']]){
+  const path='Unity/Assets/Resources/Narration/Night/'+id;
+  const expected=nightCase.match(new RegExp('public const string '+constant+'Narration="([^"\\r\\n]+)";'))?.[1];
+  assert.ok(expected && read(path+'_text.txt').trim()===expected,'caption must exactly match prepared '+id+' audio');
+  const audio=readFileSync(path+'.ogg');
+  assert.ok(audio.length>10000 && audio.subarray(0,4).toString()==='OggS' && existsSync(path+'.ogg.meta'),'real Unity AudioClip asset missing: '+id);
+}
+assert.ok(controls.includes('aidocmaker.com')&&controls.includes('LoboNightCase.OpeningNarration'),'visible attribution and real prepared test clip required');
