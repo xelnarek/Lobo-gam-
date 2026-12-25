@@ -43,26 +43,36 @@ dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTe
 
 These .NET tests exercise only the deterministic sample rules. They do not replace opening the project in Unity Editor or building and testing a real WebGL player.
 
-## Przygoda 3D — Joanna i Kluska
+## Przygoda 3D — „Dwie godziny po bułkach”
 
-Osobny rozdział przygodowy „02:19 — Martwa Antena” uruchamia się z głównego menu. Joanna jest sterowaną przez gracza detektywką w płaszczu; Kluska to trójwymiarowa, animowana towarzyszka. Rozdział ma własne cele, interakcje, świat 3D i zapis `lobo.adventure.v1`. Nie zmienia stanu dotychczasowych spraw, punktacji, zapisów kampanii ani pokoi sieciowych.
+Przygoda jest drugą, niezależną produkcją w kliencie Unity. Osobny wybór uruchamia **Tajne Akta** albo **Przygodę 3D**. Nie współdzieli zapisu, punktacji ani stanu multiplayera. Postęp nowej gry zapisuje się pod `lobo.adventure.v1`.
 
-### Jednorazowe przygotowanie modeli
+### Rozdział I: Wrocławskie osiedle → Martwa Antena
 
-1. W Unity Asset Store dodaj do projektu darmowy pakiet **3D Stylized Animated Dogs Kit** (B Bublisher). Zawiera rigowane psy, w tym model „Cur”, oraz animacje. Projekt używa Built-in Render Pipeline.
-2. Poczekaj na zakończenie importu pakietu.
-3. W Unity wybierz **LOBO → Przygoda 3D → Pobierz Joannę i przygotuj Kluskę**. Edytor pobierze model detektywki z 1DesignTool do `Assets/Resources/Adventure/Joanna.glb`, a glTFast zaimportuje go do Unity. Narzędzie odnajdzie model „Cur”, skaluje go do około 48 cm wysokości, przygotuje prefab Kluski i kontroler animacji.
-4. Po komunikacie o gotowości uruchom projekt. W menu wybierz **Przygoda 3D**.
+Joanna (Asia), pani detektyw w długim płaszczu, zabiera Kluskę na poszukiwanie Piotra, który nie wrócił z zakupów. Pierwsza lokacja to przechodnie osiedle z wielkiej płyty: ławka Haliny, kiosk/sklep, dozorca, monitoring, tablica ogłoszeń i trop zapachowy. Gracz zbiera listę zakupów, rozmawia ze świadkami, porównuje paragon z zeznaniami i koryguje zegar monitoringu. Kluska rozpoznaje szal Piotra i kieruje uwagę na dalszy trop.
 
-glTFast jest oficjalnym importerem Unity dla GLB/glTF. Model Joanny jest pobierany podczas konfiguracji edytora, a nie w trakcie gry. Surowe pliki zewnętrznych modeli nie są kopiowane do publicznego repozytorium.
+Po rozwiązaniu osi czasu otwiera się przejście do starej stacji nadawczej. Tam zaczyna się część „Martwa Antena”: bezpiecznik i rozdzielnia, dziennik konserwatora, kaseta, radio 98,4 MHz, dwa Cienie stacji oraz archiwum z aktami 02:17. Zapis zachowuje zebrane tropy, rozwiązanie pierwszej zagadki, zdrowie i pokonane zagrożenia.
+
+### Postacie i assety
+
+Modele są dołączone w `Assets/Resources/AdventureCC0/`; nie trzeba instalować dodatkowych paczek z Asset Store ani pobierać modeli podczas gry.
+
+- **Joanna** — rigowany model 3D z animacjami chodu i biegu. Warstwa proceduralnej geometrii dodaje długi, dwurzędowy płaszcz detektywa, wyłogi, pas, guziki i rękawy dopasowane do szkieletu.
+- **Kluska** — osobny rigowany model psa, przeskalowany do średniej wielkości suczki (około 53 cm w grze), z animacjami idle, walk, run, eat/węszenie i wag-tail. Nie jest skanem prawdziwego psa, tylko zoptymalizowaną reprezentacją postaci.
+- **Halina, sprzedawczyni i dozorca** — postacie 3D z animacjami idle/wave. Cienie mają chód, bieg, atak, reakcję na trafienie i animację pokonania.
+- **Otoczenie** — modele bloku, kiosku, lamp, palet, beczek i rur. Ściany, asfalt, beton, drewno i papier używają tekstur CC0 lub proceduralnych tekstur lokalnych.
+
+Modele postaci i rekwizyty z tego rozdziału są redystrybuowane na podstawie CC0 1.0. Źródła i autorzy znajdują się w `ASSET_CREDITS.md`. glTFast importuje GLB w Unity; w trakcie rozgrywki nie są potrzebne zewnętrzne żądania ani płatne usługi.
 
 ### Sterowanie
 
-- PC: WASD, przytrzymaj prawy przycisk myszy i poruszaj myszą, aby obracać kamerę; Shift — bieg; E — interakcja; F — latarka; Esc — powrót.
-- Telefon: ekranowe przyciski ruchu i obrotu kamery, przycisk Zbadaj, Latarka i Wyjdź.
-- Cel rozdziału: odnaleźć bezpiecznik, przywrócić zasilanie, zabezpieczyć dziennik i kasetę, ustawić 98,4 MHz i otworzyć archiwum.
+- **PC:** WASD — ruch, prawy przycisk myszy — obrót kamery, Shift — bieg, E — interakcja, F — latarka, Q — uderzenie obronne, Spacja — unik, Esc — wyjście.
+- **Telefon:** ekranowe przyciski ruchu i obrotu, Zbadaj, latarka, uderzenie i unik.
+- Kamera koliduje ze ścianami; ruch i widoczność są dostosowane do WebGL i kompaktowych ekranów.
 
-**Granica aktualnego etapu:** asset setup i kod rozdziału są w repozytorium, ale pełna kompilacja Unity/WebGL oraz kontrola animacji na PC i telefonie wymagają uruchomienia projektu w Unity Editor po imporcie paczki psa. Samo przejście testów reguł nie zastępuje testu sceny 3D.
+### Kontrola techniczna
+
+Workflow Unity sprawdza import wszystkich modeli, obecność rigów/klipów animacji oraz limit danych WebGL do 30 MiB. Testy domenowe obejmują kolejność tropów, blokadę przejścia, błędne odpowiedzi, wznowienie starego zapisu, walkę i otwieranie archiwum. Pełny build WebGL oraz test w przeglądarce muszą przejść przed publikacją nowego commita.
 
 ## Merged modules & recent expansions
 
