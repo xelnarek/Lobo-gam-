@@ -172,6 +172,8 @@ namespace Lobo.UnityRuntime
                 _adventureCameraRigVelocity=Vector3.zero;
                 _adventureCameraPositionVelocity=Vector3.zero;
                 _adventureCameraPitchVelocity=0f;
+                _adventureCameraPreviousPlayerPosition=_adventurePlayer.transform.position;
+                _adventureCameraHasPlayerSample=true;_adventureCameraGaitPhase=0f;
             }
             _adventureKluska.transform.position=_adventurePlayer.transform.position+new Vector3(-.75f,0,-.9f);
             if(_office!=null){_office.transform.localPosition=_adventureCameraOffset;_office.transform.localRotation=Quaternion.Euler(13,0,0);}
