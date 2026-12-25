@@ -84,6 +84,14 @@ namespace Lobo.UnityRuntime
 
         private void LeaveFieldScene(int tab)
         {
+            // Carry the actual secured packet into its next investigative station.
+            // A locked/unrevealed item must never become the selected usable clue.
+            var packet=FieldEvidence().FirstOrDefault(e=>e.id==_fieldSelectedId);
+            if (IsUsableEvidence(packet))
+            {
+                _selectedEvidenceId=packet.id;
+                if (tab==3) _labFirstEvidenceId=packet.id;
+            }
             ReleaseFieldScene();
             _fileTab = tab;
             ShowGame();
@@ -335,6 +343,8 @@ namespace Lobo.UnityRuntime
             Text(card,LoboFieldRules.DispatchLine(state),12,false,_amber);
             var b=Action(card,state==LoboFieldEvidenceState.Collected?"PODGLĄD KADRU / 0 AKCJI":"UDOKUMENTUJ I ODTAJNIJ / 1 AKCJA",SecureFieldEvidence,true);
             b.SetEnabled(LoboFieldRules.Cost(state)>=0);
+            if(state==LoboFieldEvidenceState.Collected)
+                Action(card,"PRZENIEŚ DOWÓD DO LABORATORIUM",()=>LeaveFieldScene(3),true);
             if(_fieldPhoto!=null)
             {
                 var img=new Image{image=_fieldPhoto,scaleMode=ScaleMode.ScaleToFit};

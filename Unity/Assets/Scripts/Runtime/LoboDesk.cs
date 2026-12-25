@@ -802,9 +802,11 @@ namespace Lobo.UnityRuntime
                     _suspicion = Mathf.Clamp(_suspicion + current.SuspicionDelta, 0, 100);
                     _score = Mathf.Clamp(_score + current.ScoreDelta, 0, 1000);
                     _dispatchPressLine = current.PressLine;
+                    string dryRemark = LoboStoryEngine.BuildDryRemark("dispatch", _dispatchAct, current.Id, true);
+                    string outcomeWithTone = current.Outcome + " " + dryRemark;
                     _dispatchSummary = string.IsNullOrEmpty(_dispatchSummary)
-                        ? current.Outcome
-                        : _dispatchSummary + " " + current.Outcome;
+                        ? outcomeWithTone
+                        : _dispatchSummary + " " + outcomeWithTone;
                     _dispatch = _dispatchSummary;
                     if (_dispatchAct == 1) _dispatchAct1Choice = current.Id;
                     else if (_dispatchAct == 2) _dispatchAct2Choice = current.Id;
@@ -883,8 +885,16 @@ namespace Lobo.UnityRuntime
                     Action(card, option, () =>
                     {
                         _nightFileChoice = option;
-                        _actionNotes.Add("Wątek poboczny — " + title + ": " + (option == answer ? "trafny trop" : "fałszywy trop") + " (" + option + ").");
+                        bool sideCaseSolved = option == answer;
+                        LoboSideCaseImpact impact = LoboStoryEngine.EvaluateSideCase(sideCaseSolved);
+                        _score = Mathf.Clamp(_score + impact.ScoreDelta, 0, 1000);
+                        _heat = Mathf.Clamp(_heat + impact.HeatDelta, 0, 100);
+                        _suspicion = Mathf.Clamp(_suspicion + impact.SuspicionDelta, 0, 100);
+                        _nerves = Mathf.Clamp(_nerves + impact.NervesDelta, 0, 100);
+                        _timePenaltySeconds = Mathf.Clamp(_timePenaltySeconds + impact.TimePenaltyDelta, 0, 7200);
+                        _actionNotes.Add("Wątek poboczny — " + title + ": " + (sideCaseSolved ? "trafny trop" : "fałszywy trop") + " (" + option + "). " + impact.Summary);
                         _audio?.PlayStamp();
+                        SaveCurrentProgress();
                         ShowGame();
                     });
                 }
@@ -896,6 +906,7 @@ namespace Lobo.UnityRuntime
                 bool solved = _nightFileChoice == answer;
                 Text(card, solved ? "TRAFNY TROP  /  " + _nightFileChoice : "FAŁSZYWY TROP  /  " + _nightFileChoice, 14, true, solved ? _amber : new Color(.92f, .42f, .34f));
                 Text(card, solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: " + answer + ". " + clue, 13, false, _paper);
+                Text(card, LoboStoryEngine.BuildDryRemark(_mode, 0, "", solved), 12, true, _muted);
                 if (solved && string.IsNullOrEmpty(_nightFileResolution))
                 {
                     Action(card, "PRZEKAŻ PRASIE", () => { _nightFileResolution = "Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); }, true);
@@ -903,7 +914,7 @@ namespace Lobo.UnityRuntime
                 }
                 if (!string.IsNullOrEmpty(_nightFileResolution)) Text(card, _nightFileResolution, 13, true, _amber);
             }
-            Text(card, "Osobna zagadka na tym urządzeniu. Nie zmienia wyniku sprawy ani biegu zegara.", 10, false, _muted);
+            Text(card, "Wynik zagadki wpływa na punktację, presję, podejrzenia i czas całego śledztwa.", 10, false, _muted);
         }
 
         private void DrawIntroSequence(VisualElement body)
@@ -1419,6 +1430,22 @@ namespace Lobo.UnityRuntime
                 Action(card, "KOPIUJ / UDOSTĘPNIJ ZAPROSZENIE", OpenRemoteInvite, true);
                 Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 15, true, _amber);
                 Text(card, OnlinePlayerRequirement(_remoteRoom.Mode), 13, false, _muted);
+                if (_remoteRoom.Phase == "lobby")
+                {
+                    LoboRoomReadiness readiness = LoboRoomRules.Evaluate(
+                        _remoteRoom.Mode, _remoteRoom.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }),
+                        _remoteIdentity != null ? _remoteIdentity.Uid : "", _remoteRoom.HostUid);
+                    var readyCard = Surface(card, "Gotowość lobby");
+                    Text(readyCard,
+                        "AKTYWNI  " + readiness.ActivePlayers + " / " + readiness.MinimumPlayers + "–" + readiness.MaximumPlayers
+                        + "     OBSERWATORZY  " + readiness.Spectators,
+                        13, true, readiness.CanStart ? new Color(.46f,.82f,.57f) : _amber);
+                    Text(readyCard, readiness.Message, 12, false, _muted);
+                    Text(readyCard, readiness.IsHost
+                        ? "Masz uprawnienia gospodarza. Start odblokuje się po zebraniu wymaganego składu."
+                        : "Jesteś uczestnikiem. Gospodarz kontroluje rozpoczęcie i przebieg rund.",
+                        11, false, _paper);
+                }
                 foreach (var pl in _remoteRoom.Players)
                     Text(card, (pl.IsHost ? "★ " : "• ") + pl.Nick + (pl.IsSpectator ? " (obserwator)" : ""), 12, false, _paper);
 
@@ -1428,7 +1455,12 @@ namespace Lobo.UnityRuntime
                 card.Add(actionRow);
                 Action(actionRow, "ODŚWIEŻ STAN", () => PollRemoteRoomNow());
                 if (isHost && _remoteRoom.Phase == "lobby")
-                    Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true).SetEnabled(!_remoteBusy && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
+                {
+                    LoboRoomReadiness readiness = LoboRoomRules.Evaluate(
+                        _remoteRoom.Mode, _remoteRoom.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }), _remoteIdentity.Uid, _remoteRoom.HostUid);
+                    Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true)
+                        .SetEnabled(!_remoteBusy && readiness.CanStart && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
+                }
                 if (_remoteRoom.CaseFile != null)
                 {
                     var dossier = _remoteRoom.CaseFile;
@@ -1756,6 +1788,15 @@ namespace Lobo.UnityRuntime
 
         private void CreateRemoteRoomFlow()
         {
+            string nickname = LoboRoomRules.NormalizeNickname(_remoteNickInput);
+            if (!LoboRoomRules.IsValidNickname(nickname))
+            {
+                _remoteStatus = "Pseudonim musi mieć co najmniej 2 znaki.";
+                ShowMenu();
+                return;
+            }
+            _remoteNickInput = nickname;
+            _onlineModeIndex = Mathf.Clamp(_onlineModeIndex, 0, _onlineModes.Length - 1);
             EnsureRemoteIdentity(id =>
             {
                 _remoteBusy = true;
@@ -1769,6 +1810,15 @@ namespace Lobo.UnityRuntime
 
         private void JoinRemoteRoomFlow()
         {
+            string nickname = LoboRoomRules.NormalizeNickname(_remoteNickInput);
+            if (!LoboRoomRules.CanJoin(_remoteRoomCodeInput, nickname))
+            {
+                _remoteStatus = "Sprawdź kod pokoju (5 znaków) i pseudonim (minimum 2 znaki).";
+                ShowMenu();
+                return;
+            }
+            _remoteNickInput = nickname;
+            _remoteRoomCodeInput = _remoteRoomCodeInput.Trim().ToUpperInvariant();
             EnsureRemoteIdentity(id =>
             {
                 _remoteBusy = true;
@@ -1866,10 +1916,15 @@ namespace Lobo.UnityRuntime
             }
             var players = room.Players.Where(p => !p.IsSpectator).Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray();
             bool duo = room.Mode.StartsWith("duo_", StringComparison.Ordinal);
-            int minimum = LoboClientRules.OnlineMinimumPlayers(room.Mode);
-            if (players.Length < minimum || players.Length > (duo ? 2 : 12))
+            LoboRoomReadiness readiness = LoboRoomRules.Evaluate(room.Mode, room.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }), host.Uid, room.HostUid);
+            if (!readiness.CanStart)
             {
-                RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + minimum + " do 12 osób.");
+                RemoteInvestigationFailed(readiness.Message);
+                return;
+            }
+            if (players.Length < readiness.MinimumPlayers || players.Length > readiness.MaximumPlayers)
+            {
+                RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + readiness.MinimumPlayers + " do " + readiness.MaximumPlayers + " osób.");
                 return;
             }
             var request = new LoboIntroRequest

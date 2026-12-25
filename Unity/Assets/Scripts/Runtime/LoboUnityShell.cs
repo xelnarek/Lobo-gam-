@@ -1562,6 +1562,17 @@ namespace Lobo.UnityRuntime
                 });
                 card.Add(approach);
 
+                bool hasCorroboration = _boardThreads.Any(thread =>
+                    thread != null && string.Equals(thread.SuspectId, suspect.id, StringComparison.Ordinal));
+                LoboInterviewForecast forecast = LoboStoryEngine.ForecastApproach(
+                    GetWitnessState(suspect.id), _approach, hasCorroboration);
+                Text(card, "PROGNOZA TAKTYKI  /  " + forecast.Heading.ToUpperInvariant(),
+                    11, true, forecast.RiskLevel >= 3 ? new Color(.96f,.42f,.30f) : _amber);
+                Text(card, forecast.Guidance, 12, false, _muted);
+                Text(card, "Przewidywany wzrost stresu świadka: +" + forecast.StressDelta
+                    + " · ryzyko: " + (forecast.RiskLevel == 0 ? "niskie" : forecast.RiskLevel == 1 ? "umiarkowane" : forecast.RiskLevel == 2 ? "wysokie" : "bardzo wysokie"),
+                    11, true, _paper);
+
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.flexWrap = Wrap.Wrap;
