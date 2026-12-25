@@ -93,3 +93,6 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 ### Menu przygody
 - W menu odsłonięto scenę 3D biura Unity z ruchem kamery i działającym oświetleniem. Zgrupowano ustawienia grafiki, efektów i trybu napisów. Test WebGL i układu jest wymagany.
+
+### Torba i tropy
+- Uporządkowano listę przedmiotów w czytelne karty, wyróżniono wybraną zakładkę i zawężono panel w poziomie. Usunięto wskazówki o walce z opisów dowodów.

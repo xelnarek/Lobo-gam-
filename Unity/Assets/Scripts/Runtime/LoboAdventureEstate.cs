@@ -241,36 +241,47 @@ namespace Lobo.UnityRuntime
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(4);panel.style.right=Length.Percent(4);
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:4);panel.style.right=Length.Percent(NW>NH?22:4);
             panel.style.top=5;panel.style.bottom=5;
             panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=8;
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
             _adventureHud.Add(panel);
+            var heading=AdventureLabel(panel,"JOANNA  /  AKTA W TERENIE",13,Ice,true);
+            heading.style.marginBottom=6;
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;panel.Add(scroll);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.style.marginTop=8;panel.Add(scroll);
+            Button bag=null,notes=null;
+            void SelectTab(bool items){
+                if(bag!=null)bag.style.backgroundColor=items?Gold:new Color(.063f,.11f,.16f,.94f);
+                if(notes!=null)notes.style.backgroundColor=items?new Color(.063f,.11f,.16f,.94f):Gold;
+                if(bag!=null)bag.style.color=items?Ink:Color.white;
+                if(notes!=null)notes.style.color=items?Color.white:Ink;
+            }
             void Close(){
                 panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
             }
             void Journal(){
-                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
                 if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
                 for(int i=entries.Length-1;i>=0;i--)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
             }
             void Items(){
-                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
                 var p=_adventureProgress;
                 void Item(string name,string use){
-                    Text(scroll,name,14,true,Gold);Text(scroll,use,13,false,_paper);
+                    var item=new VisualElement();item.style.paddingLeft=item.style.paddingRight=10;item.style.paddingTop=item.style.paddingBottom=7;
+                    item.style.marginBottom=6;item.style.backgroundColor=new Color(.055f,.095f,.12f,.92f);
+                    item.style.borderLeftWidth=2;item.style.borderLeftColor=Gold;scroll.Add(item);
+                    Text(item,name,14,true,Gold);Text(item,use,13,false,_paper);
                 }
                 if(p.courierStamped && (p.defeatedMask&1)==0){
-                    Item("Zwrot godziny  /  0000","Przekaż Cieniowi technika z odległości do 4 m. Musisz go widzieć.");
+                    Item("Zwrot godziny  /  0000","Potwierdzony przez kuriera dokument jest dowodem w sprawie.");
                     if(NearbyRecipient(0)!=null)Action(scroll,"ZWRÓĆ TECHNIKOWI GODZINĘ",()=>{Close();HandOverProof(0);},true);
                 }else if(p.estateSecretFound && !p.courierStamped && (p.defeatedMask&1)==0)
                     Item("Paragon 0000","Zanieś kurierowi przy placu zabaw. Kwit na jedną godzinę bez podpisu jest ważny przez zero minut.");
                 if(p.garageProof && (p.releasedMask&2)==0){
-                    bool canGive=(p.defeatedMask&2)==0;
-                    Item("Jedyna kalka  /  03",canGive?"Oddaj Strażnikowi z odległości do 4 m, żeby uniknąć walki. Mieszkańcy stracą dowód.":"Dowód dla mieszkańców bloku. Zachowaj go do finału.");
+                    Item("Jedyna kalka  /  03","Dowód dla mieszkańców bloku. Zachowaj go do finału.");
                     if(NearbyRecipient(1)!=null)Action(scroll,"ODDAJ JEDYNĄ KALKĘ",()=>{Close();HandOverProof(1);},true);
                 }
                 if((p.estateClues&LoboAdventureRules.EstateList)!=0){
@@ -290,8 +301,8 @@ namespace Lobo.UnityRuntime
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
                 if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
-            var bag=AdventureAction(row,"TORBA",Items,true);bag.style.flexGrow=1;
-            var notes=AdventureAction(row,"TROPY",Journal);notes.style.flexGrow=1;
+            bag=AdventureAction(row,"TORBA",Items,true);bag.style.flexGrow=1;
+            notes=AdventureAction(row,"TROPY",Journal);notes.style.flexGrow=1;
             var close=AdventureAction(row,"WRÓĆ",Close);close.style.flexGrow=1;
             Items();_audio?.PlayPaperFlip();
         }
