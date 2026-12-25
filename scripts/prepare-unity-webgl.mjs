@@ -20,8 +20,10 @@ function inspect(directory) {
   const result = {};
   const videoNames = readdirSync(join(directory,'Build')).filter(n=>/^adventure-intro-[a-f0-9]{12}\.mp4$/.test(n));
   if(videoNames.length>1)throw Error('Multiple adventure intro videos in a release');
+  const voices=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(n));
   const media=videoNames.map(n=>'Build/'+n);
-  for (const file of [...files,...(existsSync(join(directory,'cover.jpg')) ? ['cover.jpg'] : []),...media]) {
+  const voiceFiles=voices.map(n=>'Build/'+n);
+  for (const file of [...files,...(existsSync(join(directory,'cover.jpg')) ? ['cover.jpg'] : []),...media,...voiceFiles]) {
     const path = join(directory,file); regular(path);
     const data=readFileSync(path);
     if(media.includes(file)){
@@ -29,9 +31,20 @@ function inspect(directory) {
       const prefix=file.match(/intro-([a-f0-9]{12})/)[1];
       if(!hash(data).startsWith(prefix))throw Error('Adventure video filename hash mismatch');
     }
+    if(voiceFiles.includes(file)){
+      if(data.length<1000||data.length>1024*1024||data.subarray(0,4).toString('ascii')!=='OggS')throw Error('Invalid voice clip: '+file);
+      if(!hash(data).startsWith(file.match(/voice-([a-f0-9]{12})/)[1]))throw Error('Voice filename hash mismatch: '+file);
+    }
     result[file] = hash(data);
   }
   const html = readFileSync(join(directory,'index.html'),'utf8');
+  if(voices.length){
+    if(!html.includes(`loboAdventureVoiceCommit='${commit}'`))throw Error('Unpinned adventure voice pack');
+    const encoded=html.match(/loboAdventureRecordings=JSON\.parse\(new TextDecoder\(\)\.decode\(Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)/)?.[1];
+    if(!encoded)throw Error('Missing adventure voice index');
+    const index=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));
+    if(!Object.keys(index).length||Object.keys(index).some(line=>!line.trim()||!voices.includes(index[line]))||voices.some(v=>!Object.values(index).includes(v)))throw Error('Adventure voice index / bundle mismatch');
+  }
   const wasm = readFileSync(join(directory,'Build/unity.wasm'));
   if (!html.includes('<base href="/unity/">') || !html.includes('createUnityInstance')) throw Error('Invalid Unity WebGL entry page');
   for(const name of buildNames) if(!legacyPreview && !html.includes(`"${name}?v=${commit}"`)) throw Error('Unpinned Unity URL: '+name);
@@ -92,6 +105,7 @@ if (process.argv.includes('--stamp')) {
       if(!html.includes(original)) throw Error('Missing unstamped Unity URL: '+name);
       html=html.replace(original,`"${name}?v=${commit}"`);
     }
+    html=html.replaceAll('__LOBO_VOICE_COMMIT__',commit);
     writeFileSync(entry,html);
   }
   writeFileSync(join(root,manifestName),JSON.stringify({commit,sha256:inspect(root)},null,2)+'\n');

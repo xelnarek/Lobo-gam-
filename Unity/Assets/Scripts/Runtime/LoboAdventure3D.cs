@@ -101,6 +101,7 @@ namespace Lobo.UnityRuntime
         private float _adventureFrequency = 94.0f;
         private float _adventureSaveAt;
         private float _adventureVerticalVelocity;
+        private Vector3 _joannaMovementVelocity;
         private Vector3 _adventureSafeGround;
         private GameObject _adventureCameraRig;
         private Vector3 _adventureCameraRigVelocity,_adventureCameraPositionVelocity;
@@ -1093,7 +1094,7 @@ namespace Lobo.UnityRuntime
         {
             _adventureMovePointers.Clear();_adventureLookPointers.Clear();
             foreach(var reset in _adventureStickResets)reset();
-            _adventureMobileMove=_adventureMobileLook=Vector2.zero;
+            _adventureMobileMove=_adventureMobileLook=Vector2.zero;_joannaMovementVelocity=Vector3.zero;
         }
         private void OnApplicationFocus(bool focused){if(!focused&&_adventureActive)ResetAdventureTouch();}
 
@@ -1150,7 +1151,7 @@ namespace Lobo.UnityRuntime
         {
             // Runtime-created floor and controller transforms must be synced
             // before the first movement/query, particularly after intro skip.
-            _adventureVerticalVelocity=0f;
+            _adventureVerticalVelocity=0f;_joannaMovementVelocity=Vector3.zero;
             _adventureSafeGround=_adventurePlayer.transform.localPosition;
             Physics.SyncTransforms();
             _adventureController.Move(Vector3.down*.40f);
@@ -1231,21 +1232,12 @@ namespace Lobo.UnityRuntime
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * step);
 
             Vector3 beforeMove=_adventurePlayer.transform.position;
-            if (move.sqrMagnitude > .001f)
-            {
-                bool sprint=Input.GetKey(KeyCode.LeftShift)||(_adventureTouchMode&&_adventureMobileMove.magnitude>.90f);
-                float speed=sprint?5.1f:2.8f;
-                Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
-                Vector3 direction = heading * new Vector3(move.x, 0, move.y);
-                direction = Vector3.ClampMagnitude(direction, 1f);
-                _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * step);
-                _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
-
-            }
-            else
-            {
-                _adventureController.Move(Vector3.up * _adventureVerticalVelocity * step);
-            }
+            bool sprint=Input.GetKey(KeyCode.LeftShift)||(_adventureTouchMode&&_adventureMobileMove.magnitude>.90f);
+            Vector3 desired=Quaternion.Euler(0,_adventureYaw,0)*new Vector3(move.x,0,move.y)*(sprint?5.1f:2.8f);
+            // Accelerate and brake quickly without instantaneous gait jumps. Use the same
+            // clamped gameplay frame step as the controller and animation speed sampling.
+            _joannaMovementVelocity=Vector3.MoveTowards(_joannaMovementVelocity,desired,(desired.sqrMagnitude>.001f?18f:28f)*step);
+            _adventureController.Move((_joannaMovementVelocity+Vector3.up*_adventureVerticalVelocity)*step);
             var displacement=_adventurePlayer.transform.position-beforeMove;displacement.y=0;
             _joannaMotion?.MoveAt(displacement.magnitude/Mathf.Max(.001f,step),false);
 
@@ -1936,7 +1928,7 @@ namespace Lobo.UnityRuntime
             ClearAdventureCombat();
             ResetAdventureTouch();
             ClearAdventureCombat();
-            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ResetFinaleOffice();
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);

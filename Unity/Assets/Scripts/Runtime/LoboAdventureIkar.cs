@@ -20,6 +20,12 @@ namespace Lobo.UnityRuntime
             new Vector3(-8.8f,0,-67.0f),
             new Vector3(-12.0f,0,-65.1f)
         };
+        // Routes stay in the open park corridors, clear of the main path, pond and clue points.
+        private static readonly Vector3[] ParkAdaRoute={new Vector3(6.7f,0,-77.6f),new Vector3(6.8f,0,-84.4f),new Vector3(8.9f,0,-84.4f),new Vector3(9.0f,0,-77.6f)};
+        private static readonly Vector3[] ParkMirekRoute={new Vector3(-12.2f,0,-99.2f),new Vector3(-12.2f,0,-103.7f),new Vector3(-10.2f,0,-103.7f),new Vector3(-10.2f,0,-99.2f)};
+        private static readonly Vector3[] ParkIrenaRoute={new Vector3(5.5f,0,-96f),new Vector3(5.6f,0,-100.3f),new Vector3(7.4f,0,-100.3f),new Vector3(7.4f,0,-96f)};
+        private int _parkAdaStop,_parkMirekStop,_parkIrenaStop;
+        private float _parkAdaWait,_parkMirekWait,_parkIrenaWait;
         private int _ikarNeighborStop,_ikarCaretakerStop;
         private float _ikarNeighborWait,_ikarCaretakerWait;
 
@@ -37,6 +43,13 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Bombel","estate-park-bombel","Bombel na spacerze",new Vector3(-12.4f,0,-95.0f),1.79f,false);
             EstateActorAt("Sprzedawczyni","estate-park-shop","Pani z okienka",new Vector3(-11.8f,0,-82.4f),1.69f,false);
             EstateActorAt("Michal","estate-park-michal","Michał przy fontannie",new Vector3(8.6f,0,-105.3f),1.81f,false);
+
+            // Three interactive residents use the already bundled adult rigs; no extra skin textures or new packages.
+            EstateActorAt("Tesciowa","estate-park-ada","Ada / wraca z pracy",ParkAdaRoute[0],1.66f);
+            EstateActorAt("Dozorca","estate-park-mirek","Mirek / spacerowicz",ParkMirekRoute[0],1.75f);
+            EstateActorAt("Halina","estate-park-irena","Irena / sąsiadka",ParkIrenaRoute[0],1.60f);
+            _parkAdaStop=_parkMirekStop=_parkIrenaStop=1;
+            _parkAdaWait=Time.unscaledTime+2.6f;_parkMirekWait=Time.unscaledTime+4f;_parkIrenaWait=Time.unscaledTime+6f;
 
             // A real 3D notice board and readable paper slips form the first investigation station.
             var wood=new Color(.27f,.18f,.12f);
@@ -91,6 +104,19 @@ namespace Lobo.UnityRuntime
             if(TrySeasonalInteraction(id))return true;
             switch(id)
             {
+                case "estate-park-ada":
+                    OpenEstateDialogue("Ada","Wyszłam z pracy o siedemnastej. Na końcu ulicy nadal stoję w korku, tylko teraz pieszo.",
+                        new[]{"W którą stronę jest klatka Piotra?","Jak się dziś wraca?"},choice=>{
+                            SetAdventureStatus(choice==0?"Wracaj główną aleją z parku na Bulwar, potem przejdź przez przerwę w murze.":"Wrocław: człowiek wybiera tramwaj, a tramwaj wybiera człowieka.");return false;});return true;
+                case "estate-park-mirek":
+                    OpenEstateDialogue("Mirek","Miałem zrobić wieczorem dziesięć tysięcy kroków. Zrobiłem dziewięć, bo jeden to była wycieczka do lodówki.",
+                        new[]{"Gdzie widziałeś garaże?","Co Kluska tak węszy?"},choice=>{
+                            SetAdventureStatus(choice==0?"Wróć na pierwsze podwórze. Garaż Michała jest po prawej od starej bramy.":"Pies ma przynajmniej konkretny cel. Ja od roku próbuję znaleźć sens w liczniku kroków.");return false;});return true;
+                case "estate-park-irena":
+                    OpenEstateDialogue("Irena","Wieczór w parku jest piękny. Dopóki ktoś nie mówi, że wystawił psa na balkon, żeby się sam wyprowadził.",
+                        new[]{"Widzisz coś dziwnego przy fontannie?","Gdzie znaleźć ławkę?"},choice=>{
+                            SetAdventureStatus(choice==0?"Przejdź do końca alei. Woda nie leci, ale podobno lis potrafi tam zniknąć.":"Po prawej masz ławki. Zanim usiądziesz, Kluska sprawdzi, czy nie ma okruszków.");return false;});return true;
+
                 case "estate-ikar-board":
                     if(_adventureProgress.ikarSolved)
                     {
@@ -234,6 +260,9 @@ namespace Lobo.UnityRuntime
         {
             UpdateIkarWalker("estate-ikar-neighbor",IkarNeighborRoute,ref _ikarNeighborStop,ref _ikarNeighborWait,.9f);
             UpdateIkarWalker("estate-ikar-watch",IkarCaretakerRoute,ref _ikarCaretakerStop,ref _ikarCaretakerWait,.72f);
+            UpdateIkarWalker("estate-park-ada",ParkAdaRoute,ref _parkAdaStop,ref _parkAdaWait,1.18f);
+            UpdateIkarWalker("estate-park-mirek",ParkMirekRoute,ref _parkMirekStop,ref _parkMirekWait,.88f);
+            UpdateIkarWalker("estate-park-irena",ParkIrenaRoute,ref _parkIrenaStop,ref _parkIrenaWait,.70f);
             UpdateSeasonalEvent();
         }
 
@@ -252,10 +281,11 @@ namespace Lobo.UnityRuntime
                 stop=(stop+1)%route.Length;wait=Time.unscaledTime+2.8f;
                 actor.motion?.Locomotion("idle");return;
             }
-            t.localPosition=Vector3.MoveTowards(t.localPosition,route[stop],speed*Time.unscaledDeltaTime);
-            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),
-                Mathf.Clamp01(6.5f*Time.unscaledDeltaTime));
-            actor.motion?.Locomotion("walk");
+            float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
+            Vector3 old=t.localPosition;
+            t.localPosition=Vector3.MoveTowards(old,route[stop],speed*dt);
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),1-Mathf.Exp(-7f*dt));
+            actor.motion?.MoveAt(Vector3.Distance(old,t.localPosition)/Mathf.Max(.001f,dt),false);
         }
     }
 }
