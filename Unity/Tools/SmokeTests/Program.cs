@@ -96,6 +96,15 @@ pack.powerRestored=true;
 Check(!LoboAdventureRules.Release(pack,1)&&!LoboAdventureRules.Release(pack,2),"receipt cannot settle other encounters");
 Check(LoboAdventureRules.Release(pack,0)&&!LoboAdventureRules.Release(pack,0)&&!LoboAdventureRules.CombatCleared(pack),"release technician once");
 var optsBag=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
+var tomasz=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(tomasz,false);
+Check(!LoboAdventureRules.RecoverTomaszPistol(tomasz)&&!tomasz.tomaszQuestDone,"Tomasz pistol cannot be recovered before the clue is found");
+Check(LoboAdventureRules.StartTomaszPistolQuest(tomasz)&&!LoboAdventureRules.StartTomaszPistolQuest(tomasz),"Tomasz lost-pistol side quest starts once");
+Check(LoboAdventureRules.RecoverTomaszPistol(tomasz)&&!LoboAdventureRules.RecoverTomaszPistol(tomasz),"Kluska recovers Tomasz's pistol once only");
+Check(LoboAdventureRules.JournalEntries(tomasz).Any(line=>line.Contains("pistolet")&&!line.Contains("gwizdek")),"Tomasz journal records the pistol, never the old whistle");
+var tomaszSaved=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(tomasz,optsBag),optsBag)!;
+Check(tomaszSaved.tomaszQuestStarted&&tomaszSaved.tomaszQuestDone,"Tomasz side quest survives save roundtrip");
+var optsBag=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
 var reloadedBag=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(pack,optsBag),optsBag)!;
 Check(reloadedBag.releasedMask==1 && !LoboAdventureRules.CanRelease(reloadedBag,0),"spent receipt survives save roundtrip");
 reloadedBag.garageProof=true;

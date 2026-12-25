@@ -9,6 +9,7 @@ namespace Lobo.UnityRuntime
     {
         private GameObject _adventureMenuScene;
         private readonly List<Material> _adventureMenuMaterials=new List<Material>();
+        private readonly List<Texture2D> _adventureMenuTextures=new List<Texture2D>();
         private bool _adventureMenuCameraCaptured;
         private Vector3 _adventureMenuOldCameraPosition;
         private Quaternion _adventureMenuOldCameraRotation;
@@ -25,6 +26,19 @@ namespace Lobo.UnityRuntime
             material.SetFloat("_Glossiness",smoothness);
             _adventureMenuMaterials.Add(material);
             return material;
+        }
+
+        private Texture2D AdventureMenuTexture(Texture2D texture)
+        {
+            if(texture!=null)_adventureMenuTextures.Add(texture);
+            return texture;
+        }
+
+        private void AdventureMenuSurface(Material material,Texture2D texture,Vector2 tiling,float metallic=0f,float smoothness=.22f)
+        {
+            if(material==null||texture==null)return;
+            material.mainTexture=texture;material.mainTextureScale=tiling;
+            material.SetFloat("_Metallic",metallic);material.SetFloat("_Glossiness",smoothness);
         }
 
         private GameObject AdventureMenuBlock(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
@@ -77,6 +91,16 @@ namespace Lobo.UnityRuntime
             var metal=AdventureMenuMaterial("metal",new Color(.16f,.20f,.22f),.62f,.34f);
             var paper=AdventureMenuMaterial("papier",new Color(.83f,.77f,.62f));
             var yellow=AdventureMenuMaterial("linie",new Color(.87f,.62f,.21f));
+            var rust=AdventureMenuMaterial("rdza",new Color(.30f,.13f,.075f),.34f,.28f);
+            var brick=AdventureMenuMaterial("tynk po zimie",new Color(.52f,.45f,.34f));
+            var pavers=AdventureMenuMaterial("płyty chodnikowe",new Color(.72f,.75f,.72f));
+            AdventureMenuSurface(asphalt,AdventureMenuTexture(LoboTextures.CreateConcrete(256)),new Vector2(18,16),.14f,.12f);
+            AdventureMenuSurface(plaster,AdventureMenuTexture(LoboTextures.CreateConcrete(256)),new Vector2(9,6),.04f,.18f);
+            AdventureMenuSurface(concrete,AdventureMenuTexture(LoboTextures.CreateParkPavers(192)),new Vector2(9,5),.05f,.16f);
+            AdventureMenuSurface(dark,AdventureMenuTexture(LoboTextures.CreateWornEnamel(192)),new Vector2(3,2),.34f,.31f);
+            AdventureMenuSurface(paper,AdventureMenuTexture(LoboTextures.CreatePaper(160)),Vector2.one,.02f,.12f);
+            AdventureMenuSurface(wood,AdventureMenuTexture(LoboTextures.CreateWood(192)),new Vector2(3,2),.16f,.3f);
+            AdventureMenuSurface(metal,AdventureMenuTexture(LoboTextures.CreateFrost(128)),new Vector2(2,2),.72f,.4f);
 
             AdventureMenuBlock(root,"Plac / asfalt",new Vector3(0,-.22f,0),new Vector3(44,.42f,42),asphalt);
             AdventureMenuBlock(root,"Chodnik przed blokiem",new Vector3(0,.015f,-7.2f),new Vector3(42,.08f,5.5f),concrete);
@@ -143,6 +167,38 @@ namespace Lobo.UnityRuntime
             AdventureMenuBlock(root,"Oznaczenie postoju",new Vector3(0,.012f,-14.0f),new Vector3(8,.025f,.09f),yellow);
             AdventureMenuBlock(root,"Łata asfaltu",new Vector3(-11,.012f,-12.0f),new Vector3(5,.025f,1.5f),dark);
 
+            // Street dressing: drains, patched kerbs, planters and a bent sign.
+            for(int i=0;i<9;i++)
+            {
+                float x=-16.4f+i*4.1f;
+                AdventureMenuBlock(root,"Krawężnik / płyta",new Vector3(x,.10f,-9.6f),new Vector3(3.9f,.18f,.44f),pavers);
+                AdventureMenuBlock(root,"Odpływ deszczowy",new Vector3(x+.8f,.026f,-10.65f),new Vector3(.72f,.035f,.20f),metal);
+            }
+            AdventureMenuBlock(root,"Łata asfaltu / stara naprawa",new Vector3(-12,.012f,-4.1f),new Vector3(4.2f,.026f,2.3f),rust);
+            AdventureMenuBlock(root,"Cokół z odpryskiem tynku",new Vector3(11.9f,1.1f,10.43f),new Vector3(.22f,2.0f,.035f),brick);
+            AdventureMenuBlock(root,"Słup ogłoszeniowy",new Vector3(12.8f,1.55f,-2.0f),new Vector3(.34f,3.1f,.34f),metal);
+            AdventureMenuBlock(root,"Tabliczka / naklejka",new Vector3(12.59f,2.1f,-2.0f),new Vector3(.03f,.62f,.22f),paper);
+            AdventureMenuText(root,"AWARIA  /  ZGŁOŚ W 3 KOPIACH",new Vector3(12.52f,2.1f,-2.0f),.052f,new Color(.20f,.12f,.07f),90);
+            for(int i=0;i<4;i++)
+            {
+                AdventureMenuBlock(root,"Donica z betonu",new Vector3(-12.4f+i*8.2f,.42f,-5.7f),new Vector3(1.15f,.72f,.8f),concrete);
+                var shrub=AdventureMenuBlock(root,"Krzak osiedlowy",new Vector3(-12.4f+i*8.2f,.88f,-5.7f),new Vector3(.94f,.65f,.7f),brick);
+                shrub.transform.rotation=Quaternion.Euler(0,i*37f,0);
+            }
+            AdventureMenuBlock(root,"Samochód / karoseria",new Vector3(-10.2f,.63f,-14.5f),new Vector3(3.4f,.72f,1.5f),metal);
+            AdventureMenuBlock(root,"Samochód / dach",new Vector3(-10.2f,1.20f,-14.5f),new Vector3(1.8f,.45f,1.30f),glass);
+            for(int side=-1;side<=1;side+=2)
+            for(int z=-1;z<=1;z+=2)
+            {
+                var wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);wheel.name="Samochód / koło";
+                wheel.transform.SetParent(root,false);wheel.transform.localPosition=new Vector3(-10.2f+side*1.12f,.34f,-14.5f+z*.55f);
+                wheel.transform.localRotation=Quaternion.Euler(90,0,0);wheel.transform.localScale=new Vector3(.52f,.17f,.52f);
+                wheel.GetComponent<Renderer>().sharedMaterial=rust;Destroy(wheel.GetComponent<Collider>());
+            }
+            for(int i=0;i<3;i++)
+                AdventureMenuBlock(root,"Stojak rowerowy",new Vector3(14.1f,.56f,-7.2f+i*.9f),new Vector3(.08f,1.1f,.08f),metal);
+            AdventureMenuText(root,"PARKOWANIE TYLKO DLA ZARZĄDU",new Vector3(11.6f,2.1f,-12.1f),.09f,new Color(.94f,.82f,.62f));
+
             // Three rigged residents make the menu world feel occupied, even before the game starts.
             void Resident(string asset,string label,Vector3 position,float height)
             {
@@ -155,6 +211,24 @@ namespace Lobo.UnityRuntime
             Resident("Bombel","mieszkaniec przy ławce",new Vector3(-4.4f,0,-2.8f),1.79f);
             Resident("Sasiad","sąsiad przy domofonie",new Vector3(7.4f,0,5.7f),1.77f);
             Resident("Halina","pani z ogłoszeniami",new Vector3(2.4f,0,-5.7f),1.63f);
+
+            var joannaPrefab=LoadAdventureCharacter("Joanna");
+            if(joannaPrefab!=null)
+            {
+                var joanna=SpawnAdventureModel(joannaPrefab,root,"Menu / Joanna, detektywka",1.70f);
+                joanna.transform.localPosition=new Vector3(-2.8f,0,-1.3f);
+                joanna.transform.localRotation=Quaternion.Euler(0,8,0);
+                AdventureModelMotion.Attach(joanna,"AdventureCC0/Joanna");
+            }
+            var kluskaPrefab=LoadAdventureCharacter("Kluska");
+            if(kluskaPrefab!=null)
+            {
+                var dog=SpawnAdventureModel(kluskaPrefab,root,"Menu / Kluska",.86f);
+                dog.transform.localPosition=new Vector3(-3.85f,0,-2.35f);
+                dog.transform.localRotation=Quaternion.Euler(0,18,0);
+                AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska");
+            }
+            AdventureMenuText(root,"NIE ZASTAWIAĆ DOJŚCIA DO ŚMIETNIKA",new Vector3(-2.0f,1.65f,-7.0f),.075f,new Color(.94f,.84f,.65f));
 
             var nightLight=new GameObject("Menu / światło latarni");
             nightLight.transform.SetParent(root,false);nightLight.transform.localPosition=new Vector3(5.3f,3.5f,-2.5f);
@@ -173,8 +247,8 @@ namespace Lobo.UnityRuntime
             if(_adventureMenuScene==null||_office==null)return;
             float t=_motionReduced?0:Time.unscaledTime;
             Vector3 origin=_adventureMenuScene.transform.position;
-            Vector3 eye=origin+new Vector3(17.2f+Mathf.Sin(t*.12f)*.65f,7.4f+Mathf.Sin(t*.23f)*.12f,-18.5f);
-            Vector3 focus=origin+new Vector3(0,3.0f,3.8f);
+            Vector3 eye=origin+new Vector3(15.1f+Mathf.Sin(t*.105f)*1.05f,6.6f+Mathf.Sin(t*.17f)*.18f,-16.7f);
+            Vector3 focus=origin+new Vector3(-.9f,2.45f,2.4f);
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
         }
@@ -185,6 +259,8 @@ namespace Lobo.UnityRuntime
             _adventureMenuScene=null;
             foreach(var material in _adventureMenuMaterials)if(material!=null)Destroy(material);
             _adventureMenuMaterials.Clear();
+            foreach(var texture in _adventureMenuTextures)if(texture!=null)Destroy(texture);
+            _adventureMenuTextures.Clear();
             if(_adventureMenuCameraCaptured&&_office!=null)
             {
                 _office.transform.position=_adventureMenuOldCameraPosition;
