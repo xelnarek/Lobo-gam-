@@ -776,6 +776,7 @@ namespace Lobo.UnityRuntime
             {
                 if (_adventureRadioOpen)
                 {
+                    NightVoice();
                     _adventureRadioOpen = false;
                     if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
                     _adventureModal = null;
@@ -1136,6 +1137,8 @@ namespace Lobo.UnityRuntime
         private void ExitAdventure()
         {
             if (!_adventureActive) return;
+            NightVoice();
+            _audio?.StopAll();
             SaveAdventureProgress();
             _adventureActive = false;
             _adventureRadioOpen = false;
