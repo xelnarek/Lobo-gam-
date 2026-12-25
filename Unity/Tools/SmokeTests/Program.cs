@@ -262,8 +262,17 @@ var soloSave = new LoboSaveState
 };
 soloSave.elapsedSeconds = 925;
 soloSave.interrogationRemainingSeconds = 17;
+foreach(var id in new[]{"case-prl-01","case-classic-01","case-spy-01","case-wesele-01","case-biuro-01","case-rod-01","case-hotel-01","case-horror-01","case-occult-01","case-scifi-01","case-cyber-01","case-fantasy-01","case-custom-01","case-prl-02","case-hotel-02","case-horror-02","case-classic-02","case-spy-02","case-wesele-02","case-biuro-02","case-rod-02","case-occult-02","case-scifi-02","case-cyber-02","case-fantasy-02","case-prl-03","case-hotel-03","case-spy-03","case-cyber-03","case-scifi-03","case-classic-03","case-custom-02","case-custom-03","case-occult-03","case-occult-04","case-fantasy-04","case-biuro-04"})
+{
+    var file=LoboCaseFiles.Find(id);
+    Check(file!=null && new[]{file.Answer,file.First,file.Second}.Distinct().Count()==3 && file.Twist.Length>0,id+" has a distinct side puzzle");
+}
+soloSave.sideChoice="III piętro";
 LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
+soloSave.sideChoice="";
+Check(!LoboSaveStore.CanResume(soloSave),"side case decision cannot be erased without invalidating checksum");
+LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
 
 string sealedCaseBeforeTamper = soloSave.caseJson;

@@ -825,7 +825,14 @@ namespace Lobo.UnityRuntime
                     ending = "Odbicie się zgadza. W powiększeniu dostrzegasz za szybą zaginionego fotografa.";
                     break;
             }
-            var card = Surface(parent, "02:17   /   Wątek poboczny");
+            var file = LoboCaseFiles.Find(_caseData.caseId);
+            if(file!=null)
+            {
+                title=file.Title; scene=file.Scene; question=file.Question;
+                answer=file.Answer; firstDecoy=file.First; secondDecoy=file.Second;
+                clue=file.Hint; ending=file.Twist;
+            }
+            var card = Surface(parent, "AKTA DODATKOWE");
             Text(card, title, 17, true, _paper);
             Text(card, scene, 13, false, _muted);
             Text(card, question, 14, true, _amber);
@@ -840,6 +847,7 @@ namespace Lobo.UnityRuntime
                     string option = options[(i + offset) % options.Length];
                     Action(card, option, () =>
                     {
+                        if(_nightFileChoice.Length!=0 || _busy || _screen!="game")return;
                         _nightFileChoice = option;
                         bool sideCaseSolved = option == answer;
                         LoboSideCaseImpact impact = LoboStoryEngine.EvaluateSideCase(sideCaseSolved);
@@ -855,18 +863,31 @@ namespace Lobo.UnityRuntime
                     });
                 }
                 if (!_nightFileHintUsed)
-                    Action(card, "POPROŚ O WSKAZÓWKĘ", () => { _nightFileHintUsed = true; ShowGame(); });
+                    Action(card, "POPROŚ O WSKAZÓWKĘ", () => { _nightFileHintUsed = true; SaveCurrentProgress(); ShowGame(); });
             }
             else
             {
                 bool solved = _nightFileChoice == answer;
                 Text(card, solved ? "TRAFNY TROP  /  " + _nightFileChoice : "FAŁSZYWY TROP  /  " + _nightFileChoice, 14, true, solved ? _amber : new Color(.92f, .42f, .34f));
-                Text(card, solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: " + answer + ". " + clue, 13, false, _paper);
+                Text(card, solved ? ending : "Trop odrzucony. Rozwiązanie: " + answer + ". " + clue, 13, false, _paper);
                 Text(card, LoboStoryEngine.BuildDryRemark(_mode, 0, "", solved), 12, true, _muted);
                 if (solved && string.IsNullOrEmpty(_nightFileResolution))
                 {
-                    Action(card, "PRZEKAŻ PRASIE", () => { _nightFileResolution = "Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); }, true);
-                    Action(card, "UTAJNIJ", () => { _nightFileResolution = "Zostawiasz teczkę w sejfie. Nad ranem pod drzwiami ktoś kładzie kolejną odbitkę. Jesteś na niej."; _actionNotes.Add("Wątek poboczny: trop utajniono."); ShowGame(); });
+                    void Resolve(bool publish)
+                    {
+                        if(_nightFileResolution.Length!=0 || _busy || _screen!="game")return;
+                        _nightFileResolution=publish
+                            ? "Świadek rozpoznaje trop w ogłoszeniu. Dostajesz 10 pkt, podejrzenia rosną o 8."
+                            : "Źródło pozostaje anonimowe. Podejrzenia spadają o 5.";
+                        _score=Mathf.Min(1000,_score+(publish?10:0));
+                        _suspicion=Mathf.Clamp(_suspicion+(publish?8:-5),0,100);
+                        _actionNotes.Add(title+" • "+_nightFileResolution);
+                        if(_mode=="solo_action" && _suspicion>=95)_fileTab=5;
+                        SaveCurrentProgress();
+                        ShowGame();
+                    }
+                    Action(card,"UJAWNIJ TROP   +10 pkt / +8 podejrzeń",()=>Resolve(true),true);
+                    Action(card,"CHROŃ ŹRÓDŁO   −5 podejrzeń",()=>Resolve(false));
                 }
                 if (!string.IsNullOrEmpty(_nightFileResolution)) Text(card, _nightFileResolution, 13, true, _amber);
             }
@@ -1124,6 +1145,8 @@ namespace Lobo.UnityRuntime
                 Text(row, entry.title, 15, true, active ? _amber : _paper);
                 Text(row, entry.settingLabel, 11, false, _muted);
                 Text(row, entry.spark, 12, false, _paper);
+                var puzzle=LoboCaseFiles.Find(entry.id);
+                if(puzzle!=null)Text(row,"ZAGADKA   /   "+puzzle.Title,12,true,Ice);
                 Action(row, active ? "✓ WYBRANY SCENARIUSZ" : "WYBIERZ Z ARCHIWUM", () =>
                 {
                     _presetId = active ? "" : entry.id;
@@ -2512,6 +2535,7 @@ namespace Lobo.UnityRuntime
                     fileTab = _fileTab,
                     revealedEvidence = _revealedEvidence.ToArray(),
                     burnedEvidence = _burnedEvidence.ToArray(),
+                    sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
                     actionNotes = _actionNotes.ToArray(),
                     previousQuestions = _previousQuestions.ToArray(),
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
@@ -2623,6 +2647,9 @@ namespace Lobo.UnityRuntime
             _fileTab = s.schemaVersion == 2 && s.fileTab >= 3 ? s.fileTab + 1 : s.fileTab;
             _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
             _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
+            _nightFileHintUsed=s.sideHint;
+            _nightFileChoice=s.sideChoice??"";
+            _nightFileResolution=s.sideResolution??"";
             _actionNotes.Clear(); if (s.actionNotes != null) _actionNotes.AddRange(s.actionNotes);
             _previousQuestions.Clear(); if (s.previousQuestions != null) _previousQuestions.AddRange(s.previousQuestions);
             _testedEvidencePairs.Clear(); if (s.testedEvidencePairs != null) foreach (var pair in s.testedEvidencePairs) _testedEvidencePairs.Add(pair);

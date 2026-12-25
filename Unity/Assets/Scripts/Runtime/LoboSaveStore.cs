@@ -70,6 +70,8 @@ namespace Lobo.UnityRuntime
         public int fileTab;
         public string[] revealedEvidence = Array.Empty<string>();
         public string[] burnedEvidence = Array.Empty<string>();
+        public string sideChoice = "", sideResolution = "";
+        public bool sideHint, unlimitedRound, backupUsed, extraTimeUsed;
         public string[] actionNotes = Array.Empty<string>();
         public string[] previousQuestions = Array.Empty<string>();
         public string[] testedEvidencePairs = Array.Empty<string>();
@@ -145,6 +147,15 @@ namespace Lobo.UnityRuntime
             Append(payload, state.elapsedSeconds.ToString());
             Append(payload, state.interrogationRemainingSeconds.ToString());
             Append(payload, state.hardcoreFailed.ToString());
+            // Omit empty extension so old checksums remain valid.
+            if (!string.IsNullOrEmpty(state.sideChoice) || !string.IsNullOrEmpty(state.sideResolution) ||
+                state.sideHint || state.unlimitedRound || state.backupUsed || state.extraTimeUsed)
+            {
+                Append(payload, "unity-side-v1");
+                Append(payload, state.sideChoice ?? "");
+                Append(payload, state.sideResolution ?? "");
+                Append(payload, $"{state.sideHint}/{state.unlimitedRound}/{state.backupUsed}/{state.extraTimeUsed}");
+            }
 
             foreach (string value in state.revealedEvidence ?? Array.Empty<string>()) Append(payload, value);
             foreach (string value in state.burnedEvidence ?? Array.Empty<string>()) Append(payload, value);

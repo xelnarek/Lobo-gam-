@@ -907,6 +907,7 @@ namespace Lobo.UnityRuntime
             _round = 1;
             _actionsRemaining = LoboClientRules.StartingActionBudget;
             _actionsSpent = 0;
+            _extraOpen=false;
             _nightFileHintUsed = false;
             _nightFileChoice = "";
             _nightFileResolution = "";
@@ -1016,6 +1017,7 @@ namespace Lobo.UnityRuntime
             if(!_busy&&!_hardcoreFailed&&_fileTab==0&&(_mode=="solo_action"||_mode=="solo_interrogate")){
                 var mission=Surface(body);Text(mission,_caseData.title,20,true,_paper);DrawModeProgress(mission);
                 if(_mode=="solo_action")DrawActionScene(body);else DrawInterrogationRound(body);
+                if(_interrogationDeadline<0 && (_mode!="solo_action" || _suspicion<95))DrawExtraFile(body);
                 DrawNarrationControls(body);DrawLeaveCase(body);return;
             }
             bool challenge=_fileTab==0 && (_mode=="solo_interrogate" || _mode=="solo_action" || _mode=="pass_play");
@@ -1086,7 +1088,7 @@ namespace Lobo.UnityRuntime
                 if (CanEnterField()) Action(body, "TEREN 3D / REKONSTRUKCJA", OpenFieldScene, true);
                 Action(body, "BADAJ DOWODY", () => SwitchGameTab(1), true);
                 var side=new Foldout{text="Dodatkowe sprawy i komunikaty centrali",value=false};body.Add(side);
-                DrawDispatch(side);DrawNightFile(side);
+                DrawDispatch(side);DrawExtraFile(body);
             }
             if (_fileTab == 1) DrawEvidenceAndSuspects(body);
             if (_fileTab == 2) {
@@ -1097,6 +1099,16 @@ namespace Lobo.UnityRuntime
             if (_fileTab == 4) DrawNotebook(body);
             if (_fileTab == 5) DrawVerdict(body);
             DrawLeaveCase(body);
+        }
+
+        private bool _extraOpen;
+        private void DrawExtraFile(VisualElement body)
+        {
+            var file=LoboCaseFiles.Find(_caseData.caseId);
+            var fold=new Foldout{text="Zagadka • "+(file?.Title??"02:17"),value=_extraOpen};
+            fold.RegisterValueChangedCallback(evt=>_extraOpen=evt.newValue);
+            body.Add(fold);
+            DrawNightFile(fold);
         }
 
         private void DrawLeaveCase(VisualElement body)
