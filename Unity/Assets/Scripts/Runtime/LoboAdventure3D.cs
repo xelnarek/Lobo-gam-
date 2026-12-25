@@ -444,6 +444,9 @@ namespace Lobo.UnityRuntime
                     case "archive-door":
                         target.gameObject.SetActive(!_adventureProgress.archiveOpened);
                         break;
+                    case "radio":
+                        target.gameObject.SetActive(!_adventureProgress.radioTuned);
+                        break;
                     case "archive-file":
                         target.gameObject.SetActive(_adventureProgress.archiveOpened && !_adventureProgress.completed);
                         break;
@@ -979,6 +982,8 @@ namespace Lobo.UnityRuntime
             if (!LoboAdventureRules.OpenArchive(_adventureProgress) && !_adventureProgress.archiveOpened) return;
             if (_adventureArchiveDoor != null) _adventureArchiveDoor.SetActive(false);
             if (_adventureArchiveFile != null) _adventureArchiveFile.SetActive(true);
+            foreach (var target in _adventureRoot.GetComponentsInChildren<LoboAdventureInteractable>(true))
+                if (target != null && target.Id == "radio") target.gameObject.SetActive(false);
         }
 
         private void CompleteAdventure()
