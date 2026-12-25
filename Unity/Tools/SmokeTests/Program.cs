@@ -7,6 +7,13 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+foreach(var route in LoboCampaignStore.Arcs)
+{
+    var routeState=new LoboCampaignState();
+    Check(route.Missions.Length==3 && route.Leads.Length==3 && route.Missions.All(m=>LoboCaseFiles.Find(m)!=null),"playable route "+route.Title);
+    LoboCampaignStore.ProtectSource(routeState,route.Missions[0]);
+    Check(LoboCampaignStore.HasContact(routeState,route.Missions[1]) && !LoboCampaignStore.HasContact(routeState,route.Missions[2]),"source helps only the next mission");
+}
 var mapState=new LoboCampaignState();var mapArc=LoboCampaignStore.Arcs[0];
 Check(LoboCampaignStore.StageStatus(mapState,mapArc,0)==CampaignStageStatus.Available && LoboCampaignStore.StageStatus(mapState,mapArc,1)==CampaignStageStatus.Locked,"campaign map shows only next uncompleted stage");
 mapState.completedThemes=new[]{mapArc.Themes[0],mapArc.Themes[2]};
@@ -148,6 +155,11 @@ Check(LoboClientRules.InterrogationSeconds(4) == 20 && LoboClientRules.Interroga
 
 // --- Merged sabotage, tie-breaker runoff, vote timers & tension audio/vignette ---
 Check(LoboClientRules.CanSabotage(0, true, false, true) && !LoboClientRules.CanSabotage(1, true, false, true), "sabotage is limited to one covert action");
+Check(LoboClientRules.PrivateMole(true,false,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(false,false,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(true,true,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(true,false,LoboTableRoleKind.Archivist),"only a private mole envelope exposes sabotage");
+Check(LoboClientRules.AssignTableRoles(5,int.MaxValue).Count(x=>x==LoboTableRoleKind.Mole)==1,"one mole at the table");
 var sab = LoboClientRules.ApplySabotage(LoboSabotageKind.TimeDrain, 0, 30, 0, true, false);
 Check(sab.Allowed && sab.NextSabotageUsed == 1 && sab.NextTimePenaltySeconds == 20 && sab.NextHeat == 38, "time-drain sabotage adds penalty and heat");
 var sabBlocked = LoboClientRules.ApplySabotage(LoboSabotageKind.HeatSpike, 1, 30, 0, true, false);
@@ -262,8 +274,17 @@ var soloSave = new LoboSaveState
 };
 soloSave.elapsedSeconds = 925;
 soloSave.interrogationRemainingSeconds = 17;
+foreach(var id in new[]{"case-prl-01","case-classic-01","case-spy-01","case-wesele-01","case-biuro-01","case-rod-01","case-hotel-01","case-horror-01","case-occult-01","case-scifi-01","case-cyber-01","case-fantasy-01","case-custom-01","case-prl-02","case-hotel-02","case-horror-02","case-classic-02","case-spy-02","case-wesele-02","case-biuro-02","case-rod-02","case-occult-02","case-scifi-02","case-cyber-02","case-fantasy-02","case-prl-03","case-hotel-03","case-spy-03","case-cyber-03","case-scifi-03","case-classic-03","case-custom-02","case-custom-03","case-occult-03","case-occult-04","case-fantasy-04","case-biuro-04"})
+{
+    var file=LoboCaseFiles.Find(id);
+    Check(file!=null && new[]{file.Answer,file.First,file.Second}.Distinct().Count()==3 && file.Twist.Length>0,id+" has a distinct side puzzle");
+}
+soloSave.sideChoice="III piętro";
 LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.CanResume(soloSave), "valid solo save can be resumed");
+soloSave.sideChoice="";
+Check(!LoboSaveStore.CanResume(soloSave),"side case decision cannot be erased without invalidating checksum");
+LoboSaveStore.PrepareForSave(soloSave);
 Check(LoboSaveStore.BuildSummaryLabel(soloSave).Contains("Czarna wołga"), "save summary displays case title");
 
 string sealedCaseBeforeTamper = soloSave.caseJson;
@@ -398,6 +419,14 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interroga
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
 
 // A photograph alone is not evidence; old one-angle click-through must fail.
+Check(LoboClientRules.CleanSignal(.42f) && LoboClientRules.CleanSignal(.58f) && !LoboClientRules.CleanSignal(.41f) && !LoboClientRules.CleanSignal(.59f),"radio marks only the visible interval");
+var vault=new LoboNightCase{tests=1};
+Check(!vault.OpenSafe(217) && vault.wrongCodes==0,"safe needs UV and key");
+vault.drawer=vault.ultraviolet=true;
+Check(!vault.OpenSafe(271) && vault.OpenSafe(217) && !vault.OpenSafe(217) && vault.tests==2 && vault.Valid,"safe pays once");
+var locked=new LoboNightCase{drawer=true,ultraviolet=true};
+for(int n=0;n<3;n++)locked.OpenSafe(0);
+Check(!locked.OpenSafe(217) && locked.Valid,"three misses permanently lock the safe");
 var assistance=new LoboNightCase();
 Check(assistance.UseHint(0).Length>0 && assistance.hints==1 && !assistance.IsPrepared(0) && assistance.UseHint(0)=="" && assistance.UseHint(2)=="","hints are optional, local, once per item, and cannot solve evidence");
 Check(assistance.UseHint(1).Length>0 && assistance.MoveTo(1) && assistance.UseHint(2).Length>0 && assistance.hints==3 && !assistance.CanHint(3) && assistance.Valid,"hint allowance persists globally across zones");

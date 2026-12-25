@@ -133,6 +133,364 @@ namespace Lobo.UnityRuntime
         public string Guidance { get; set; } = "";
     }
 
+
+    // Optional on-device riddles have no access to the sealed investigation.
+    public static class LoboCaseFiles
+    {
+        public sealed class File
+        {
+            public readonly string Title, Scene, Question, Answer, First, Second, Hint, Twist;
+            public File(string title,string scene,string question,string answer,string first,string second,string hint,string twist)
+            {
+                Title=title; Scene=scene; Question=question; Answer=answer;
+                First=first; Second=second; Hint=hint; Twist=twist;
+            }
+        }
+
+#nullable enable annotations
+        public static File? Find(string id)
+        {
+            switch(id)
+            {
+                case "case-prl-01": return new File(
+                    "Zsyp",
+                    "Na parterze słychać uderzenie trzy sekundy po wrzuceniu puszki. Z każdego piętra spada o sekundę dłużej, z pierwszego leci sekundę.",
+                    "Skąd poleciała?",
+                    "III piętro",
+                    "II piętro",
+                    "IV piętro",
+                    "Policz sekundy od pierwszego piętra.",
+                    "Na trzecim ktoś przykleił do klapy kopię donosu. Oryginał poszedł do przemiału.");
+                case "case-classic-01": return new File(
+                    "Wosk",
+                    "Płynny wosk z pieczęci wpłynął między już rozdarte brzegi testamentu.",
+                    "Co było pierwsze?",
+                    "Rozdarcie",
+                    "Pieczętowanie",
+                    "Oba naraz",
+                    "Co musiało istnieć, żeby wosk wpłynął w szczelinę?",
+                    "Ktoś poświadczył zgodność z oryginałem w dwóch kawałkach.");
+                case "case-spy-01": return new File(
+                    "Skrytka",
+                    "Kurier opróżnia skrzynkę co osiem minut od 21.00. O 21.09 wrzucono list.",
+                    "Kiedy najwcześniej go zabierze?",
+                    "21.16",
+                    "21.08",
+                    "21.17",
+                    "Rozkład nie zaczyna się od wrzucenia listu.",
+                    "W środku jest jego własny nekrolog. Z datą jutrzejszą.");
+                case "case-wesele-01": return new File(
+                    "Dogrywka",
+                    "Na filmie orkiestra gra po torcie, ale przed bójką. Świadek wyszedł zaraz po torcie.",
+                    "Co zdarzyło się jako pierwsze po jego wyjściu?",
+                    "Koncert w sali",
+                    "Krojenia tortu",
+                    "Wniesienia tortu",
+                    "Ułóż wydarzenia po kolei.",
+                    "Na weselnym filmie został jego głos. Operator dograł życzenia za dopłatą.");
+                case "case-biuro-01": return new File(
+                    "Drugi obieg",
+                    "Na rampie przyjęto sześć kartonów po osiem sztuk. Magazyn wykazał pięćdziesiąt sztuk.",
+                    "Ile sztuk dopisano?",
+                    "2",
+                    "8",
+                    "6",
+                    "Policz zawartość wszystkich kartonów.",
+                    "Dwie nadprogramowe sztuki dostały już numery inwentarzowe.");
+                case "case-rod-01": return new File(
+                    "Granica",
+                    "Na planie północ jest u góry. Ślady prowadzą w prawo, a potem skręcają w lewo o kąt prosty.",
+                    "W którą stronę biegnie ostatni odcinek?",
+                    "Północ",
+                    "Zachód",
+                    "Południe",
+                    "Stań twarzą na wschód.",
+                    "Za płotem jest druga altana z tym samym numerem.");
+                case "case-hotel-01": return new File(
+                    "Minibar",
+                    "Czujnik drzwi wysyła impuls przy każdej zmianie. Od zamknięcia naliczono trzy impulsy.",
+                    "Jaki jest teraz stan drzwi?",
+                    "Otwarte",
+                    "Zamknięte",
+                    "Nie da się ustalić",
+                    "Każda para przywraca poprzedni stan.",
+                    "W pustym minibarku chłodzi się klucz do recepcji.");
+                case "case-horror-01": return new File(
+                    "Echo",
+                    "Echo wraca po dwóch sekundach. Głos powtórzył się po jednej, bez zmiany prędkości nagrania.",
+                    "Co wykluczasz?",
+                    "To samo echo",
+                    "Drugi głos",
+                    "Dograną ścieżkę",
+                    "Porównaj odstępy.",
+                    "Drugi głos bierze oddech w innym miejscu.");
+                case "case-occult-01": return new File(
+                    "Dzwon",
+                    "Dzwon bije równo co trzy sekundy. Między pierwszym i ostatnim uderzeniem upłynęło dziewięć sekund.",
+                    "Ile razy zabił?",
+                    "4",
+                    "3",
+                    "5",
+                    "Pierwszy dźwięk pada w chwili zero.",
+                    "Czwarty dźwięk odryglowuje schowek pod ołtarzem.");
+                case "case-scifi-01": return new File(
+                    "Rezerwa",
+                    "Butla mieści 18 litrów. Awaryjny układ zużywa trzy litry na minutę od 04.12.",
+                    "Kiedy zabraknie tlenu?",
+                    "04.18",
+                    "04.15",
+                    "04.21",
+                    "Podziel zapas przez zużycie.",
+                    "Alarm zaprogramowano na 04.19. Regulamin przewiduje minutę ciszy.");
+                case "case-cyber-01": return new File(
+                    "Kopia",
+                    "Kopia powstaje co kwadrans od pełnej godziny. Dane znikły o 13.44.",
+                    "Która kopia jest ostatnia sprzed kasowania?",
+                    "13.30",
+                    "13.45",
+                    "13.15",
+                    "Wybierz najpóźniejszy wcześniejszy zapis.",
+                    "W kopii brakuje tylko listy osób uprawnionych do kasowania.");
+                case "case-fantasy-01": return new File(
+                    "Waga",
+                    "Trzy identyczne pełne sakwy ważą razem 900 gramów. Pusta waży 40 gramów.",
+                    "Ile ważą monety w jednej?",
+                    "260 g",
+                    "300 g",
+                    "220 g",
+                    "Odejmij ciężar jednej sakwy po podziale.",
+                    "Skarbnik pobierał opłatę za przechowywanie powietrza.");
+                case "case-custom-01": return new File(
+                    "Szczelina",
+                    "Pod drzwiami jest 6 mm luzu. Klucz ma 8 mm grubości, karta 1 mm, moneta 2 mm.",
+                    "Co nie przejdzie płasko?",
+                    "Klucz",
+                    "Karta",
+                    "Moneta",
+                    "Porównaj grubości.",
+                    "Na karcie została farba z progu.");
+                case "case-prl-02": return new File(
+                    "Numeracja",
+                    "Talon numer 81 leży przed 83. W tej serii wydawano kolejno wszystkie numery nieparzyste.",
+                    "Ilu brakuje między nimi?",
+                    "0",
+                    "1",
+                    "2",
+                    "Sprawdź parzystość.",
+                    "Zgłoszenie zaginięcia numeru 82 podpisał nieistniejący wydział.");
+                case "case-hotel-02": return new File(
+                    "Rachunek",
+                    "Dwa noclegi po 90 zł i pranie za 15 zł. Karta obciążona na 215 zł.",
+                    "Ile dopisano?",
+                    "20 zł",
+                    "15 zł",
+                    "35 zł",
+                    "Zsumuj prawidłowe pozycje.",
+                    "Dopłata figuruje jako opłata za dyskrecję.");
+                case "case-horror-02": return new File(
+                    "Audyt",
+                    "Na wyschniętej farbie leży sadza, na sadzy odcisk rękawicy.",
+                    "Który ślad powstał ostatni?",
+                    "Odcisk",
+                    "Sadza",
+                    "Farba",
+                    "Czytaj warstwy od dołu.",
+                    "Na mankiecie odbił się numer komisji przeciwpożarowej.");
+                case "case-classic-02": return new File(
+                    "Punktualność",
+                    "Zegar spieszy się stale o siedem minut. W chwili toastu pokazywał północ.",
+                    "Która była naprawdę?",
+                    "23.53",
+                    "00.07",
+                    "23.57",
+                    "Cofnij wskazówki.",
+                    "Lokaj wpisał toast do księgi już pod nową datą.");
+                case "case-spy-02": return new File(
+                    "Bagaż",
+                    "Teczka ważyła 1240 g. Wyjęto dyskietkę 20 g i włożono atrapę 35 g.",
+                    "Ile waży teraz?",
+                    "1255 g",
+                    "1225 g",
+                    "1295 g",
+                    "Najpierw odejmij oryginał.",
+                    "Atrapa mieści drugi spis agentów. Tym razem alfabetyczny.");
+                case "case-wesele-02": return new File(
+                    "Album",
+                    "Zdjęcia są numerowane bez przerw. Między klatką 18 a 23 wyrwano wszystkie odbitki.",
+                    "Ile zniknęło?",
+                    "4",
+                    "5",
+                    "6",
+                    "Nie licz zachowanych brzegów.",
+                    "Wyrwane klatki ktoś dołączył do pozwu rozwodowego.");
+                case "case-biuro-02": return new File(
+                    "Duplikaty",
+                    "W dwóch rejestrach jest 12 i 9 nazwisk. Cztery nazwiska występują w obu, w każdym tylko raz.",
+                    "Ile różnych nazwisk zapisano?",
+                    "17",
+                    "21",
+                    "13",
+                    "Część wspólną odejmij raz.",
+                    "Powtarza się cały zarząd, łącznie z nieżyjącym prezesem.");
+                case "case-rod-02": return new File(
+                    "Kworum",
+                    "Do uchwały potrzeba więcej niż połowy z 14 działkowców. Przyszło siedmiu.",
+                    "Ilu brakuje do kworum?",
+                    "1",
+                    "0",
+                    "2",
+                    "Połowa to za mało.",
+                    "Ósmy podpis należy do psa prezesa. Składki ma opłacone.");
+                case "case-occult-02": return new File(
+                    "Knot",
+                    "Świeca skraca się o dwa centymetry na godzinę. Z osiemnastu zostało dwanaście.",
+                    "Jak długo płonęła?",
+                    "3 godziny",
+                    "6 godzin",
+                    "9 godzin",
+                    "Policz ubytek.",
+                    "Wosk zastygł na stronie z instrukcją gaszenia.");
+                case "case-scifi-02": return new File(
+                    "Odwilż",
+                    "Temperatura rośnie równo o dwa stopnie na minutę od minus ośmiu.",
+                    "Kiedy osiągnie zero?",
+                    "Po 4 min",
+                    "Po 8 min",
+                    "Po 2 min",
+                    "Policz odległość od zera.",
+                    "Termometr w raporcie pokazuje lato na Ziemi.");
+                case "case-cyber-02": return new File(
+                    "Puls",
+                    "Dioda miga co pięć sekund od 00.00. W sekundzie dwunastej przerwano zasilanie.",
+                    "Kiedy był ostatni błysk?",
+                    "10 s",
+                    "12 s",
+                    "5 s",
+                    "Znajdź ostatnią wielokrotność pięciu.",
+                    "W odbiciu widać drugą diodę. Deck miał bliźniaka.");
+                case "case-fantasy-02": return new File(
+                    "Cło",
+                    "Straż zabiera jedną monetę z każdej pełnej dziesiątki. W sakwie było 39 monet.",
+                    "Ile zostało?",
+                    "36",
+                    "35",
+                    "30",
+                    "Nie zaokrąglaj w górę.",
+                    "Czwartą monetę strażnik nazwał podatkiem od zaokrągleń.");
+                case "case-prl-03": return new File(
+                    "Tablica",
+                    "Świadek odczytał w lustrze kolejność cyfr jako 381. Kształty cyfr już rozpoznał.",
+                    "Jaka była rzeczywista kolejność?",
+                    "183",
+                    "831",
+                    "318",
+                    "Odwróć kolejność, bez zamiany cyfr.",
+                    "Taki sam numer ma służbowa skrytka dyżurnego.");
+                case "case-hotel-03": return new File(
+                    "Piętro",
+                    "Winda ruszyła z czwartego, zjechała trzy piętra i wjechała dwa.",
+                    "Gdzie się zatrzymała?",
+                    "Na trzecim",
+                    "Na piątym",
+                    "Na drugim",
+                    "Śledź kierunek jazdy.",
+                    "Na trzecim nie ma pokojów. Jest warsztat ślusarza.");
+                case "case-spy-03": return new File(
+                    "Nasłuch",
+                    "Sygnał to krótki, długi, długi, powtarzane bez przerw od pierwszego impulsu.",
+                    "Jaki jest siódmy impuls?",
+                    "Krótki",
+                    "Długi",
+                    "Cisza",
+                    "Odetnij dwa pełne cykle.",
+                    "Na krótkim impulsie w tle słychać dzwonek do drzwi.");
+                case "case-cyber-03": return new File(
+                    "Neon",
+                    "Film zapętlono co 12 sekund od początku minuty.",
+                    "Ile pełnych powtórek mieści minuta?",
+                    "5",
+                    "4",
+                    "6",
+                    "Podziel 60 przez długość pętli.",
+                    "Ten sam przechodzień pięć razy gubi ten sam portfel.");
+                case "case-scifi-03": return new File(
+                    "Próżnia",
+                    "Drzwi otwarto o 11.59 i 59 sekund. Zamknięto po dwóch sekundach.",
+                    "Co pokaże zegar?",
+                    "12.00.01",
+                    "12.00.02",
+                    "11.59.57",
+                    "Przekrocz granicę minuty.",
+                    "System rozliczył otwarcie na dwie różne zmiany.");
+                case "case-classic-03": return new File(
+                    "Nakład",
+                    "Prasa drukuje 30 stron na minutę. Po czterech minutach wyrzucono 15 wadliwych stron.",
+                    "Ile dobrych zostało?",
+                    "105",
+                    "120",
+                    "115",
+                    "Odejmij odrzuty od całego nakładu.",
+                    "Wszystkie odrzuty zawierają to samo sprostowanie.");
+                case "case-custom-02": return new File(
+                    "Mgła",
+                    "Latarnia daje jeden błysk na minutę. Awaria zaczęła się tuż przed błyskiem o 22.00 i skończyła tuż przed 22.12.",
+                    "Ile błysków zabrakło?",
+                    "12",
+                    "11",
+                    "13",
+                    "Ostatni brak to 22.11.",
+                    "Ktoś sprzedał kapitanowi mapę nieczynnych latarni.");
+                case "case-custom-03": return new File(
+                    "Peron",
+                    "Pociąg stał od 19.03.20 do 19.04.20. Kelner potrzebuje 45 sekund w jedną stronę.",
+                    "Czy zdąży tam i z powrotem?",
+                    "Zabraknie 30 s",
+                    "Zdąży w sam raz",
+                    "Zostanie 15 s",
+                    "Policz obie drogi.",
+                    "Paragon wystawiono w wagonie. Kelner już w nim był.");
+                case "case-occult-03": return new File(
+                    "Orbita",
+                    "Wskazówka rusza z północy o ćwierć obrotu zgodnie z ruchem zegara, potem o pół obrotu wstecz.",
+                    "Gdzie wskazuje?",
+                    "Zachód",
+                    "Wschód",
+                    "Południe",
+                    "Zacznij od godziny dwunastej.",
+                    "Na zachodniej ścianie pojawia się cień brakującego dysku.");
+                case "case-occult-04": return new File(
+                    "Odbitka",
+                    "Jedno lustrzane odbicie zmienia kolejność liter. Matryca ma kolejność AMOR.",
+                    "Co odczytasz na odbitce po odwróceniu kolejności?",
+                    "ROMA",
+                    "MORA",
+                    "AROM",
+                    "Czytaj od końca.",
+                    "Rzym pojawia się na mapie nieba jako miejsce odbioru.");
+                case "case-fantasy-04": return new File(
+                    "Miarka",
+                    "Aptekarz odlał połowę z 24 kropli, potem połowę reszty.",
+                    "Ile zostało?",
+                    "6",
+                    "12",
+                    "0",
+                    "Drugi raz dzielisz mniejszą porcję.",
+                    "Na etykiecie dopisano dawkę dla spadkobiercy.");
+                case "case-biuro-04": return new File(
+                    "Protokół",
+                    "Komisja zebrała się po głosowaniu, a protokół napisano przed głosowaniem.",
+                    "Co zdarzyło się najpierw?",
+                    "Spisanie protokołu",
+                    "Głosowanie",
+                    "Posiedzenie",
+                    "Ustaw głosowanie w środku.",
+                    "Protokół jednogłośnie stwierdza spontaniczność obrad.");
+                default: return null;
+            }
+        }
+    }
+
+#nullable restore annotations
     // Pure C# narrative, witness-psychology, board-analysis and finale-press engine.
     // Contains zero answer keys and never reads server solutions.
     public static class LoboStoryEngine

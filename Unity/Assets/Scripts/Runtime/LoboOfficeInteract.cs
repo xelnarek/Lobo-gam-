@@ -518,6 +518,7 @@ namespace Lobo.UnityRuntime
             var readiness = EvaluateCurrentCaseReadiness(out var timeline, out var collisions);
 
             var headerCard = Surface(parent, "Laboratorium kryminalistyczne");
+            Instrument(headerCard,_uvModeEnabled?"UV":"LAB",_uvModeEnabled?"ULTRAFIOLET":"ŚWIATŁO BIAŁE");
             AddStamp(headerCard, _uvModeEnabled ? "UV AKTYWNE" : "TRYB DZIENNY", _uvModeEnabled ? "teal" : "amber");
             Text(headerCard, "Porównuj odtajnione dowody ze sobą albo z alibi świadków, skanuj ślady UV i trop kolizje godzinowe.", 13, false, _muted);
             Meter(headerCard, "GOTOWOŚĆ ŚLEDZTWA", readiness.Score, readiness.Score >= 75 ? new Color(0.24f, 0.78f, 0.72f) : _amber);
@@ -769,8 +770,13 @@ namespace Lobo.UnityRuntime
                 var info=new VisualElement();info.style.flexGrow=1;info.style.minWidth=0;link.Add(info);
                 Text(info,"AKT "+(i+1).ToString("00")+"  /  "+palette.Label,15,true,Color.white);
                 Text(info,status==CampaignStageStatus.Completed?"ZAKOŃCZONY":status==CampaignStageStatus.Available?"GOTOWY DO OTWARCIA":"ODKRYJ POPRZEDNI AKT",12,true,status==CampaignStageStatus.Available?Gold:Ice);
-                if(compact && status==CampaignStageStatus.Available)
-                    Action(info,"Przejdź do akt",()=>OpenCampaignStage(theme),true).style.marginBottom=0;
+                if(status!=CampaignStageStatus.Locked)
+                {
+                    Text(info,active.Leads[i],13,false,_paper);
+                    if(LoboCampaignStore.HasContact(_campaign,active.Missions[i]))
+                        Text(info,"Kontakt z poprzednich akt • −10 podejrzeń na starcie",12,true,Ice);
+                    if(compact)Action(info,status==CampaignStageStatus.Completed?"Zagraj ponownie":"Przejdź do akt",()=>OpenCampaignStage(theme),true).style.marginBottom=0;
+                }
                 if(i<active.Themes.Length-1)
                 {
                     var connector=new VisualElement();connector.style.height=10;connector.style.width=3;connector.style.marginLeft=18;connector.style.backgroundColor=status==CampaignStageStatus.Completed?Ice:new Color(.22f,.33f,.39f);map.Add(connector);
@@ -782,7 +788,10 @@ namespace Lobo.UnityRuntime
 
         private void OpenCampaignStage(string theme)
         {
-            _theme=theme;_customTheme="";_presetId="";_catalogPage=0;
+            var arc=LoboCampaignStore.GetActiveArc(_campaign);
+            int stage=Array.IndexOf(arc.Themes,theme);
+            if(stage<0 || LoboCampaignStore.StageStatus(_campaign,arc,stage)==CampaignStageStatus.Locked)return;
+            _theme=theme;_customTheme="";_presetId=arc.Missions[stage];_catalogPage=0;
             _mode="solo_noir";_audio?.PlayStamp();ApplyThemePalette(_theme);SelectMenuSection(0);
         }
 
@@ -791,6 +800,7 @@ namespace Lobo.UnityRuntime
             if(_campaign==null)LoadCampaignState();
             var unlocked=new HashSet<string>(_campaign.unlockedAchievements??Array.Empty<string>(),StringComparer.Ordinal);
             var badges=Surface(parent,"ODZNAKI / "+unlocked.Count+" Z "+LoboCampaignStore.Achievements.Length);
+            AddProgress(badges,"POSTĘP",unlocked.Count,LoboCampaignStore.Achievements.Length,Ice);
             var grid=new VisualElement();grid.style.flexDirection=FlexDirection.Row;grid.style.flexWrap=Wrap.Wrap;badges.Add(grid);
             foreach(var ach in LoboCampaignStore.Achievements)
             {
@@ -808,7 +818,7 @@ namespace Lobo.UnityRuntime
             if (_mode != "pass_play" || _seats.Count == 0 || _currentSeatIndex < 0 || _currentSeatIndex >= _seats.Count)
                 return;
             var seat = _seats[_currentSeatIndex];
-            if (!LoboClientRules.CanUseRoleAbility(seat.AbilityUsed, _hardcoreFailed, true))
+            if (!_showSecret || _ballotOpen || !LoboClientRules.CanUseRoleAbility(seat.AbilityUsed, _hardcoreFailed, true))
             {
                 _status = "Zdolność roli została już wykorzystana.";
                 ShowGame();
@@ -816,7 +826,7 @@ namespace Lobo.UnityRuntime
             }
 
             seat.AbilityUsed = true;
-            var roleInfo = LoboClientRules.GetTableRole(seat.TableRole);
+
             switch (seat.TableRole)
             {
                 case LoboTableRoleKind.Investigator:
@@ -841,8 +851,8 @@ namespace Lobo.UnityRuntime
                     break;
             }
 
-            _actionNotes.Add("Rola " + roleInfo.Label + " (" + seat.Name + "): " + roleInfo.AbilityTitle + ".");
-            _status = seat.Name + " używa zdolności „" + roleInfo.AbilityTitle + "” (" + roleInfo.Label + ").";
+            _status = "Wykorzystano zdolność z prywatnej koperty.";
+            _actionNotes.Add(_status);
             _audio?.PlayStamp();
             ApplyThemePalette(_theme);
             ShowGame();

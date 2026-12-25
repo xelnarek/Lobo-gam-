@@ -29,6 +29,17 @@ namespace Lobo.UnityRuntime
         public bool asked, statement, alarm, rescued, protectedCopy, playback;
         public int verdict, accused=-1, motive=-1;
 
+        public bool drawer,ultraviolet,unlocked;
+        public int wrongCodes;
+        public bool OpenSafe(int code)
+        {
+            if(Closed || Pending || !drawer || !ultraviolet || unlocked || wrongCodes>=3)return false;
+            if(code!=217){wrongCodes++;return false;}
+            unlocked=true;
+            if(tests<3)tests++;
+            return true;
+        }
+
         public bool Closed => verdict!=0;
         public bool LostWitness => pressure>=2 && !statement;
         public bool Has(int i) => i>=0 && i<4 && (photos & (1<<i))!=0;
@@ -165,7 +176,7 @@ namespace Lobo.UnityRuntime
         }
 
         public bool Valid => version==1 && variant>=0 && variant<=1 && photos>=0 && photos<16 &&
-            tests>=0 && tests<=3 && pressure>=0 && pressure<=2 && verdict>=0 && verdict<=4 &&
+            wrongCodes>=0 && wrongCodes<=3 && tests>=0 && tests<=3 && pressure>=0 && pressure<=2 && verdict>=0 && verdict<=4 &&
             order>=0 && order<=213 && (!playback || order==213) &&
             zone>=0 && zone<=1 && prepared>=0 && prepared<16 && hints>=0 && hints<=3 && hinted>=0 && hinted<16 &&
             (!earlyReport || (Closed && verdict<=2 && alarm && asked && links!=0 && !Ready)) && (!Closed || playback || earlyReport);

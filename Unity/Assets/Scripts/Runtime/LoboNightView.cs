@@ -6,7 +6,7 @@ namespace Lobo.UnityRuntime
 {
     public sealed partial class LoboUnityShell
     {
-        private enum NightPage { Home, Reset, Desk, Detail, Radio, Board, Witness, Timeline, Replay, Suspect, Reason, Confirm, End }
+        private enum NightPage { Bureau, Home, Reset, Desk, Detail, Radio, Board, Witness, Timeline, Replay, Suspect, Reason, Confirm, End }
         private NightPage _page;
         private const string NightSave="lobo.night.v1";
         private static readonly string[] Props={"Nagranie","Apteczka","Latarka","Budzik"};
@@ -78,6 +78,8 @@ namespace Lobo.UnityRuntime
                     if(_night!=null && !_night.Valid)_night=null;
                 }
             }
+            if(!_titleShown && !_motionReduced && PlayerPrefs.GetInt("lobo.skipIntro",0)==0)_titleStart=Time.unscaledTime;
+            _titleShown=true;
             NightGo(NightPage.Home);
         }
 
@@ -112,6 +114,7 @@ namespace Lobo.UnityRuntime
 
         private void NightGo(NightPage page,string line="")
         {
+            _hoverProp=-1;
             _page=page;
             _reply=line;
             _cut=Time.unscaledTime;
@@ -204,17 +207,19 @@ namespace Lobo.UnityRuntime
             col.style.position=Position.Absolute;
             col.style.left=WideNight?NW*.061f:18;
             col.style.width=WideNight?Mathf.Min(NW*.41f,440):NW-36;
-            col.style.bottom=WideNight?NH*.075f:22;
+            col.style.bottom=ShortNight?5:WideNight?NH*.075f:14;
             col.style.paddingLeft=col.style.paddingRight=14;
             col.style.paddingTop=col.style.paddingBottom=ShortNight?6:16;
-            col.style.backgroundColor=new Color(.012f,.032f,.065f,.87f);
+            col.style.backgroundColor=new Color(.012f,.032f,.065f,.78f);
+            col.style.borderTopWidth=1;
+            col.style.borderTopColor=new Color(.42f,.76f,.85f,.48f);
             col.style.borderLeftWidth=2;
             col.style.borderLeftColor=Gold;
             _root.Add(col);
             if(_page==NightPage.Home)
             {
                 var bar=NightRow(col);
-                var brand=NightText(bar,_homeMenuCollapsed?"LOBO / NOCNY DYŻUR":"RADIO / 98.4 FM  +  02:19",12,Ice,true);
+                var brand=NightText(bar,_homeMenuCollapsed?"LOBO / NOCNY DYŻUR":"RADIO / 98,4 FM  +  02:19",12,Ice,true);
                 brand.style.flexGrow=1;brand.style.flexShrink=1;brand.style.minWidth=0;
                 _nightHomeToggle=NightButton(bar,_homeMenuCollapsed?"Rozwiń":"Zwiń",()=>{
                     _homeMenuCollapsed=!_homeMenuCollapsed;DrawNight();
@@ -223,13 +228,35 @@ namespace Lobo.UnityRuntime
                 if(_homeMenuCollapsed)return;
             }
             var titleRow=NightRow(col);
+            if(!_motionReduced && _page==NightPage.Home && !ShortNight)
+            {
+                var signal=NightRow(col);
+                signal.style.height=15;signal.style.justifyContent=Justify.SpaceBetween;
+                var bands=new VisualElement[32];
+                for(int i=0;i<bands.Length;i++)
+                {
+                    var mark=new VisualElement{pickingMode=PickingMode.Ignore};
+                    mark.style.width=3;mark.style.height=12;
+                    mark.style.backgroundColor=i==19?Gold:Ice;
+                    mark.style.opacity=i==19?1:.54f;
+                    bands[i]=mark;signal.Add(mark);
+                }
+                signal.schedule.Execute(()=>{
+                    float t=Time.unscaledTime;
+                    for(int i=0;i<bands.Length;i++)
+                    {
+                        float h=.13f+.84f*Mathf.Abs(Mathf.Cos(t*2+i*.45f)*Mathf.Sin(t*3+i*1.3f));
+                        bands[i].style.scale=new Scale(new Vector3(1,i==19?1:h,1));
+                    }
+                }).Every(100);
+            }
             float cardWidth=WideNight?Mathf.Min(NW*.41f,440):NW-36;
             float titleSize=ShortNight?40:Mathf.Min(84,NH*.092f);
             if(_showMascot&&_page==NightPage.Home)titleSize=Mathf.Min(titleSize,Mathf.Max(29,(cardWidth-112)/3.5f));
             var word=NightText(titleRow,"LOBO",titleSize,Color.white,true);
             word.style.letterSpacing=5;word.style.flexGrow=1;word.style.flexShrink=1;word.style.minWidth=0;
             DrawMascotBadge(titleRow,col);
-            NightText(col,"01     MARTWA ANTENA     /     SOLO 3D",ShortNight?12:14,Gold,true);
+            if(!ShortNight)NightText(col,"WYDZIAŁ SPRAW NIEWYJAŚNIONYCH",12,Gold,true);
             if(_page==NightPage.Reset)
             {
                 NightText(col,"Zastąpić zapis tej sprawy? Pozostałe akta zostaną zachowane.",16,Color.white);
@@ -239,14 +266,19 @@ namespace Lobo.UnityRuntime
             }
             bool saved=_night!=null;
             if(saved || !string.IsNullOrEmpty(_savedSummary))
-                NightButton(col,saved?(_night.Closed?"Ostatni raport":"Kontynuuj"):"Kontynuuj z archiwum",()=>{
+                NightButton(col,saved?(_night.Closed?"Ostatni raport":"WZNÓW"):"Kontynuuj z archiwum",()=>{
                     if(!saved)NightExit(0,true);
                     else NightGo(_night.Closed?NightPage.End:_night.Pending?NightPage.Radio:NightPage.Desk);
                 },saved&&!_night.Closed);
-            _nightStartControl=NightButton(col,"Nowa gra    /    Martwa antena",()=>{
+            _nightStartControl=NightButton(col,"GRAJ    /    Martwa Antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
-            NightButton(col,"Tryby i scenariusze",()=>NightExit(0));
+            _nightStartControl.style.unityTextAlign=TextAnchor.MiddleLeft;
+            _nightStartControl.style.paddingLeft=16;
+            _nightStartControl.style.letterSpacing=1;
+            var archive=NightRow(col);
+            NightButton(archive,"Tryby gry",()=>NightExit(0));
+            NightButton(archive,"Scenariusze",()=>NightExit(1));
             var team=NightRow(col);
             NightButton(team,"Kampania",()=>NightExit(2));
             NightButton(team,"Multiplayer",()=>NightExit(3));
@@ -297,6 +329,7 @@ namespace Lobo.UnityRuntime
             _nightPerf.style.marginRight=6;
             if(NW<440)_nightPerf.style.display=DisplayStyle.None;
             if(!ShortNight && NW>=640)NightText(head,_night.zone==0?"STUDIO B / 02:19":"KORYTARZ / 02:19",13,Ice,true);
+            if(detail)NightButton(head,"Zoom",()=>_inspectZoom=_inspectZoom<1f?1f:.85f).style.flexGrow=0;
             if(field){
                 _nightDeskToggle=NightButton(head,_nightDeskCollapsed?"Pokaż":"Zwiń",()=>{
                     _nightDeskCollapsed=!_nightDeskCollapsed;DrawNight();
@@ -312,7 +345,7 @@ namespace Lobo.UnityRuntime
                     int id=i;
                     _nightTags[i]=null;
                     if(!_night.InZone(id))continue;
-                    var tag=NightButton(_root,"",()=>{_item=id;_spin=_pitch=0;_nightToolChoice=-1;NightGo(NightPage.Detail);});
+                    var tag=NightButton(_root,"",()=>{_inspectZoom=1;_item=id;_spin=_pitch=0;_nightToolChoice=-1;NightGo(NightPage.Detail);});
                     tag.style.position=Position.Absolute;
                     tag.style.width=130;tag.style.height=108;
                     tag.style.backgroundColor=Color.clear;
@@ -325,6 +358,8 @@ namespace Lobo.UnityRuntime
                     caption.pickingMode=PickingMode.Ignore;
                     tag.RegisterCallback<PointerEnterEvent>(_=>tag.style.backgroundColor=Color.clear);
                     tag.RegisterCallback<PointerLeaveEvent>(_=>tag.style.backgroundColor=Color.clear);
+                    tag.RegisterCallback<PointerEnterEvent>(_=>_hoverProp=id);
+                    tag.RegisterCallback<PointerLeaveEvent>(_=>_hoverProp=-1);
                     _nightTags[i]=tag;
                 }
                 if(_nightDeskCollapsed)return;
@@ -334,6 +369,7 @@ namespace Lobo.UnityRuntime
                 NightText(desk,(_night.zone==0?"STUDIO B":"KORYTARZ / CHŁODNIA")+"  •  "+NightEvidenceCount()+"/4 dowodów",12,Ice,true);
                 NightText(desk,_reply!=""?_reply:cue,ShortNight?13:15,Color.white);
                 var locations=NightRow(desk);
+                NightButton(locations,"Sejf",()=>{_dial=0;NightGo(NightPage.Bureau);});
                 NightButton(locations,"Studio B",()=>MoveNight(0),_night.zone==0).SetEnabled(_night.zone!=0&&!_night.Pending);
                 NightButton(locations,"Korytarz",()=>MoveNight(1),_night.zone==1).SetEnabled(_night.zone!=1&&!_night.Pending);
                 var actions=NightRow(desk);
@@ -348,6 +384,25 @@ namespace Lobo.UnityRuntime
             void Studio()=>NightGo(NightPage.Desk);
             switch(_page)
             {
+                case NightPage.Bureau:
+                    Kicker("DYŻURKA   /   "+(3-_night.wrongCodes)+" PRÓBY");
+                    Say(_night.unlocked?"W sejfie jest kopia dziennika. Odzyskujesz jedną analizę, jeśli była zużyta.":
+                        !_night.drawer?"Odszukaj kluczyk i kartę serwisową.":!_night.ultraviolet?"Kluczyk pasuje. Karta jest pusta w zwykłym świetle.":
+                        "UV / Ustaw godzinę zaryglowania. Ostatnie trzy cyfry bez dwukropka.");
+                    var tools=NightRow(panel);
+                    NightButton(tools,_night.drawer?"Zamknij":"Szuflada",()=>{_night.drawer=!_night.drawer;NightGo(NightPage.Bureau);});
+                    NightButton(tools,_night.ultraviolet?"Lampka":"UV",()=>{_night.ultraviolet=!_night.ultraviolet;NightGo(NightPage.Bureau);});
+                    if(_night.drawer && _night.ultraviolet && !_night.unlocked && _night.wrongCodes<3)
+                    {
+                        var digits=NightRow(panel);
+                        foreach(int place in new[]{100,10,1})
+                        {
+                            int digit=_dial/place%10;
+                            NightButton(digits,digit.ToString(),()=>{_dial+=place*(digit==9?-9:1);DrawNight();});
+                        }
+                        NightButton(digits,"Otwórz",()=>{_night.OpenSafe(_dial);NightGo(NightPage.Bureau);},true);
+                    }
+                    break;
                 case NightPage.Detail:
                     if(_night.Has(_item))
                     {

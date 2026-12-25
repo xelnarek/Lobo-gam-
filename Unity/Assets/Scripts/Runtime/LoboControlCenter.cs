@@ -150,6 +150,12 @@ namespace Lobo.UnityRuntime
             OptionChoices(panel,"Poziom intensywności",new[]{"Spokojna","Normalna","Trudna","Ekstremalna"},Mathf.Clamp(_settings.intensity-1,0,3),i=>_settings.intensity=i+1,"Wpływa na tempo i presję w sprawach.");
             int timer=Math.Max(0,Array.IndexOf(LoboClientRules.VoteTimerPresets,_voteTimerPresetSeconds));
             OptionChoices(panel,"Zegar głosowania / Pass & Play",new[]{"Bez limitu","30 s","60 s","90 s"},timer,i=>{_voteTimerPresetSeconds=LoboClientRules.VoteTimerPresets[i];PlayerPrefs.SetInt("lobo.vote_timer",_voteTimerPresetSeconds);PlayerPrefs.Save();});
+            OptionSwitch(panel,"Pomiń wstęp do akt",PlayerPrefs.GetInt("lobo.skipIntro",0)==1,
+                on=>{PlayerPrefs.SetInt("lobo.skipIntro",on?1:0);PlayerPrefs.Save();});
+            OptionSwitch(panel,"Bez timera • Przesłuchanie",PlayerPrefs.GetInt("lobo.noTimer",0)==1,
+                on=>{PlayerPrefs.SetInt("lobo.noTimer",on?1:0);PlayerPrefs.Save();},"Od następnej rundy. Zegar głosowania ma osobne ustawienie.");
+            OptionSwitch(panel,"Wibracje",PlayerPrefs.GetInt("lobo.pulse",0)==1,
+                on=>{PlayerPrefs.SetInt("lobo.pulse",on?1:0);PlayerPrefs.Save();if(on)PulseDevice();},"Na urządzeniach obsługujących wibracje w przeglądarce.");
             OptionSwitch(panel,"Cichy sabotaż",_settings.mechanics.silentSabotage,on=>_settings.mechanics.silentSabotage=on,"Opcja gier lokalnych z tajnymi rolami.");
         }
 
@@ -201,10 +207,13 @@ namespace Lobo.UnityRuntime
             OptionSwitch(panel,"Kapibara na ekranie głównym",_showMascot,on=>{_showMascot=on;PlayerPrefs.SetInt("lobo.mascot",on?1:0);PlayerPrefs.Save();});
             OptionSwitch(panel,"Podpowiedzi kontekstowe",_contextHelp,on=>{_contextHelp=on;PlayerPrefs.SetInt("lobo.context_help",on?1:0);PlayerPrefs.Save();},"Dodatkowe wskazówki do narzędzi śledczych; nie ujawniają sprawcy.");
             #if UNITY_WEBGL && !UNITY_EDITOR
-            int current=Mathf.Clamp(LoboWebResolutionMode(),0,3),selected=current;
-            Button apply=null;
-            OptionChoices(panel,"Rozdzielczość WebGL",new[]{"Auto HD","Wydajność","Ostrość HD+","Ultra 4K (PC)"},current,i=>{selected=i;apply?.SetEnabled(selected!=current);},"Aktualnie "+Screen.width+" × "+Screen.height+" px. Ultra 4K tylko na większych ekranach; telefon pozostaje w limicie HD+.");
-            apply=ControlButton(panel,"ZAPISZ I PRZEŁADUJ",()=>{if(selected==current)return;if(LoboSaveWebResolutionMode(selected)==1){SaveCurrentProgress();LoboRestartWebPlayer();}else{_status="Przeglądarka nie pozwoliła zapisać ustawienia.";ShowMenu();}},true);apply.SetEnabled(false);
+            int current=Mathf.Clamp(LoboWebResolutionMode(),0,3);
+            int[] modes={1,0,2,3};
+            OptionChoices(panel,"Rozdzielczość WebGL",new[]{"Wydajny","Zbalansowany","Kinowy","4K (PC)"},Array.IndexOf(modes,current),i=>{
+                int mode=modes[i];
+                if(LoboResizeSurface(mode)==0){_status="Nie udało się zmienić rozmiaru obrazu.";ShowMenu();return;}
+                _status=LoboSaveWebResolutionMode(mode)==1?"":"Ustawienie dostępne tylko do zamknięcia gry.";
+            },"Zmiana na żywo. Na telefonie obowiązuje limit HD+.");
             #else
             ControlText(panel,"Aktualny obraz: "+Screen.width+" × "+Screen.height,13,Ice);
             #endif

@@ -79,7 +79,6 @@ for (const required of [
   "DrawPassAndPlay",
   "UnsealCurrentSeat",
   "CreateNoirGrain",
-  "CreateThreadLine",
   "CreateEvidencePin",
   "LoboTtsClient",
   "SpeakNarration",
@@ -243,3 +242,5 @@ const firestoreClient=read('Unity/Assets/Scripts/Services/LoboFirebaseClient.cs'
 assert.ok(firestoreClient.includes('LoboFirestoreWire.DocumentFields') && firestoreClient.includes('PublicDossierFields') && firestoreClient.includes('CommitCanonicalRoomFields'),'Unity must use canonical typed public-room Firestore data');
 assert.ok(!/StringField\("unity(?:CaseFile|LatestTwist|Finale)"/.test(firestoreClient),'production denies Unity-only room writes');
 assert.ok(firestoreClient.includes('StringField("phase", "vote")')&&firestoreClient.includes('publicTwist.Remove("sealedLeaks")'),'canonical vote phase and no public leak payload');
+assert.ok(!shell.includes('threadStarts') && !shell.includes('Floating dust'), 'No unanchored strings or opaque dust');
+assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evidencePinPos.TryGetValue') && desk.includes('suspectPinPos.TryGetValue'), 'Require real card anchors');

@@ -140,6 +140,7 @@ namespace Lobo.UnityRuntime
             if(renderers.Length==0){Destroy(instance);return null;}
             var mat=FieldMaterial(new Color(.83f,.85f,.88f),Color.black);
             mat.mainTexture=texture;
+            if(texture.mipmapCount>1){texture.anisoLevel=4;texture.filterMode=FilterMode.Trilinear;}
             mat.SetFloat("_Glossiness",.27f);
             foreach(var renderer in renderers)
             {
@@ -201,6 +202,21 @@ namespace Lobo.UnityRuntime
             // These are scenery, not photo or video evidence from the fictional case.
             ImportFieldProp("field_camera",new Vector3(-2.95f,1.8f,6.1f),.80f,20);
             ImportFieldProp("field_lamp",new Vector3(3.1f,.02f,3.8f),1.25f,40);
+            // Props sit behind the playable stations and never receive evidence colliders.
+            if(_qualityProfile==2 || (_qualityProfile==0 && !IsCompactDevice && !_nightEconomy))
+            {
+                var oak=FieldMaterial(new Color(.44f,.31f,.23f),Color.black);
+                oak.mainTexture=Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
+                oak.mainTextureScale=new Vector2(2,1);
+                var strip=FieldMaterial(SceneAccent*.64f,SceneAccent*.44f);
+                FieldPart("Blat technika",PrimitiveType.Cube,new Vector3(0,.82f,5.75f),new Vector3(4.6f,.10f,.94f),oak);
+                for(int side=-1;side<=1;side+=2)
+                    FieldPart("Szafka technika",PrimitiveType.Cube,new Vector3(side*1.72f,.375f,5.75f),new Vector3(.94f,.79f,.84f),metal);
+                FieldPart("Listwa robocza",PrimitiveType.Cube,new Vector3(0,.755f,5.32f),new Vector3(4.54f,.025f,.03f),strip);
+                ImportFieldProp("medical_box",new Vector3(-1.65f,.87f,5.76f),.73f,12);
+                ImportFieldProp("portable_cassette_player",new Vector3(.07f,.87f,5.68f),.62f,-14);
+                ImportFieldProp("alarm_clock_01",new Vector3(1.7f,.87f,5.72f),.48f,18);
+            }
             var lightObject=new GameObject("LOBO Field Inspection Light");
             lightObject.transform.SetParent(_fieldRoot.transform,false);
             _fieldInspectionLight=lightObject.AddComponent<Light>();

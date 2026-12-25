@@ -78,7 +78,7 @@ namespace Lobo.UnityRuntime
                     next = target == 5 ? "RAPORT" : "SCENA TERENOWA"; accent = Color.Lerp(_amber,new Color(1f,.42f,.25f),.42f);
                     break;
                 case "solo_interrogate":
-                    title = "PRZESŁUCHANIE NA CZAS";
+                    title = NoRoundClock?"PRZESŁUCHANIE":"PRZESŁUCHANIE NA CZAS";
                     done = _interrogationRoundIndex; total = InterrogationTotal;
                     target = CanFinalizeCurrentMode() ? 5 : 0;
                     instruction = "Przeczytaj trop i wybierz sprzeczne zeznanie. Ocenę poznasz dopiero w raporcie.";

@@ -18,3 +18,26 @@ if(typeof window!=='undefined'){
   window.loboResolutionMode=mode;
   window.loboRenderScale=loboComputeScale(window.innerWidth,window.innerHeight,window.devicePixelRatio,mode);
 }
+
+// Keep CSS size independent of WebGL backing pixels, including safe-area insets.
+if(typeof window!=='undefined' && typeof document!=='undefined'){
+  const surface=document.querySelector('#unity-canvas');
+  if(surface){
+    window.loboResizeSurface=function(mode){
+      const rect=surface.getBoundingClientRect();
+      if(!(rect.width>0 && rect.height>0))return false;
+      const ratio=loboComputeScale(rect.width,rect.height,window.devicePixelRatio,mode);
+      const width=Math.max(1,Math.floor(rect.width*ratio));
+      const height=Math.max(1,Math.floor(rect.height*ratio));
+      if(surface.width!==width)surface.width=width;
+      if(surface.height!==height)surface.height=height;
+      window.loboRenderScale=ratio;
+      window.loboResolutionMode=mode;
+      return true;
+    };
+    const fit=()=>window.loboResizeSurface(window.loboResolutionMode);
+    window.addEventListener('resize',fit);
+    if(window.ResizeObserver)new ResizeObserver(fit).observe(surface);
+    fit();
+  }
+}

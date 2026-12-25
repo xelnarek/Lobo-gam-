@@ -12,6 +12,7 @@ namespace Lobo.UnityRuntime
         private static readonly float[] NightAngles={-16,14,-38,17};
         private readonly Vector3[] _rest=new Vector3[4];
         private Light _nightLight;
+        private readonly float[] _propRadius=new float[4];
         private readonly float[] _clearance=new float[4];
         private GameObject _nightScenery;
         private GameObject _nightCorridor;
@@ -44,6 +45,8 @@ namespace Lobo.UnityRuntime
             }
             if(_nightPerf!=null)_nightPerf.text=fps+" FPS";
         }
+        private bool _titleShown;
+        private float _titleStart=-20;
         private float _spin, _pitch, _cut, _lastX, _lastY;
         private int _grab=-1;
         private Label _angleHint;
@@ -56,6 +59,7 @@ namespace Lobo.UnityRuntime
         private void BuildNightStage()
         {
             _fieldRoot=new GameObject("LOBO / Studio B");
+            BuildBureau();
             _fieldRoot.transform.position=new Vector3(110,0,0);
             _nightEconomy=false;
             _sampleTime=0;_frameCount=0;
@@ -139,8 +143,11 @@ namespace Lobo.UnityRuntime
                 mesh.sharedMaterial.SetFloat("_Glossiness",i==2?.52f:.33f);
                 // Face the recorder and dial up. Keep the handle and torch on the desk.
                 obj.transform.localRotation=Quaternion.Euler(i==0||i==3?180:-90,0,0);
-                obj.transform.position+=joint.position-mesh.bounds.center;
-                _clearance[i]=mesh.bounds.extents.y+.012f;
+                Bounds bounds=mesh.bounds;
+                foreach(var part in obj.GetComponentsInChildren<Renderer>(true))bounds.Encapsulate(part.bounds);
+                obj.transform.position+=joint.position-bounds.center;
+                _clearance[i]=bounds.extents.y+.012f;
+                _propRadius[i]=bounds.extents.magnitude;
             }
 
             void Pool(Color tint,Vector3 position,float strength)
@@ -156,6 +163,64 @@ namespace Lobo.UnityRuntime
             Pool(new Color(.32f,.64f,1),new Vector3(2,3,2),3.7f);
             Pool(new Color(.30f,.72f,.78f),new Vector3(NightZoneSpacing+2,3,1),3.5f);
             Pool(new Color(1,.68f,.38f),new Vector3(-2,3,-1),3.4f);
+        }
+
+        private GameObject _bureau;
+        private Transform _tray,_safeDoor;
+        private int _dial;
+        private int _hoverProp=-1;
+        private float _inspectZoom=1;
+        private void BuildBureau()
+        {
+            _bureau=new GameObject("Dyżurka");
+            _bureau.transform.SetParent(_fieldRoot.transform,false);
+            var steel=FieldMaterial(new Color(.12f,.23f,.27f),Color.black);
+            steel.SetFloat("_Metallic",.45f);
+            var enamel=FieldMaterial(new Color(.36f,.43f,.43f),Color.black);
+            var brass=FieldMaterial(new Color(.78f,.49f,.2f),Color.black);
+            brass.SetFloat("_Metallic",.6f);
+            var ink=FieldMaterial(new Color(.035f,.055f,.08f),Color.black);
+            Transform Part(Transform parent,string label,Vector3 position,Vector3 size,Material mat,PrimitiveType shape=PrimitiveType.Cube)
+            {
+                var part=FieldPart(label,shape,position,size,mat);
+                part.transform.SetParent(parent,false);
+                return part.transform;
+            }
+            Transform Pivot(string label,Vector3 pos)
+            {
+                var joint=new GameObject(label).transform;
+                joint.SetParent(_bureau.transform,false);joint.localPosition=pos;
+                return joint;
+            }
+            Part(_bureau.transform,"Kaseta",new Vector3(-.84f,.25f,.2f),new Vector3(1.48f,.5f,1.22f),steel);
+            _tray=Pivot("Szuflada",new Vector3(-.84f,.28f,-.41f));
+            Part(_tray,"Dno",new Vector3(0,-.16f,.53f),new Vector3(1.35f,.04f,1.06f),ink);
+            Part(_tray,"Akta",new Vector3(0,-.11f,.48f),new Vector3(.84f,.05f,.62f),enamel);
+            Part(_tray,"Front",Vector3.zero,new Vector3(1.38f,.4f,.07f),enamel);
+            Part(_tray,"Uchwyt",new Vector3(0,0,-.08f),new Vector3(.44f,.06f,.08f),brass);
+            Part(_bureau.transform,"Sejf",new Vector3(.83f,.34f,.2f),new Vector3(1.38f,.68f,1.32f),steel);
+            Part(_bureau.transform,"Wnętrze",new Vector3(.83f,.69f,.2f),new Vector3(1.17f,.03f,1.12f),ink);
+            Part(_bureau.transform,"Kopia",new Vector3(.85f,.72f,.2f),new Vector3(.76f,.02f,.71f),enamel);
+            _safeDoor=Pivot("Zawias",new Vector3(.24f,.77f,.2f));
+            Part(_safeDoor,"Pokrywa",new Vector3(.59f,0,0),new Vector3(1.19f,.08f,1.15f),enamel);
+            Part(_safeDoor,"Tarcza",new Vector3(.61f,.07f,0),new Vector3(.47f,.06f,.47f),ink,PrimitiveType.Cylinder);
+            for(int i=0;i<10;i++)
+            {
+                float a=i*Mathf.PI/5;
+                Part(_safeDoor,"Podziałka",new Vector3(.61f+.17f*Mathf.Sin(a),.135f,.17f*Mathf.Cos(a)),new Vector3(.022f,.012f,.04f),brass).localRotation=Quaternion.Euler(0,36*i,0);
+            }
+            _bureau.SetActive(false);
+        }
+
+        private void TickBureau(float blend)
+        {
+            bool open=_page==NightPage.Bureau;
+            if(_bureau.activeSelf!=open)_bureau.SetActive(open);
+            if(!open)return;
+            _bureau.transform.localPosition=new Vector3(NightZoneX(CurrentNightZone),0,.2f);
+            _tray.localPosition=Vector3.Lerp(_tray.localPosition,new Vector3(-.84f,.28f,_night.drawer?-1.24f:-.41f),blend);
+            _safeDoor.localRotation=Quaternion.Slerp(_safeDoor.localRotation,Quaternion.Euler(0,0,_night.unlocked?104:0),blend);
+            if(_nightLight!=null)_nightLight.color=_night.ultraviolet?new Color(.44f,.25f,1f):new Color(1,.68f,.38f);
         }
 
         private void LayoutNight()
@@ -203,43 +268,65 @@ namespace Lobo.UnityRuntime
             bool replay=_page==NightPage.Replay;
             int zone=home?0:CurrentNightZone;
             if(replay)zone=LoboNightCase.ZoneOf(Time.unscaledTime-_cut<2?1:Time.unscaledTime-_cut<4?0:2);
-            bool studioVisible=!inspect && zone==0;
-            bool corridorVisible=!inspect && zone==1;
+            bool bureau=_page==NightPage.Bureau;
+            bool studioVisible=!bureau && !inspect && zone==0;
+            bool corridorVisible=!bureau && !inspect && zone==1;
             if(_nightScenery.activeSelf!=studioVisible)_nightScenery.SetActive(studioVisible);
             if(_nightCorridor.activeSelf!=corridorVisible)_nightCorridor.SetActive(corridorVisible);
             float elapsed=Time.unscaledTime-_cut;
             float t=_motionReduced?0:Time.unscaledTime;
             float blend=_motionReduced?1:1-Mathf.Exp(-Time.unscaledDeltaTime*10);
+            TickBureau(blend);
+            if(!bureau && _nightLight!=null)_nightLight.color=new Color(1,.68f,.38f);
             var origin=_fieldRoot.transform.position;
             int focus=inspect?_item:replay?elapsed<2?1:elapsed<4?0:2:-1;
-            var center=new Vector3(NightZoneX(zone)+(home?.35f:0),0,.2f);
+            var center=new Vector3(NightZoneX(zone)+(home && WideNight?.35f:0),0,.2f);
             if(replay)center=_rest[focus];
             if(inspect)center=new Vector3(NightZoneX(zone),1.04f,0);
             var tilt=home?49:inspect?64:65;
             float aspect=_office.aspect;
             float distance=inspect?Mathf.Max(5.5f,3.35f/aspect):
                 home?Mathf.Max(8.2f,4.8f/aspect):replay?5.5f:Mathf.Max(7.8f,4.65f/aspect);
+            // Enclose the rotating model in a sphere with a 10% horizontal margin.
+            if(inspect)
+            {
+                float halfAngle=Mathf.Atan(Mathf.Tan(22*Mathf.Deg2Rad)*Mathf.Min(.58f,aspect*.9f));
+                distance=Mathf.Max(distance,.25f+_propRadius[_item]/Mathf.Sin(halfAngle));
+            }
+            else if(!replay && aspect<1)
+            {
+                float radius=Mathf.Max(_propRadius[zone*2],_propRadius[zone*2+1]);
+                distance=Mathf.Max(distance,1.3f+(1.15f+radius)/(.36f*aspect));
+            }
+            if(inspect)distance*=_inspectZoom;
             float drift=Mathf.Sin(t*.31f);
-            var rot=Quaternion.Euler(tilt+drift*.7f,home?-19+drift*4:drift*1.6f,0);
+            float sweep=home && !_motionReduced?1-Mathf.SmoothStep(0,1,(t-_titleStart)/9f):0;
+            float dolly=home?sweep*1.55f:0;
+            distance+=dolly;
+            float yaw=home?-19+drift*4+32*sweep:drift*1.6f;
+            var rot=Quaternion.Euler(tilt+drift*.7f-14*sweep,yaw,0);
+            if(home)center+=new Vector3(-.6f*sweep,.25f*sweep,1.05f*sweep);
             var eye=origin+center-rot*Vector3.forward*distance;
             if(_motionReduced || home || elapsed<.15f || Vector3.Distance(_office.transform.position,eye)>25) _office.transform.SetPositionAndRotation(eye,rot);
             else _office.transform.SetPositionAndRotation(Vector3.Lerp(_office.transform.position,eye,blend),Quaternion.Slerp(_office.transform.rotation,rot,blend));
-            var lens=Matrix4x4.Perspective(44,aspect,.1f,65f);
-            lens.m02=home && WideNight?-.32f:!field && !home && !inspect && !replay && WideNight?.32f:0;
-            lens.m12=home?(WideNight?0:-.49f):field?-.11f:inspect||replay?-.20f:WideNight?0:-.40f;
+            var lens=Matrix4x4.Perspective(44-4*sweep,aspect,.12f,Mathf.Max(18,distance+10));
+            lens.m02=bureau?0:home && WideNight?-.32f:!field && !home && !inspect && !replay && WideNight?.32f:0;
+            lens.m12=bureau?-.29f:home?(WideNight?0:-.49f):field?-.11f:inspect||replay?-.20f:WideNight?0:-.40f;
             _office.projectionMatrix=lens;
             if(_nightLight!=null)
             {
                 _nightLight.transform.localPosition=new Vector3(NightZoneX(zone)-1.6f+drift*.5f,3,-1);
+                if(home)_nightLight.transform.localPosition+=new Vector3(3*sweep,0,1.5f*sweep);
                 _nightLight.intensity=_page==NightPage.Radio && !_motionReduced?3.5f+Mathf.Sin(t*4):3.5f;
             }
             for(int i=0;i<4;i++)
             {
                 Transform tr=_nightProps[i];
                 bool close=inspect && i==_item;
-                bool visible=inspect?close:LoboNightCase.ZoneOf(i)==zone;
+                bool visible=bureau?false:inspect?close:LoboNightCase.ZoneOf(i)==zone;
                 if(tr.gameObject.activeSelf!=visible)tr.gameObject.SetActive(visible);
                 if(!visible)continue;
+                tr.localScale=Vector3.Lerp(tr.localScale,Vector3.one*(field && _hoverProp==i && !_motionReduced?1.05f:1f),blend);
                 var target=close?new Vector3(NightZoneX(zone),1.04f,.25f):_rest[i];
                 var rotation=Quaternion.Euler(0,NightAngles[i],0);
                 // For close-ups turn about the screen vertical, exposing the underside.
