@@ -95,13 +95,14 @@ namespace Lobo.UnityRuntime
             if (_width != Screen.width || _height != Screen.height)
             {
                 ScalePanel();
-                FrameOffice();
+                if (NightActive) DrawNight(); else FrameOffice();
                 ApplyGraphics();
             }
 
             UpdateAudioConfig();
             UpdateVoteClock();
             UpdateRemoteRoomPoll();
+            if (NightActive) { UpdateNightStage(); return; }
             if (_fieldActive) UpdateFieldInteraction();
             else HandleSceneClick();
 

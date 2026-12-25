@@ -34,7 +34,7 @@ namespace Lobo.UnityEditor
         {
             const string root="Assets/Resources/Art/Field/";
             int vertices=0;
-            foreach(string model in new[]{"field_camera","field_lamp"})
+            foreach(string model in new[]{"field_camera","field_lamp","portable_cassette_player","medical_box","vintage_flashlight","alarm_clock_01"})
             {
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(root+model+".fbx");
                 var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(root+model+"_diffuse.jpg");
@@ -44,7 +44,7 @@ namespace Lobo.UnityEditor
                 if(meshes.Length==0) throw new BuildFailedException("Missing field renderable mesh: "+model);
                 foreach(var f in meshes) if(f.sharedMesh!=null)vertices+=f.sharedMesh.vertexCount;
             }
-            if(vertices<1 || vertices>50000)throw new BuildFailedException("Field mesh vertex budget exceeded or empty");
+            if(vertices<1 || vertices>75000)throw new BuildFailedException("Field mesh vertex budget exceeded or empty");
             Debug.Log("LOBO Field CC0 assets imported; combined mesh vertices: "+vertices);
         }
 

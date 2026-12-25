@@ -72,7 +72,7 @@ namespace Lobo.UnityRuntime
         private LoboFinaleResponse _finale;
 
         private string _mode = "solo_noir";
-        private string _theme = "prl";
+        private string _theme = "classic";
         private string _narrator = "noir";
         private string _selectedSuspectId = "";
         private string _selectedEvidenceId = "";
@@ -158,10 +158,11 @@ namespace Lobo.UnityRuntime
             BuildDocument();
             _remoteRoomCodeInput = LoboClientRules.RoomCodeFromInvite(Application.absoluteURL);
             if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) { _menuSection = 3; _remotePanelOpen = true; }
-            ShowMenu();
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
+            if (_menuSection == 3 || _office == null) ShowMenu();
+            else NightHome();
         }
 
         private bool IsCompactDevice
@@ -434,7 +435,8 @@ namespace Lobo.UnityRuntime
             }
 
             var brandWrap = new VisualElement();
-            var brand = new Label("LOBO  /  WYDZIAŁ ŚLEDCZY");
+            if (_screen=="menu" && !_busy) NightButton(top,"‹  Menu",NightHome);
+            var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  WYDZIAŁ ŚLEDCZY");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _screen=="menu"?MenuAccent:_amber;
             brand.style.fontSize = IsCompactDevice ? 15f : 18f;
@@ -458,7 +460,7 @@ namespace Lobo.UnityRuntime
             if (Screen.width / Mathf.Max(.1f, _panelSettings.scale) >= 680) top.Add(status);
 
             _root.Add(top);
-            if (_screen == "menu" && !_busy) DrawMenuNavigation(_root);
+
             DrawActiveRoomBanner(_root);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
@@ -613,133 +615,6 @@ namespace Lobo.UnityRuntime
             ShowMenu();
         }
 
-        private void DrawMenuNavigation(VisualElement parent)
-        {
-            // Command rail: six persistent destinations, styled as physical case-file tabs.
-            var bar = new VisualElement();
-            _menuNav = bar;
-            bar.style.flexDirection = FlexDirection.Row;
-            bar.style.flexWrap = Wrap.Wrap;
-            bar.style.justifyContent = Justify.Center;
-            bar.style.width = Length.Percent(100);
-            bar.style.maxWidth = 1120;
-            bar.style.alignSelf = Align.Center;
-            bar.style.flexShrink = 0;
-            bar.style.marginBottom = 8;
-            bar.style.paddingLeft = bar.style.paddingRight = IsCompactDevice ? 5 : 9;
-            bar.style.paddingTop = bar.style.paddingBottom = 7;
-            bar.style.backgroundColor = new Color(.018f, .025f, .033f, .97f);
-            bar.style.borderTopWidth = 1;
-            bar.style.borderTopColor = new Color(.78f, .57f, .31f, .42f);
-            bar.style.borderBottomWidth = 1;
-            bar.style.borderBottomColor = new Color(1f, 1f, 1f, .08f);
-            LeatherPanel(bar, .34f);
-            parent.Add(bar);
-
-            string[] navIcons = { "koperta", "notatka", "badge", "telefon", "zdjecie", "dysk" };
-            string[] navHints = { "ROZPOCZNIJ", "WYBIERZ AKTA", "POSTĘP", "WSPÓŁPRACA", "STATYSTYKI", "KONFIGURACJA" };
-            var buttons = new Button[_menuTabs.Length];
-            for (int i = 0; i < _menuTabs.Length; i++)
-            {
-                int index = i;
-                bool selected = index == _menuSection;
-                string title = _menuTabs[i] + (index == 3 && _remoteRoom != null ? "  •" : "");
-                var button = new Button(() =>
-                {
-                    _audio?.UnlockOnUserGesture();
-                    SelectMenuSection(index);
-                }) { text = "", tooltip = _menuTabs[i] + " — " + _menuTitles[i] };
-                buttons[i] = button;
-                button.SetEnabled(!_busy);
-                button.style.flexDirection = FlexDirection.Row;
-                button.style.alignItems = Align.Center;
-                button.style.justifyContent = Justify.FlexStart;
-                button.style.minHeight = IsCompactDevice ? 48 : 58;
-                button.style.paddingLeft = IsCompactDevice ? 6 : 10;
-                button.style.paddingRight = IsCompactDevice ? 5 : 10;
-                button.style.paddingTop = 5;
-                button.style.paddingBottom = 5;
-                button.style.marginLeft = 0;
-                button.style.marginTop = 0;
-                button.style.marginBottom = 4;
-                button.style.marginRight = 5;
-                button.style.flexShrink = 0;
-                button.style.backgroundColor = selected
-                    ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
-                    : new Color(.055f, .071f, .082f, .94f);
-                button.style.borderTopWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 1;
-                button.style.borderBottomWidth = selected ? 3 : 1;
-                Color edge = selected ? MenuAccent : new Color(.27f, .31f, .33f, .72f);
-                button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
-                button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
-                button.style.borderTopLeftRadius = button.style.borderTopRightRadius = 5;
-                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 5;
-
-                var icon = new Image
-                {
-                    image = LoboIcons.GetCategoryIcon(navIcons[i]),
-                    scaleMode = ScaleMode.ScaleToFit,
-                    pickingMode = PickingMode.Ignore
-                };
-                icon.style.width = icon.style.height = IsCompactDevice ? 19 : 23;
-                icon.style.marginRight = IsCompactDevice ? 5 : 9;
-                icon.style.flexShrink = 0;
-                button.Add(icon);
-
-                var copy = new VisualElement { pickingMode = PickingMode.Ignore };
-                copy.style.flexDirection = FlexDirection.Column;
-                copy.style.flexGrow = 1;
-                copy.style.minWidth = 0;
-                var heading = new Label(title) { pickingMode = PickingMode.Ignore };
-                heading.style.color = selected ? MenuAccent : _paper;
-                heading.style.fontSize = IsCompactDevice ? 10 : 12;
-                heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-                heading.style.whiteSpace = WhiteSpace.NoWrap;
-                copy.Add(heading);
-                var hint = new Label(navHints[i]) { pickingMode = PickingMode.Ignore };
-                hint.style.color = _muted;
-                hint.style.fontSize = IsCompactDevice ? 8 : 9;
-                hint.style.whiteSpace = WhiteSpace.NoWrap;
-                hint.style.marginTop = 2;
-                copy.Add(hint);
-                button.Add(copy);
-
-                button.RegisterCallback<PointerEnterEvent>(_ =>
-                {
-                    if (!selected) button.style.backgroundColor = new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .13f);
-                });
-                button.RegisterCallback<PointerLeaveEvent>(_ =>
-                {
-                    button.style.backgroundColor = selected
-                        ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
-                        : new Color(.055f, .071f, .082f, .94f);
-                });
-                button.RegisterCallback<FocusInEvent>(_ =>
-                {
-                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = button.style.borderBottomColor = Color.white;
-                });
-                button.RegisterCallback<FocusOutEvent>(_ =>
-                {
-                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
-                    button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
-                });
-                bar.Add(button);
-            }
-
-            bar.RegisterCallback<GeometryChangedEvent>(evt =>
-            {
-                float width = evt.newRect.width - (IsCompactDevice ? 10f : 18f);
-                int columns = IsCompactDevice ? 3 : (width >= 900f ? 6 : width >= 580f ? 3 : 2);
-                float gap = 5f;
-                float itemWidth = Mathf.Floor((width - gap * (columns - 1)) / columns);
-                for (int i = 0; i < buttons.Length; i++)
-                {
-                    buttons[i].style.width = Mathf.Max(0, itemWidth);
-                    buttons[i].style.marginRight = i % columns == columns - 1 ? 0 : gap;
-                }
-            });
-        }
-
         private void DrawThemePicker(VisualElement parent)
         {
             var card=Surface(parent,"Klimat sprawy");
@@ -761,9 +636,15 @@ namespace Lobo.UnityRuntime
             _screen = "menu";
             SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
+            if (!_busy && _menuSection==0)
+            {
+                var shortcuts=NightRow(body);
+                NightButton(shortcuts,"Scenariusze",()=>SelectMenuSection(1));
+                NightButton(shortcuts,"Profil",()=>SelectMenuSection(4));
+            }
             var marquee = Surface(body);
-            if(_menuSection==0) DrawMenuIllustration(marquee);
-            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, MenuAccent);
+
+
             Text(marquee,_menuTitles[_menuSection], 27, true);
             Text(marquee,_menuCaptions[_menuSection], 14);
             CinematicReveal(marquee,"menu|"+_menuSection+"|"+_theme);
