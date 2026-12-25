@@ -115,6 +115,16 @@ namespace Lobo.UnityRuntime
         public string StatusBadge { get; set; } = "";
     }
 
+    public sealed class LoboSideCaseImpact
+    {
+        public int ScoreDelta { get; set; }
+        public int HeatDelta { get; set; }
+        public int SuspicionDelta { get; set; }
+        public int NervesDelta { get; set; }
+        public int TimePenaltyDelta { get; set; }
+        public string Summary { get; set; } = "";
+    }
+
     public sealed class LoboInterviewForecast
     {
         public int StressDelta { get; set; }
@@ -134,6 +144,28 @@ namespace Lobo.UnityRuntime
             "podczas", "między", "obok", "jako", "jego", "jej", "sobie", "tego", "tamtej",
             "wszyscy", "nikt", "nie ma", "była", "było", "był", "jest", "są", "tutaj"
         };
+
+        public static LoboSideCaseImpact EvaluateSideCase(bool solved)
+        {
+            return solved
+                ? new LoboSideCaseImpact
+                {
+                    ScoreDelta = 35,
+                    HeatDelta = -6,
+                    SuspicionDelta = -4,
+                    NervesDelta = -5,
+                    Summary = "Premia: +35 pkt, presja spada. Dodatkowy trop realnie wzmacnia sprawę."
+                }
+                : new LoboSideCaseImpact
+                {
+                    ScoreDelta = -12,
+                    HeatDelta = 12,
+                    SuspicionDelta = 9,
+                    NervesDelta = 8,
+                    TimePenaltyDelta = 15,
+                    Summary = "Koszt błędu: -12 pkt, +12 presji, +9 podejrzeń i 15 s straty."
+                };
+        }
 
         public static LoboInterviewForecast ForecastApproach(
             LoboWitnessState state,
