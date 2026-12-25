@@ -43,6 +43,37 @@ dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTe
 
 These .NET tests exercise only the deterministic sample rules. They do not replace opening the project in Unity Editor or building and testing a real WebGL player.
 
+## Przygoda 3D — „Dwie godziny po bułkach”
+
+Przygoda jest drugą, niezależną produkcją w kliencie Unity. Osobny wybór uruchamia **Tajne Akta** albo **Przygodę 3D**. Nie współdzieli zapisu, punktacji ani stanu multiplayera. Postęp nowej gry zapisuje się pod `lobo.adventure.v1`.
+
+### Rozdział I: Wrocławskie osiedle → Martwa Antena
+
+Joanna (Asia), pani detektyw w długim płaszczu, zabiera Kluskę na poszukiwanie Piotra, który nie wrócił z zakupów. Pierwsza lokacja to przechodnie osiedle z wielkiej płyty: ławka Haliny, kiosk/sklep, dozorca, monitoring, tablica ogłoszeń i trop zapachowy. Gracz zbiera listę zakupów, rozmawia ze świadkami, porównuje paragon z zeznaniami i koryguje zegar monitoringu. Kluska rozpoznaje szal Piotra i kieruje uwagę na dalszy trop.
+
+Po rozwiązaniu osi czasu otwiera się przejście do starej stacji nadawczej. Tam zaczyna się część „Martwa Antena”: bezpiecznik i rozdzielnia, dziennik konserwatora, kaseta, radio 98,4 MHz, dwa Cienie stacji oraz archiwum z aktami 02:17. Zapis zachowuje zebrane tropy, rozwiązanie pierwszej zagadki, zdrowie i pokonane zagrożenia.
+
+### Postacie i assety
+
+Modele są dołączone w `Assets/Resources/AdventureCC0/`; nie trzeba instalować dodatkowych paczek z Asset Store ani pobierać modeli podczas gry.
+
+- **Joanna** — rigowany model 3D z animacjami chodu i biegu. Warstwa proceduralnej geometrii dodaje długi, dwurzędowy płaszcz detektywa, wyłogi, pas, guziki i rękawy dopasowane do szkieletu.
+- **Kluska** — osobny rigowany model psa, przeskalowany do średniej wielkości suczki (około 53 cm w grze), z animacjami idle, walk, run, eat/węszenie i wag-tail. Nie jest skanem prawdziwego psa, tylko zoptymalizowaną reprezentacją postaci.
+- **Halina, sprzedawczyni i dozorca** — postacie 3D z animacjami idle/wave. Cienie mają chód, bieg, atak, reakcję na trafienie i animację pokonania.
+- **Otoczenie** — modele bloku, kiosku, lamp, palet, beczek i rur. Ściany, asfalt, beton, drewno i papier używają tekstur CC0 lub proceduralnych tekstur lokalnych.
+
+Modele postaci i rekwizyty z tego rozdziału są redystrybuowane na podstawie CC0 1.0. Źródła i autorzy znajdują się w `ASSET_CREDITS.md`. glTFast importuje GLB w Unity; w trakcie rozgrywki nie są potrzebne zewnętrzne żądania ani płatne usługi.
+
+### Sterowanie
+
+- **PC:** WASD — ruch, prawy przycisk myszy — obrót kamery, Shift — bieg, E — interakcja, F — latarka, Q — uderzenie obronne, Spacja — unik, Esc — wyjście.
+- **Telefon:** ekranowe przyciski ruchu i obrotu, Zbadaj, latarka, uderzenie i unik.
+- Kamera koliduje ze ścianami; ruch i widoczność są dostosowane do WebGL i kompaktowych ekranów.
+
+### Kontrola techniczna
+
+Workflow Unity sprawdza import wszystkich modeli, obecność rigów/klipów animacji oraz limit danych WebGL do 30 MiB. Testy domenowe obejmują kolejność tropów, blokadę przejścia, błędne odpowiedzi, wznowienie starego zapisu, walkę i otwieranie archiwum. Pełny build WebGL oraz test w przeglądarce muszą przejść przed publikacją nowego commita.
+
 ## Merged modules & recent expansions
 
 - `LoboThemePalettes.cs` (13 worlds), `LoboTextures.cs` (wood, cork, paper, concrete, rain streaks, procedural portraits), `LoboAudioEngine.cs` (WebGL-safe rain ambience, tension heartbeat, typewriter/stamp/paper/pin/gavel/alert SFX).

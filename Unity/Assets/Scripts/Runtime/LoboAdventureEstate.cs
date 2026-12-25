@@ -1,0 +1,264 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Lobo.UnityRuntime
+{
+    // Prolog is a genuine walkable 3D location in the independent adventure world.
+    // The existing station is a second area, not a reskinned investigation panel.
+    public sealed partial class LoboUnityShell
+    {
+        private sealed class EstateActor
+        {
+            public GameObject root;
+            public TextMesh caption;
+            public AdventureModelMotion motion;
+        }
+        private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
+        private readonly List<Transform> _estateSigns=new List<Transform>();
+        private GameObject _estateGate;
+
+        private void EstateSign(string title,Vector3 position,float size=.22f)
+        {
+            var label=new GameObject("Osiedle / napis");
+            label.transform.SetParent(_adventureRoot.transform,false);
+            _estateSigns.Add(label.transform);
+            label.transform.localPosition=position;
+            var text=label.AddComponent<TextMesh>();
+            text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.GetComponent<MeshRenderer>().sharedMaterial=text.font.material;
+            text.text=title;text.characterSize=size;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
+            text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
+        }
+
+        private void EstateActorAt(string asset,string id,string name,Vector3 pos,float scale)
+        {
+            var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
+            var go=SpawnAdventureModel(prefab,_adventureRoot.transform,name,scale);
+            go.transform.localPosition=pos;
+            go.transform.localRotation=Quaternion.Euler(0,180,0);
+            var col=go.AddComponent<CapsuleCollider>();col.radius=.36f;col.height=1.6f;col.center=Vector3.up*.83f;
+            var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
+            var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
+            var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
+            caption.text=name;caption.characterSize=.13f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;
+            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset)};
+        }
+
+        private void BuildHousingEstate()
+        {
+            _estateActors.Clear();_estateSigns.Clear();
+            Color asphalt=new Color(.10f,.13f,.16f),concrete=new Color(.30f,.31f,.29f),plaster=new Color(.38f,.37f,.33f);
+            Color windows=new Color(.16f,.27f,.32f),warm=new Color(.75f,.49f,.20f),wood=new Color(.32f,.22f,.13f);
+            _adventureCreateBlock("Osiedle / dziedziniec",new Vector3(0,-.2f,-31),new Vector3(23,.4f,22),asphalt);
+            _adventureCreateBlock("Osiedle / chodnik lewy",new Vector3(-6,.04f,-31),new Vector3(2,.08f,20),concrete);
+            _adventureCreateBlock("Osiedle / chodnik prawy",new Vector3(6,.04f,-31),new Vector3(2,.08f,20),concrete);
+            for(int side=-1;side<=1;side+=2)
+            {
+                _adventureCreateBlock("Blok / wielka płyta",new Vector3(side*10.2f,4.7f,-32),new Vector3(2.6f,9.4f,17.4f),plaster);
+                for(int row=0;row<4;row++)for(int bay=0;bay<5;bay++)
+                {
+                    float z=-38+bay*2.9f;
+                    Color c=(row+bay+side)%3==0?warm:windows;
+                    _adventureCreateBlock("Blok / okno",new Vector3(side*8.86f,1.9f+row*2f,z),
+                        new Vector3(.045f,1.2f,1.8f),c,false);
+                    _adventureCreateBlock("Blok / parapet",new Vector3(side*8.72f,1.25f+row*2f,z),
+                        new Vector3(.33f,.08f,1.95f),concrete,false);
+                }
+            }
+            // Boundaries are actual collisions, with a single release gate.
+            _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
+            EstateSign("WROCŁAW  •  OSIEDLE 02:17",new Vector3(0,2.45f,-37.2f),.19f);
+            _adventureCreateBlock("Ławka Haliny / siedzisko",new Vector3(-4.8f,.42f,-28.3f),new Vector3(2.1f,.12f,.55f),wood);
+            _adventureCreateBlock("Ławka Haliny / oparcie",new Vector3(-4.8f,.79f,-28.53f),new Vector3(2.1f,.50f,.10f),wood);
+            _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
+            AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
+                new Vector3(0,.76f,-31.2f),new Vector3(.45f,.045f,.28f),new Color(.87f,.82f,.66f));
+            var block=LoadAdventureCharacter("Blok");if(block!=null)
+            {
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var model=SpawnAdventureModel(block,_adventureRoot.transform,"Zabudowa osiedla",11f);
+                    model.transform.localPosition=new Vector3(side*15f,0,-25f);model.transform.localRotation=Quaternion.Euler(0,side*90,0);
+                }
+            }
+            var kiosk=LoadAdventureCharacter("Kiosk");if(kiosk!=null)
+            {
+                var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
+                store.transform.localPosition=new Vector3(6.7f,0,-27.7f);store.transform.localRotation=Quaternion.identity;
+            }
+            EstateSign("SKLEP U BUŁY\nOSTATNIA CHWILÓWKA",new Vector3(6.3f,2.65f,-28.1f),.16f);
+            EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
+            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
+            EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
+
+            var scent=AdventureTarget("Szal Piotra","estate-scent","Podejdź z Kluską. Pies rozpoznaje zapach szala.",
+                new Vector3(3.4f,.12f,-22.5f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
+            _adventureClueTargets.Add(scent.GetComponent<LoboAdventureInteractable>());
+            _adventureCreateBlock("Tablica / słup",new Vector3(0,.9f,-20.4f),new Vector3(.12f,1.8f,.12f),wood);
+            AdventureTarget("Tablica osiedlowa","estate-board","Połącz godziny z zeznań, wybierz następny trop.",
+                new Vector3(0,1.45f,-20.5f),new Vector3(1.7f,.9f,.12f),wood);
+            EstateSign("TABLICA OGŁOSZEŃ",new Vector3(0,1.65f,-20.59f),.12f);
+            _estateGate=_adventureCreateBlock("Brama do stacji",new Vector3(0,1.0f,-19.8f),new Vector3(19,2,.22f),new Color(.23f,.27f,.29f));
+            _estateGate.SetActive(!_adventureProgress.estateSolved);
+            AddAdventureLight(new Vector3(0,3,-30),new Color(1f,.76f,.42f),1.4f,15);
+            AddAdventureLight(new Vector3(4,3,-25),new Color(.45f,.76f,1f),1.2f,12);
+            AddAdventureLight(new Vector3(-4,3,-22),new Color(1f,.63f,.38f),.9f,11);
+
+            // The estate needs its own concrete, asphalt, plaster and worn timber
+            // surfaces; they share a tiny local texture set across all repeated props.
+            ApplyAdventureSurface(asphalt,CreateAdventureTexture(LoboTextures.CreateConcrete(256)),
+                new Vector2(8,6),new Color(.80f,.85f,.89f),.10f,0f);
+            ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),
+                new Vector2(3,2),new Color(.78f,.80f,.77f),.14f,0f);
+            Texture2D facade=Resources.Load<Texture2D>("Art/Office/plaster");
+            if(facade==null)facade=CreateAdventureTexture(LoboTextures.CreateConcrete(192));
+            ApplyAdventureSurface(plaster,facade,new Vector2(4,2),new Color(.70f,.68f,.61f),.16f,0f);
+            Texture2D timber=Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
+            if(timber==null)timber=CreateAdventureTexture(LoboTextures.CreateWood(192));
+            ApplyAdventureSurface(wood,timber,new Vector2(2,1),new Color(.70f,.57f,.42f),.24f,.015f);
+            if(_adventureMaterials.TryGetValue(warm,out Material windowGlow) && windowGlow!=null)
+            {
+                windowGlow.EnableKeyword("_EMISSION");
+                windowGlow.SetColor("_EmissionColor",new Color(.72f,.32f,.11f)*.42f);
+            }
+
+            var streetLamp=LoadAdventureCharacter("Lamp");
+            if(streetLamp!=null)
+            {
+                var lamp=SpawnAdventureModel(streetLamp,_adventureRoot.transform,"Latarnia osiedlowa",4.1f);
+                lamp.transform.localPosition=new Vector3(-7.2f,0,-29.4f);
+                lamp.transform.localRotation=Quaternion.Euler(0,18,0);
+            }
+            _adventureCreateBlock("Kosz na odpady",new Vector3(7.7f,.44f,-29.4f),
+                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),false);
+            _adventureCreateBlock("Schodek do klatki",new Vector3(-8.8f,.11f,-31.0f),
+                new Vector3(1.0f,.22f,1.35f),concrete,false);
+            _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
+                new Vector3(.08f,1.9f,1.05f),wood,false);
+            EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f);
+        }
+
+        private bool TryEstateInteraction(string id)
+        {
+            if(!id.StartsWith("estate-"))return false;
+            if(_adventureProgress.estateSolved){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
+            if(id=="estate-list")
+            {
+                bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateList);
+                if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
+                SetAdventureStatus(added?"Lista Piotra: chleb, mleko, ogórki. Ładowarka? Znowu nie. Szukaj świadków.":"Lista jest już zabezpieczona w notatniku.");
+                return true;
+            }
+            if(id=="estate-scent")
+            {
+                if(_adventureFocus!=null && _adventureKluska!=null && Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)<3.15f)
+                {
+                    bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateScent);
+                    if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
+                    if(added){_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");}
+                    else SetAdventureStatus("Ten zapach jest już zapisany w notatniku.");
+                }
+                else SetAdventureStatus("Poczekaj, aż Kluska podejdzie do szala.");
+                return true;
+            }
+            if(id=="estate-board")
+            {
+                if((_adventureProgress.estateClues&LoboAdventureRules.AllEstateClues)!=LoboAdventureRules.AllEstateClues)
+                {SetAdventureStatus("Brakuje informacji. Sprawdź aktualny cel i Kluskę.");return true;}
+                OpenEstateDialogue("Tablica ogłoszeń","Paragon 19:04. Halina widziała Piotra 19:08. Monitoring pokazuje 19:15, ale zegar spieszy 5 minut. Szal prowadzi do stacji. Jaka jest poprawna kolejność?",
+                    new[]{"19:04 sklep → 19:08 ławka → 19:10 brama","19:15 brama → 19:08 ławka → 19:04 sklep","19:04 sklep → 19:15 brama → 19:08 ławka"},choice=>{
+                        if(LoboAdventureRules.SolveEstate(_adventureProgress,choice)){
+                            if(_estateGate!=null)_estateGate.SetActive(false);
+                            SetAdventureStatus("Zgadza się! Piotr przeszedł do starej stacji. Brama odblokowana.");return true;
+                        }
+                        SetAdventureStatus("Zegar Wieśka spieszy. Odejmij pięć minut, a potem porównaj godziny.");return false;
+                    });
+                return true;
+            }
+            if(_estateActors.TryGetValue(id,out var actor))
+            {
+                actor.motion?.OneShot("wave",.9f);
+                if((_adventureProgress.estateClues&LoboAdventureRules.EstateList)==0)
+                {SetAdventureStatus("Najpierw zbierz listę zakupów, żeby mieć konkretny punkt zaczepienia.");return true;}
+                if(id=="estate-halina")
+                    OpenEstateDialogue("Pani Halina","Ja nie plotkuję, kochanieńka. Prowadzę osiedlowy monitoring analogowy. Od szóstej rano przy oknie.",
+                        new[]{"Widziała pani Piotra?","A jak tam spółdzielnia?"},choice=>{
+                            if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
+                            SetAdventureStatus("Spółdzielnia? Uchwała o ławce trwa od trzech kadencji. Ale pytaj o Piotra.");return false;});
+                else if(id=="estate-shop")
+                    OpenEstateDialogue("Pani Bułeczka","Chleb był na promocji. Pan Piotr kupił ostatni. Ludzie do dziś wspominają ten dramat.",
+                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?"},choice=>{
+                            if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateReceipt);SetAdventureStatus("Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.");return true;}
+                            SetAdventureStatus("Ogórki w promocji zostały zarezerwowane przez komisję osiedlową.");return false;});
+                else
+                    OpenEstateDialogue("Pan Wiesiek, dozorca","Kamera działa idealnie. Nie działa zegar, zasilacz i jedno gniazdo, ale sam monitoring działa idealnie.",
+                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?"},choice=>{
+                            if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateWatchman);SetAdventureStatus("Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.");return true;}
+                            SetAdventureStatus("Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.");return false;});
+                return true;
+            }
+            return true;
+        }
+
+        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
+        {
+            if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
+            _adventureRadioOpen=true;
+            var panel=new VisualElement();_adventureModal=panel;
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(7);panel.style.right=Length.Percent(7);
+            panel.style.bottom=Length.Percent(9);panel.style.paddingLeft=panel.style.paddingRight=14;panel.style.paddingTop=panel.style.paddingBottom=12;
+            panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
+            _adventureHud.Add(panel);Text(panel,speaker,20,true,Gold);Text(panel,line,15,false,Color.white);
+            NightVoice(line);
+            for(int i=0;i<choices.Length;i++)
+            {
+                int choice=i;Action(panel,choices[i],()=>{
+                    if(!react(choice))return;
+                    NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;UpdateAdventureHud();SaveAdventureProgress();
+                },i==0);
+            }
+            Action(panel,"Zakończ rozmowę",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
+        }
+
+        private void UpdateEstate()
+        {
+            if(_office==null)return;
+            foreach(var actor in _estateActors.Values)
+            {
+                if(actor.caption==null)continue;
+                Vector3 toCamera=_office.transform.position-actor.caption.transform.position;
+                if(toCamera.sqrMagnitude>.001f)
+                    actor.caption.transform.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+            }
+            for(int i=0;i<_estateSigns.Count;i++)
+            {
+                var sign=_estateSigns[i];
+                if(sign==null)continue;
+                Vector3 toCamera=_office.transform.position-sign.position;
+                if(toCamera.sqrMagnitude>.001f)
+                    sign.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+            }
+        }
+
+        private void UpdateAdventureCamera()
+        {
+            if(_office==null || _adventurePlayer==null)return;
+            var desired=new Vector3(0,2.22f,-4.25f);
+            Vector3 head=_adventurePlayer.transform.TransformPoint(new Vector3(0,1.55f,0));
+            Vector3 world=_adventurePlayer.transform.TransformPoint(desired);
+            Vector3 dir=world-head;float distance=dir.magnitude;
+            int hitCount=Physics.SphereCastNonAlloc(head,.18f,dir.normalized,_adventureRayHits,
+                distance,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<hitCount;i++)
+            {
+                var collider=_adventureRayHits[i].collider;
+                if(collider==null || collider.transform.IsChildOf(_adventurePlayer.transform))continue;
+                distance=Mathf.Min(distance,Mathf.Max(.55f,_adventureRayHits[i].distance-.12f));
+            }
+            if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
+            Vector3 safe=_adventurePlayer.transform.InverseTransformPoint(head+dir.normalized*distance);
+            _office.transform.localPosition=Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-14f*Time.unscaledDeltaTime));
+        }
+    }
+}

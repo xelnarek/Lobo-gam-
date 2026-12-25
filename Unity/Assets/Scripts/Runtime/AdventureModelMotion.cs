@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace Lobo.UnityRuntime
+{
+    // Baked non-legacy GLTF clips imported in the Editor. No network or controller
+    // dependency when a WebGL player runs. The graph lives only in this chapter.
+    public sealed class AdventureModelMotion : MonoBehaviour
+    {
+        private AnimationClip[] _clips;
+        private PlayableGraph _graph;
+        private AnimationClipPlayable _play;
+        private AnimationClip _current;
+        private Animator _animator;
+        private Animation _legacy;
+        private float _oneShotUntil;
+        private bool _loop;
+        private Transform _rightArm,_rightFore;
+        private Quaternion _armBase,_foreBase;
+        private float _swingStart=-100f;
+        private bool _armOverride;
+        private readonly List<Material> _ownedMaterials = new List<Material>();
+        private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
+        private readonly List<Texture2D> _ownedTextures = new List<Texture2D>();
+
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource)
+        {
+            var motion=wrapper.AddComponent<AdventureModelMotion>();
+            motion._clips=Resources.LoadAll<AnimationClip>(resource);
+            var model=wrapper.transform.GetChild(0).gameObject;
+            motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
+            motion._animator.applyRootMotion=false;
+            motion._legacy=model.GetComponentInChildren<Animation>();
+            foreach(var bone in model.GetComponentsInChildren<Transform>(true))
+            {
+                if(bone.name.EndsWith("RightArm",StringComparison.OrdinalIgnoreCase))motion._rightArm=bone;
+                if(bone.name.EndsWith("RightForeArm",StringComparison.OrdinalIgnoreCase))motion._rightFore=bone;
+            }
+            if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
+            if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
+            motion.Locomotion("idle");
+            if (resource == "AdventureCC0/Joanna") motion.AddDetectiveTrenchCoat(wrapper, model);
+            else if (resource == "AdventureCC0/Kluska") motion.AddKluskaCollar(wrapper, model);
+            return motion;
+        }
+
+
+        // The bundled rigged Joanna model is deliberately lightweight and neutral.
+        // Add a double-breasted trench coat as real 3D geometry around its existing
+        // skeleton, with articulated sleeves parented to the forearm bones.
+        private void AddDetectiveTrenchCoat(GameObject wrapper, GameObject model)
+        {
+            var coatMaterial = new Material(Shader.Find("Standard"));
+            coatMaterial.name = "Joanna / camel trench fabric";
+            _ownedMaterials.Add(coatMaterial);
+            coatMaterial.color = new Color(.40f, .245f, .145f, 1f);
+            coatMaterial.SetFloat("_Glossiness", .22f);
+            coatMaterial.SetFloat("_Metallic", .025f);
+            coatMaterial.mainTexture = CreateCoatFabricTexture();
+            coatMaterial.mainTextureScale = new Vector2(1.8f, 2.8f);
+
+            var lapelMaterial = new Material(Shader.Find("Standard"));
+            lapelMaterial.name = "Joanna / trench lapel";
+            _ownedMaterials.Add(lapelMaterial);
+            lapelMaterial.color = new Color(.25f, .145f, .085f, 1f);
+            lapelMaterial.SetFloat("_Glossiness", .20f);
+            lapelMaterial.mainTexture = coatMaterial.mainTexture;
+            lapelMaterial.mainTextureScale = new Vector2(1.4f, 2.2f);
+
+            var liningMaterial = new Material(Shader.Find("Standard"));
+            liningMaterial.name = "Joanna / coat lining";
+            _ownedMaterials.Add(liningMaterial);
+            liningMaterial.color = new Color(.075f, .065f, .055f, 1f);
+            liningMaterial.SetFloat("_Glossiness", .12f);
+
+            var brassMaterial = new Material(Shader.Find("Standard"));
+            brassMaterial.name = "Joanna / antique brass";
+            _ownedMaterials.Add(brassMaterial);
+            brassMaterial.color = new Color(.64f, .43f, .18f, 1f);
+            brassMaterial.SetFloat("_Metallic", .68f);
+            brassMaterial.SetFloat("_Glossiness", .55f);
+
+            var coat = new GameObject("Joanna / długi płaszcz detektywa");
+            coat.transform.SetParent(wrapper.transform, false);
+
+            // A rounded four-ring coat shell: shoulder, chest, waist and a flared
+            // knee-length hem. Twelve sides keep the silhouette smooth at gameplay distance.
+            const int segments = 12;
+            const int rings = 4;
+            var vertices = new Vector3[rings * segments + 2];
+            float[] heights = { .34f, .66f, .98f, 1.34f };
+            float[] halfWidths = { .285f, .255f, .215f, .245f };
+            float[] halfDepths = { .165f, .158f, .145f, .155f };
+            for (int ring = 0; ring < rings; ring++)
+            {
+                for (int segment = 0; segment < segments; segment++)
+                {
+                    float angle = -Mathf.PI * 2f * segment / segments;
+                    int index = ring * segments + segment;
+                    vertices[index] = new Vector3(
+                        Mathf.Cos(angle) * halfWidths[ring],
+                        heights[ring],
+                        Mathf.Sin(angle) * halfDepths[ring]);
+                }
+            }
+
+            int bottomCenter = rings * segments;
+            int topCenter = bottomCenter + 1;
+            vertices[bottomCenter] = new Vector3(0, heights[0], 0);
+            vertices[topCenter] = new Vector3(0, heights[rings - 1], 0);
+            var triangles = new int[(rings - 1) * segments * 6 + segments * 6];
+            int t = 0;
+            for (int ring = 0; ring < rings - 1; ring++)
+            {
+                for (int segment = 0; segment < segments; segment++)
+                {
+                    int next = (segment + 1) % segments;
+                    int a = ring * segments + segment;
+                    int b = ring * segments + next;
+                    int d = (ring + 1) * segments + segment;
+                    int e = (ring + 1) * segments + next;
+                    // Keep the outside of the coat front-facing for Unity's back-face culling.
+                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = e;
+                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = b;
+                }
+            }
+
+            // Close the hem and shoulders with correctly wound triangle fans.
+            for (int segment = 0; segment < segments; segment++)
+            {
+                int next = (segment + 1) % segments;
+                triangles[t++] = bottomCenter;
+                triangles[t++] = segment;
+                triangles[t++] = next;
+
+                int top = (rings - 1) * segments;
+                triangles[t++] = topCenter;
+                triangles[t++] = top + next;
+                triangles[t++] = top + segment;
+            }
+
+            var bodyMesh = new Mesh { name = "LOBO / rounded tailored trench body" };
+            _ownedMeshes.Add(bodyMesh);
+            bodyMesh.vertices = vertices;
+            bodyMesh.triangles = triangles;
+            bodyMesh.RecalculateNormals();
+            bodyMesh.RecalculateBounds();
+            var body = new GameObject("Płaszcz / korpus");
+            body.transform.SetParent(coat.transform, false);
+            body.AddComponent<MeshFilter>().sharedMesh = bodyMesh;
+            body.AddComponent<MeshRenderer>().sharedMaterial = coatMaterial;
+
+            // Double lapels, a narrow dark opening and stitched front seams.
+            AddCoatTriangle(coat.transform, "Lewy wyłóg", lapelMaterial,
+                new Vector3(-.235f, 1.32f, .161f),
+                new Vector3(-.105f, .99f, .177f),
+                new Vector3(-.035f, 1.27f, .188f));
+            AddCoatTriangle(coat.transform, "Prawy wyłóg", lapelMaterial,
+                new Vector3(.235f, 1.32f, .161f),
+                new Vector3(.035f, 1.27f, .188f),
+                new Vector3(.105f, .99f, .177f));
+            AddCoatBox(coat.transform, "Podszewka pod wyłogami", liningMaterial,
+                new Vector3(0f, 1.12f, .157f), new Vector3(.075f, .31f, .012f));
+
+            // Belt and brass buckle at the natural waist.
+            AddCoatBox(coat.transform, "Pas płaszcza", lapelMaterial,
+                new Vector3(0f, .835f, .171f), new Vector3(.445f, .052f, .028f));
+            AddCoatBox(coat.transform, "Klamra pasa", brassMaterial,
+                new Vector3(0f, .835f, .193f), new Vector3(.082f, .066f, .018f));
+            AddCoatBox(coat.transform, "Kieszeń lewa / klapa", lapelMaterial,
+                new Vector3(-.158f, .545f, .169f), new Vector3(.12f, .045f, .018f));
+            AddCoatBox(coat.transform, "Kieszeń prawa / klapa", lapelMaterial,
+                new Vector3(.158f, .545f, .169f), new Vector3(.12f, .045f, .018f));
+            AddCoatBox(coat.transform, "Szlufka lewa", brassMaterial,
+                new Vector3(-.235f, .835f, .164f), new Vector3(.024f, .075f, .022f));
+            AddCoatBox(coat.transform, "Szlufka prawa", brassMaterial,
+                new Vector3(.235f, .835f, .164f), new Vector3(.024f, .075f, .022f));
+
+            foreach (float y in new[] { 1.17f, 1.045f, .92f, .68f })
+            {
+                AddCoatButton(coat.transform, brassMaterial, new Vector3(-.058f, y, .184f));
+                AddCoatButton(coat.transform, brassMaterial, new Vector3(.058f, y, .184f));
+            }
+
+            // Shoulder tabs and restrained cuffs give the silhouette a detective coat
+            // rather than a recoloured sweater.
+            AddCoatBox(coat.transform, "Naramiennik lewy", coatMaterial,
+                new Vector3(-.205f, 1.325f, .015f), new Vector3(.105f, .025f, .16f));
+            AddCoatBox(coat.transform, "Naramiennik prawy", coatMaterial,
+                new Vector3(.205f, 1.325f, .015f), new Vector3(.105f, .025f, .16f));
+
+            Transform leftArm = FindBone(model.transform, "LeftArm");
+            Transform leftForearm = FindBone(model.transform, "LeftForeArm");
+            Transform leftHand = FindBone(model.transform, "LeftHand");
+            Transform rightArm = FindBone(model.transform, "RightArm");
+            Transform rightForearm = FindBone(model.transform, "RightForeArm");
+            Transform rightHand = FindBone(model.transform, "RightHand");
+            AddCoatSleeve(leftArm, leftForearm, coatMaterial, "Rękaw lewy / górny");
+            AddCoatSleeve(leftForearm, leftHand, coatMaterial, "Rękaw lewy / dolny");
+            AddCoatSleeve(rightArm, rightForearm, coatMaterial, "Rękaw prawy / górny");
+            AddCoatSleeve(rightForearm, rightHand, coatMaterial, "Rękaw prawy / dolny");
+        }
+
+        private Texture2D CreateCoatFabricTexture()
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            texture.name = "Joanna / woven trench fabric";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Bilinear;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float broad = Mathf.PerlinNoise(x * .045f, y * .045f);
+                    float weave = ((x + (y & 1) * 2) % 4 == 0 ? .045f : -.018f);
+                    float grain = ((x * 17 + y * 31 + x * y * 7) % 13) / 13f - .5f;
+                    float shade = Mathf.Clamp(.88f + broad * .13f + weave + grain * .035f, .72f, 1.08f);
+                    pixels[y * size + x] = new Color32(
+                        (byte)Mathf.Clamp(102f * shade, 0, 255),
+                        (byte)Mathf.Clamp(63f * shade, 0, 255),
+                        (byte)Mathf.Clamp(37f * shade, 0, 255),
+                        255);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            _ownedTextures.Add(texture);
+            return texture;
+        }
+
+        private void AddKluskaCollar(GameObject wrapper, GameObject model)
+        {
+            Transform neck = FindBone(model.transform, "neck_01") ??
+                FindBone(model.transform, "neck1");
+            if (neck == null) return;
+
+            var leather = new Material(Shader.Find("Standard"));
+            leather.name = "Kluska / red leather collar";
+            leather.color = new Color(.31f, .045f, .035f, 1f);
+            leather.SetFloat("_Glossiness", .38f);
+            _ownedMaterials.Add(leather);
+
+            var brass = new Material(Shader.Find("Standard"));
+            brass.name = "Kluska / brass name tag";
+            brass.color = new Color(.79f, .57f, .24f, 1f);
+            brass.SetFloat("_Metallic", .74f);
+            brass.SetFloat("_Glossiness", .62f);
+            _ownedMaterials.Add(brass);
+
+            // Thin red ring around the neck. The dog model faces local +Z and the
+            // collar is parented to the neck joint, so it follows the head naturally.
+            const int majorSegments = 24;
+            const int minorSegments = 6;
+            float unit = Mathf.Max(.001f, neck.lossyScale.x);
+            float majorRadius = .069f / unit;
+            float tubeRadius = .006f / unit;
+            var vertices = new Vector3[majorSegments * minorSegments];
+            var triangles = new int[majorSegments * minorSegments * 6];
+            for (int major = 0; major < majorSegments; major++)
+            {
+                float a = Mathf.PI * 2f * major / majorSegments;
+                for (int minor = 0; minor < minorSegments; minor++)
+                {
+                    float b = Mathf.PI * 2f * minor / minorSegments;
+                    float radius = majorRadius + tubeRadius * Mathf.Cos(b);
+                    int index = major * minorSegments + minor;
+                    vertices[index] = new Vector3(radius * Mathf.Cos(a), radius * Mathf.Sin(a),
+                        tubeRadius * Mathf.Sin(b));
+                }
+            }
+            int triangle = 0;
+            for (int major = 0; major < majorSegments; major++)
+            {
+                int nextMajor = (major + 1) % majorSegments;
+                for (int minor = 0; minor < minorSegments; minor++)
+                {
+                    int nextMinor = (minor + 1) % minorSegments;
+                    int a = major * minorSegments + minor;
+                    int b = nextMajor * minorSegments + minor;
+                    int d = major * minorSegments + nextMinor;
+                    int e = nextMajor * minorSegments + nextMinor;
+                    triangles[triangle++] = a; triangles[triangle++] = b; triangles[triangle++] = e;
+                    triangles[triangle++] = a; triangles[triangle++] = e; triangles[triangle++] = d;
+                }
+            }
+            var mesh = new Mesh { name = "LOBO / Kluska collar ring" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            _ownedMeshes.Add(mesh);
+            var ring = new GameObject("Kluska / czerwona obroża");
+            ring.transform.SetParent(neck, false);
+            ring.transform.localPosition = new Vector3(0f, -.006f / unit, .008f / unit);
+            ring.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ring.AddComponent<MeshRenderer>().sharedMaterial = leather;
+
+            var tag = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            tag.name = "Kluska / mosiężny medalik";
+            tag.transform.SetParent(neck, false);
+            tag.transform.localPosition = new Vector3(0f, -.061f / unit, .068f / unit);
+            tag.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            tag.transform.localScale = new Vector3(.032f / unit, .006f / unit, .032f / unit);
+            tag.GetComponent<Renderer>().sharedMaterial = brass;
+            var collider = tag.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+        }
+
+        private static Transform FindBone(Transform root, string name)
+        {
+            foreach (var bone in root.GetComponentsInChildren<Transform>(true))
+                if (string.Equals(bone.name, name, StringComparison.OrdinalIgnoreCase))
+                    return bone;
+            return null;
+        }
+
+        private static void AddCoatSleeve(Transform bone, Transform end, Material material, string label)
+        {
+            if (bone == null || end == null) return;
+            Vector3 direction = bone.InverseTransformPoint(end.position);
+            float length = direction.magnitude;
+            if (length < .035f) return;
+
+            var sleeve = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            sleeve.name = label;
+            sleeve.transform.SetParent(bone, false);
+            sleeve.transform.localPosition = direction * .5f;
+            sleeve.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction.normalized);
+            float unitScale = Mathf.Max(.001f, bone.lossyScale.x);
+            float worldLength = length * unitScale;
+            float worldDiameter = Mathf.Clamp(worldLength * .39f, .045f, .095f);
+            float diameter = worldDiameter / unitScale;
+            sleeve.transform.localScale = new Vector3(diameter,
+                Mathf.Max(.012f, length * .5f), diameter);
+            sleeve.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = sleeve.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+        }
+
+        private void AddCoatTriangle(Transform parent, string name, Material material,
+            Vector3 a, Vector3 b, Vector3 c)
+        {
+            var mesh = new Mesh { name = "LOBO / " + name };
+            _ownedMeshes.Add(mesh);
+            mesh.vertices = new[] { a, b, c };
+            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private static void AddCoatBox(Transform parent, string name, Material material,
+            Vector3 position, Vector3 scale)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = go.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+        }
+
+        private static void AddCoatButton(Transform parent, Material material, Vector3 position)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Guzik płaszcza";
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = new Vector3(.018f, .018f, .008f);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = go.GetComponent<Collider>();
+            if (collider != null) UnityEngine.Object.Destroy(collider);
+        }
+
+        private AnimationClip Find(string id)
+        {
+            if(_clips==null)return null;
+            foreach(var clip in _clips)
+            {
+                string n=clip.name.ToLowerInvariant();
+                if(n==id || n.EndsWith("|"+id) || n.StartsWith(id+"_") || n.EndsWith("_"+id))return clip;
+            }
+            return null;
+        }
+        public void Locomotion(string id)
+        {
+            if(Time.unscaledTime<_oneShotUntil)return;
+            Play(id,true);
+        }
+        public void OneShot(string id,float seconds)
+        {
+            _oneShotUntil=Time.unscaledTime+seconds;
+            if(id=="punch" && Find(id)==null)
+            {
+                _swingStart=Time.unscaledTime;
+                _armOverride=true;
+                return;
+            }
+            Play(id,false);
+        }
+        private void Play(string id,bool loop)
+        {
+            var clip=Find(id);
+            if(clip==null)
+            {
+                // In the supplied realistic human model idle is a relaxed walk
+                // frame held still, rather than a looping walk while stationary.
+                if(id=="idle" && Find("walk") is AnimationClip walk)
+                {
+                    if(_current==walk && !_loop)return;
+                    Select(walk,false);if(_graph.IsValid())_play.SetSpeed(0);
+                }
+                return;
+            }
+            if(clip==_current && loop==_loop)return;
+            Select(clip,loop);
+        }
+        private void Select(AnimationClip clip,bool loop)
+        {
+            if(_graph.IsValid())_graph.Destroy();
+            _current=clip;_loop=loop;
+            if(clip.legacy)
+            {
+                if(_legacy!=null){_legacy.wrapMode=loop?WrapMode.Loop:WrapMode.Once;_legacy.Play(clip.name);}
+                return;
+            }
+            _graph=PlayableGraph.Create("LOBO adventure movement");
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            var output=AnimationPlayableOutput.Create(_graph,"Character",_animator);
+            _play=AnimationClipPlayable.Create(_graph,clip);
+            _play.SetApplyFootIK(false);
+            output.SetSourcePlayable(_play);
+            _graph.Play();
+        }
+        private void LateUpdate()
+        {
+            if(_loop && _graph.IsValid() && _current!=null && _current.length>.01f && _play.GetTime()>=_current.length)
+                _play.SetTime(_play.GetTime()%_current.length);
+            if(!_armOverride)return;
+            float t=(Time.unscaledTime-_swingStart)/.4f;
+            if(t>=1){_armOverride=false;return;}
+            float swing=Mathf.Sin(Mathf.Clamp01(t)*Mathf.PI);
+            if(_rightArm!=null)_rightArm.localRotation=_armBase*Quaternion.Euler(-65*swing,0,-30*swing);
+            if(_rightFore!=null)_rightFore.localRotation=_foreBase*Quaternion.Euler(-65*swing,0,0);
+        }
+        private void OnDestroy()
+        {
+            if (_graph.IsValid()) _graph.Destroy();
+            foreach (var material in _ownedMaterials)
+                if (material != null) UnityEngine.Object.Destroy(material);
+            foreach (var mesh in _ownedMeshes)
+                if (mesh != null) UnityEngine.Object.Destroy(mesh);
+            foreach (var texture in _ownedTextures)
+                if (texture != null) UnityEngine.Object.Destroy(texture);
+            _ownedMaterials.Clear();
+            _ownedMeshes.Clear();
+            _ownedTextures.Clear();
+        }
+    }
+}

@@ -163,8 +163,8 @@ namespace Lobo.UnityRuntime
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
-            if (_menuSection == 3 || _office == null) ShowMenu();
-            else NightHome();
+            if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) ShowMenu();
+            else ShowProductionLauncher();
         }
 
         private bool IsCompactDevice
@@ -181,11 +181,19 @@ namespace Lobo.UnityRuntime
 
         private void Update()
         {
+            if (_adventureActive)
+            {
+                UpdateAdventure();
+                return;
+            }
+            if (_screen == "production-selector" || _screen == "adventure-menu")
+            {
+                if (_width != Screen.width || _height != Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f) ScalePanel();
+                return;
+            }
             UpdateRoom();
             UpdateInterrogationClock();
             UpdateThemeLighting();
-
-
         }
 
         private Texture2D CreateNoirGrain()
