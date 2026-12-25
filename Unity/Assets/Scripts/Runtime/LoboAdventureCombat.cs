@@ -28,7 +28,7 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureStart(float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models);
+        private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models,string focus,int entrance);
         #endif
 
         private void PublishAdventureStart(VisualElement panel,Button start)
@@ -52,7 +52,7 @@ namespace Lobo.UnityRuntime
                 var pos=_adventurePlayer.transform.localPosition;
                 int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
                     (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
-                LoboWebAdventureFrame(pos.x,pos.z,point.x,point.y,rigged);
+                LoboWebAdventureFrame(pos.x,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0);
                 LoboWebSceneReady("adventure-active",point.x,point.y);
             }).Every(250);
             #endif

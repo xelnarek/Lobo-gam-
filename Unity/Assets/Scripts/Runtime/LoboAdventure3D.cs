@@ -826,22 +826,38 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private readonly Collider[] _adventureNearby = new Collider[48];
+
         private void UpdateAdventureFocus()
         {
-            if (_office == null || _adventurePrompt == null) return;
-            if (Physics.Raycast(_office.transform.position, _office.transform.forward,
-                out RaycastHit hit, AdventureUseDistance))
+            if (_adventurePlayer == null || _adventurePrompt == null) return;
+            Vector3 origin=_adventurePlayer.transform.position+Vector3.up*.9f;
+            int count=Physics.OverlapSphereNonAlloc(origin,AdventureUseDistance,_adventureNearby,~0,QueryTriggerInteraction.Ignore);
+            LoboAdventureInteractable best=null;float bestScore=float.PositiveInfinity;
+            for(int i=0;i<count;i++)
             {
-                var target = hit.collider != null ? hit.collider.GetComponentInParent<LoboAdventureInteractable>() : null;
-                if (target != null)
+                var col=_adventureNearby[i];
+                if(col==null)continue;
+                var target=col.GetComponentInParent<LoboAdventureInteractable>();
+                if(target==null || !target.gameObject.activeInHierarchy)continue;
+                Vector3 goal=col.ClosestPoint(origin);
+                Vector3 delta=goal-origin;
+                Vector3 flat=delta;flat.y=0;
+                float alignment=flat.sqrMagnitude<.02f?1f:Vector3.Dot(_adventurePlayer.transform.forward,flat.normalized);
+                if(delta.magnitude>AdventureUseDistance || alignment<-.05f)continue;
+                bool blocked=false;
+                foreach(var hit in Physics.RaycastAll(origin,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
                 {
-                    _adventureFocus = target;
-                    _adventurePrompt.text = target.Prompt + "  [E]";
-                    return;
+                    if(hit.collider==null || hit.collider.transform.IsChildOf(_adventurePlayer.transform) ||
+                       hit.collider.transform.IsChildOf(target.transform))continue;
+                    blocked=true;break;
                 }
+                if(blocked)continue;
+                float score=delta.magnitude+(1f-alignment)*1.5f;
+                if(score<bestScore){bestScore=score;best=target;}
             }
-            _adventureFocus = null;
-            _adventurePrompt.text = "Rozejrzyj się. Kluska pilnuje twoich pleców.";
+            _adventureFocus=best;
+            _adventurePrompt.text=best!=null?best.Prompt+"  [E]":"Rozejrzyj się. Kluska pilnuje twoich pleców.";
         }
 
         private void TryAdventureInteract()
