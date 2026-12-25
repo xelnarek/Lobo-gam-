@@ -200,11 +200,15 @@ namespace Lobo.UnityRuntime
             Vector3 head=_adventurePlayer.transform.TransformPoint(new Vector3(0,1.55f,0));
             Vector3 world=_adventurePlayer.transform.TransformPoint(desired);
             Vector3 dir=world-head;float distance=dir.magnitude;
-            foreach(var hit in Physics.SphereCastAll(head,.18f,dir.normalized,distance,~0,QueryTriggerInteraction.Ignore))
+            int hitCount=Physics.SphereCastNonAlloc(head,.18f,dir.normalized,_adventureRayHits,
+                distance,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<hitCount;i++)
             {
-                if(hit.collider==null || hit.collider.transform.IsChildOf(_adventurePlayer.transform))continue;
-                distance=Mathf.Min(distance,Mathf.Max(.55f,hit.distance-.12f));
+                var collider=_adventureRayHits[i].collider;
+                if(collider==null || collider.transform.IsChildOf(_adventurePlayer.transform))continue;
+                distance=Mathf.Min(distance,Mathf.Max(.55f,_adventureRayHits[i].distance-.12f));
             }
+            if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
             Vector3 safe=_adventurePlayer.transform.InverseTransformPoint(head+dir.normalized*distance);
             _office.transform.localPosition=Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-14f*Time.unscaledDeltaTime));
         }
