@@ -756,6 +756,7 @@ namespace Lobo.UnityRuntime
 
         private void ShowMenu()
         {
+            ReleaseFieldScene();
             _screen = "menu";
             SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
@@ -1231,6 +1232,11 @@ namespace Lobo.UnityRuntime
 
         private void ShowGame()
         {
+            if (_fieldActive)
+            {
+                if (CanEnterField()) { DrawFieldView(); return; }
+                ReleaseFieldScene();
+            }
             if (_caseData == null)
             {
                 ShowMenu();
@@ -1330,6 +1336,7 @@ namespace Lobo.UnityRuntime
             {
                 DrawDispatch(body);
                 DrawNightFile(body);
+                if (CanEnterField()) Action(body, "TEREN 3D / REKONSTRUKCJA", OpenFieldScene, true);
                 Action(body, "BADAJ DOWODY", () => SwitchGameTab(1), true);
             }
             if (_fileTab == 1) DrawEvidenceAndSuspects(body);
@@ -1377,6 +1384,7 @@ namespace Lobo.UnityRuntime
             parent.Add(columns);
 
             var evidenceCard = Surface(columns, "Zabezpieczone dowody");
+            if (CanEnterField()) Action(evidenceCard, "BADANIE TERENU 3D", OpenFieldScene, true);
             evidenceCard.style.flexGrow = 1f;
             evidenceCard.style.minWidth = 0;
 
@@ -1418,15 +1426,7 @@ namespace Lobo.UnityRuntime
                     bool canReveal = LoboClientRules.CanRevealEvidence(evidence.id,evidence.burned,evidence.unlockRound,_round,_burnedEvidence);
                     Button evidenceButton = Action(item, _selectedEvidenceId == evidence.id ? "WYBRANO" : revealed ? "WYBIERZ" : "ODTAJNIJ DOWÓD  /  1 AKCJA", () =>
                     {
-                        if (!LoboClientRules.CanRevealEvidence(evidence.id,evidence.burned,evidence.unlockRound,_round,_burnedEvidence)) return;
-                        if (!_revealedEvidence.Contains(evidence.id))
-                        {
-                            if (!SpendInvestigationAction("Odtajnienie dowodu: " + evidence.title)) { ShowGame(); return; }
-                            _revealedEvidence.Add(evidence.id);
-                        }
-                        _selectedEvidenceId = evidence.id;
-                        _status = revealed ? "Wybrano dowód: " + evidence.title : "Odtajniono: " + evidence.title;
-                        SaveCurrentProgress();
+                        SelectOrRevealEvidence(evidence, false);
                         ShowGame();
                     }, _selectedEvidenceId == evidence.id);
                     evidenceButton.SetEnabled(canReveal && (revealed || _actionsRemaining > 0));

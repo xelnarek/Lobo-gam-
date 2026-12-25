@@ -51,6 +51,7 @@ namespace Lobo.UnityRuntime
         private void FrameOffice()
         {
             if (_body == null || _tourButton == null) return;
+            if (_fieldActive) { FrameFieldView(); return; }
             float w = _width / Mathf.Max(.1f, _panelSettings.scale);
             bool split = w >= 820f && !_showSecret && !_ballotOpen;
             _framing = !_tour && split ? (_screen == "menu" ? .48f : .57f) : 0f;

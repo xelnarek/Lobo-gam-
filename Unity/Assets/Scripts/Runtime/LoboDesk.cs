@@ -102,7 +102,8 @@ namespace Lobo.UnityRuntime
             UpdateAudioConfig();
             UpdateVoteClock();
             UpdateRemoteRoomPoll();
-            HandleSceneClick();
+            if (_fieldActive) UpdateFieldInteraction();
+            else HandleSceneClick();
 
             if (_vignette != null)
             {
@@ -138,6 +139,7 @@ namespace Lobo.UnityRuntime
 
         private void CameraComposition(out Vector3 eye, out Vector3 focus)
         {
+            if (_fieldActive) { FieldCamera(out eye, out focus); return; }
             if (_tour) { TourCamera(out eye, out focus); return; }
             if (_screen == "menu")
             {
