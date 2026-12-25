@@ -75,3 +75,18 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 - Usunięto walkę i przyciski ataku z aktywnej przygody. Zapis pozostaje zgodny, stacja nie wymaga pokonania Cieni.
 - Poprawiono kierunek napisów sklepu, usunięto zawieszony napis, dodano ogłoszenia na tablicy i zwiększono przycisk powrotu.
 - Kontrole C# i struktury wykonane lokalnie. Animowane tło menu, pełna rozbudowa świata oraz pomiar FPS wymagają dalszych prac.
+
+### Eksploracja osiedla
+- Pięć niezależnych satyrycznych notatek do odnalezienia. Zapisują się osobno w dzienniku i nie rozwiązują zagadki. Kontrole C# i struktury przeszły.
+
+### Tomasz C.
+- Sąsiad biega po wyznaczonej trasie z rekwizytem gazowym. Spotkanie uruchamia poboczne zadanie z gwizdkiem, który musi wywęszyć Kluska. Stan zadania jest zapisywany. Build i testy przeglądarkowe są wymagane.
+
+### Bulwar Ikara – drugie podwórze
+- Przejście za klatką prowadzi do nowego podwórza 38 × 34 m z blokami, oświetleniem, ławkami i ogłoszeniem. Pozycja gracza zapisuje się także poza pierwszym podwórzem. Testy builda i przejścia wymagane.
+### Zabezpieczenie startu sceny i ruchu na wolnych urządzeniach
+- Main 1cee393 skompilował WebGL, ale rzeczywisty CI po intro pokazał samotną Joannę na jednolitym tle; focus listy nie nastąpił. Ten sam diagnostyczny build lokalnie i z CPU throttling 6× działał, więc błąd jest nieregularny. Widoczne ryzyko w kodzie to niezsynchronizowane transformy colliderów nowej sceny i nieograniczona unscaledDeltaTime w ruchu.
+- Jednorazowe Physics.SyncTransforms + osadzenie kontrolera na podłożu po konstrukcji i przejściu do urzędu, ograniczenie kroku ruchu do 100 ms oraz powrót pod powierzchnią do ostatniej bezpiecznej pozycji, bez resetu logiki lub zapisów. Test CI sprawdza realną wysokość kontrolera po intro i zachowuje wszystkie dotychczasowe asercje interakcji. Do potwierdzenia na nowym buildzie WebGL, nie uznajemy problemu za rozwiązany przed testem.
+
+### Korekta dostępności osiedlowych znajdziek i granic zapisu
+W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Plac zabaw i Kiosk; notatka w ławce (x=-6,3, y=0,6, z=-28,3) była wewnątrz fizycznego BoxCollider, a okolica garażu kierowała focus na Michała. Oba przedmioty przesunięto na odkrytą nawierzchnię, gwizdek Kluski umieszczono poza ławką. Bez osłabiania raycastów. Rozszerzony limit X zapisu dotyczy tylko nowego podwórza; zapis podczas spadania używa bezpiecznego punktu. Weryfikacja rzeczywistego przejścia i wszystkich nowych znajdziek po WebGL.

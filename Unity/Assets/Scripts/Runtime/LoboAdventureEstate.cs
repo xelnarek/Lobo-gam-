@@ -57,7 +57,9 @@ namespace Lobo.UnityRuntime
             BuildEstatePlayground();
             BuildBiedronkaFront();
             // Boundaries are actual collisions, with a single release gate.
-            _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
+            _adventureCreateBlock("Klatka nr 4 / lewa",new Vector3(-5.4f,1.35f,-37.4f),new Vector3(7.2f,2.7f,.28f),concrete);
+            _adventureCreateBlock("Klatka nr 4 / prawa",new Vector3(5.4f,1.35f,-37.4f),new Vector3(7.2f,2.7f,.28f),concrete);
+            BuildIkarCourtyard(asphalt,concrete,plaster,windows,warm);
             // The previous transverse bench blocked the natural walk-up to Halina
             // and its backrest occluded the interaction ray. Move a real bench
             // beside, not across, the pedestrian approach.
@@ -90,6 +92,12 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
             EstateActorAt("Straznik","estate-courier","Kurier Zenek",new Vector3(-5.8f,0,-34.7f),1.72f);
             BuildNeighborhoodCharacters();
+            // Keep paper targets OUTSIDE the physical bench and witness capsule.
+            var discoveries=new[]{new Vector3(6.7f,.15f,-32.0f),new Vector3(2.7f,.15f,-33.5f),new Vector3(-2.2f,.15f,-35.4f),new Vector3(-4.9f,.15f,-29.7f),new Vector3(2.0f,.15f,-23.35f)};
+            for(int i=0;i<discoveries.Length;i++){
+                if((_adventureProgress.neighborhoodDiscoveries&(1<<i))!=0)continue;
+                AdventureTarget("Osiedlowa notatka","estate-discovery-"+i,"Zbadaj znalezioną notatkę.",discoveries[i],new Vector3(.28f,.05f,.24f),new Color(.83f,.77f,.56f));
+            }
             _estateCourierStop=1;_estateCourierWait=Time.unscaledTime+2f;
             if(!_adventureProgress.estateSecretFound)
                 AdventureTarget("Paragon 0000","estate-secret","Dziwny papierek przy koszu. Przyprowadź Kluskę.",
@@ -161,6 +169,14 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            const string discoveryPrefix="estate-discovery-";
+            if(id.StartsWith(discoveryPrefix)){
+                if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
+                    if(_adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
+                    _audio?.PlayPaperFlip();SetAdventureStatus(LoboAdventureRules.DiscoveryText[index]);
+                }
+                return true;
+            }
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved&&!_estateActors.ContainsKey(id)){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
@@ -327,7 +343,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

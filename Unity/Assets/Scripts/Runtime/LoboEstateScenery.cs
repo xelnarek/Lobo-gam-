@@ -122,6 +122,37 @@ namespace Lobo.UnityRuntime
             Place("TrashBin",new Vector3(-7.3f,0,-36.0f),.9f,0);
         }
 
+        private void BuildIkarCourtyard(Color asphalt,Color concrete,Color plaster,Color glass,Color warm)
+        {
+            // The passage behind the first courtyard leads directly into the second block.
+            _adventureCreateBlock("Bulwar Ikara / nowe podwórze",new Vector3(0,-.2f,-54),new Vector3(38,.4f,34),asphalt);
+            _adventureCreateBlock("Bulwar Ikara / chodnik",new Vector3(0,.035f,-54),new Vector3(4,.07f,34),concrete);
+            _adventureCreateBlock("Bulwar Ikara / koniec",new Vector3(0,1.25f,-70),new Vector3(38,2.5f,.28f),concrete);
+            for(int side=-1;side<=1;side+=2){
+                _adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
+                for(int level=0;level<5;level++)for(int bay=0;bay<6;bay++){
+                    float z=-68+bay*5.2f;
+                    _adventureCreateBlock("Bulwar Ikara / okno",new Vector3(side*18.45f,1.5f+level*1.85f,z),new Vector3(.06f,.8f,1.5f),((level+bay+side)%4==0)?warm:glass,false);
+                }
+            }
+            EstateSign("BULWAR IKARA",new Vector3(0,2.3f,-38.2f),.16f,180);
+            var bench=LoadAdventureCharacter("ParkBench");
+            if(bench!=null)for(int side=-1;side<=1;side+=2){
+                var go=SpawnAdventureModel(bench,_adventureRoot.transform,"Bulwar Ikara / ławka",.85f);
+                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,side*90,0);
+            }
+            var lamp=LoadAdventureCharacter("Lamp");
+            if(lamp!=null)for(int i=0;i<3;i++){
+                var go=SpawnAdventureModel(lamp,_adventureRoot.transform,"Bulwar Ikara / latarnia",4.1f);
+                go.transform.localPosition=new Vector3(i%2==0?4:-4,0,-43-i*11);
+                AddAdventureLight(new Vector3(i%2==0?4:-4,3.8f,-43-i*11),new Color(1f,.77f,.48f),1.45f,11);
+            }
+            var trash=LoadAdventureCharacter("TrashBin");
+            if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);}
+            if((_adventureProgress.neighborhoodDiscoveries&32)==0)
+                AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
+        }
+
         private void BuildBiedronkaFront()
         {
             Color cream=new Color(.84f,.72f,.42f),red=new Color(.64f,.08f,.055f),glass=new Color(.13f,.23f,.27f);
@@ -212,12 +243,54 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private int _tomaszStop;
+        private static readonly Vector3[] TomaszRoute={new Vector3(1.0f,0,-29),new Vector3(3.0f,0,-27),new Vector3(1.0f,0,-25),new Vector3(-1.0f,0,-27)};
+        private void BuildTomasz(){
+            EstateActorAt("Dozorca","estate-tomasz","Tomasz C.",TomaszRoute[0],1.77f);
+            _tomaszStop=1;
+            if(_estateActors.TryGetValue("estate-tomasz",out var actor)){
+                var hand=actor.root.transform;
+                foreach(var bone in actor.root.GetComponentsInChildren<Transform>(true))if(bone.name.EndsWith("RightHand")){hand=bone;break;}
+                var prop=GameObject.CreatePrimitive(PrimitiveType.Cube);prop.name="Pistolet gazowy / rekwizyt";
+                prop.transform.SetParent(hand,false);prop.transform.localPosition=new Vector3(.02f,.02f,.04f);prop.transform.localScale=new Vector3(.05f,.045f,.16f);
+                var collider=prop.GetComponent<Collider>();if(collider!=null)Destroy(collider);
+                var renderer=prop.GetComponent<Renderer>();
+                var propColor=new Color(.14f,.17f,.19f);
+                if(!_adventureMaterials.TryGetValue(propColor,out var propMaterial)){
+                    propMaterial=new Material(Shader.Find("Standard"));propMaterial.color=propColor;
+                    propMaterial.SetFloat("_Metallic",.4f);_adventureMaterials[propColor]=propMaterial;
+                }
+                if(renderer!=null)renderer.sharedMaterial=propMaterial;
+            }
+            if(!_adventureProgress.tomaszQuestDone){
+                var whistle=AdventureTarget("Gwizdek Tomasza","estate-tomasz-whistle","Kluska może wywęszyć gwizdek przy ławce.",new Vector3(-5.0f,.15f,-27.65f),new Vector3(.17f,.08f,.1f),new Color(.74f,.60f,.30f));
+                whistle.SetActive(_adventureProgress.tomaszQuestStarted);
+                _adventureClueTargets.Add(whistle.GetComponent<LoboAdventureInteractable>());
+            }
+        }
+        private void UpdateTomasz(){
+            if(!_estateActors.TryGetValue("estate-tomasz",out var actor)||actor.root==null||_adventurePlayer==null)return;
+            var t=actor.root.transform;
+            if(!_adventureProgress.tomaszQuestStarted&&!_adventureProgress.tomaszQuestDone&&Vector3.Distance(t.position,_adventurePlayer.transform.position)<4f){
+                _adventureProgress.tomaszQuestStarted=true;
+                foreach(var clue in _adventureClueTargets)if(clue!=null&&clue.Id=="estate-tomasz-whistle")clue.gameObject.SetActive(true);
+                SetAdventureStatus("Tomasz C. biegnie na zawody i zgubił gwizdek. Kluska może pomóc go znaleźć.");SaveAdventureProgress();
+            }
+            if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.3f){actor.motion?.Locomotion("idle");return;}
+            var delta=TomaszRoute[_tomaszStop]-t.localPosition;
+            if(delta.sqrMagnitude<.04f){_tomaszStop=(_tomaszStop+1)%TomaszRoute.Length;return;}
+            t.localPosition=Vector3.MoveTowards(t.localPosition,TomaszRoute[_tomaszStop],2.1f*Time.unscaledDeltaTime);
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized),6*Time.unscaledDeltaTime);
+            actor.motion?.Locomotion("run");
+        }
+
         private void BuildNeighborhoodCharacters()
         {
             EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-2.8f,0,-29.3f),1.79f);
             EstateActorAt("Sasiad","estate-neighbor","Sąsiad z góry",NeighborRoute[0],1.77f);
             EstateActorAt("Michal","estate-michal","Michał",new Vector3(3.0f,0,-24.4f),1.81f);
             _neighborStop=1;_neighborWait=Time.unscaledTime+3f;
+            BuildTomasz();
             Color wall=new Color(.37f,.37f,.33f),steel=new Color(.19f,.26f,.27f),roof=new Color(.13f,.15f,.16f),wood=new Color(.39f,.27f,.15f);
             _adventureCreateBlock("Garaż / tylna ściana",new Vector3(7.6f,1.3f,-23.0f),new Vector3(.20f,2.6f,3.8f),wall);
             _adventureCreateBlock("Garaż / ściana północna",new Vector3(5.75f,1.3f,-21.2f),new Vector3(3.9f,2.6f,.20f),wall);
@@ -239,6 +312,18 @@ namespace Lobo.UnityRuntime
 
         private bool TryNeighborhoodInteraction(string id)
         {
+            if(id=="estate-tomasz-whistle"){
+                if(_adventureKluska==null||_adventureFocus==null||Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)>3.15f){SetAdventureStatus("Poczekaj, aż Kluska podejdzie do gwizdka.");return true;}
+                _adventureProgress.tomaszQuestDone=true;_adventureFocus.gameObject.SetActive(false);
+                _kluskaMotion?.OneShot("eat",1f);_audio?.PlayStamp();
+                SetAdventureStatus("Kluska znalazła gwizdek. Tomasz ogłasza przerwę techniczną na oklaski.");return true;
+            }
+            if(id=="estate-tomasz"){
+                OpenEstateDialogue("Tomasz C.","Trenuję do osiedlowych zawodów. Pistolet jest gazowy, a największy huk robi komisja.",
+                    new[]{"Co się stało?","Jakie zawody?"},choice=>{
+                    if(choice==0){SetAdventureStatus(_adventureProgress.tomaszQuestDone?"Kluska uratowała start zawodów.":"Zgubiłem gwizdek przy ławce. Kluska chyba złapała trop.");return true;}
+                    SetAdventureStatus("Bieg po zgodę na bieg. Rekord trasy to trzy pieczątki i dwa wnioski.");return false;});return true;
+            }
             if(id=="estate-bombel"){
                 _estateActors[id].motion?.OneShot("wave",.8f);
                 OpenEstateDialogue("Bombel","05 Górka, mistrz maratonów towarzyskich. Piotr miał wpaść na pięć minut. Tu pięć minut to jednostka administracyjna.",

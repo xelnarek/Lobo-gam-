@@ -24,6 +24,9 @@ namespace Lobo.UnityRuntime
         public bool estateMotherSeen;
         public bool estateClockSeen;
         public bool estateSecretFound;
+        public int neighborhoodDiscoveries;
+        public bool tomaszQuestStarted;
+        public bool tomaszQuestDone;
         public bool courierStamped;
         public bool trackingList;
         public int releasedMask;
@@ -59,6 +62,15 @@ namespace Lobo.UnityRuntime
         {
             return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
         }
+
+        // A browser loading stall must never become a single huge physics step.
+        public static float AdventureFrameStep(float elapsed)
+            => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
+
+        // Preserve the established station/first courtyard limits and allow
+        // wider saved positions only where the new courtyard actually has floor.
+        public static float AdventureSaveXLimit(float z,bool finale)
+            => finale?6.5f:z < -37.4f?18f:8f;
 
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
@@ -112,6 +124,18 @@ namespace Lobo.UnityRuntime
             if(!CanRelease(p,index) || !MarkDefeated(p,index))return false;
             p.releasedMask|=1<<index;
             return true;
+        }
+
+        public static readonly string[] DiscoveryText={
+            "Kiosk: ogłoszenie o sprzedaży działającego domofonu. Oględziny po wcześniejszym domofonowaniu.",
+            "Plac zabaw: uchwała o huśtawce. Prawy wychył wymaga zgody zarządu.",
+            "Pralnia: zaginęła skarpetka. Druga nadal składa zeznania.",
+            "Ławka: rezerwacja dla komisji do spraw wolnych miejsc.",
+            "Garaż: zgubiono klucz. Znalazca proszony o odkręcenie tabliczki.",
+            "Bulwar Ikara: zebranie w sprawie ciszy nocnej odbędzie się z nagłośnieniem."};
+        public static bool RecordDiscovery(LoboAdventureProgress p,int index){
+            if(p==null || index<0 || index>=DiscoveryText.Length || (p.neighborhoodDiscoveries&(1<<index))!=0)return false;
+            p.neighborhoodDiscoveries|=1<<index;return true;
         }
 
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
@@ -188,6 +212,10 @@ namespace Lobo.UnityRuntime
             if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
             if((progress.releasedMask&2)!=0)entries.Add("Strażnik zabrał jedyną kalkę jako dowód zaległych nadgodzin.");
             else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
+            for(int i=0;i<DiscoveryText.Length;i++)
+                if((progress.neighborhoodDiscoveries&(1<<i))!=0)entries.Add(DiscoveryText[i]);
+            if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
+            else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

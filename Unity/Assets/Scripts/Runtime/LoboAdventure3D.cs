@@ -101,6 +101,7 @@ namespace Lobo.UnityRuntime
         private float _adventureFrequency = 94.0f;
         private float _adventureSaveAt;
         private float _adventureVerticalVelocity;
+        private Vector3 _adventureSafeGround;
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
         private readonly List<Texture2D> _adventureGeneratedTextures = new List<Texture2D>();
         private readonly Vector3 _adventureCameraOffset = new Vector3(.35f, 2.48f, -4.65f);
@@ -323,9 +324,11 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventureProgress == null || _adventurePlayer == null) return;
             Vector3 p = _adventurePlayer.transform.localPosition;
-            _adventureProgress.playerX = Mathf.Clamp(p.x, -8.0f, 8.0f);
+            if(p.y<-.6f)p=_adventureSafeGround;
+            float limit=LoboAdventureRules.AdventureSaveXLimit(p.z,_adventureProgress.finaleStarted);
+            _adventureProgress.playerX = Mathf.Clamp(p.x,-limit,limit);
             _adventureProgress.playerY = 0f;
-            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-36.5f,8.2f);
+            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-69.0f,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
             PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
             PlayerPrefs.Save();
@@ -419,6 +422,7 @@ namespace Lobo.UnityRuntime
             }
             ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
+            InitializeAdventureGround();
             BuildAdventureHud();
             ResetAdventureCombat();
             _adventureActive = true;
@@ -692,7 +696,7 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.finaleStarted){
                 if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
-            }else if (spawn.z > 8f || spawn.z < -36.5f || Mathf.Abs(spawn.x) > 8f)
+            }else if (spawn.z > 8.2f || spawn.z < -69f || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false))
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
@@ -996,6 +1000,33 @@ namespace Lobo.UnityRuntime
             if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.Flex;
         }
 
+        private void InitializeAdventureGround()
+        {
+            // Runtime-created floor and controller transforms must be synced
+            // before the first movement/query, particularly after intro skip.
+            _adventureVerticalVelocity=0f;
+            _adventureSafeGround=_adventurePlayer.transform.localPosition;
+            Physics.SyncTransforms();
+            _adventureController.Move(Vector3.down*.40f);
+            if(_adventureController.isGrounded)_adventureSafeGround=_adventurePlayer.transform.localPosition;
+            Physics.SyncTransforms();
+        }
+
+        private void RecoverAdventureGroundIfNeeded()
+        {
+            var pos=_adventurePlayer.transform.localPosition;
+            if(_adventureController.isGrounded&&pos.y>-.6f)_adventureSafeGround=pos;
+            if(pos.y>=-1.0f)return;
+            // All current walkable floors are around y=0. Recover only from a
+            // genuine fall under the world; never reset quests, inventory or clues.
+            _adventureController.enabled=false;
+            _adventurePlayer.transform.localPosition=_adventureSafeGround+Vector3.up*.08f;
+            _adventureController.enabled=true;
+            _adventureVerticalVelocity=0f;
+            if(_adventureKluska!=null)_adventureKluska.transform.position=_adventurePlayer.transform.position-_adventurePlayer.transform.forward*.9f-_adventurePlayer.transform.right*.75f;
+            Physics.SyncTransforms();
+        }
+
         private void UpdateAdventure()
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
@@ -1038,16 +1069,17 @@ namespace Lobo.UnityRuntime
             }
             else Cursor.visible = true;
 
-            _adventureYaw += _adventureMobileLook.x * 110f * Time.unscaledDeltaTime;
-            _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*Time.unscaledDeltaTime,4f,34f);
+            float step=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
+            _adventureYaw += _adventureMobileLook.x * 110f * step;
+            _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*step,4f,34f);
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0f, _adventureYaw, 0f);
             if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
-            else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * Time.unscaledDeltaTime);
+            else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * step);
 
             if (Time.unscaledTime < _dodgeMoveUntil)
             {
-                _adventureController.Move((_dodgeDirection * 5.2f + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
+                _adventureController.Move((_dodgeDirection * 5.2f + Vector3.up * _adventureVerticalVelocity) * step);
                 _joannaMotion?.Locomotion("run");
             }
             else if (move.sqrMagnitude > .001f)
@@ -1057,16 +1089,17 @@ namespace Lobo.UnityRuntime
                 Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
                 Vector3 direction = heading * new Vector3(move.x, 0, move.y);
                 direction = Vector3.ClampMagnitude(direction, 1f);
-                _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
+                _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * step);
                 _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
                 _joannaMotion?.Locomotion(sprint ? "run" : "walk");
             }
             else
             {
-                _adventureController.Move(Vector3.up * _adventureVerticalVelocity * Time.unscaledDeltaTime);
+                _adventureController.Move(Vector3.up * _adventureVerticalVelocity * step);
                 _joannaMotion?.Locomotion("idle");
             }
 
+            RecoverAdventureGroundIfNeeded();
             UpdateKluskaFollow();
             UpdateKluskaSense();
             UpdateAdventureFocus();

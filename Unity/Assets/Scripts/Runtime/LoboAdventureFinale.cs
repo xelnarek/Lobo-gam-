@@ -165,6 +165,7 @@ namespace Lobo.UnityRuntime
             _adventurePlayer.transform.localPosition=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
             _adventureController.enabled=true;_adventureYaw=0;_adventurePitch=13;_adventureVerticalVelocity=0;
             _adventurePlayer.transform.localRotation=Quaternion.identity;
+            InitializeAdventureGround();
             _adventureKluska.transform.position=_adventurePlayer.transform.position+new Vector3(-.75f,0,-.9f);
             if(_office!=null){_office.transform.localPosition=_adventureCameraOffset;_office.transform.localRotation=Quaternion.Euler(13,0,0);}
             SetAdventureStatus("Urząd Rzeczy Zaginionych. Odszukaj kwit i odzyskaj godzinę Piotra.");
