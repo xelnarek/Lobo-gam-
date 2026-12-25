@@ -800,9 +800,11 @@ namespace Lobo.UnityRuntime
                     _suspicion = Mathf.Clamp(_suspicion + current.SuspicionDelta, 0, 100);
                     _score = Mathf.Clamp(_score + current.ScoreDelta, 0, 1000);
                     _dispatchPressLine = current.PressLine;
+                    string dryRemark = LoboStoryEngine.BuildDryRemark("dispatch", _dispatchAct, current.Id, true);
+                    string outcomeWithTone = current.Outcome + " " + dryRemark;
                     _dispatchSummary = string.IsNullOrEmpty(_dispatchSummary)
-                        ? current.Outcome
-                        : _dispatchSummary + " " + current.Outcome;
+                        ? outcomeWithTone
+                        : _dispatchSummary + " " + outcomeWithTone;
                     _dispatch = _dispatchSummary;
                     if (_dispatchAct == 1) _dispatchAct1Choice = current.Id;
                     else if (_dispatchAct == 2) _dispatchAct2Choice = current.Id;
@@ -894,6 +896,7 @@ namespace Lobo.UnityRuntime
                 bool solved = _nightFileChoice == answer;
                 Text(card, solved ? "TRAFNY TROP  /  " + _nightFileChoice : "FAŁSZYWY TROP  /  " + _nightFileChoice, 14, true, solved ? _amber : new Color(.92f, .42f, .34f));
                 Text(card, solved ? ending : "Kurier zdążył wyjechać. W aktach zostaje tylko niewyraźny odcisk. Rozwiązanie: " + answer + ". " + clue, 13, false, _paper);
+                Text(card, LoboStoryEngine.BuildDryRemark(_mode, 0, "", solved), 12, true, _muted);
                 if (solved && string.IsNullOrEmpty(_nightFileResolution))
                 {
                     Action(card, "PRZEKAŻ PRASIE", () => { _nightFileResolution = "Gazeta drukuje trop. Do redakcji zgłasza się kolejny świadek, ale fotograf znika z miasta."; _actionNotes.Add("Wątek poboczny: trop przekazano prasie."); ShowGame(); }, true);
