@@ -12,6 +12,8 @@ namespace Lobo.UnityRuntime
         private GameObject _parkFox;
         private Transform _parkFoxTail;
         private GameObject _parkGoblin;
+        private Transform _parkGoblinHead;
+        private Vector3 _parkGoblinHome;
         private GameObject _parkKrasnal;
         private int _parkFoxWaypoint = 1;
         private float _parkFoxWait;
@@ -154,9 +156,21 @@ namespace Lobo.UnityRuntime
             BuildParkFox();
             BuildParkKrasnal();
             BuildParkFountain();
+            var parkKiosk=LoadAdventureCharacter("Kiosk");
+            if(parkKiosk!=null)
+            {
+                var store=SpawnAdventureModel(parkKiosk,_adventureRoot.transform,"Park / kiosk z ogłoszeniami",2.3f);
+                store.transform.localPosition=new Vector3(-15.1f,0,-82.4f);
+                store.transform.localRotation=Quaternion.Euler(0,90,0);
+                foreach(var collider in store.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                EstateSign("KIOSK  /  BILETY  /  WNIOSKI",new Vector3(-16.55f,2.0f,-82.4f),.085f,90);
+            }
+            ParkPart(_adventureRoot.transform,"Park / tablica muralu",new Vector3(-17.9f,1.5f,-90.0f),
+                new Vector3(.10f,2.2f,6.0f),new Color(.25f,.31f,.29f));
+            EstateSign("MURAL: WOLNOŚĆ  /  PO UZYSKANIU ZGODY",new Vector3(-17.82f,1.65f,-90.0f),.085f,90);
             EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(0,2.4f,-73.2f),.16f,180);
             EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(0,1.8f,-74.5f),.09f,180);
-            EstateSign("ZAKAZ KARMienia KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.6f,-109.4f),.08f,0);
+            EstateSign("ZAKAZ KARMIENIA KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.6f,-109.4f),.08f,0);
             EstateSign("WROCŁAW  /  SEKTOR ZIELONY  /  ZGODY: 0",new Vector3(0,2.1f,-111.1f),.08f,0);
         }
 
@@ -223,8 +237,8 @@ namespace Lobo.UnityRuntime
             root.transform.localRotation=Quaternion.Euler(0,155,0);
             var body=ParkPart(root.transform,"Goblin / bluza",new Vector3(0,.62f,0),
                 new Vector3(.46f,.66f,.34f),new Color(.24f,.39f,.20f),PrimitiveType.Capsule);
-            ParkPart(root.transform,"Goblin / głowa",new Vector3(0,1.20f,-.02f),
-                new Vector3(.49f,.50f,.43f),new Color(.31f,.52f,.26f),PrimitiveType.Sphere);
+            _parkGoblinHead=ParkPart(root.transform,"Goblin / głowa",new Vector3(0,1.20f,-.02f),
+                new Vector3(.49f,.50f,.43f),new Color(.31f,.52f,.26f),PrimitiveType.Sphere).transform;
             ParkPart(root.transform,"Goblin / kaptur",new Vector3(0,1.43f,.02f),
                 new Vector3(.56f,.28f,.50f),new Color(.75f,.25f,.07f),PrimitiveType.Sphere);
             ParkPart(root.transform,"Goblin / nos",new Vector3(0,1.16f,-.245f),
@@ -255,6 +269,7 @@ namespace Lobo.UnityRuntime
             tag.Id="estate-park-goblin";
             tag.Prompt="Porozmawiaj z małym pasażerem zjeżdżalni.";
             _parkGoblin=root;
+            _parkGoblinHome=position;
         }
 
         private void BuildParkPond()
@@ -478,6 +493,14 @@ namespace Lobo.UnityRuntime
 
         private void UpdateParkLife()
         {
+            float now=Time.unscaledTime;
+            if(_parkGoblin!=null&&_parkGoblin.activeInHierarchy)
+            {
+                Vector3 bob=_parkGoblinHome+Vector3.up*(.018f*Mathf.Sin(now*2.7f));
+                _parkGoblin.transform.localPosition=bob;
+                if(_parkGoblinHead!=null)
+                    _parkGoblinHead.localRotation=Quaternion.Euler(0,Mathf.Sin(now*1.1f)*7f,0);
+            }
             if(_parkFox==null||!_parkFox.activeInHierarchy||_adventurePlayer==null||
                _adventureProgress==null||_adventureProgress.parkFoxCaught)return;
             float dt=Mathf.Clamp(Time.unscaledDeltaTime,0f,.08f);
