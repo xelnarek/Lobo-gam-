@@ -137,6 +137,26 @@ namespace Lobo.UnityRuntime
 
         private bool TryEstateDetailInteraction(string id)
         {
+            if(id=="estate-secret")
+            {
+                if(_adventureKluska==null||_adventureFocus==null||Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)>3.15f)
+                {SetAdventureStatus("Kluska musi podejść do dziwnego papierka.");return true;}
+                if(LoboAdventureRules.DiscoverEstateSecret(_adventureProgress)){
+                    _kluskaMotion?.OneShot("eat",1.1f);_audio?.PlayStamp();
+                    SetAdventureStatus("SEKRET: paragon 0000. Zakupiono godzinę czasu, wydano zero minut. Odbiór w administracji.");
+                    _adventureFocus.gameObject.SetActive(false);
+                }
+                else SetAdventureStatus("Sekret już odkryty.");
+                return true;
+            }
+            if(id=="estate-courier"){
+                if(_estateActors.TryGetValue(id,out var courier))courier.motion?.OneShot("wave",.75f);
+                OpenEstateDialogue("Kurier Zenek","Mam dostawę do klatki 4, ale na domofonie jest tylko numer komisji śledczej i jedno tajemnicze „nie działa”.",
+                    new[]{"Czy widziałeś Piotra?","Co jest w tej torbie?"},choice=>{
+                    if(choice==0){SetAdventureStatus("Zenek: Piotra nie widziałem. Ale Kluska coś węszyła przy koszu obok placu.");return true;}
+                    SetAdventureStatus("To nie torba. To przenośne biuro reklamacji. Zamek jest na zwolnieniu.");return false;});
+                return true;
+            }
             if(id=="estate-clock")
             {
                 _adventureProgress.estateClockSeen=true;
@@ -145,12 +165,30 @@ namespace Lobo.UnityRuntime
             }
             if(id!="estate-mother")return false;
             if(_estateActors.TryGetValue(id,out var actor))actor.motion?.OneShot("wave",.9f);
-            OpenEstateDialogue("Teściowa Joanny","Asia? Piotruś wyszedł tylko po chleb. Jak on mówi „zaraz”, to trzeba doliczyć korektę kalendarzową.",
+            OpenEstateDialogue("Teściowa Joanny",LoboAdventureRules.EstateMotherLine,
                 new[]{"Czy dzwonił do mamy?","Kiedyś też tak znikał?"},choice=>{
                     if(choice==0){_adventureProgress.estateMotherSeen=true;SetAdventureStatus("Teściowa: na placu widziałam go koło 19:10. Sprawdź zegar przy huśtawce; Wiesiek ma swoje czasy.");return true;}
                     SetAdventureStatus("Raz wyszedł po baterie do pilota. Wrócił z czajnikiem, psem sąsiada i trzema paragonami.");return false;
                 });
             return true;
+        }
+
+        private int _estateCourierStop;
+        private float _estateCourierWait;
+        private void UpdateEstateCourier()
+        {
+            if(!_estateActors.TryGetValue("estate-courier",out var courier)||courier.root==null||_adventurePlayer==null)return;
+            var t=courier.root.transform;
+            if(Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.6f||_adventureRadioOpen){
+                courier.motion?.Locomotion("idle");return;
+            }
+            if(Time.unscaledTime<_estateCourierWait){courier.motion?.Locomotion("idle");return;}
+            var target=new Vector3(-5.8f,0,_estateCourierStop==0?-34.7f:-32.1f);
+            var delta=target-t.localPosition;
+            if(delta.sqrMagnitude<.03f){_estateCourierStop=1-_estateCourierStop;_estateCourierWait=Time.unscaledTime+2.2f;courier.motion?.Locomotion("idle");return;}
+            t.localPosition=Vector3.MoveTowards(t.localPosition,target,1.15f*Time.unscaledDeltaTime);
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Mathf.Clamp01(7f*Time.unscaledDeltaTime));
+            courier.motion?.Locomotion("walk");
         }
 
         private void UpdateEstateSwing()
@@ -161,18 +199,34 @@ namespace Lobo.UnityRuntime
         private void LayoutAdventureViewport()
         {
             bool compact=IsCompactDevice;
-            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=compact?Mathf.Min(250,NW-24):360;
-            if(_adventureStatusPanel!=null){_adventureStatusPanel.style.top=compact?112:0;_adventureStatusPanel.style.maxWidth=compact?Mathf.Min(250,NW-24):310;}
-            if(_adventurePromptPanel!=null)_adventurePromptPanel.style.bottom=compact?98:20;
-            if(_adventureMobileControls!=null)_adventureMobileControls.style.display=compact?DisplayStyle.Flex:DisplayStyle.None;
-            if(!compact){_adventureMobileMove=Vector2.zero;_adventureMobileLook=Vector2.zero;}
+            bool touch=AdventureTouchDevice();
+            bool landscape=NW>NH*1.16f;
+            _adventureTouchMode=touch;
+            float stick=Mathf.Clamp(Mathf.Min(NW*.28f,NH*.30f),86f,122f);
+            float width=Mathf.Max(1,NW-24);
+            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=compact?(landscape?Mathf.Min(220,width*.43f):width):360;
+            if(_adventureStatusPanel!=null){
+                float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:104;
+                if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=104;
+                _adventureStatusPanel.style.top=compact&&!landscape?missionHeight+7:0;
+                _adventureStatusPanel.style.maxWidth=compact?(landscape?Mathf.Min(240,width*.44f):width):310;
+            }
+            if(_adventurePromptPanel!=null){
+                float inset=touch&&landscape?stick+9:0;
+                _adventurePromptPanel.style.left=inset;_adventurePromptPanel.style.right=inset;
+                _adventurePromptPanel.style.bottom=touch?(landscape?5f:stick+10):20;
+            }
+            if(_adventureMobileControls!=null)_adventureMobileControls.style.display=touch?DisplayStyle.Flex:DisplayStyle.None;
+            if(_adventureMoveStick!=null)_adventureMoveStick.style.width=_adventureMoveStick.style.height=stick;
+            if(_adventureLookStick!=null)_adventureLookStick.style.width=_adventureLookStick.style.height=stick;
+            if(!touch)ResetAdventureTouch();
         }
 
         private void RefreshAdventureViewport()
         {
             if(_width!=Screen.width || _height!=Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f)
             {
-                ScalePanel();LayoutAdventureViewport();
+                ResetAdventureTouch();ScalePanel();LayoutAdventureViewport();
             }
         }
 
@@ -181,6 +235,7 @@ namespace Lobo.UnityRuntime
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _estateMeshes.Clear();_estateBatch.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
+            _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
         }
     }
 }

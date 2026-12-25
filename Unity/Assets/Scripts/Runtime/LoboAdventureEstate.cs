@@ -82,6 +82,11 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
+            EstateActorAt("Straznik","estate-courier","Kurier Zenek",new Vector3(-5.8f,0,-34.7f),1.72f);
+            _estateCourierStop=1;_estateCourierWait=Time.unscaledTime+2f;
+            if(!_adventureProgress.estateSecretFound)
+                AdventureTarget("Paragon 0000","estate-secret","Dziwny papierek przy koszu. Przyprowadź Kluskę.",
+                    new Vector3(-6.9f,.06f,-35.7f),new Vector3(.26f,.035f,.15f),new Color(.75f,.69f,.48f));
 
             var scent=AdventureTarget("Szal Piotra","estate-scent","Podejdź z Kluską. Pies rozpoznaje zapach szala.",
                 new Vector3(-5.4f,.12f,-22.8f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
@@ -256,7 +261,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();
+            UpdateEstateSwing();UpdateEstateCourier();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

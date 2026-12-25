@@ -5,6 +5,13 @@ mergeInto(LibraryManager.library, {
   LoboWebSettingsTarget: function(x,y,aspect) { var d=document.documentElement.dataset;d.loboSettingsX=String(x);d.loboSettingsY=String(y);d.loboSettingsAspect=String(aspect); },
   LoboWebHomePanelState: function(collapsed,x,y,mascot) { var d=document.documentElement.dataset;d.loboHomeMenuCollapsed=String(collapsed);d.loboHomeToggleX=String(x);d.loboHomeToggleY=String(y);d.loboMascotVisible=String(mascot); },
   LoboWebDeskPanelState: function(collapsed,x,y,aspect) { var d=document.documentElement.dataset;d.loboDeskCollapsed=String(collapsed);d.loboDeskToggleX=String(x);d.loboDeskToggleY=String(y);d.loboDeskAspect=String(aspect); },
+  LoboWebTouchCapable: function(){return (navigator.maxTouchPoints>0||(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches))?1:0;},
+  LoboWebAdventureTouch: function(mx,my,mr,lx,ly,lr,yaw,touch) {
+    var d=document.documentElement.dataset;
+    d.loboAdventureMoveX=String(mx);d.loboAdventureMoveY=String(my);d.loboAdventureMoveRadius=String(mr);
+    d.loboAdventureLookX=String(lx);d.loboAdventureLookY=String(ly);d.loboAdventureLookRadius=String(lr);
+    d.loboAdventureYaw=String(yaw);d.loboAdventureTouch=String(touch);
+  },
   LoboWebAdventureStart: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureStartX=String(x);d.loboAdventureStartY=String(y); },
   LoboWebAdventureFrame: function(x,z,ex,ey,models,focus,entrance,estateClues) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance);d.loboEstateClues=String(estateClues); },
   LoboWebAdventureTarget: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureX=String(x);d.loboAdventureY=String(y); },

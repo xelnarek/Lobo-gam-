@@ -30,3 +30,4 @@ The Wrocław estate is fictional and uses no private photos, real residential ad
 
 - `asphalt.jpg` and `trench.jpg` are original OpenAI image-generated albedo images (overhead weathered asphalt and camel cotton gabardine). The bundled files are resized/mipmapped for WebGL. The two normal maps are approximate local micro-relief maps derived from high-frequency luminance, not scanned geometry. No private reference photos, API credentials, or runtime generation are used.
 - `Joanna-albedo.jpg` and `Kluska-albedo.jpg` are byte-for-byte copies of the recolored JPEG UV maps already embedded in their bundled CC0 GLBs. Explicit Standard shader materials use these to avoid the visible white-character WebGL fallback.
+- Estate NPC voice: fictional mother-in-law dialogue, prepared Polish AI Voice Generator clip, exact caption in Resources/Narration/Adventure. No likeness or voice clone.

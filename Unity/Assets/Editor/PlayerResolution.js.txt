@@ -36,8 +36,12 @@ if(typeof window!=='undefined' && typeof document!=='undefined'){
       return true;
     };
     const fit=()=>window.loboResizeSurface(window.loboResolutionMode);
-    window.addEventListener('resize',fit);
-    if(window.ResizeObserver)new ResizeObserver(fit).observe(surface);
+    let pending=false;
+    const queueFit=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;fit();});};
+    window.addEventListener('resize',queueFit);
+    window.addEventListener('orientationchange',queueFit);
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',queueFit);
+    if(window.ResizeObserver)new ResizeObserver(queueFit).observe(surface);
     fit();
   }
 }

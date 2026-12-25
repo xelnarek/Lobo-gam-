@@ -53,6 +53,7 @@ namespace Lobo.UnityRuntime
                 int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
                     (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
                 LoboWebAdventureFrame(pos.x,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
+                PublishAdventureTouch();
                 LoboWebSceneReady("adventure-active",point.x,point.y);
             }).Every(250);
             #endif
