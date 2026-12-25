@@ -1783,13 +1783,31 @@ namespace Lobo.UnityRuntime
 
         private void EnsureRemoteIdentity(Action<LoboFirebaseIdentity> onReady)
         {
-            if (_remoteIdentity != null) { onReady(_remoteIdentity); return; }
+            if (_remoteIdentity != null)
+            {
+                if(_remoteIdentity.NeedsRefresh){RefreshRemoteIdentity(()=>onReady(_remoteIdentity));return;}
+                onReady(_remoteIdentity);return;
+            }
             _remoteBusy = true;
             _remoteStatus = "Łączenie z Firebase Auth…";
             ShowMenu();
             StartCoroutine(_firebase.SignInAnonymously(
                 id => { _remoteIdentity = id; _remoteBusy = false; onReady(id); },
                 err => { _remoteBusy = false; _remoteStatus = err; ShowMenu(); }));
+        }
+
+        private void RefreshRemoteIdentity(Action next)
+        {
+            if(_remoteBusy || _remoteIdentity==null)return;
+            var identity=_remoteIdentity;_remoteBusy=true;
+            StartCoroutine(_firebase.RefreshIdentity(identity,()=>{
+                _remoteBusy=false;if(_remoteIdentity!=identity)return;
+                _remoteStatus="Sesja odnowiona. Zachowano miejsce w pokoju.";next?.Invoke();
+            },err=>{
+                _remoteBusy=false;if(_remoteIdentity!=identity)return;
+                _remoteStatus=err;_remotePollAt=Time.realtimeSinceStartup+10f;
+                if(_screen=="menu"&&_remotePanelOpen)ShowMenu();
+            }));
         }
 
         private void CreateRemoteRoomFlow()
@@ -1842,6 +1860,7 @@ namespace Lobo.UnityRuntime
         private void PollRemoteRoomNow()
         {
             if (_remoteRoom == null || _remoteIdentity == null || _remoteBusy) return;
+            if(_remoteIdentity.NeedsRefresh){RefreshRemoteIdentity(PollRemoteRoomNow);return;}
             _remoteBusy = true;
             StartCoroutine(_firebase.FetchRemoteRoom(_remoteRoom.Code, _remoteIdentity,
                 snap =>
