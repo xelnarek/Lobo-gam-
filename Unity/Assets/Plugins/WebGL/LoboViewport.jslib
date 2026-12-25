@@ -14,7 +14,7 @@ mergeInto(LibraryManager.library, {
   },
   LoboWebAdventureResume: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureResumeX=String(x);d.loboAdventureResumeY=String(y); },
   LoboWebAdventureStart: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureStartX=String(x);d.loboAdventureStartY=String(y); },
-  LoboWebAdventureFrame: function(x,z,ex,ey,models,focus,entrance,estateClues) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance);d.loboEstateClues=String(estateClues); },
+  LoboWebAdventureFrame: function(x,y,z,ex,ey,models,focus,entrance,estateClues) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerY=String(y);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance);d.loboEstateClues=String(estateClues); },
   LoboWebAdventureHud: function(mb,pt,ix,iy,combat,modal,expanded,tx,ty,action) {
     var d=document.documentElement.dataset;
     d.loboAdventureMissionBottom=String(mb);d.loboAdventurePromptTop=String(pt);

@@ -50,6 +50,8 @@ LoboAdventureRules.InitializeCombat(adventure);
 Check(LoboAdventureRules.CombatCleared(adventure), "existing completed adventure save remains compatible");
 Check(LoboAdventureRules.HudScale(360,640)<=1f&&LoboAdventureRules.HudScale(320,480)<1f,"small phone caps adventure HUD");
 Check(LoboAdventureRules.HudScale(844,390)==1f&&LoboAdventureRules.HudScale(1220,2278)<=1.05f,"orientation and resolution-independent HUD scale cap");
+Check(LoboAdventureRules.AdventureFrameStep(.016f)==.016f,"normal adventure frame keeps motion timing");
+Check(LoboAdventureRules.AdventureFrameStep(3f)==.10f&&LoboAdventureRules.AdventureFrameStep(float.NaN)==0f&&LoboAdventureRules.AdventureFrameStep(-1f)==0f,"browser stalls cannot become a large physics step");
 var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");
 var diagonalTouch=LoboAdventureRules.TouchVector(100,-100,50);

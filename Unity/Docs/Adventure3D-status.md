@@ -81,3 +81,7 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 
 ### Tomasz C.
 - Sąsiad biega po wyznaczonej trasie z rekwizytem gazowym. Spotkanie uruchamia poboczne zadanie z gwizdkiem, który musi wywęszyć Kluska. Stan zadania jest zapisywany. Build i testy przeglądarkowe są wymagane.
+
+### Zabezpieczenie startu sceny i ruchu na wolnych urządzeniach
+- Main 1cee393 skompilował WebGL, ale rzeczywisty CI po intro pokazał samotną Joannę na jednolitym tle; focus listy nie nastąpił. Ten sam diagnostyczny build lokalnie i z CPU throttling 6× działał, więc błąd jest nieregularny. Widoczne ryzyko w kodzie to niezsynchronizowane transformy colliderów nowej sceny i nieograniczona unscaledDeltaTime w ruchu.
+- Jednorazowe Physics.SyncTransforms + osadzenie kontrolera na podłożu po konstrukcji i przejściu do urzędu, ograniczenie kroku ruchu do 100 ms oraz powrót pod powierzchnią do ostatniej bezpiecznej pozycji, bez resetu logiki lub zapisów. Test CI sprawdza realną wysokość kontrolera po intro i zachowuje wszystkie dotychczasowe asercje interakcji. Do potwierdzenia na nowym buildzie WebGL, nie uznajemy problemu za rozwiązany przed testem.
