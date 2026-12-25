@@ -43,6 +43,27 @@ dotnet run --configuration Release --project Unity/Tools/SmokeTests/Lobo.SmokeTe
 
 These .NET tests exercise only the deterministic sample rules. They do not replace opening the project in Unity Editor or building and testing a real WebGL player.
 
+## Przygoda 3D — Joanna i Kluska
+
+Osobny rozdział przygodowy „02:19 — Martwa Antena” uruchamia się z głównego menu. Joanna jest sterowaną przez gracza detektywką w płaszczu; Kluska to trójwymiarowa, animowana towarzyszka. Rozdział ma własne cele, interakcje, świat 3D i zapis `lobo.adventure.v1`. Nie zmienia stanu dotychczasowych spraw, punktacji, zapisów kampanii ani pokoi sieciowych.
+
+### Jednorazowe przygotowanie modeli
+
+1. W Unity Asset Store dodaj do projektu darmowy pakiet **3D Stylized Animated Dogs Kit** (B Bublisher). Zawiera rigowane psy, w tym model „Cur”, oraz animacje. Projekt używa Built-in Render Pipeline.
+2. Poczekaj na zakończenie importu pakietu.
+3. W Unity wybierz **LOBO → Przygoda 3D → Pobierz Joannę i przygotuj Kluskę**. Edytor pobierze model detektywki z 1DesignTool do `Assets/Resources/Adventure/Joanna.glb`, a glTFast zaimportuje go do Unity. Narzędzie odnajdzie model „Cur”, skaluje go do około 48 cm wysokości, przygotuje prefab Kluski i kontroler animacji.
+4. Po komunikacie o gotowości uruchom projekt. W menu wybierz **Przygoda 3D**.
+
+glTFast jest oficjalnym importerem Unity dla GLB/glTF. Model Joanny jest pobierany podczas konfiguracji edytora, a nie w trakcie gry. Surowe pliki zewnętrznych modeli nie są kopiowane do publicznego repozytorium.
+
+### Sterowanie
+
+- PC: WASD, przytrzymaj prawy przycisk myszy i poruszaj myszą, aby obracać kamerę; Shift — bieg; E — interakcja; F — latarka; Esc — powrót.
+- Telefon: ekranowe przyciski ruchu i obrotu kamery, przycisk Zbadaj, Latarka i Wyjdź.
+- Cel rozdziału: odnaleźć bezpiecznik, przywrócić zasilanie, zabezpieczyć dziennik i kasetę, ustawić 98,4 MHz i otworzyć archiwum.
+
+**Granica aktualnego etapu:** asset setup i kod rozdziału są w repozytorium, ale pełna kompilacja Unity/WebGL oraz kontrola animacji na PC i telefonie wymagają uruchomienia projektu w Unity Editor po imporcie paczki psa. Samo przejście testów reguł nie zastępuje testu sceny 3D.
+
 ## Merged modules & recent expansions
 
 - `LoboThemePalettes.cs` (13 worlds), `LoboTextures.cs` (wood, cork, paper, concrete, rain streaks, procedural portraits), `LoboAudioEngine.cs` (WebGL-safe rain ambience, tension heartbeat, typewriter/stamp/paper/pin/gavel/alert SFX).
