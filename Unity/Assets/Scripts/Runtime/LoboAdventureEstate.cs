@@ -15,12 +15,14 @@ namespace Lobo.UnityRuntime
             public AdventureModelMotion motion;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
+        private readonly List<Transform> _estateSigns=new List<Transform>();
         private GameObject _estateGate;
 
         private void EstateSign(string title,Vector3 position,float size=.22f)
         {
             var label=new GameObject("Osiedle / napis");
             label.transform.SetParent(_adventureRoot.transform,false);
+            _estateSigns.Add(label.transform);
             label.transform.localPosition=position;
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -225,7 +227,17 @@ namespace Lobo.UnityRuntime
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
-                actor.caption.transform.rotation=Quaternion.LookRotation(actor.caption.transform.position-_office.transform.position);
+                Vector3 toCamera=_office.transform.position-actor.caption.transform.position;
+                if(toCamera.sqrMagnitude>.001f)
+                    actor.caption.transform.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+            }
+            for(int i=0;i<_estateSigns.Count;i++)
+            {
+                var sign=_estateSigns[i];
+                if(sign==null)continue;
+                Vector3 toCamera=_office.transform.position-sign.position;
+                if(toCamera.sqrMagnitude>.001f)
+                    sign.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
             }
         }
 
