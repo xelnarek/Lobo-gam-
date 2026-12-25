@@ -204,7 +204,7 @@ namespace Lobo.UnityRuntime
             col.style.position=Position.Absolute;
             col.style.left=WideNight?NW*.061f:18;
             col.style.width=WideNight?Mathf.Min(NW*.41f,440):NW-36;
-            col.style.bottom=WideNight?NH*.075f:22;
+            col.style.bottom=ShortNight?5:WideNight?NH*.075f:14;
             col.style.paddingLeft=col.style.paddingRight=14;
             col.style.paddingTop=col.style.paddingBottom=ShortNight?6:16;
             col.style.backgroundColor=new Color(.012f,.032f,.065f,.87f);
@@ -214,7 +214,7 @@ namespace Lobo.UnityRuntime
             if(_page==NightPage.Home)
             {
                 var bar=NightRow(col);
-                var brand=NightText(bar,_homeMenuCollapsed?"LOBO / NOCNY DYŻUR":"RADIO / 98.4 FM  +  02:19",12,Ice,true);
+                var brand=NightText(bar,_homeMenuCollapsed?"LOBO / NOCNY DYŻUR":"RADIO / 98,4 FM  +  02:19",12,Ice,true);
                 brand.style.flexGrow=1;brand.style.flexShrink=1;brand.style.minWidth=0;
                 _nightHomeToggle=NightButton(bar,_homeMenuCollapsed?"Rozwiń":"Zwiń",()=>{
                     _homeMenuCollapsed=!_homeMenuCollapsed;DrawNight();
@@ -239,11 +239,11 @@ namespace Lobo.UnityRuntime
             }
             bool saved=_night!=null;
             if(saved || !string.IsNullOrEmpty(_savedSummary))
-                NightButton(col,saved?(_night.Closed?"Ostatni raport":"Kontynuuj"):"Kontynuuj z archiwum",()=>{
+                NightButton(col,saved?(_night.Closed?"Ostatni raport":"WZNÓW"):"Kontynuuj z archiwum",()=>{
                     if(!saved)NightExit(0,true);
                     else NightGo(_night.Closed?NightPage.End:_night.Pending?NightPage.Radio:NightPage.Desk);
                 },saved&&!_night.Closed);
-            _nightStartControl=NightButton(col,"Nowa gra    /    Martwa Antena",()=>{
+            _nightStartControl=NightButton(col,"GRAJ    /    Martwa Antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
             NightButton(col,"Tryby i scenariusze",()=>NightExit(0));
