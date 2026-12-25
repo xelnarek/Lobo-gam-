@@ -8,7 +8,9 @@ static void Check(bool condition, string message)
 }
 
 var adventure = new LoboAdventureProgress();
-Check(LoboAdventureRules.Objective(adventure).Contains("bezpiecznik"), "adventure begins with the fuse objective");
+Check(LoboAdventureRules.Objective(adventure).Contains("Otwórz drzwi"), "adventure begins with the station entrance objective");
+adventure.entryOpened = true;
+Check(LoboAdventureRules.Objective(adventure).Contains("bezpiecznik"), "adventure next directs the player to the fuse");
 Check(!LoboAdventureRules.RestorePower(adventure), "adventure breaker rejects a missing fuse");
 Check(LoboAdventureRules.Collect(adventure, "fuse") && !LoboAdventureRules.Collect(adventure, "fuse"), "adventure clue can only be collected once");
 Check(!LoboAdventureRules.TuneRadio(adventure, 98.4f), "adventure radio is locked before power and both clues");
