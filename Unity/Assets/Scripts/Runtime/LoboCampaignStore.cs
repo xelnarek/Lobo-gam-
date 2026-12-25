@@ -56,6 +56,8 @@ namespace Lobo.UnityRuntime
 
     // Local campaign progression, 3-act linked case arcs, detective ranks, and 8 achievements.
     // Stored cleanly in PlayerPrefs without any secrets or answer keys.
+    public enum CampaignStageStatus { Completed, Available, Locked }
+
     public static class LoboCampaignStore
     {
         public const int CurrentSchemaVersion = 1;
@@ -225,6 +227,15 @@ namespace Lobo.UnityRuntime
             if (arc == null || arc.Themes == null) return 0;
             var done = new HashSet<string>(state?.completedThemes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             return arc.Themes.Count(t => done.Contains(t));
+        }
+
+        public static CampaignStageStatus StageStatus(LoboCampaignState state,LoboCampaignArcDef arc,int index)
+        {
+            if(arc==null || arc.Themes==null || index<0 || index>=arc.Themes.Length)return CampaignStageStatus.Locked;
+            var done=new HashSet<string>(state?.completedThemes??Array.Empty<string>(),StringComparer.OrdinalIgnoreCase);
+            if(done.Contains(arc.Themes[index]))return CampaignStageStatus.Completed;
+            for(int i=0;i<index;i++)if(!done.Contains(arc.Themes[i]))return CampaignStageStatus.Locked;
+            return CampaignStageStatus.Available;
         }
 
         public static string GetRankTitle(LoboCampaignState state)

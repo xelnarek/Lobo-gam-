@@ -210,3 +210,7 @@ for(const asset of ["field_camera.fbx","field_camera_diffuse.jpg","field_lamp.fb
   assert.ok(existsSync(path)&&existsSync(path+".meta")&&readFileSync(path).length>1000,"missing field scenery "+asset);
 }
 assert.ok(field.includes('ImportFieldProp("field_camera"') && field.includes('ImportFieldProp("field_lamp"') && field.includes("LightShadows.None"), "field assets must be loaded locally with low-cost lighting");
+
+assert.ok(officeInteract.includes("DrawCampaignMap(parent") && officeInteract.includes("CampaignStageStatus"),"campaign must use ordered stage-map state");
+assert.ok(desk.includes("DrawProfileAchievements(parent)") && !officeInteract.includes("var achCard = Surface(parent"),"achievements must be rendered in profile instead of campaign");
+assert.ok(shell.includes("StyleRebornField") && desk.includes("StyleRebornField(nickField)"),"settings and multiplayer must share high-contrast field styling");

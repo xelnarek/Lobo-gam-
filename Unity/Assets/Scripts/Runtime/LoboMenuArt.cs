@@ -6,14 +6,8 @@ namespace Lobo.UnityRuntime
 {
     public sealed partial class LoboUnityShell
     {
-        private Color MenuAccent
-        {
-            get {
-                var p=_activePalette??LoboThemePalettes.Get(_theme);
-                var c=new Color(p.Accent.R,p.Accent.G,p.Accent.B,1f);
-                return Color.Lerp(c,Color.white,.20f);
-            }
-        }
+        // A single brand palette; story worlds change the scenery, not basic controls.
+        private Color MenuAccent => Gold;
 
         private void RefreshMenuKeepingScroll()
         {

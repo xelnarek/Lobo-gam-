@@ -197,21 +197,7 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void StyleGraphicsField(DropdownField field)
-        {
-            field.style.flexDirection=FlexDirection.Column;
-            field.style.alignItems=Align.Stretch;
-            field.style.marginBottom=9;
-            field.labelElement.style.marginBottom=4;
-            field.labelElement.style.minWidth=0;
-            var input=field.Q<VisualElement>(className:"unity-base-field__input");
-            if(input==null)return;
-            input.style.minHeight=42;
-            input.style.backgroundColor=Ink;
-            input.style.color=Ice;
-            var text=input.Q<TextElement>();
-            if(text!=null){text.style.color=Color.white;text.style.fontSize=15;}
-        }
+        private void StyleGraphicsField(DropdownField field) => StyleRebornField(field);
 
         private void DrawGraphicsSettings(VisualElement parent)
         {
@@ -1209,7 +1195,8 @@ namespace Lobo.UnityRuntime
                 Text(local, "Zwycięstwa: " + _campaign.totalCasesWon + "  ·  Najlepsza seria: " + _campaign.bestStreak, 13, false, _paper);
                 foreach(var title in (_campaign.recentCaseTitles ?? Array.Empty<string>()).Take(4)) Text(local,title,13,false,_muted);
             }
-            Text(local,"Nowe sprawy z archiwum Vercel zapisują wynik i kampanię lokalnie; nie są wpisywane do rankingu starej centrali.",13,false,_muted);
+            Text(local,"Sprawy lokalne zapisują wynik i kampanię na tym urządzeniu. Ranking Cloudflare jest osobny.",13,false,_muted);
+            DrawProfileAchievements(parent);
             var card = Surface(parent, "Ranking i historia starej centrali");
             if (_cloudArchiveLoading)
             {
@@ -1409,23 +1396,23 @@ namespace Lobo.UnityRuntime
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
-            Text(card, "Zaproś osoby kodem lub linkiem. Zostań w Unity aż do finału.", 13, false, _muted);
+            Text(card, "Stwórz pokój lub dołącz po kodzie. Zaproś znajomych, przygotuj role i zacznij sprawę w Unity.", 13, false, Ice);
             AddStamp(card, _firebase.HasProjectId && _firebase.IsConfigured ? "FIREBASE · GOTOWY DO POŁĄCZENIA" : "FIREBASE · BRAK KONFIGURACJI", "teal");
             if (!string.IsNullOrEmpty(_remoteStatus)) Text(card, _remoteStatus, 14, true, _amber);
             var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
             nickField.RegisterValueChangedCallback(evt => _remoteNickInput = evt.newValue);
-            card.Add(nickField);
+            StyleRebornField(nickField);card.Add(nickField);
 
             if (_remoteRoom == null)
             {
                 var modeField = new DropdownField("Tryb pokoju", _onlineModeLabels, _onlineModeIndex);
                 modeField.SetEnabled(!_remoteBusy);
-                card.Add(modeField);
+                StyleRebornField(modeField);card.Add(modeField);
                 var requirement = Text(card, OnlinePlayerRequirement(_onlineModes[_onlineModeIndex]), 14, true, _amber);
                 modeField.RegisterValueChangedCallback(_ => { _onlineModeIndex = Mathf.Clamp(modeField.index,0,_onlineModes.Length-1); requirement.text = OnlinePlayerRequirement(_onlineModes[_onlineModeIndex]); });
                 var codeField = new TextField("Kod pokoju (5 znaków)") { maxLength = 5, value = _remoteRoomCodeInput };
                 codeField.RegisterValueChangedCallback(evt => _remoteRoomCodeInput = (evt.newValue ?? "").ToUpperInvariant());
-                card.Add(codeField);
+                StyleRebornField(codeField);card.Add(codeField);
 
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
@@ -1445,7 +1432,7 @@ namespace Lobo.UnityRuntime
                 codeLabel.style.paddingTop = 8; codeLabel.style.paddingBottom = 8;
                 string invite = RemoteInviteUrl(_remoteRoom.Code);
                 var inviteField = new TextField("Link zaproszenia Unity") { value = invite, isReadOnly = true };
-                card.Add(inviteField);
+                StyleRebornField(inviteField);card.Add(inviteField);
                 Action(card, "KOPIUJ / UDOSTĘPNIJ ZAPROSZENIE", OpenRemoteInvite, true);
                 Text(card, OnlineModeLabel(_remoteRoom.Mode) + "  ·  Runda " + _remoteRoom.Round + "  ·  Gracze " + _remoteRoom.Players.Count, 15, true, _amber);
                 Text(card, OnlinePlayerRequirement(_remoteRoom.Mode), 13, false, _muted);
