@@ -342,6 +342,42 @@ namespace Lobo.UnityRuntime
             return report;
         }
 
+        // Short, contextual dry humour. It punctuates outcomes without obscuring clues or changing scoring.
+        public static string BuildDryRemark(string mode, int actNumber, string choiceId, bool success)
+        {
+            string key = (choiceId ?? "").Trim().ToLowerInvariant();
+            if (mode == "dispatch")
+            {
+                switch (key)
+                {
+                    case "lamp": return "Technik potwierdził autentyczność odbitki. Budżet na kawę nadal pozostaje fikcją.";
+                    case "seal": return "Archiwum przyjęło kopertę. Archiwista odmówił przyjęcia odpowiedzialności.";
+                    case "press": return "Nakład wzrósł. Liczba przyjaciół w wydziale — nie.";
+                    case "trace": return "Ślad zabezpieczony. Ktoś właśnie przypomniał sobie hasło do niszczarki.";
+                    case "lock": return "Sejf zamknięty. Klucz ma tylko sześć osób. I portier.";
+                    case "call": return "Połączenie przerwane. Przynajmniej rachunek będzie krótki.";
+                    case "protocol": return "Protokół przyjęty w trzech egzemplarzach. Sensu nadal nie stwierdzono.";
+                    case "whisper": return "Prokurator potwierdził odbiór. Odpowiedzialność nadal nieodebrana.";
+                }
+            }
+
+            switch (mode)
+            {
+                case "solo_action":
+                    return success ? "Bieg zakończony. Adrenalina zeszła, rachunek za naprawę dopiero przyjdzie."
+                        : "Plan nie wypalił. Dobra wiadomość: raport będzie krótki. Zła: będzie o tobie.";
+                case "solo_interrogate":
+                    return success ? "Świadek zmienił wersję. Po raz trzeci. Tym razem nawet pamięta własne nazwisko."
+                        : "Świadek nic nie powiedział. Za to prawnik już zamówił taksówkę.";
+                case "pass_play":
+                    return success ? "Stół wydał werdykt. Przyjaźń przeszła do trybu warunkowego."
+                        : "Głosowanie zakończone. Wszyscy są niewinni, szczególnie ten, kto liczył głosy.";
+                default:
+                    return success ? "Trop potwierdzony. Ktoś wreszcie przeczytał akta przed podpisaniem."
+                        : "Fałszywy trop. Segregator przyjął to spokojniej niż przełożony.";
+            }
+        }
+
         public static LoboDispatchEpisode BuildDispatchEpisode(
             string caseKey,
             string themeId,
