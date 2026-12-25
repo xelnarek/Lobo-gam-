@@ -395,52 +395,41 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
 
-            var snapshot = new LoboRemoteRoomSnapshot
+            LoboRemoteRoomSnapshot snapshot;
+            try
             {
-                Code = code,
-                HostUid = ExtractStringField(roomJson, "hostUid"),
-                Phase = ExtractStringField(roomJson, "phase"),
-                Theme = ExtractStringField(roomJson, "theme"),
-                Mode = ExtractStringField(roomJson, "mode"),
-                GameId = ExtractStringField(roomJson, "gameId"),
-                CaseTitle = ExtractStringField(roomJson, "caseTitle"),
-                Round = ExtractIntField(roomJson, "round", 1),
-                Tension = ExtractIntField(roomJson, "tension", 22),
-                VoteRound = ExtractIntField(roomJson, "voteRound", 1),
-                UpdateTime = ExtractUpdateTime(roomJson),
-                TieBreakerCandidates = ExtractStringArrayField(roomJson, "tieBreakerCandidates")
-            };
-            string caseFile = ExtractStringField(roomJson, "unityCaseFile");
-            if (!string.IsNullOrEmpty(caseFile))
-            {
-                try { snapshot.CaseFile = JsonUtility.FromJson<LoboIntroResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(caseFile))); }
-                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
+                var plain=LoboFirestoreWire.DocumentFields(roomJson);
+                var settings=LoboFirestoreWire.Get(plain,"settings") as Dictionary<string,object>;
+                string Str(Dictionary<string,object> m,string key,string fallback="") => LoboFirestoreWire.Get(m,key) as string??fallback;
+                int Int(string key,int fallback)=>LoboFirestoreWire.Get(plain,key) is long n && n>=int.MinValue&&n<=int.MaxValue?(int)n:fallback;
+                string phase=Str(plain,"phase","lobby");if(phase=="vote")phase="voting";
+                snapshot=new LoboRemoteRoomSnapshot{
+                    Code=code,HostUid=Str(plain,"hostUid"),Phase=phase,Theme=Str(settings,"theme","prl"),Mode=Str(settings,"mode","party_saboteur"),
+                    GameId=Str(plain,"gameId"),CaseTitle=Str(plain,"caseTitle"),Round=Int("round",1),Tension=Int("tension",22),VoteRound=Int("voteRound",1),
+                    UpdateTime=ExtractUpdateTime(roomJson),TieBreakerCandidates=(LoboFirestoreWire.Get(plain,"tieBreakerCandidates") as List<object>??new List<object>()).OfType<string>().ToList()
+                };
+                if(!string.IsNullOrEmpty(snapshot.GameId)&&!string.IsNullOrEmpty(Str(plain,"solutionBlob")))
                 {
-                    onError?.Invoke("Nie można odczytać wspólnych akt pokoju.");
-                    yield break;
+                    var dossier=new Dictionary<string,object>{{"gameId",snapshot.GameId},{"title",snapshot.CaseTitle},{"themeKey",snapshot.Theme}};
+                    foreach(string field in new[]{"caseId","spark","narration","settingLabel","solutionBlob","suspects","evidence","duelQuestions","twists","fallbackUsed"})
+                        if(plain.TryGetValue(field,out var value))dossier[field]=value;
+                    snapshot.CaseFile=JsonUtility.FromJson<LoboIntroResponse>(LoboFirestoreWire.Json(dossier));
                 }
+                else if(!string.IsNullOrEmpty(Str(plain,"unityCaseFile"))) // read-only legacy recovery
+                    snapshot.CaseFile=JsonUtility.FromJson<LoboIntroResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(Str(plain,"unityCaseFile"))));
+                if(LoboFirestoreWire.Get(plain,"activeTwist") is Dictionary<string,object> activeTwist)
+                    snapshot.LatestTwist=JsonUtility.FromJson<LoboTwistResponse>(LoboFirestoreWire.Json(activeTwist));
+                else if(!string.IsNullOrEmpty(Str(plain,"unityLatestTwist")))
+                    snapshot.LatestTwist=JsonUtility.FromJson<LoboTwistResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(Str(plain,"unityLatestTwist"))));
+                if(LoboFirestoreWire.Get(plain,"finale") is Dictionary<string,object> finale)
+                    snapshot.Finale=JsonUtility.FromJson<LoboFinaleResponse>(LoboFirestoreWire.Json(finale));
+                else if(!string.IsNullOrEmpty(Str(plain,"unityFinale")))
+                    snapshot.Finale=JsonUtility.FromJson<LoboFinaleResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(Str(plain,"unityFinale"))));
             }
-            string twist = ExtractStringField(roomJson, "unityLatestTwist");
-            if (!string.IsNullOrEmpty(twist))
+            catch(Exception ex) when(ex is FormatException||ex is ArgumentException||ex is OverflowException)
             {
-                try { snapshot.LatestTwist = JsonUtility.FromJson<LoboTwistResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(twist))); }
-                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
-                {
-                    onError?.Invoke("Nie można odczytać komunikatu rundy.");
-                    yield break;
-                }
+                onError?.Invoke("Nie można odczytać wspólnych akt pokoju. Odśwież sesję.");yield break;
             }
-            string finalePayload = ExtractStringField(roomJson, "unityFinale");
-            if (!string.IsNullOrEmpty(finalePayload))
-            {
-                try { snapshot.Finale = JsonUtility.FromJson<LoboFinaleResponse>(Encoding.UTF8.GetString(Convert.FromBase64String(finalePayload))); }
-                catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
-                {
-                    onError?.Invoke("Nie można odczytać wspólnego finału pokoju.");
-                    yield break;
-                }
-            }
-            if (string.IsNullOrEmpty(snapshot.Phase)) snapshot.Phase = "lobby";
 
             string playersJson = null;
             yield return FirestoreWrite(FirestoreBaseUrl() + "/rooms/" + code + ":runQuery", "POST",
@@ -604,7 +593,6 @@ namespace Lobo.UnityRuntime
 
             var baseUrl = FirestoreBaseUrl();
             var roomPath = Uri.UnescapeDataString(new Uri(baseUrl).AbsolutePath.Substring("/v1/".Length)) + "/rooms/" + room.Code;
-            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
             var writes = new List<string>();
             long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             foreach (var role in roles)
@@ -616,13 +604,38 @@ namespace Lobo.UnityRuntime
                     + ",\"updatedAt\":{\"integerValue\":\"" + nowMs + "\"}";
                 writes.Add("{\"update\":{\"name\":\"" + Esc(name) + "\",\"fields\":{" + fields + "}}}");
             }
-            var roomFields = StringField("phase", "round") + "," + StringField("gameId", dossier.gameId)
-                + "," + StringField("caseTitle", dossier.title) + "," + StringField("unityCaseFile", encoded);
-            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":{" + roomFields
-                + "}},\"updateMask\":{\"fieldPaths\":[\"phase\",\"gameId\",\"caseTitle\",\"unityCaseFile\"]},"
+            // Match the existing production/web RoomDoc allowlist. Only standard
+            // public fields are written; each role still lives in its private document.
+            var publicFields=PublicDossierFields(dossier);
+            publicFields["phase"]="round";publicFields["gameId"]=dossier.gameId;publicFields["caseTitle"]=dossier.title;
+            publicFields["round"]=1;publicFields["voteRound"]=1;publicFields["tension"]=room.Tension;publicFields["updatedAt"]=nowMs;
+            string paths=LoboFirestoreWire.Json(publicFields.Keys.Cast<object>().ToList());
+            writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":"+LoboFirestoreWire.Fields(publicFields)+"},\"updateMask\":{\"fieldPaths\":"+paths+"},"
                 + "\"currentDocument\":{\"updateTime\":\"" + Esc(room.UpdateTime) + "\"}}");
             yield return FirestoreWrite(baseUrl + ":commit", "POST", "{\"writes\":[" + string.Join(",", writes) + "]}",
                 host.IdToken, _ => onSuccess(), onError);
+        }
+
+        private static Dictionary<string,object> PublicDossierFields(LoboIntroResponse dossier)
+        {
+            var plain=LoboFirestoreWire.ParseObject(JsonUtility.ToJson(dossier));
+            var fields=new Dictionary<string,object>(StringComparer.Ordinal);
+            foreach(string name in new[]{"caseId","spark","narration","settingLabel","solutionBlob","suspects","evidence","duelQuestions","twists","fallbackUsed"})
+                if(plain.TryGetValue(name,out var value))fields[name]=value;
+            return fields;
+        }
+        private static Dictionary<string,object> PublicTwist(LoboTwistResponse twist)
+        {
+            if(twist==null)return null;
+            var publicTwist=LoboFirestoreWire.ParseObject(JsonUtility.ToJson(twist));
+            // Encrypted leaks have their own per-user documents; never copy them to public room data.
+            publicTwist.Remove("sealedLeaks");return publicTwist;
+        }
+        private IEnumerator CommitCanonicalRoomFields(LoboRemoteRoomSnapshot room,LoboFirebaseIdentity host,Dictionary<string,object> fields,Action onSuccess,Action<string> onError)
+        {
+            fields["updatedAt"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            string wire=LoboFirestoreWire.Fields(fields);
+            yield return CommitRoomFields(room,host,wire.Substring(1,wire.Length-2),fields.Keys.ToArray(),onSuccess,onError);
         }
 
         private static string StringField(string key, string value)
@@ -650,12 +663,9 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
             int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
-            var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
-            var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
-            var fields = "\"round\":{\"integerValue\":\"" + (room.Round + 1) + "\"},"
-                + "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
-                + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
-            yield return CommitRoomFields(room,host,fields,new[]{"round","tension","unityCaseFile","unityLatestTwist"},onSuccess,onError);
+            var dossierFields=PublicDossierFields(dossier);
+            var fields=new Dictionary<string,object>{{"round",room.Round+1},{"tension",nextTension},{"evidence",LoboFirestoreWire.Get(dossierFields,"evidence")??new List<object>()},{"suspects",LoboFirestoreWire.Get(dossierFields,"suspects")??new List<object>()},{"activeTwist",PublicTwist(twist)}};
+            yield return CommitCanonicalRoomFields(room,host,fields,onSuccess,onError);
         }
 
         public IEnumerator PublishRemoteLiveTwist(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
@@ -667,11 +677,9 @@ namespace Lobo.UnityRuntime
                 yield break;
             }
             int nextTension = Mathf.Clamp(room.Tension + (twist != null ? twist.tensionDelta : 0), 0, 100);
-            var caseData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
-            var twistData = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(twist)));
-            var fields = "\"tension\":{\"integerValue\":\"" + nextTension + "\"},"
-                + StringField("unityCaseFile", caseData) + "," + StringField("unityLatestTwist", twistData);
-            yield return CommitRoomFields(room,host,fields,new[]{"tension","unityCaseFile","unityLatestTwist"},onSuccess,onError);
+            var dossierFields=PublicDossierFields(dossier);
+            var fields=new Dictionary<string,object>{{"tension",nextTension},{"evidence",LoboFirestoreWire.Get(dossierFields,"evidence")??new List<object>()},{"suspects",LoboFirestoreWire.Get(dossierFields,"suspects")??new List<object>()},{"activeTwist",PublicTwist(twist)}};
+            yield return CommitCanonicalRoomFields(room,host,fields,onSuccess,onError);
         }
 
         public IEnumerator PublishRemoteEvidence(LoboRemoteRoomSnapshot room, LoboFirebaseIdentity host,
@@ -682,8 +690,8 @@ namespace Lobo.UnityRuntime
                 onError("Nie można teraz odtajnić dowodu.");
                 yield break;
             }
-            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(dossier)));
-            yield return CommitRoomFields(room,host,StringField("unityCaseFile",encoded),new[]{"unityCaseFile"},onSuccess,onError);
+            var fields=new Dictionary<string,object>{{"evidence",LoboFirestoreWire.Get(PublicDossierFields(dossier),"evidence")??new List<object>()}};
+            yield return CommitCanonicalRoomFields(room,host,fields,onSuccess,onError);
         }
 
         public IEnumerator PostRemotePublicEvent(string roomCode, LoboFirebaseIdentity identity,
@@ -731,7 +739,7 @@ namespace Lobo.UnityRuntime
                 if (p == null || string.IsNullOrEmpty(p.Uid)) continue;
                 writes.Add("{\"delete\":\"" + Esc(roomPath + "/votes/" + p.Uid) + "\"}");
             }
-            var roomFields = StringField("phase", "voting")
+            var roomFields = StringField("phase", "vote")
                 + ",\"voteRound\":{\"integerValue\":\"1\"}"
                 + ",\"tieBreakerCandidates\":{\"arrayValue\":{}}";
             writes.Add("{\"update\":{\"name\":\"" + Esc(roomPath) + "\",\"fields\":{" + roomFields
@@ -785,9 +793,8 @@ namespace Lobo.UnityRuntime
                 onError?.Invoke("Nie można teraz opublikować finału pokoju.");
                 yield break;
             }
-            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonUtility.ToJson(finale)));
-            var fields = StringField("phase", "finale") + "," + StringField("unityFinale", encoded);
-            yield return CommitRoomFields(room,host,fields,new[]{"phase","unityFinale"},onSuccess,onError);
+            var fields=new Dictionary<string,object>{{"phase","finale"},{"finale",LoboFirestoreWire.ParseObject(JsonUtility.ToJson(finale))}};
+            yield return CommitCanonicalRoomFields(room,host,fields,onSuccess,onError);
         }
 
         public IEnumerator AppendRemoteSealedLeaks(string roomCode, LoboFirebaseIdentity host,
@@ -1038,7 +1045,7 @@ namespace Lobo.UnityRuntime
                 yield return request.SendWebRequest();
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    onError?.Invoke("Firestore " + request.responseCode + ": " + (request.downloadHandler?.text ?? request.error));
+                    onError?.Invoke("Firestore " + request.responseCode + (request.responseCode==403?": brak uprawnień do tej operacji w pokoju.":request.responseCode==409?": stan pokoju zmienił się. Odśwież go i spróbuj ponownie.":request.responseCode==401?": sesja wymaga odnowienia.":": nie udało się zapisać zmiany."));
                     yield break;
                 }
                 onSuccess?.Invoke(request.downloadHandler.text);

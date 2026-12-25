@@ -17,6 +17,9 @@ LoboFirebaseClient Client()
     c.Configure(new(){apiKey="demo",projectId="demo-lobo"});
     return c;
 }
+var sample=LoboFirestoreWire.ParseObject("{\"title\":\"Łódź \\\"noc\\\"\",\"empty\":[],\"nested\":{\"num\":-12,\"flag\":true,\"none\":null},\"decimal\":1.25}");
+var roundtrip=LoboFirestoreWire.DocumentFields("{\"fields\":"+LoboFirestoreWire.Fields(sample)+"}");
+Check(LoboFirestoreWire.Json(sample)==LoboFirestoreWire.Json(roundtrip),"canonical Firestore nested primitive and Polish text roundtrip");
 // Do not accept changes that substitute a different user's token.
 var fixture=new LoboFirebaseIdentity("same-seat","fixture-token","fixture-refresh",1);
 Check(fixture.NeedsRefresh,"short-lived session schedules renewal");
@@ -44,7 +47,7 @@ void Denied(Func<Action<string>,IEnumerator> make,string test)
 }
 Denied(error=>b.SubmitRemoteVote(code,guest,host.Uid,()=>{},error),"cannot vote in lobby");
 var roles=new Dictionary<string,string>{{host.Uid,"host-fixture"},{guest.Uid,"guest-fixture"}};
-var dossier=new LoboIntroResponse{gameId="demo",title="Studio B",solutionBlob="fixture"};
+var dossier=new LoboIntroResponse{gameId="demo",title="Studio B — Łódź",solutionBlob="fixture",suspects=new[]{new LoboSuspect{id="s1",name="Iga",alibi="O 02:17 \"na miejscu\""}},evidence=new[]{new LoboEvidence{id="e1",title="Ślad",description="Linia pierwsza\nLinia druga"}}};
 Run(a.PublishRemoteCase(room,host,dossier,roles,()=>{},Fail));
 b=Client();
 Run(b.JoinRemoteRoom(code,guest,"Olek",x=>other=x,Fail));
@@ -53,6 +56,7 @@ Run(b.RefreshIdentity(guest,()=>{},Fail));
 Check(guest.Uid==originalGuest && !guest.NeedsRefresh,"renewed token preserves the same player identity");
 Check(other.Phase=="round" && other.CaseFile.title==dossier.title && other.Players.Count==2 &&
       other.Players.All(p=>!p.IsSpectator),"resume using existing identity");
+Check(other.CaseFile.suspects.Length==1&&other.CaseFile.suspects[0].alibi.Contains("na miejscu")&&other.CaseFile.evidence[0].description.Contains("Linia druga"),"canonical public dossier nested values decoded by guest");
 Run(b.FetchOwnRemoteSecretEnvelope(code,guest,"demo",x=>Check(x.SealedRole==roles[guest.Uid],"guest role"),Fail));
 Run(a.FetchOwnRemoteSecretEnvelope(code,host,"demo",x=>Check(x.SealedRole==roles[host.Uid],"host role"),Fail));
 Refresh();

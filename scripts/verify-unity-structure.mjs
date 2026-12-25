@@ -238,3 +238,8 @@ for(const [id,mode] of [['noir','solo_noir'],['action','solo_action'],['interrog
   assert.ok(readFileSync(path+'.ogg').subarray(0,4).toString()==='OggS'&&existsSync(path+'.ogg.meta'),'real prepared mode narration required: '+id);
 }
 assert.ok(desk.includes('RemoteCompletedBallots')&&desk.includes('duelAnswers')&&desk.includes('LoboRoomRules.IsCooperative'),'native multiplayer must use mode-specific private ballots and complete finale');
+
+const firestoreClient=read('Unity/Assets/Scripts/Services/LoboFirebaseClient.cs');
+assert.ok(firestoreClient.includes('LoboFirestoreWire.DocumentFields') && firestoreClient.includes('PublicDossierFields') && firestoreClient.includes('CommitCanonicalRoomFields'),'Unity must use canonical typed public-room Firestore data');
+assert.ok(!/StringField\("unity(?:CaseFile|LatestTwist|Finale)"/.test(firestoreClient),'production denies Unity-only room writes');
+assert.ok(firestoreClient.includes('StringField("phase", "vote")')&&firestoreClient.includes('publicTwist.Remove("sealedLeaks")'),'canonical vote phase and no public leak payload');
