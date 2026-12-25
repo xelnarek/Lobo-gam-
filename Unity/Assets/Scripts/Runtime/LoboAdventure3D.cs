@@ -1,0 +1,942 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Lobo.UnityRuntime
+{
+    public sealed class LoboAdventureInteractable : MonoBehaviour
+    {
+        public string Id = "";
+        public string Prompt = "";
+    }
+
+    /// <summary>
+    /// Lightweight procedural gait for the rigged Mixamo-compatible Joanna model.
+    /// The imported GLB supplies the character mesh, coat, materials and skeleton.
+    /// </summary>
+    public sealed class LoboAdventureHumanoidMotion : MonoBehaviour
+    {
+        private Transform _leftLeg, _rightLeg, _leftArm, _rightArm, _spine;
+        private Quaternion _leftLegBase, _rightLegBase, _leftArmBase, _rightArmBase, _spineBase;
+        private float _speed;
+
+        public void SetSpeed(float speed) => _speed = Mathf.Clamp01(speed);
+
+        private Transform FindBone(string part)
+        {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+                if (child.name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return child;
+            return null;
+        }
+
+        private void Awake()
+        {
+            _leftLeg = FindBone("LeftUpLeg");
+            _rightLeg = FindBone("RightUpLeg");
+            _leftArm = FindBone("LeftArm");
+            _rightArm = FindBone("RightArm");
+            _spine = FindBone("Spine");
+            if (_leftLeg != null) _leftLegBase = _leftLeg.localRotation;
+            if (_rightLeg != null) _rightLegBase = _rightLeg.localRotation;
+            if (_leftArm != null) _leftArmBase = _leftArm.localRotation;
+            if (_rightArm != null) _rightArmBase = _rightArm.localRotation;
+            if (_spine != null) _spineBase = _spine.localRotation;
+
+            // Convert the exported T-pose to a relaxed detective stance using the
+            // actual shoulder-to-elbow vectors, rather than assuming a rig axis.
+            RelaxArm(_leftArm, "LeftForeArm");
+            RelaxArm(_rightArm, "RightForeArm");
+            if (_leftArm != null) _leftArmBase = _leftArm.localRotation;
+            if (_rightArm != null) _rightArmBase = _rightArm.localRotation;
+        }
+
+        private void RelaxArm(Transform upper, string forearmName)
+        {
+            if (upper == null) return;
+            Transform forearm = FindBone(forearmName);
+            if (forearm == null) return;
+            Vector3 current = forearm.position - upper.position;
+            if (current.sqrMagnitude < .0001f) return;
+            Quaternion delta = Quaternion.FromToRotation(current.normalized, Vector3.down);
+            upper.rotation = delta * upper.rotation;
+        }
+
+        private void LateUpdate()
+        {
+            float phase = Time.time * Mathf.Lerp(1.7f, 8.5f, _speed);
+            float stride = Mathf.Sin(phase) * 27f * _speed;
+            float armSwing = Mathf.Sin(phase) * 12f * _speed;
+            if (_leftLeg != null) _leftLeg.localRotation = _leftLegBase * Quaternion.Euler(stride, 0, 0);
+            if (_rightLeg != null) _rightLeg.localRotation = _rightLegBase * Quaternion.Euler(-stride, 0, 0);
+            if (_leftArm != null) _leftArm.localRotation = _leftArmBase * Quaternion.Euler(-armSwing, 0, 0);
+            if (_rightArm != null) _rightArm.localRotation = _rightArmBase * Quaternion.Euler(armSwing, 0, 0);
+            if (_spine != null)
+                _spine.localRotation = _spineBase * Quaternion.Euler(0, 0, Mathf.Sin(phase * .5f) * 1.4f);
+        }
+    }
+
+    /// <summary>
+    /// A self-contained, third-person 3D adventure chapter. It deliberately keeps
+    /// its save, objectives and clues separate from the existing LOBO case engine.
+    /// </summary>
+    public sealed partial class LoboUnityShell
+    {
+        private const string AdventureSaveKey = "lobo.adventure.v1";
+        private const float AdventureWorldX = 220f;
+        private const float AdventureUseDistance = 3.25f;
+
+        private bool _adventureActive;
+        private bool _adventureRadioOpen;
+        private bool _adventureEnding;
+        private bool _adventureFlashlightOn = true;
+        private float _adventureYaw;
+        private float _adventurePitch = 13f;
+        private float _adventureFrequency = 94.0f;
+        private float _adventureSaveAt;
+        private Vector2 _adventureMobileMove;
+        private Vector2 _adventureMobileLook;
+
+        private LoboAdventureProgress _adventureProgress;
+        private GameObject _adventureRoot;
+        private GameObject _adventurePlayer;
+        private GameObject _adventureJoanna;
+        private GameObject _adventureKluska;
+        private GameObject _adventureEntryDoor;
+        private GameObject _adventureArchiveDoor;
+        private GameObject _adventureArchiveFile;
+        private CharacterController _adventureController;
+        private Light _adventureFlashlight;
+        private Animator _adventureDogAnimator;
+        private LoboAdventureInteractable _adventureFocus;
+        private Transform _adventureCameraOldParent;
+        private Vector3 _adventureCameraOldPosition;
+        private Quaternion _adventureCameraOldRotation;
+        private float _adventureCameraOldFov;
+        private float _adventureCameraOldNear;
+        private float _adventureCameraOldFar;
+        private bool _adventureOldFog;
+        private Color _adventureOldFogColor;
+        private FogMode _adventureOldFogMode;
+        private float _adventureOldFogDensity;
+        private Color _adventureOldAmbient;
+        private AmbientMode _adventureOldAmbientMode;
+        private bool _adventureOldCursorVisible;
+        private CursorLockMode _adventureOldCursorLock;
+
+        private VisualElement _adventureHud;
+        private Label _adventureObjective;
+        private Label _adventureClues;
+        private Label _adventurePrompt;
+        private Label _adventureStatus;
+        private Label _adventureFrequencyLabel;
+        private VisualElement _adventureModal;
+
+        private GameObject _adventureCreateBlock(string name, Vector3 position, Vector3 scale,
+            Color color, bool collider = true, PrimitiveType type = PrimitiveType.Cube)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            part.transform.SetParent(_adventureRoot.transform, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            var renderer = part.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                var material = new Material(Shader.Find("Standard"));
+                material.color = color;
+                material.SetFloat("_Glossiness", .24f);
+                renderer.sharedMaterial = material;
+            }
+            if (!collider)
+            {
+                var hit = part.GetComponent<Collider>();
+                if (hit != null) Destroy(hit);
+            }
+            return part;
+        }
+
+        private GameObject AdventureTarget(string name, string id, string prompt, Vector3 pos,
+            Vector3 size, Color tint)
+        {
+            var target = _adventureCreateBlock(name, pos, size, tint, true);
+            var marker = target.AddComponent<LoboAdventureInteractable>();
+            marker.Id = id;
+            marker.Prompt = prompt;
+            return target;
+        }
+
+        private void DrawAdventureEntry(VisualElement parent)
+        {
+            var card = Surface(parent, "NOWY ROZDZIAŁ  /  PRZYGODA 3D");
+            Text(card, "02:19 — MARTWA ANTENA", 21, true, Gold);
+            Text(card,
+                "Joanna, pani detektyw, i Kluska trafiają na opuszczoną stację nadawczą. " +
+                "Eksploruj wnętrze, rozmawiaj z otoczeniem, zabezpieczaj tropy i odblokuj archiwum sygnałem 98,4 FM.",
+                14, false, _paper);
+            Text(card, "Joanna 3D • Kluska 3D • widok zza bohaterki • ruch PC / dotyk • zagadki i zapis",
+                12, true, Ice);
+
+            bool ready = Resources.Load<GameObject>("Adventure/Joanna") != null &&
+                Resources.Load<GameObject>("Adventure/Kluska") != null;
+            LoboAdventureProgress saved = LoadAdventureProgress();
+            if (ready)
+            {
+                var start = Action(card, saved != null && !saved.completed
+                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", () => EnterAdventure(false), true);
+                start.style.minHeight = 50;
+                if (saved != null && !saved.completed)
+                {
+                    Action(card, "WZNÓW ROZDZIAŁ", () => EnterAdventure(true));
+                    Text(card, "Zapis: " + LoboAdventureRules.Objective(saved), 12, false, _muted);
+                }
+            }
+            else
+            {
+                Text(card, "MODELE POSTACI NIE SĄ JESZCZE PRZYGOTOWANE.", 13, true, new Color(1f, .68f, .35f));
+                Text(card,
+                    "W Unity zaimportuj darmowy pakiet „3D Stylized Animated Dogs Kit”, a następnie uruchom " +
+                    "LOBO → Przygoda 3D → Pobierz Joannę i przygotuj Kluskę. Gra nie zastępuje postaci kapsułkami.",
+                    12, false, _muted);
+            }
+        }
+
+        private LoboAdventureProgress LoadAdventureProgress()
+        {
+            if (!PlayerPrefs.HasKey(AdventureSaveKey)) return null;
+            try
+            {
+                var state = JsonUtility.FromJson<LoboAdventureProgress>(
+                    PlayerPrefs.GetString(AdventureSaveKey, ""));
+                return state != null && state.version == 1 ? state : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        private void SaveAdventureProgress()
+        {
+            if (!_adventureActive || _adventureProgress == null || _adventurePlayer == null) return;
+            Vector3 p = _adventurePlayer.transform.localPosition;
+            _adventureProgress.playerX = Mathf.Clamp(p.x, -8.0f, 8.0f);
+            _adventureProgress.playerY = 0f;
+            _adventureProgress.playerZ = Mathf.Clamp(p.z, -7.2f, 7.2f);
+            _adventureProgress.playerYaw = _adventureYaw;
+            PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
+            PlayerPrefs.Save();
+            _adventureSaveAt = Time.unscaledTime;
+        }
+
+        private void EnterAdventure(bool resume)
+        {
+            if (_adventureActive) return;
+            var joannaPrefab = Resources.Load<GameObject>("Adventure/Joanna");
+            var kluskaPrefab = Resources.Load<GameObject>("Adventure/Kluska");
+            if (joannaPrefab == null || kluskaPrefab == null)
+            {
+                _status = "Brak modeli 3D Joanny lub Kluski. Przygotuj je w Unity Editor.";
+                ShowMenu();
+                return;
+            }
+
+            _tts?.Stop();
+            _audio?.StopAll();
+            ReleaseFieldScene();
+            _adventureProgress = resume ? LoadAdventureProgress() : null;
+            if (_adventureProgress == null || _adventureProgress.completed)
+                _adventureProgress = new LoboAdventureProgress();
+
+            _adventureOldFog = RenderSettings.fog;
+            _adventureOldFogColor = RenderSettings.fogColor;
+            _adventureOldFogMode = RenderSettings.fogMode;
+            _adventureOldFogDensity = RenderSettings.fogDensity;
+            _adventureOldAmbient = RenderSettings.ambientLight;
+            _adventureOldAmbientMode = RenderSettings.ambientMode;
+            _adventureOldCursorVisible = Cursor.visible;
+            _adventureOldCursorLock = Cursor.lockState;
+
+            if (_office == null) _office = Camera.main;
+            if (_office != null)
+            {
+                _adventureCameraOldParent = _office.transform.parent;
+                _adventureCameraOldPosition = _office.transform.position;
+                _adventureCameraOldRotation = _office.transform.rotation;
+                _adventureCameraOldFov = _office.fieldOfView;
+                _adventureCameraOldNear = _office.nearClipPlane;
+                _adventureCameraOldFar = _office.farClipPlane;
+            }
+
+            _adventureYaw = _adventureProgress.playerYaw;
+            _adventurePitch = 13f;
+            _adventureFrequency = 94f;
+            _adventureFlashlightOn = true;
+            _adventureRadioOpen = false;
+            _adventureEnding = false;
+            _adventureMobileMove = Vector2.zero;
+            _adventureMobileLook = Vector2.zero;
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogColor = new Color(.045f, .060f, .070f, 1f);
+            RenderSettings.fogDensity = .018f;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.15f, .16f, .17f);
+
+            BuildAdventureWorld();
+            BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
+            BuildAdventureHud();
+            _adventureActive = true;
+            _screen = "adventure";
+            UpdateAdventureHud();
+            SetAdventureStatus(resume ? "Sprawa wznowiona. Kluska już czeka przy drzwiach." :
+                "02:19. Joanna i Kluska wchodzą na teren opuszczonej stacji.");
+            SaveAdventureProgress();
+            Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        private void BuildAdventureWorld()
+        {
+            _adventureRoot = new GameObject("LOBO 3D / MARTWA ANTENA");
+            _adventureRoot.transform.position = new Vector3(AdventureWorldX, 0f, 0f);
+
+            Color concrete = new Color(.20f, .22f, .22f);
+            Color wall = new Color(.26f, .27f, .25f);
+            Color darkWall = new Color(.09f, .12f, .13f);
+            Color floor = new Color(.13f, .15f, .15f);
+            Color wood = new Color(.24f, .15f, .095f);
+            Color steel = new Color(.24f, .28f, .29f);
+            Color brass = new Color(.67f, .43f, .18f);
+            Color paper = new Color(.79f, .73f, .59f);
+            Color red = new Color(.53f, .12f, .09f);
+            Color green = new Color(.19f, .49f, .32f);
+
+            _adventureCreateBlock("Stacja / posadzka", new Vector3(0, -.20f, 0),
+                new Vector3(19, .40f, 18), floor);
+            _adventureCreateBlock("Plac przed stacją", new Vector3(0, -.35f, -14),
+                new Vector3(34, .25f, 13), concrete);
+
+            // Outer shell. The front opening is closed by a physical, interactive door.
+            _adventureCreateBlock("Ściana zachodnia", new Vector3(-9.4f, 1.8f, 0),
+                new Vector3(.35f, 3.6f, 18.5f), wall);
+            _adventureCreateBlock("Ściana wschodnia", new Vector3(9.4f, 1.8f, 0),
+                new Vector3(.35f, 3.6f, 18.5f), wall);
+            _adventureCreateBlock("Ściana północna", new Vector3(0, 1.8f, 9.1f),
+                new Vector3(19, 3.6f, .35f), wall);
+            _adventureCreateBlock("Fasada lewa", new Vector3(-5.8f, 1.8f, -9.1f),
+                new Vector3(7.2f, 3.6f, .35f), wall);
+            _adventureCreateBlock("Fasada prawa", new Vector3(5.8f, 1.8f, -9.1f),
+                new Vector3(7.2f, 3.6f, .35f), wall);
+            _adventureCreateBlock("Nadproże wejścia", new Vector3(0, 3.3f, -9.1f),
+                new Vector3(4.4f, .6f, .35f), darkWall);
+
+            // Internal rooms and a clear central passage.
+            _adventureCreateBlock("Przegroda zachodnia", new Vector3(-.25f, 1.7f, 4.7f),
+                new Vector3(.25f, 3.4f, 8.8f), darkWall);
+            _adventureCreateBlock("Przegroda wschodnia", new Vector3(.25f, 1.7f, -.6f),
+                new Vector3(.25f, 3.4f, 5.2f), darkWall);
+            _adventureCreateBlock("Ścianka archiwum", new Vector3(-5.2f, 1.55f, 6.6f),
+                new Vector3(8.2f, 3.1f, .22f), darkWall);
+            _adventureCreateBlock("Ścianka reżyserki", new Vector3(5.1f, 1.55f, 6.6f),
+                new Vector3(8.4f, 3.1f, .22f), darkWall);
+
+            _adventureEntryDoor = AdventureTarget("Drzwi wejściowe", "entry-door",
+                "Drzwi są zamknięte. Spróbuj otworzyć je ręcznie.",
+                new Vector3(0, 1.25f, -8.85f), new Vector3(2.4f, 2.5f, .18f), wood);
+
+            // Security office: fuse and the breaker.
+            _adventureCreateBlock("Biurko ochrony", new Vector3(-6.8f, .55f, -4.3f),
+                new Vector3(3.0f, 1.05f, 1.4f), wood);
+            AdventureTarget("Bezpiecznik 25A", "fuse",
+                "Bezpiecznik 25A. Pasuje do starej rozdzielni.",
+                new Vector3(-6.5f, 1.2f, -4.15f), new Vector3(.5f, .2f, .25f), brass,
+                PrimitiveType.Cylinder);
+            _adventureCreateBlock("Rozdzielnia", new Vector3(6.6f, 1.45f, -4.8f),
+                new Vector3(1.35f, 2.4f, .34f), steel);
+            AdventureTarget("Gniazdo bezpiecznika", "breaker",
+                "Rozdzielnia. Potrzebuje bezpiecznika 25A.",
+                new Vector3(6.6f, 1.35f, -4.58f), new Vector3(.54f, .48f, .18f), red);
+
+            // Old archive: the maintenance log and an electrically controlled lock.
+            _adventureCreateBlock("Stół konserwatora", new Vector3(-6.5f, .54f, 3.05f),
+                new Vector3(3.4f, 1.0f, 1.4f), wood);
+            AdventureTarget("Dziennik konserwatora", "maintenance-log",
+                "Zabezpiecz dziennik konserwatora.",
+                new Vector3(-6.4f, 1.16f, 3.0f), new Vector3(.78f, .14f, .55f), paper);
+            _adventureArchiveDoor = AdventureTarget("Drzwi archiwum", "archive-door",
+                "Elektroniczna blokada archiwum. Potrzebuje sygnału z nadajnika.",
+                new Vector3(-6.1f, 1.25f, 7.7f), new Vector3(1.8f, 2.5f, .2f), red);
+            _adventureArchiveFile = AdventureTarget("Tajne akta 02:17", "archive-file",
+                "Zabezpiecz ostatni dokument z archiwum.",
+                new Vector3(-6.1f, 1.0f, 8.45f), new Vector3(.72f, .14f, .48f), paper);
+            _adventureArchiveFile.SetActive(false);
+
+            // Studio B: cassette recorder and the station's radio console.
+            _adventureCreateBlock("Stół reżyserki", new Vector3(6.25f, .56f, 3.0f),
+                new Vector3(3.7f, 1.0f, 1.5f), wood);
+            AdventureTarget("Kaseta magnetofonowa", "cassette",
+                "Ostatnie nagranie ze studia. Zabezpiecz kasetę.",
+                new Vector3(5.8f, 1.18f, 2.95f), new Vector3(.62f, .16f, .38f), brass);
+            _adventureCreateBlock("Panel nadajnika", new Vector3(6.4f, 1.42f, 6.0f),
+                new Vector3(2.6f, 1.85f, .45f), steel);
+            AdventureTarget("Radio 98,4 FM", "radio",
+                "Stary nadajnik. Otwórz strojenie pasma.",
+                new Vector3(6.4f, 1.5f, 5.68f), new Vector3(1.12f, .58f, .20f), green);
+            _adventureCreateBlock("Antena zewnętrzna", new Vector3(8.65f, 4.1f, 8.0f),
+                new Vector3(.10f, 4.2f, .10f), steel);
+
+            // Small environmental details: ceiling lamps, windows, cable trays and warning marks.
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -6f + i * 4f;
+                _adventureCreateBlock("Okno stacji", new Vector3(x, 2.15f, -9.29f),
+                    new Vector3(1.5f, 1.05f, .035f), new Color(.07f, .15f, .18f));
+                _adventureCreateBlock("Oprawa sufitowa", new Vector3(x, 3.48f, 0f),
+                    new Vector3(.75f, .08f, .28f), brass);
+            }
+
+            var key = new GameObject("LOBO Adventure ambient light");
+            key.transform.SetParent(_adventureRoot.transform, false);
+            key.transform.localPosition = new Vector3(0, 3.2f, -2f);
+            var light = key.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, .73f, .45f);
+            light.intensity = .75f;
+            light.range = 18f;
+            light.shadows = _qualityProfile == 2 ? LightShadows.Hard : LightShadows.None;
+
+            AddAdventureLight(new Vector3(-6.5f, 2.7f, 3.2f), new Color(.65f, .78f, 1f), .45f, 8f);
+            AddAdventureLight(new Vector3(6.4f, 2.7f, 4.2f), new Color(.97f, .65f, .34f), .6f, 8f);
+        }
+
+        private void AddAdventureLight(Vector3 localPosition, Color color, float intensity, float range)
+        {
+            var go = new GameObject("LOBO room light");
+            go.transform.SetParent(_adventureRoot.transform, false);
+            go.transform.localPosition = localPosition;
+            var lamp = go.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = color;
+            lamp.intensity = intensity;
+            lamp.range = range;
+            lamp.shadows = LightShadows.None;
+        }
+
+        private GameObject AdventureTarget(string name, string id, string prompt,
+            Vector3 pos, Vector3 size, Color tint, PrimitiveType type = PrimitiveType.Cube)
+        {
+            var go = _adventureCreateBlock(name, pos, size, tint, true, type);
+            var tag = go.AddComponent<LoboAdventureInteractable>();
+            tag.Id = id;
+            tag.Prompt = prompt;
+            return go;
+        }
+
+        private void BuildAdventurePlayer(GameObject joannaPrefab, GameObject kluskaPrefab)
+        {
+            _adventurePlayer = new GameObject("Joanna / Player Controller");
+            _adventurePlayer.transform.SetParent(_adventureRoot.transform, false);
+            Vector3 spawn = new Vector3(_adventureProgress.playerX, .08f, _adventureProgress.playerZ);
+            if (spawn.z > -7f || spawn.z < -17f || Mathf.Abs(spawn.x) > 8f)
+                spawn = new Vector3(0, .08f, -12.8f);
+            _adventurePlayer.transform.localPosition = spawn;
+            _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
+
+            _adventureController = _adventurePlayer.AddComponent<CharacterController>();
+            _adventureController.height = 1.78f;
+            _adventureController.radius = .31f;
+            _adventureController.center = new Vector3(0, .89f, 0);
+            _adventureController.stepOffset = .28f;
+            _adventureController.slopeLimit = 48f;
+            _adventureController.skinWidth = .045f;
+
+            _adventureJoanna = Instantiate(joannaPrefab, _adventurePlayer.transform);
+            _adventureJoanna.name = "Joanna / detektywka";
+            _adventureJoanna.transform.localPosition = Vector3.zero;
+            _adventureJoanna.transform.localRotation = Quaternion.identity;
+            _adventureJoanna.transform.localScale = Vector3.one;
+            if (_adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>() == null)
+                _adventureJoanna.AddComponent<LoboAdventureHumanoidMotion>();
+
+            _adventureKluska = Instantiate(kluskaPrefab, _adventureRoot.transform);
+            _adventureKluska.name = "Kluska / pies tropiący";
+            _adventureKluska.transform.position = _adventurePlayer.transform.position -
+                _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
+            _adventureDogAnimator = _adventureKluska.GetComponentInChildren<Animator>();
+            if (_adventureDogAnimator != null)
+                _adventureDogAnimator.applyRootMotion = false;
+
+            if (_office != null)
+            {
+                _office.transform.SetParent(_adventurePlayer.transform, false);
+                _office.transform.localPosition = new Vector3(0, 2.45f, -4.35f);
+                _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
+                _office.fieldOfView = 64f;
+                _office.nearClipPlane = .08f;
+                _office.farClipPlane = 90f;
+                _office.enabled = true;
+            }
+
+            var torch = new GameObject("Latarka Joanny");
+            torch.transform.SetParent(_office != null ? _office.transform : _adventurePlayer.transform, false);
+            torch.transform.localPosition = new Vector3(.20f, -.16f, .35f);
+            _adventureFlashlight = torch.AddComponent<Light>();
+            _adventureFlashlight.type = LightType.Spot;
+            _adventureFlashlight.color = new Color(1f, .84f, .66f);
+            _adventureFlashlight.intensity = 3.0f;
+            _adventureFlashlight.range = 19f;
+            _adventureFlashlight.spotAngle = 48f;
+            _adventureFlashlight.shadows = _qualityProfile == 2 ? LightShadows.Hard : LightShadows.None;
+            _adventureFlashlight.enabled = _adventureFlashlightOn;
+        }
+
+        private void BuildAdventureHud()
+        {
+            _root.Clear();
+            _root.style.flexGrow = 1;
+            _root.style.backgroundColor = new Color(.012f, .018f, .025f, 0f);
+            _root.style.color = Color.white;
+
+            var top = new VisualElement();
+            top.style.position = Position.Absolute;
+            top.style.left = 10; top.style.right = 10; top.style.top = 8;
+            top.style.flexDirection = FlexDirection.Row;
+            top.style.alignItems = Align.Center;
+            top.style.justifyContent = Justify.SpaceBetween;
+            top.style.backgroundColor = new Color(.025f, .045f, .060f, .92f);
+            top.style.paddingLeft = 12; top.style.paddingRight = 12;
+            top.style.paddingTop = 8; top.style.paddingBottom = 8;
+            top.style.borderBottomWidth = 2; top.style.borderBottomColor = Gold;
+            _root.Add(top);
+
+            var title = new Label("LOBO  /  02:19 — MARTWA ANTENA");
+            title.style.color = Gold; title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            title.style.fontSize = IsCompactDevice ? 12 : 16;
+            title.style.flexGrow = 1; title.style.whiteSpace = WhiteSpace.Normal;
+            top.Add(title);
+            Action(top, "WYJDŹ", ExitAdventure);
+
+            _adventureHud = new VisualElement();
+            _adventureHud.style.position = Position.Absolute;
+            _adventureHud.style.left = 10; _adventureHud.style.right = 10;
+            _adventureHud.style.top = 60; _adventureHud.style.bottom = 10;
+            _adventureHud.pickingMode = PickingMode.Ignore;
+            _root.Add(_adventureHud);
+
+            var mission = new VisualElement();
+            mission.pickingMode = PickingMode.Position;
+            mission.style.position = Position.Absolute;
+            mission.style.top = 0; mission.style.left = 0; mission.style.width = IsCompactDevice ? 260 : 360;
+            mission.style.paddingLeft = 12; mission.style.paddingRight = 12;
+            mission.style.paddingTop = 10; mission.style.paddingBottom = 10;
+            mission.style.backgroundColor = new Color(.025f, .045f, .055f, .88f);
+            _adventureHud.Add(mission);
+            Text(mission, "ZADANIE", 10, true, Gold);
+            _adventureObjective = Text(mission, "", 13, true, Color.white);
+            _adventureClues = Text(mission, "", 11, false, Ice);
+
+            var promptPanel = new VisualElement();
+            promptPanel.pickingMode = PickingMode.Position;
+            promptPanel.style.position = Position.Absolute;
+            promptPanel.style.bottom = IsCompactDevice ? 90 : 20;
+            promptPanel.style.left = 0; promptPanel.style.right = 0;
+            promptPanel.style.alignItems = Align.Center;
+            _adventureHud.Add(promptPanel);
+            _adventurePrompt = Text(promptPanel, "Podejdź do obiektu i naciśnij ZBADAJ.", 13, true, Color.white);
+            _adventurePrompt.style.backgroundColor = new Color(.02f, .035f, .045f, .92f);
+            _adventurePrompt.style.paddingLeft = 12; _adventurePrompt.style.paddingRight = 12;
+            _adventurePrompt.style.paddingTop = 8; _adventurePrompt.style.paddingBottom = 8;
+            Action(promptPanel, "ZBADAJ / E", TryAdventureInteract, true);
+
+            var statusPanel = new VisualElement();
+            statusPanel.pickingMode = PickingMode.Ignore;
+            statusPanel.style.position = Position.Absolute;
+            statusPanel.style.top = 0; statusPanel.style.right = 0;
+            statusPanel.style.maxWidth = 310;
+            statusPanel.style.paddingLeft = 10; statusPanel.style.paddingRight = 10;
+            statusPanel.style.paddingTop = 7; statusPanel.style.paddingBottom = 7;
+            statusPanel.style.backgroundColor = new Color(.025f, .045f, .055f, .82f);
+            _adventureHud.Add(statusPanel);
+            _adventureStatus = Text(statusPanel, "", 12, true, Gold);
+
+            if (IsCompactDevice) BuildAdventureMobileControls();
+        }
+
+        private void BuildAdventureMobileControls()
+        {
+            var controls = new VisualElement();
+            controls.pickingMode = PickingMode.Position;
+            controls.style.position = Position.Absolute;
+            controls.style.left = 4; controls.style.right = 4; controls.style.bottom = 0;
+            controls.style.flexDirection = FlexDirection.Row;
+            controls.style.justifyContent = Justify.SpaceBetween;
+            controls.style.alignItems = Align.FlexEnd;
+            _adventureHud.Add(controls);
+
+            var move = new VisualElement();
+            move.style.flexDirection = FlexDirection.Row;
+            move.style.flexWrap = Wrap.Wrap;
+            move.style.width = 148; move.style.maxWidth = 148;
+            move.style.justifyContent = Justify.Center;
+            controls.Add(move);
+            AddAdventureHoldButton(move, "▲", Vector2.up, false);
+            AddAdventureHoldButton(move, "◀", Vector2.left, false);
+            AddAdventureHoldButton(move, "▼", Vector2.down, false);
+            AddAdventureHoldButton(move, "▶", Vector2.right, false);
+
+            var look = new VisualElement();
+            look.style.flexDirection = FlexDirection.Column;
+            look.style.width = 108; look.style.alignItems = Align.Stretch;
+            controls.Add(look);
+            AddAdventureHoldButton(look, "OBRÓT ◀", Vector2.left, true);
+            AddAdventureHoldButton(look, "OBRÓT ▶", Vector2.right, true);
+            Action(look, "LATARKA", ToggleAdventureFlashlight);
+        }
+
+        private void AddAdventureHoldButton(VisualElement parent, string label, Vector2 axis, bool look)
+        {
+            var button = new Button();
+            button.text = label;
+            button.style.minHeight = 38;
+            button.style.minWidth = 46;
+            button.style.marginRight = 3; button.style.marginBottom = 3;
+            button.style.backgroundColor = new Color(.05f, .10f, .13f, .92f);
+            button.style.color = Color.white;
+            button.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (look) _adventureMobileLook = axis;
+                else _adventureMobileMove = axis;
+                evt.StopPropagation();
+            });
+            Action release = () =>
+            {
+                if (look) _adventureMobileLook = Vector2.zero;
+                else _adventureMobileMove = Vector2.zero;
+            };
+            button.RegisterCallback<PointerUpEvent>(_ => release());
+            button.RegisterCallback<PointerCancelEvent>(_ => release());
+            parent.Add(button);
+        }
+
+        private void UpdateAdventureHud()
+        {
+            if (!_adventureActive || _adventureProgress == null) return;
+            if (_adventureObjective != null)
+                _adventureObjective.text = LoboAdventureRules.Objective(_adventureProgress);
+            if (_adventureClues != null)
+                _adventureClues.text = "TROPY  " + LoboAdventureRules.ClueCount(_adventureProgress) +
+                    "/3   •   " + (_adventureProgress.powerRestored ? "ZASILANIE: ON" : "ZASILANIE: OFF") +
+                    "   •   KOMPAN: KLUSKA";
+        }
+
+        private void SetAdventureStatus(string message)
+        {
+            if (_adventureStatus != null) _adventureStatus.text = message;
+        }
+
+        private void UpdateAdventure()
+        {
+            if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
+            if (Input.GetKeyDown(KeyCode.Escape)) { ExitAdventure(); return; }
+            if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
+            if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
+            if (_adventureEnding || _adventureRadioOpen) return;
+
+            Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            Vector2 move = _adventureMobileMove.sqrMagnitude > .01f ? _adventureMobileMove : keyboard;
+            move = Vector2.ClampMagnitude(move, 1f);
+
+            if (!IsCompactDevice && Input.GetMouseButton(1))
+            {
+                _adventureYaw += Input.GetAxis("Mouse X") * 2.1f;
+                _adventurePitch = Mathf.Clamp(_adventurePitch - Input.GetAxis("Mouse Y") * 1.5f, 4f, 34f);
+                if (Input.GetKeyDown(KeyCode.Mouse1)) Cursor.visible = false;
+            }
+            else if (!IsCompactDevice) Cursor.visible = true;
+
+            _adventureYaw += _adventureMobileLook.x * 95f * Time.unscaledDeltaTime;
+            if (move.sqrMagnitude > .001f)
+            {
+                float speed = Input.GetKey(KeyCode.LeftShift) ? 5.1f : 2.8f;
+                Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
+                Vector3 direction = heading * new Vector3(move.x, 0, move.y);
+                direction = Vector3.ClampMagnitude(direction, 1f);
+                _adventureController.Move(direction * speed * Time.unscaledDeltaTime);
+                _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
+                if (_adventureJoanna != null)
+                {
+                    var gait = _adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>();
+                    if (gait != null) gait.SetSpeed(Input.GetKey(KeyCode.LeftShift) ? .95f : .65f);
+                }
+            }
+            else
+            {
+                var gait = _adventureJoanna != null ? _adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>() : null;
+                if (gait != null) gait.SetSpeed(0);
+            }
+
+            UpdateKluskaFollow();
+            UpdateAdventureFocus();
+            if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
+        }
+
+        private void UpdateKluskaFollow()
+        {
+            if (_adventureKluska == null || _adventurePlayer == null) return;
+            Vector3 target = _adventurePlayer.transform.position -
+                _adventurePlayer.transform.forward * .90f -
+                _adventurePlayer.transform.right * .78f;
+            Vector3 delta = target - _adventureKluska.transform.position;
+            delta.y = 0;
+            float distance = delta.magnitude;
+            float speed = distance > 1.7f ? Mathf.Lerp(1.45f, 3.25f, Mathf.InverseLerp(1.7f, 5f, distance)) : 0f;
+
+            if (speed > 0 && distance > .05f)
+            {
+                Vector3 direction = delta.normalized;
+                if (Physics.SphereCast(_adventureKluska.transform.position + Vector3.up * .25f,
+                    .22f, direction, out RaycastHit hit, Mathf.Min(.9f, distance)))
+                    direction = Vector3.ProjectOnPlane(direction + hit.normal * 1.1f, Vector3.up).normalized;
+                _adventureKluska.transform.position += direction * speed * Time.deltaTime;
+                _adventureKluska.transform.rotation = Quaternion.Slerp(_adventureKluska.transform.rotation,
+                    Quaternion.LookRotation(direction), Time.deltaTime * 6f);
+            }
+
+            if (_adventureDogAnimator != null)
+                _adventureDogAnimator.SetFloat("Speed", speed, .12f, Time.deltaTime);
+        }
+
+        private void UpdateAdventureFocus()
+        {
+            if (_office == null || _adventurePrompt == null) return;
+            if (Physics.Raycast(_office.transform.position, _office.transform.forward,
+                out RaycastHit hit, AdventureUseDistance))
+            {
+                var target = hit.collider != null ? hit.collider.GetComponentInParent<LoboAdventureInteractable>() : null;
+                if (target != null)
+                {
+                    _adventureFocus = target;
+                    _adventurePrompt.text = target.Prompt + "  [E]";
+                    return;
+                }
+            }
+            _adventureFocus = null;
+            _adventurePrompt.text = "Rozejrzyj się. Kluska pilnuje twoich pleców.";
+        }
+
+        private void TryAdventureInteract()
+        {
+            if (!_adventureActive || _adventureFocus == null || _adventureRadioOpen || _adventureEnding) return;
+            string id = _adventureFocus.Id;
+            switch (id)
+            {
+                case "entry-door":
+                    if (_adventureEntryDoor != null) _adventureEntryDoor.SetActive(false);
+                    SetAdventureStatus("Drzwi ustąpiły. W środku czuć kurz i ozon.");
+                    break;
+                case "fuse":
+                    if (LoboAdventureRules.Collect(_adventureProgress, "fuse"))
+                    {
+                        _adventureFocus.gameObject.SetActive(false);
+                        SetAdventureStatus("Zabezpieczono bezpiecznik 25A.");
+                    }
+                    break;
+                case "breaker":
+                    if (LoboAdventureRules.RestorePower(_adventureProgress))
+                    {
+                        _adventurePowerOn = true;
+                        if (_adventureFlashlight != null) _adventureFlashlight.intensity = 2.4f;
+                        SetAdventureStatus("Zasilanie przywrócone. Na konsoli zamigotała kontrolka.");
+                    }
+                    else SetAdventureStatus("Brakuje bezpiecznika 25A. Kluska sprawdza okolice biurka.");
+                    break;
+                case "maintenance-log":
+                    if (LoboAdventureRules.Collect(_adventureProgress, "maintenance-log"))
+                    {
+                        _adventureFocus.gameObject.SetActive(false);
+                        SetAdventureStatus("Dziennik: „Sygnał wraca o 02:17. Pasmo kontrolne 98,4 MHz.”");
+                    }
+                    break;
+                case "cassette":
+                    if (LoboAdventureRules.Collect(_adventureProgress, "cassette"))
+                    {
+                        _adventureFocus.gameObject.SetActive(false);
+                        SetAdventureStatus("Kaseta zabezpieczona. Na końcu nagrania słychać trzy krótkie impulsy.");
+                    }
+                    break;
+                case "radio":
+                    OpenAdventureRadio();
+                    break;
+                case "archive-door":
+                    if (_adventureProgress.radioTuned) OpenAdventureArchive();
+                    else SetAdventureStatus("Blokada aktywna. Najpierw uruchom nadajnik 98,4 FM.");
+                    break;
+                case "archive-file":
+                    CompleteAdventure();
+                    break;
+            }
+            UpdateAdventureHud();
+            SaveAdventureProgress();
+        }
+
+        private void OpenAdventureRadio()
+        {
+            if (!_adventureProgress.powerRestored ||
+                !_adventureProgress.maintenanceLogCollected || !_adventureProgress.cassetteCollected)
+            {
+                SetAdventureStatus("Nadajnik czeka na zasilanie, dziennik konserwatora i kasetę.");
+                return;
+            }
+            _adventureRadioOpen = true;
+            _adventureFrequency = 94.0f;
+            BuildRadioModal();
+        }
+
+        private void BuildRadioModal()
+        {
+            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
+            _adventureModal = new VisualElement();
+            _adventureModal.style.position = Position.Absolute;
+            _adventureModal.style.left = Length.Percent(10);
+            _adventureModal.style.right = Length.Percent(10);
+            _adventureModal.style.top = Length.Percent(24);
+            _adventureModal.style.paddingLeft = 18; _adventureModal.style.paddingRight = 18;
+            _adventureModal.style.paddingTop = 18; _adventureModal.style.paddingBottom = 18;
+            _adventureModal.style.backgroundColor = new Color(.018f, .032f, .042f, .98f);
+            _adventureModal.style.borderTopWidth = 2; _adventureModal.style.borderTopColor = Gold;
+            _adventureHud.Add(_adventureModal);
+
+            Text(_adventureModal, "STROJENIE NADAJNIKA", 18, true, Gold);
+            Text(_adventureModal,
+                "Dziennik podaje 98,4 MHz. Ustaw częstotliwość i zsynchronizuj trzy impulsy z kasety.",
+                13, false, _paper);
+            _adventureFrequencyLabel = Text(_adventureModal,
+                _adventureFrequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " MHz",
+                22, true, Ice);
+            var slider = new Slider(90, 108);
+            slider.value = _adventureFrequency;
+            slider.showInputField = true;
+            slider.style.marginTop = 12;
+            slider.style.marginBottom = 12;
+            slider.RegisterValueChangedCallback(evt =>
+            {
+                _adventureFrequency = Mathf.Round(evt.newValue * 10f) / 10f;
+                if (_adventureFrequencyLabel != null)
+                    _adventureFrequencyLabel.text = _adventureFrequency.ToString("0.0",
+                        System.Globalization.CultureInfo.InvariantCulture) + " MHz";
+            });
+            _adventureModal.Add(slider);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
+            _adventureModal.Add(row);
+            Action(row, "− 0,1", () => SetAdventureFrequency(slider, -.1f));
+            Action(row, "+ 0,1", () => SetAdventureFrequency(slider, .1f));
+            Action(_adventureModal, "ZAPISZ CZĘSTOTLIWOŚĆ", () =>
+            {
+                if (LoboAdventureRules.TuneRadio(_adventureProgress, _adventureFrequency))
+                {
+                    _adventureRadioOpen = false;
+                    _adventureModal.RemoveFromHierarchy();
+                    _adventureModal = null;
+                    OpenAdventureArchive();
+                    SetAdventureStatus("Sygnał zsynchronizowany. Blokada archiwum została zwolniona.");
+                    UpdateAdventureHud();
+                    SaveAdventureProgress();
+                }
+                else SetAdventureStatus("Sygnał nie pasuje. Spróbuj ustawić 98,4 MHz.");
+            }, true);
+            Action(_adventureModal, "WRÓĆ DO STACJI", () =>
+            {
+                _adventureRadioOpen = false;
+                _adventureModal.RemoveFromHierarchy();
+                _adventureModal = null;
+            });
+        }
+
+        private void SetAdventureFrequency(Slider slider, float amount)
+        {
+            slider.value = Mathf.Clamp(Mathf.Round((slider.value + amount) * 10f) / 10f, 90f, 108f);
+        }
+
+        private void OpenAdventureArchive()
+        {
+            if (!LoboAdventureRules.OpenArchive(_adventureProgress) && !_adventureProgress.archiveOpened) return;
+            if (_adventureArchiveDoor != null) _adventureArchiveDoor.SetActive(false);
+            if (_adventureArchiveFile != null) _adventureArchiveFile.SetActive(true);
+        }
+
+        private void CompleteAdventure()
+        {
+            if (!LoboAdventureRules.Complete(_adventureProgress)) return;
+            _adventureEnding = true;
+            SaveAdventureProgress();
+            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
+            _adventureModal = new VisualElement();
+            _adventureModal.style.position = Position.Absolute;
+            _adventureModal.style.left = Length.Percent(8);
+            _adventureModal.style.right = Length.Percent(8);
+            _adventureModal.style.top = Length.Percent(27);
+            _adventureModal.style.paddingLeft = 18; _adventureModal.style.paddingRight = 18;
+            _adventureModal.style.paddingTop = 20; _adventureModal.style.paddingBottom = 20;
+            _adventureModal.style.backgroundColor = new Color(.018f, .032f, .042f, .98f);
+            _adventureModal.style.borderTopWidth = 2; _adventureModal.style.borderTopColor = Gold;
+            _adventureHud.Add(_adventureModal);
+            Text(_adventureModal, "AKTA ZABEZPIECZONE", 24, true, Gold);
+            Text(_adventureModal,
+                "Joanna odzyskała dokument 02:17. Kluska odnajduje ślad prowadzący poza teren stacji. " +
+                "To dopiero początek sprawy.",
+                14, false, Color.white);
+            Text(_adventureModal, "ROZDZIAŁ I  /  MARTWA ANTENA", 11, true, Ice);
+            Action(_adventureModal, "ZAKOŃCZ ROZDZIAŁ", ExitAdventure, true);
+        }
+
+        private void ToggleAdventureFlashlight()
+        {
+            _adventureFlashlightOn = !_adventureFlashlightOn;
+            if (_adventureFlashlight != null) _adventureFlashlight.enabled = _adventureFlashlightOn;
+            SetAdventureStatus(_adventureFlashlightOn ? "Latarka włączona." : "Latarka wyłączona.");
+        }
+
+        private void ExitAdventure()
+        {
+            if (!_adventureActive) return;
+            SaveAdventureProgress();
+            _adventureActive = false;
+            _adventureRadioOpen = false;
+            _adventureEnding = false;
+            _adventureMobileMove = Vector2.zero;
+            _adventureMobileLook = Vector2.zero;
+            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
+
+            if (_office != null)
+            {
+                _office.transform.SetParent(_adventureCameraOldParent, true);
+                _office.transform.position = _adventureCameraOldPosition;
+                _office.transform.rotation = _adventureCameraOldRotation;
+                _office.fieldOfView = _adventureCameraOldFov;
+                _office.nearClipPlane = _adventureCameraOldNear;
+                _office.farClipPlane = _adventureCameraOldFar;
+            }
+
+            if (_adventureRoot != null) Destroy(_adventureRoot);
+            _adventureRoot = _adventurePlayer = _adventureJoanna = _adventureKluska = null;
+            _adventureController = null;
+            _adventureDogAnimator = null;
+            _adventureFocus = null;
+            _adventureFlashlight = null;
+            _adventureHud = null;
+            _adventureModal = null;
+            RenderSettings.fog = _adventureOldFog;
+            RenderSettings.fogColor = _adventureOldFogColor;
+            RenderSettings.fogMode = _adventureOldFogMode;
+            RenderSettings.fogDensity = _adventureOldFogDensity;
+            RenderSettings.ambientLight = _adventureOldAmbient;
+            RenderSettings.ambientMode = _adventureOldAmbientMode;
+            Cursor.visible = _adventureOldCursorVisible;
+            Cursor.lockState = _adventureOldCursorLock;
+            _screen = "menu";
+            ShowMenu();
+        }
+    }
+}
