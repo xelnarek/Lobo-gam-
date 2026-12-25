@@ -125,26 +125,27 @@ jobs:
           set +x
           subdomain=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{let x=JSON.parse(s);if(!x.success||! /^[a-z0-9-]+$/.test(x.result?.subdomain||''))process.exit(1);console.log(x.result.subdomain)})")
           url="https://lobo-preview.${subdomain}.workers.dev"
-          # A deploy may be reported before every public edge serves the new build.
-          # Poll the exact manifest and verify the actual HTML bytes; retry only reads.
+          # The manifest, HTML and pinned loader may be served by different edges
+          # during propagation. Poll the complete exact release; never redeploy
+          # merely because a pinned loader briefly returned 409.
           verified=false
           for attempt in $(seq 1 12); do
             if curl -fsSL --max-time 20 "$url/unity/unity-build.json" -o /tmp/lobo-live-build.json && \
                curl -fsSL --max-time 20 "$url/unity/index.html" -D /tmp/lobo-live-headers -o /tmp/lobo-live-index.html && \
                node -e "const fs=require('fs'),crypto=require('crypto');const m=JSON.parse(fs.readFileSync('/tmp/lobo-live-build.json'));const h=fs.readFileSync('/tmp/lobo-live-index.html');const sha=process.env.UNITY_SOURCE_SHA;if(m.commit!==sha){console.error('Manifest is still '+m.commit+'; expected '+sha);process.exit(1)}if(crypto.createHash('sha256').update(h).digest('hex')!==m.sha256['index.html']){console.error('Public index hash does not match manifest');process.exit(1)}const html=h.toString();for(const f of ['unity.loader.js','unity.framework.js','unity.data','unity.wasm'])if(!html.includes(f+'?v='+sha)){console.error('Missing pinned asset URL: '+f);process.exit(1)}" && \
-               grep -qiE "^cache-control:.*no-store" /tmp/lobo-live-headers; then
+               grep -qiE "^cache-control:.*no-store" /tmp/lobo-live-headers && \
+               curl -fsSL --max-time 20 "$url/unity/Build/unity.loader.js?v=$UNITY_SOURCE_SHA" -D /tmp/lobo-live-loader-headers -o /tmp/lobo-live-loader.js && \
+               node -e "const fs=require('fs'),crypto=require('crypto');const m=JSON.parse(fs.readFileSync('/tmp/lobo-live-build.json'));if(crypto.createHash('sha256').update(fs.readFileSync('/tmp/lobo-live-loader.js')).digest('hex')!==m.sha256['Build/unity.loader.js']){console.error('Loader hash mismatch');process.exit(1)}" && \
+               grep -qiE "^cache-control:.*immutable" /tmp/lobo-live-loader-headers && \
+               stale=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/unity/Build/unity.loader.js?v=0000000000000000000000000000000000000000") && \
+               test "$stale" = 409; then
               verified=true
               break
             fi
-            echo "Waiting for exact public Unity release (attempt $attempt/12)"
+            echo "Waiting for exact public Unity release and pinned loader (attempt $attempt/12)"
             sleep 5
           done
-          if [ "$verified" != true ]; then echo "::error::Public manifest or index verification failed for $UNITY_SOURCE_SHA"; exit 1; fi
-          curl -fsSL --max-time 20 "$url/unity/Build/unity.loader.js?v=$UNITY_SOURCE_SHA" -D /tmp/lobo-live-loader-headers -o /tmp/lobo-live-loader.js
-          node -e "const fs=require('fs'),crypto=require('crypto');const m=JSON.parse(fs.readFileSync('/tmp/lobo-live-build.json'));if(crypto.createHash('sha256').update(fs.readFileSync('/tmp/lobo-live-loader.js')).digest('hex')!==m.sha256['Build/unity.loader.js']){console.error('Loader hash mismatch');process.exit(1)}"
-          grep -qiE "^cache-control:.*immutable" /tmp/lobo-live-loader-headers || { echo '::error::Pinned loader cache header missing immutable'; exit 1; }
-          stale=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/unity/Build/unity.loader.js?v=0000000000000000000000000000000000000000")
-          test "$stale" = 409 || { echo "::error::Stale-version response expected 409, got $stale"; exit 1; }
+          if [ "$verified" != true ]; then echo "::error::Public manifest, index or pinned loader verification failed for $UNITY_SOURCE_SHA"; exit 1; fi
           curl -fsSL "$url/api/health" -o /tmp/lobo-live-health.json
           node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/lobo-live-health.json'));if(j.engine!=='cloudflare-archive'||!j.archiveReady||j.aiGeneration!==false)process.exit(1)"
           curl -fsSL "$url/api/gm/catalog" -o /tmp/lobo-live-catalog.json
