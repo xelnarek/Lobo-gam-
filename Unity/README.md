@@ -5,7 +5,7 @@ Unity-native game client for LOBO. Unity WebGL is the game client entry point; t
 ## Target
 
 - Editor: **6000.6.12f1**.
-- First player target: WebGL 2, served on Netlify from `public/unity`.
+- First player target: WebGL 2, served at `/unity/` on the current Vercel production host. Cloudflare `lobo-preview` is an isolated preview target, not production.
 - Later targets: Android and Windows.
 - Existing Next.js endpoints continue to own Gemini/OpenAI generation, sealed solutions, confrontation checks, final scoring, Firebase token verification, TTS and archives.
 
@@ -13,13 +13,13 @@ Unity-native game client for LOBO. Unity WebGL is the game client entry point; t
 
 - `Assets/Scripts/Runtime/LoboUnityShell.cs`: runtime UI Toolkit shell, responsive menu, case view, suspect/evidence panels, interrogations, scans, confrontations, action-scene choices, interrogation-round choices and server-scored verdict.
 - Investigation pacing: each case starts with **12 actions**. Revealing a new item of evidence, interrogating, scanning, confronting, requesting a twist, choosing an action-scene branch or using the desk dispatch spends one action. Already revealed evidence can be selected without a cost. Witness questions are capped at five per case and the current question is no longer duplicated in its own history.
-- `02:17 / Wątek poboczny`: Unity includes the mode-specific Night Shift riddle for noir, action, interrogation and local Pass & Play. It has a one-shot answer, optional hint and (for a correct answer) a press/seal ending. This side file does not alter the main case score or timer.
+- `02:17 / Wątek poboczny`: Unity includes the mode-specific Night Shift riddle for noir, action, interrogation and local Pass & Play. It has a one-shot answer, optional hint and (for a correct answer) a press/seal ending. A solved side case rewards score and reduces investigation pressure; a failed answer costs score, increases pressure and adds a time penalty. The result is recorded in the active investigation.
 - A generated 3D noir room: evidence desk, pinned board, red threads, paper files, amber point light, light flicker and floating dust.
 - `Assets/Scripts/Services/LoboContracts.cs`: typed C# payloads for existing intro/twist/finale/unseal endpoints.
 - `Assets/Scripts/Services/LoboApiClient.cs`: same-origin HTTP bridge to the existing Next.js API. No Gemini/OpenAI key or solution key is placed in the Unity player.
 - `Assets/Scripts/Services/LoboFirebaseClient.cs`: anonymous Firebase Identity Toolkit sessions for local Pass & Play seats. The existing `/api/gm/unseal` endpoint verifies each seat's own ID token before returning that seat's secret.
 - `Assets/Scripts/Services/LoboTtsClient.cs`: server-generated Polish Gemini TTS playback for case introductions, witness responses, twists and the finale. Voice/rate/subtitles controls are in the Unity menu.
-- Local Pass & Play supports separate identities, private role reveal and per-player votes. Remote Firestore rooms and online party modes still use the existing web client; their room/session transport has not yet been ported.
+- Local Pass & Play supports separate identities, private role reveal and per-player votes. Unity now includes an initial Firestore room lobby with create/join, roster and host-readiness checks. Full remote investigation-state synchronization, remote ballot tally/runoff and the nine specialized party modes still use the legacy web client.
 - Sample deterministic rule fixtures live only under `Tools/SmokeTests`; they are not in the Unity player and do not contain runtime answer keys.
 
 ## Build in Unity
@@ -31,7 +31,7 @@ Unity-native game client for LOBO. Unity WebGL is the game client entry point; t
 5. Press Play to run the runtime shell.
 6. Use **LOBO > Build > WebGL** to output a build to `../public/unity`.
 
-The WebGL player is built without debugging and served at `/unity/`; the Next.js API remains authoritative for case generation, sealed answers, confrontation checks and final scoring. The legacy web client is retained for online rooms and modes not yet ported to Unity (open it with `?client=web`). Netlify serves uncompressed WebAssembly as `application/wasm`. Compressed builds require matching `Content-Encoding` headers. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
+The WebGL player is built without debugging and served at `/unity/`; the Next.js API remains authoritative for case generation, sealed answers, confrontation checks and final scoring. The legacy web client is retained for online rooms and modes not yet ported to Unity (open it with `?client=web`). The hosting layer must serve WebAssembly with the correct MIME type and preserve `Content-Encoding` for precompressed `.br` assets. See the [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying).
 
 ## Test the domain fixtures
 
@@ -60,21 +60,19 @@ These .NET tests exercise only the deterministic sample rules. They do not repla
 Root route `/` redirects to `/unity/` by default while keeping the Next.js API and legacy `?client=web` entry point available. Existing `?room=CODE` invites open the web lobby with the room code intact; new QR invites include both `client=web` and `room=CODE`.
 
 
-## Wdrożenie Netlify
+## Wdrożenie i publikacja
 
-Workflow `.github/workflows/unity-webgl-preview.yml` kompiluje Unity WebGL, sprawdza strukturę wyjścia i zapisuje niezmienny artefakt przypisany do konkretnego commita. Pull requesty do `main` tylko budują i walidują klienta. Push na `main` kompiluje i publikuje artefakt WebGL na GitHub bez wdrażania na Netlify. Produkcyjne wdrożenie wymaga ręcznego `workflow_dispatch` z `publish_production=true` po sprawdzeniu dostępnego limitu.
+- Workflow `.github/workflows/unity-webgl-preview.yml` buduje Unity WebGL w wersji Editor `6000.6.12f1`, sprawdza pliki wyjściowe i publikuje artefakt przypisany do konkretnego SHA. Pull requesty tylko budują i walidują; nie wdrażają produkcji.
+- Push na `main` tworzy niezmienny GitHub Release `unity-webgl-<commit>` z paczką WebGL i sumami SHA-256. Cloudflare workflow pobiera wyłącznie paczkę dla dokładnego commita — nie używa starszego builda jako awaryjnego zamiennika.
+- `.github/workflows/cloudflare-compatibility-preview.yml` sprawdza adapter, D1, API, build Worker i lokalny smoke test. Na `main` może opublikować wyłącznie izolowany Worker `lobo-preview`, jeżeli istnieją wymagane sekrety i wszystkie kontrole przejdą.
+- Cloudflare preview nie jest produkcją i nie zmienia adresu Vercel. Nie zmieniaj nazwy Workera, domeny, klucza `APP_SECRET`, reguł Firebase ani produkcyjnego hosta bez osobnej decyzji i testu migracji.
+- Do builda Unity wymagane są sekrety GitHub Actions `UNITY_EMAIL`, `UNITY_PASSWORD` oraz `UNITY_LICENSE` (Personal) lub `UNITY_SERIAL` (Professional). Do izolowanego deployu Cloudflare potrzebne są `CLOUDFLARE_API_TOKEN` i zachowany `APP_SECRET`; workflow nie powinien wypisywać ich wartości w logach.
 
-W Settings → Secrets and variables → Actions → Repository secrets ustaw `NETLIFY_AUTH_TOKEN`, `UNITY_EMAIL`, `UNITY_PASSWORD` i jedno z `UNITY_LICENSE` lub `UNITY_SERIAL`. Przy pierwszej konfiguracji Netlify otrzymuje własny losowy klucz `APP_SECRET`. Kolejne wdrożenia zachowują go. Sprawy zaszyfrowane innym kluczem wymagają oryginalnego serwera. Skrypt `scripts/netlify-env.mjs` używa zmiennych aplikacji z GitHub Secrets i publicznej konfiguracji Firebase z repozytorium. Do pełnej funkcjonalności skonfiguruj Gemini, OpenAI, Firebase, SQL i Upstash zgodnie z .env.example. Nie dodawaj kluczy prywatnych do publicznych plików ani do zmiennych NEXT_PUBLIC_*.
-
-Po kompilacji pobierz LOBO-Unity-WebGL z sekcji Artifacts danego uruchomienia. Paczka jest dostępna przez 14 dni. Po publikacji sprawdź /api/health, utworzenie sprawy, finał, lektora, dołączenie drugiego urządzenia do pokoju oraz zapis i odczyt archiwum. Sam status konfiguracji nie sprawdza poprawności danych logowania.
+Po buildzie sprawdź artefakt `LOBO-Unity-WebGL`, zgodność `unity-build.json` z SHA źródła, `/api/health`, katalog spraw i poprawność ładowania WebGL. Sam status konfiguracji nie dowodzi poprawności danych logowania ani pełnej funkcjonalności online.
 
 ### Walidacja klienta
 
 `LoboClientRules.cs` współdzieli reguły dostępności dowodów, limitów zwrotów, prześwietlenia alibi oraz skalowania dotykowego z zestawem .NET SmokeTests. Testy nie zastępują kompilacji Unity i testu użytkownika. Przy zmianie połączenia Netlify nie należy nadpisywać starej produkcji wersją Next.js bez sprawdzonego artefaktu WebGL; do tego czasu zachowujemy oba wejścia.
-
-Bezpośredni build Netlify sprawdza `public/unity/unity-build.json` (commit i skróty SHA-256). Jeżeli katalog nie istnieje, pobiera publiczną paczkę z wydania `unity-webgl-<commit>` utworzonego przez GitHub Actions. Publikacja nie może użyć samego Next.js ani WebGL z innego commita. Przy braku paczki build kończy się błędem bez nadpisywania produkcji.
-
-Push na `main` oraz pull requesty nie zużywają kredytów wdrożeniowych Netlify. Produkcję przełącza jedynie ręczny `workflow_dispatch` z `publish_production=true`, po weryfikacji artefaktu i dostępnego limitu. Podgląd draft nie przełącza wersji live.
 
 ### Expanded Unity investigation
 
