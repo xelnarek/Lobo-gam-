@@ -286,8 +286,7 @@ namespace Lobo.UnityRuntime
             RenderSettings.ambientLight = new Color(.15f, .16f, .17f);
 
             BuildAdventureWorld();
-            if (_adventureProgress.entryOpened && _adventureEntryDoor != null)
-                _adventureEntryDoor.SetActive(false);
+            ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             BuildAdventureHud();
             _adventureActive = true;
@@ -420,6 +419,36 @@ namespace Lobo.UnityRuntime
 
             AddAdventureLight(new Vector3(-6.5f, 2.7f, 3.2f), new Color(.65f, .78f, 1f), .45f, 8f);
             AddAdventureLight(new Vector3(6.4f, 2.7f, 4.2f), new Color(.97f, .65f, .34f), .6f, 8f);
+        }
+
+        private void ApplyAdventureProgressToWorld()
+        {
+            if (_adventureRoot == null || _adventureProgress == null) return;
+            foreach (var target in _adventureRoot.GetComponentsInChildren<LoboAdventureInteractable>(true))
+            {
+                if (target == null) continue;
+                switch (target.Id)
+                {
+                    case "entry-door":
+                        target.gameObject.SetActive(!_adventureProgress.entryOpened);
+                        break;
+                    case "fuse":
+                        target.gameObject.SetActive(!_adventureProgress.fuseCollected);
+                        break;
+                    case "maintenance-log":
+                        target.gameObject.SetActive(!_adventureProgress.maintenanceLogCollected);
+                        break;
+                    case "cassette":
+                        target.gameObject.SetActive(!_adventureProgress.cassetteCollected);
+                        break;
+                    case "archive-door":
+                        target.gameObject.SetActive(!_adventureProgress.archiveOpened);
+                        break;
+                    case "archive-file":
+                        target.gameObject.SetActive(_adventureProgress.archiveOpened && !_adventureProgress.completed);
+                        break;
+                }
+            }
         }
 
         private void AddAdventureLight(Vector3 localPosition, Color color, float intensity, float range)
