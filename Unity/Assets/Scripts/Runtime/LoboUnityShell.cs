@@ -191,12 +191,15 @@ namespace Lobo.UnityRuntime
             if (_screen == "production-selector" || _screen == "adventure-menu")
             {
                 if(_screen=="adventure-menu" && _office!=null){
-                    float t=_motionReduced?0:Time.unscaledTime;
-                    OfficeLens();CameraComposition(out Vector3 eye,out Vector3 focus);
-                    eye.x+=Mathf.Sin(t*.22f)*.17f;eye.y+=Mathf.Sin(t*.34f)*.04f;
-                    _office.transform.position=eye;
-                    _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
-                    UpdateOfficeSignal();
+                    if(_adventureMenuScene!=null)UpdateAdventureMenuScene();
+                    else{
+                        float t=_motionReduced?0:Time.unscaledTime;
+                        OfficeLens();CameraComposition(out Vector3 eye,out Vector3 focus);
+                        eye.x+=Mathf.Sin(t*.22f)*.17f;eye.y+=Mathf.Sin(t*.34f)*.04f;
+                        _office.transform.position=eye;
+                        _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
+                        UpdateOfficeSignal();
+                    }
                 }
                 if (_width != Screen.width || _height != Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f) ScalePanel();
                 return;
