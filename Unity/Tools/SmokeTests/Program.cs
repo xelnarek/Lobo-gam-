@@ -79,6 +79,26 @@ Check(!neighbors.estateSolved&&LoboAdventureRules.JournalEntries(neighbors).Leng
 Check(!LoboAdventureRules.SecureCarbon(new LoboAdventureProgress(),3),"locked workshop protects the carbon copy");
 Check(!LoboAdventureRules.SecureCarbon(neighbors,2)&&neighbors.garageErrors==1,"wrong key leaves the carbon copy available");
 Check(LoboAdventureRules.SecureCarbon(neighbors,3)&&!LoboAdventureRules.SecureCarbon(neighbors,3)&&!neighbors.estateSolved,"carbon copy is optional and unique");
+var pack=new LoboAdventureProgress();
+LoboAdventureRules.InitializeEstate(pack,false);
+LoboAdventureRules.InitializeCombat(pack);
+Check(!LoboAdventureRules.CanTrackList(pack)&&!LoboAdventureRules.StampReceipt(pack),"empty bag cannot activate scent or exchange");
+LoboAdventureRules.RecordEstateClue(pack,LoboAdventureRules.EstateList);
+Check(LoboAdventureRules.CanTrackList(pack),"shopping list activates scent");
+LoboAdventureRules.RecordEstateClue(pack,LoboAdventureRules.EstateScent);
+Check(!LoboAdventureRules.CanTrackList(pack),"found scarf ends tracking");
+Check(LoboAdventureRules.DiscoverEstateSecret(pack)&&LoboAdventureRules.StampReceipt(pack)&&!LoboAdventureRules.StampReceipt(pack),"courier stamps secret once");
+Check(!LoboAdventureRules.Release(pack,0),"no bypass before generators");
+pack.powerRestored=true;
+Check(!LoboAdventureRules.Release(pack,1)&&!LoboAdventureRules.Release(pack,2),"receipt cannot settle other encounters");
+Check(LoboAdventureRules.Release(pack,0)&&!LoboAdventureRules.Release(pack,0)&&!LoboAdventureRules.CombatCleared(pack),"release technician once");
+var optsBag=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
+var reloadedBag=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(pack,optsBag),optsBag)!;
+Check(reloadedBag.releasedMask==1 && !LoboAdventureRules.CanRelease(reloadedBag,0),"spent receipt survives save roundtrip");
+reloadedBag.garageProof=true;
+Check(LoboAdventureRules.Release(reloadedBag,1)&&LoboAdventureRules.CombatCleared(reloadedBag)&&reloadedBag.releasedMask==3,"two peaceful encounters resolve station");
+Check(!LoboAdventureRules.OpenArchive(reloadedBag),"peaceful route still requires radio");
+Check(LoboAdventureRules.JournalEntries(reloadedBag).Any(line=>line.Contains("jedyną kalkę")),"journal reports lost evidence");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

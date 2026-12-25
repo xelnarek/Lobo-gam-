@@ -34,6 +34,11 @@ namespace Lobo.UnityRuntime
             scroll.style.maxWidth=1050;
             _root.Add(scroll);
 
+            if(screen=="adventure-menu"){
+                scroll.style.maxWidth=760;
+                scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
+                return scroll;
+            }
             var header=Surface(scroll);
             header.style.backgroundColor=new Color(.025f,.045f,.065f,.98f);
             Text(header,"LOBO  /  WYBIERZ PRODUKCJĘ",12,true,Ice);
@@ -83,10 +88,13 @@ namespace Lobo.UnityRuntime
         private void ShowAdventureMenu()
         {
             if (_adventureActive) return;
-            var content=ProductionRoot("adventure-menu","Przygoda 3D",
-                "Samodzielna historia Joanny i Kluski. Postęp głównego LOBO pozostaje nietknięty.");
-            var back=Action(content,"← WYBÓR PRODUKCJI",ShowProductionLauncher);
-            back.style.minHeight=48;
+            var content=ProductionRoot("adventure-menu","","");
+            var nav=new VisualElement();nav.style.flexDirection=FlexDirection.Row;
+            nav.style.alignItems=Align.Center;nav.style.marginBottom=6;content.Add(nav);
+            var brand=Text(nav,"LOBO   /   PRZYGODA 3D",13,true,Ice);
+            brand.style.flexGrow=1;brand.style.marginBottom=0;
+            var back=AdventureAction(nav,"← WRÓĆ",ShowProductionLauncher);
+            back.style.minHeight=40;back.style.flexShrink=0;
             DrawAdventureEntry(content);
             PublishProductionSelection(content,"adventure-menu",back,null);
         }

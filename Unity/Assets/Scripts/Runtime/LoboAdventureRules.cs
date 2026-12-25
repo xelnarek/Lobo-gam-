@@ -24,6 +24,9 @@ namespace Lobo.UnityRuntime
         public bool estateMotherSeen;
         public bool estateClockSeen;
         public bool estateSecretFound;
+        public bool courierStamped;
+        public bool trackingList;
+        public int releasedMask;
         public int neighborhoodClues;
         public bool garageUnlocked;
         public bool garageProof;
@@ -85,6 +88,30 @@ namespace Lobo.UnityRuntime
         public static bool DiscoverEstateSecret(LoboAdventureProgress progress){
             if(progress==null||progress.estateSecretFound)return false;
             progress.estateSecretFound=true;return true;
+        }
+
+        public static bool StampReceipt(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateSecretFound || p.courierStamped || p.finaleStarted || (p.defeatedMask&1)!=0)return false;
+            p.courierStamped=true;return true;
+        }
+
+        public static bool CanTrackList(LoboAdventureProgress p)
+            => p!=null && !p.estateSolved && (p.estateClues&(EstateList|EstateScent))==EstateList;
+
+        // releasedMask is a subset of resolved encounters. Never regenerate spent proof on load.
+        public static bool CanRelease(LoboAdventureProgress p,int index)
+        {
+            if(p==null || index<0 || index>1 || !p.combatInitialized || !p.powerRestored ||
+               p.completed || p.finaleStarted || ((p.defeatedMask|p.releasedMask)&(1<<index))!=0)return false;
+            return index==0 ? p.courierStamped : p.garageProof;
+        }
+
+        public static bool Release(LoboAdventureProgress p,int index)
+        {
+            if(!CanRelease(p,index) || !MarkDefeated(p,index))return false;
+            p.releasedMask|=1<<index;
+            return true;
         }
 
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
@@ -153,13 +180,14 @@ namespace Lobo.UnityRuntime
             if((progress.estateClues&EstateScent)!=0)entries.Add("Kluska rozpoznała szal Piotra; trop prowadzi do bramy stacji.");
             if(progress.estateMotherSeen)entries.Add("Teściowa: Piotruś pojawił się przy placu ok. 19:10.");
             if(progress.estateClockSeen)entries.Add("Zegar przy huśtawce: 19:10. Niezależne potwierdzenie godziny.");
-            if(progress.estateSecretFound)entries.Add("Sekret osiedla: Paragon 0000 — zakup: 1 godzina czasu. Wydano: 0 minut. Odbiór w administracji.");
+            if((progress.releasedMask&1)!=0)entries.Add("Technik odzyskał godzinę. Po raz pierwszy od trzydziestu lat poszedł do domu o czasie.");
+            else if(progress.courierStamped)entries.Add("Zenek podbił paragon 0000. Oddaj go Cieniowi technika na stacji.");
+            else if(progress.estateSecretFound)entries.Add("Sekret osiedla: Paragon 0000 — zakup: 1 godzina czasu. Wydano: 0 minut. Odbiór w administracji.");
             if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel: pierwsza część numeru to 05; Piotr skierował się do garażu Michała.");
             if((progress.neighborhoodClues&NeighborhoodNeighbor)!=0)entries.Add("Sąsiad: zegar na skrzynce przy garażu pokazywał 17. Druga część numeru: 17.");
             if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
-            if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
-            if((progress.finaleClues&FinaleReceipt)!=0)entries.Add("Kwit Piotra nr 217.");
-            if((progress.finaleClues&FinaleRule)!=0)entries.Add("Procedura zwrotu godziny: R-60.");
+            if((progress.releasedMask&2)!=0)entries.Add("Strażnik zabrał jedyną kalkę jako dowód zaległych nadgodzin.");
+            else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");
@@ -344,7 +372,7 @@ namespace Lobo.UnityRuntime
             if (!progress.maintenanceLogCollected) return "Odszukaj dziennik konserwatora.";
             if (!progress.cassetteCollected) return "Znajdź kasetę z ostatnim nagraniem.";
             if (!progress.radioTuned) return "Uruchom radio i ustaw częstotliwość z akt.";
-            if (!CombatCleared(progress)) return "Odeprzyj oba Cienie stacji, aby odblokować archiwum.";
+            if (!CombatCleared(progress)) return "Otwórz torbę przy Cieniach lub odeprzyj ich ataki.";
             if (!progress.archiveOpened) return "Otwórz archiwum po odebraniu sygnału.";
             return "Zabezpiecz dokument z archiwum.";
         }

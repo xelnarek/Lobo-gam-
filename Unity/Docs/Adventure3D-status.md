@@ -51,3 +51,14 @@ Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844
 - Lokalnie 381 kontroli C# oraz kontrola struktury. Smoke Chrome rozszerzony o ponowne otwarcie zapisu po rozmowie z Haliną. Pełne przejście kampanii, aparat fizyczny i stabilne FPS niepotwierdzone. Priorytet po wdrożeniu to test stacja → urząd i dalsza rozbudowa sklepu.
 
 **Budżet WebGL.** Pierwszy build PR 60 przekroczył 30 MiB (31 514 482 B). Siedem rigów CC0 używa teraz wyłącznie atlasów AdventureMaterials ładowanych przez AdventureModelMotion. Usunięto niewykorzystywane tekstury z GLB. Dane siatek, UV, szkieletów i animacji sprawdzone bajt po bajcie. Build kontroluje obecność atlasów.
+
+### Adventure 3D • Torba i nocna zmiana
+- Menu z wektorową panoramą osiedla, priorytetem wznowienia oraz rozwijanym wyborem jakości. Krótsze opisy, elastyczne przyciski dotykowe i działania zależne od obiektu.
+- Torba (I lub dotyk) i tropy. Lista pozwala prowadzić Kluskę po zapachu. Paragon 0000 z pieczątką Zenka oraz jedyna kalka z warsztatu umożliwiają dwa pokojowe spotkania przy stacji. Wymagane są bliskość i widoczność. Oddanie kalki zmienia epilog, także w zapisach v1. NPC reagują na odpowiedzi, powtarzane animacje korzystają z pamięci podręcznej. Blat ma teksturę desek z projektu, szafki mają metaliczne wykończenie.
+- 392 kontrole C# i verify-unity-structure OK. Dodano do testu WebGL otwarcie torby po zabraniu listy. Wynik WebGL i publikacji w GitHub Actions dla danego SHA. Nadal do ręcznej weryfikacji pełna ścieżka pokojowa i FPS na fizycznym telefonie.
+
+### Korekta kompilacji Unity 6.6
+PR61: CS0619 (GetInstanceID API wycofane) i CS0136 (powtórzona nazwa zmiennej dir). Faza animacji ma teraz niezależny prosty licznik, kierunek odwrotu ma osobną nazwę. Bez zmiany logiki walki, grafiki ani budżetu; wymaga ponownego WebGL CI.
+
+### Rzeczywisty test finału 78663e1 (16:30)
+W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syntetyczny stary zapis ukończonej stacji (format odczytany z prawdziwego zapisu testowego; nie dotykano konta użytkownika). Rzeczywiste dojście, tap kwitu, rozmowa urzędniczki, odpowiedź, trop Kluski i 3/3 poszlaki potwierdzone. Test zatrzymał się na terminalu: panel cofnięty za podstawę blokował raycast. Zmieniono całą bryłę podstawy na interaktywny terminal i wysunięto dekoracyjny panel, bez zmiany zagadki. Po reintegracji przetestować przejście przez bramkę i wybór finału.
