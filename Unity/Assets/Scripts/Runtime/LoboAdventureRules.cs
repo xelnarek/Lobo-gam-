@@ -26,6 +26,8 @@ namespace Lobo.UnityRuntime
         public bool estateSecretFound;
         public int neighborhoodClues;
         public bool garageUnlocked;
+        public bool garageProof;
+        public int garageErrors;
         // Station completion stays compatible with existing v1 saves.
         public bool finaleStarted;
         public int finaleClues;
@@ -103,6 +105,14 @@ namespace Lobo.UnityRuntime
             progress.garageUnlocked=true;return true;
         }
 
+        public static bool SecureCarbon(LoboAdventureProgress state,int hook)
+        {
+            if(state==null || !state.garageUnlocked || state.garageProof || state.finaleStarted)return false;
+            if(hook!=3){state.garageErrors=Math.Min(99,state.garageErrors+1);return false;}
+            state.garageProof=true;
+            return true;
+        }
+
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
         public const int AllEstateClues=31;
 
@@ -147,7 +157,9 @@ namespace Lobo.UnityRuntime
             if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel: pierwsza część numeru to 05; Piotr skierował się do garażu Michała.");
             if((progress.neighborhoodClues&NeighborhoodNeighbor)!=0)entries.Add("Sąsiad: zegar na skrzynce przy garażu pokazywał 17. Druga część numeru: 17.");
             if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
-            if(progress.garageUnlocked)entries.Add("Garaż Michała: Piotr zostawił potwierdzenie odbioru zagubionej godziny w administracji. Kierunek: stacja nadawcza.");
+            if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
+            if((progress.finaleClues&FinaleReceipt)!=0)entries.Add("Kwit Piotra nr 217.");
+            if((progress.finaleClues&FinaleRule)!=0)entries.Add("Procedura zwrotu godziny: R-60.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

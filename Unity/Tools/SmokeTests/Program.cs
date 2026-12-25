@@ -76,6 +76,9 @@ Check(!LoboAdventureRules.RecordNeighborhoodClue(neighbors,4),"neighborhood clue
 Check(!LoboAdventureRules.UnlockGarage(neighbors,1)&&!neighbors.garageUnlocked,"wrong garage cipher rejected");
 Check(LoboAdventureRules.UnlockGarage(neighbors,0)&&!LoboAdventureRules.UnlockGarage(neighbors,0),"garage rewards once");
 Check(!neighbors.estateSolved&&LoboAdventureRules.JournalEntries(neighbors).Length==4,"optional puzzle does not bypass main investigation");
+Check(!LoboAdventureRules.SecureCarbon(new LoboAdventureProgress(),3),"locked workshop protects the carbon copy");
+Check(!LoboAdventureRules.SecureCarbon(neighbors,2)&&neighbors.garageErrors==1,"wrong key leaves the carbon copy available");
+Check(LoboAdventureRules.SecureCarbon(neighbors,3)&&!LoboAdventureRules.SecureCarbon(neighbors,3)&&!neighbors.estateSolved,"carbon copy is optional and unique");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

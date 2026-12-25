@@ -76,13 +76,16 @@ namespace Lobo.UnityRuntime
             // The camera is under the player, and the dog is its own root child.
             // Retire old geometry, triggers, lights and characters as a group.
             foreach(Transform child in _adventureRoot.transform)
-                if(child.gameObject!=_adventurePlayer&&child.gameObject!=_adventureKluska)child.gameObject.SetActive(false);
+                if(child.gameObject!=_adventurePlayer && child.gameObject!=_adventureKluska){
+                    child.gameObject.SetActive(false);Destroy(child.gameObject);
+                }
+            _shutter=null;
             _estateActors.Clear();_estateSigns.Clear();_estateSwing=null;_adventureClueTargets.Clear();
             _adventureFocus=null;_adventureDogSniffing=false;_adventureLastDogAlert="";
             BuildFinaleOffice();
             _adventureController.enabled=false;
             _adventurePlayer.transform.localPosition=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
-            _adventureController.enabled=true;_adventureYaw=0;_adventureVerticalVelocity=0;
+            _adventureController.enabled=true;_adventureYaw=0;_adventurePitch=13;_adventureVerticalVelocity=0;
             _adventurePlayer.transform.localRotation=Quaternion.identity;
             _adventureKluska.transform.position=_adventurePlayer.transform.position+new Vector3(-.75f,0,-.9f);
             if(_office!=null){_office.transform.localPosition=_adventureCameraOffset;_office.transform.localRotation=Quaternion.Euler(13,0,0);}
@@ -146,6 +149,8 @@ namespace Lobo.UnityRuntime
             Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
             bool report=_adventureProgress.finaleEnding==1;
             Text(_adventureModal,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14,false,Color.white);
+            if(_adventureProgress.garageProof)Text(_adventureModal,report?
+                "Kalka z garażu rozstrzyga spór. Cała klatka odzyskuje potrącone godziny. Halina swoją oddaje wnukowi.":"W domu Piotr chowa kalkę pod obrusem. Rano na wycieraczce leży kolejny rachunek za czas.",14,false,Ice);
             Text(_adventureModal,report?"FINAŁ: CZAS DLA WSZYSTKICH":"FINAŁ: WRACAMY DO DOMU",12,true,Ice);
             NightVoice(report?"Piotr odnaleziony. Raport trafił do mieszkańców.":"Piotr odnaleziony. Asia i Kluska wracają do domu.");
             SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true);

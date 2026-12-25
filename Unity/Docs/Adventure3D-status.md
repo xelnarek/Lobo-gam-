@@ -44,3 +44,8 @@ Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844
 - Piotr: darmowy model CC0 Grab3D, Blender, rig, tekstura 512px, bez prywatnej fotografii. Testy domenowe sprawdzają blokady, poszlaki, błędny formularz, dwa zakończenia i migrację.
 - To implementacja w kodzie; **nieopublikowana, Unity WebGL oraz rzeczywista grywalność od stacji do finału wymagają weryfikacji**. Nie scalać na aktywny build etapu 1.
 - Pozostałe rozszerzenia sklepu i garażu, animacja, większa różnorodność fabuły oraz wydajność nadal w backlogu. Nie przedstawiać tego jako kompletnej całej kampanii przed testami.
+
+## Etap 2b — warsztat i kontynuacja do urzędu
+- Połączono kod 3355bac z aktualnym osiedlem. Ruchoma brama, stół i tablica sześciu kluczy, ślad dla Kluski i opcjonalna kalka mająca wpływ na epilog. Warsztat powstaje po odblokowaniu. Po przejściu do urzędu usuwane są obiekty poprzedniej lokacji.
+- Profile Niskie / Średnie / Wysokie / Ultra w menu przygody. Limit na telefonie, redukcja rozdzielczości po dwóch słabych oknach pomiaru, przywrócenie preferencji poza przygodą. Built-in pozostaje ze względu na materiały Standard i WebGL.
+- Lokalnie 381 kontroli C# oraz kontrola struktury. Smoke Chrome rozszerzony o ponowne otwarcie zapisu po rozmowie z Haliną. Pełne przejście kampanii, aparat fizyczny i stabilne FPS niepotwierdzone. Priorytet po wdrożeniu to test stacja → urząd i dalsza rozbudowa sklepu.

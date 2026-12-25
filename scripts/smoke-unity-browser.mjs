@@ -91,6 +91,11 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
 
   await clickVisible('loboAdventureExit');await scene('production-selector');
+  await clickVisible('loboAdventure');await scene('adventure-menu');
+  await clickVisible('loboAdventureResume');await scene('adventure-active');
+  await page.waitForFunction(()=>{const d=document.documentElement.dataset;return (Number(d.loboEstateClues)&3)===3 && Number(d.loboAdventurePlayerX)<-3;},{},{timeout:20000});
+  await clickVisible('loboAdventureExit');await scene('production-selector');
+  console.log('Actual Adventure 3D: resume restores both clues and witness position.');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
