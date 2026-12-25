@@ -358,6 +358,19 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,false,true,false),"private ballot 
 Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interrogation blocks replay");
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
 
+// A photograph alone is not evidence; old one-angle click-through must fail.
+var interactive=new LoboNightCase();
+Check(!interactive.Photograph(LoboNightCase.Tape,0),"unexamined tape cannot be registered by a photo");
+Check(!interactive.TuneRecorder(0) && interactive.TuneRecorder(1) && interactive.Photograph(0,0),"recorder requires selecting the matching audio segment");
+Check(!interactive.VerifyInvoice(2) && interactive.OpenKit() && !interactive.VerifyInvoice(0) && interactive.VerifyInvoice(2),"medical kit requires opening and identifying the invoice");
+Check(interactive.Photograph(1,0) && interactive.Pending && !interactive.MoveTo(1),"alarm interrupts movement");
+Check(interactive.Respond(true) && !interactive.SweepTorch(1) && interactive.MoveTo(1) && !interactive.SweepTorch(0) && interactive.SweepTorch(1),"spatial trace requires correct corridor target");
+Check(!interactive.Photograph(3,0) && !interactive.TestClock(90,0) && !interactive.TestClock(0,45) && interactive.TestClock(0,0),"clock requires actual underside alignment");
+Check(interactive.Photograph(2,0) && interactive.Photograph(3,0),"each investigated prop can be documented");
+var legacy=new LoboNightCase{photos=1};
+Check(legacy.Valid && legacy.IsPrepared(0) && !legacy.CanPhotograph(0) && !legacy.IsPrepared(1),"old captured evidence preserved without unlocking other props");
+var early=new LoboNightCase();early.TuneRecorder(1);early.Photograph(0,0);early.OpenKit();early.VerifyInvoice(2);early.Photograph(1,0);early.Respond(true);early.Compare(0,1);early.Interview(-1);
+Check(early.CanFileIncomplete && early.Submit(0,1) && early.verdict==2 && early.earlyReport && early.Valid && !early.Has(2),"skipping spatial clue gives materially incomplete court result");
 foreach(int variant in new[]{0,1})
 foreach(bool save in new[]{false,true})
 foreach(bool anger in new[]{false,true})
@@ -366,9 +379,10 @@ foreach(int reason in new[]{0,1,2})
 {
     var night=new LoboNightCase { variant=variant };
     if(night.Submit(0,1) || night.Photograph(0,90) || night.Photograph(3,float.NaN)) throw new Exception("Premature action");
-    if(!night.Photograph(1,0) || night.Photograph(1,0) || !night.Photograph(0,12) || !night.Pending ||
+    if(!night.OpenKit() || !night.VerifyInvoice(2) || !night.TuneRecorder(1) ||
+       !night.Photograph(1,0) || night.Photograph(1,0) || !night.Photograph(0,12) || !night.Pending ||
        night.Photograph(2,0) || !night.Respond(save) || night.Respond(!save)) throw new Exception("Dispatch");
-    night.Photograph(2,-32);
+    if(!night.MoveTo(1) || !night.SweepTorch(night.ScanTarget) || !night.Photograph(2,-32)) throw new Exception("Physical corridor trace");
     night.Compare(1,2); night.Compare(2,1); night.Compare(2,0);
     night.Interview(-1);
     if(anger){night.Interview(-2);night.Interview(0);}

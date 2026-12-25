@@ -15,6 +15,10 @@ namespace Lobo.UnityRuntime
         private LoboNightCase _night;
         private string[] _nightFacts;
         private int _item,_first=-1,_person,_reason;
+        private int _nightToolChoice=-1;
+        private readonly Button[] _nightToolTags=new Button[3];
+        private Button _nightStartControl;
+        private string _nightPublishedState="";
         private string _reply="";
         private static Color Ink => new Color(.028f,.055f,.092f,.95f);
         private static Color Gold => new Color(1,.72f,.33f);
@@ -25,6 +29,8 @@ namespace Lobo.UnityRuntime
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboDeviceVoice(string line,float volume,float speed);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebSceneReady(string state,float x,float y);
         #endif
 
         private void NightVoice(string line="")
@@ -75,7 +81,7 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<4;i++){ if(_nightPrints[i]!=null) Destroy(_nightPrints[i]); _nightPrints[i]=null; }
         }
 
-        private const string Opening="Pola nadawała z zakładu pogrzebowego. Na antenie zostało tylko pukanie. Zbadaj rzeczy w reżyserce.";
+        private const string Opening="Pola nadawała z zakładu pogrzebowego. Na antenie zostało tylko pukanie. Zbadaj nagranie i apteczkę w studiu. Korytarz prowadzi do chłodni.";
         private const string Alarm="Pukanie z chłodni. Ktoś kasuje też serwer. Jeden patrol. Dokąd go wysyłasz?";
         private void NightStart()
         {
@@ -204,7 +210,7 @@ namespace Lobo.UnityRuntime
                     if(!saved)NightExit(0,true);
                     else NightGo(_night.Closed?NightPage.End:_night.Pending?NightPage.Radio:NightPage.Desk);
                 },saved&&!_night.Closed);
-            NightButton(col,"Nowa gra    /    Martwa antena",()=>{
+            _nightStartControl=NightButton(col,"Nowa gra    /    Martwa antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
             NightButton(col,"Tryby i scenariusze",()=>NightExit(0));
@@ -220,9 +226,11 @@ namespace Lobo.UnityRuntime
         private void DrawNight()
         {
             _root.Clear();
+            _nightStartControl=null;_nightPublishedState="";
             _body=null; _mast=_menuNav=_menuFooter=_gameNav=_tourBar=null;
             _tourButton=null;
             _grab=-1;
+            for(int i=0;i<3;i++)_nightToolTags[i]=null;
             _angleHint=null;
             _cameraTrigger=null;
             _nightPerf=null;
@@ -251,13 +259,15 @@ namespace Lobo.UnityRuntime
             title.style.flexGrow=1;
             _nightPerf=NightText(head,"",11,Ice);
             _nightPerf.style.marginRight=6;
-            if(!ShortNight && NW>=510)NightText(head,"STUDIO   B     /     02:19",13,Ice,true);
+            if(!ShortNight && NW>=510)NightText(head,_night.zone==0?"STUDIO B / 02:19":"KORYTARZ / 02:19",13,Ice,true);
             if(field)
             {
                 for(int i=0;i<4;i++)
                 {
                     int id=i;
-                    var tag=NightButton(_root,"",()=>{_item=id;_spin=_pitch=0;NightGo(NightPage.Detail);});
+                    _nightTags[i]=null;
+                    if(!_night.InZone(id))continue;
+                    var tag=NightButton(_root,"",()=>{_item=id;_spin=_pitch=0;_nightToolChoice=-1;NightGo(NightPage.Detail);});
                     tag.style.position=Position.Absolute;
                     tag.style.width=130;tag.style.height=108;
                     tag.style.backgroundColor=Color.clear;
@@ -275,11 +285,15 @@ namespace Lobo.UnityRuntime
                 var desk=NightPanel(true);
                 string cue=!_night.alarm?Opening:!_night.Ready?"Sprawdź, co łączy głos Poli, przelewy i zamek.":
                     !_night.asked?"Zadzwoń do portiera. Sprawdź jego wersję.":_night.links==0?"Zestaw dwa ślady na tablicy.":"Odtwórz kolejność zdarzeń i wskaż sprawcę.";
-                NightText(desk,cue,ShortNight?13:15,Color.white);
+                NightText(desk,(_night.zone==0?"STUDIO B":"KORYTARZ / CHŁODNIA")+"  •  "+NightEvidenceCount()+"/4 dowodów",12,Ice,true);
+                NightText(desk,_reply!=""?_reply:cue,ShortNight?13:15,Color.white);
+                var locations=NightRow(desk);
+                NightButton(locations,"Studio B",()=>MoveNight(0),_night.zone==0).SetEnabled(_night.zone!=0&&!_night.Pending);
+                NightButton(locations,"Korytarz",()=>MoveNight(1),_night.zone==1).SetEnabled(_night.zone!=1&&!_night.Pending);
                 var actions=NightRow(desk);
                 NightButton(actions,"Telefon",()=>NightGo(NightPage.Witness));
                 NightButton(actions,"Tablica",()=>NightGo(NightPage.Board));
-                NightButton(actions,_night.playback?"Raport":"Oś czasu",()=>NightGo(_night.playback?NightPage.Suspect:NightPage.Timeline),_night.Ready);
+                NightButton(actions,_night.playback?"Raport":_night.CanFileIncomplete?"Raport wstępny":"Oś czasu",()=>NightGo(_night.playback||_night.CanFileIncomplete?NightPage.Suspect:NightPage.Timeline),_night.Ready);
                 return;
             }
             var panel=NightPanel(detail || _page==NightPage.Replay);
@@ -296,15 +310,7 @@ namespace Lobo.UnityRuntime
                         NightButton(row,"Odsłuchaj",()=>NightVoice(_nightFacts[_item]));
                         NightButton(row,"Tablica",()=>{_first=_item;NightGo(NightPage.Board);},true);
                     }
-                    else
-                    {
-                        _angleHint=NightText(panel,"Obróć na spód",14,Ice,true);
-                        Say("Przeciągnij w bok lub obróć krokami. Złap ostrość i zrób zdjęcie.");
-                        var row=NightRow(panel);
-                        NightButton(row,"Obróć 45°",()=>{_spin+=45;_pitch=0;});
-                        _cameraTrigger=NightButton(row,"Zrób zdjęcie",NightPhoto,true);
-                        _cameraTrigger.SetEnabled(false);
-                    }
+                    else DrawNightTool(panel);
                     break;
                 case NightPage.Radio:
                     Kicker("PILNE    /    CENTRALA");
@@ -367,7 +373,8 @@ namespace Lobo.UnityRuntime
                     NightButton(panel,"Przejdź do raportu",()=>NightGo(NightPage.Suspect),true);
                     break;
                 case NightPage.Suspect:
-                    Kicker("RAPORT    /    01");
+                    Kicker(_night.CanFileIncomplete?"RAPORT WSTĘPNY / RYZYKO":"RAPORT    /    01");
+                    if(_night.CanFileIncomplete)Say("Brakuje kluczowego śladu z korytarza. Możesz jednak podpisać raport, biorąc odpowiedzialność za luki.");
                     if(!_night.asked || _night.links==0){Say("Potrzebujesz rozmowy z portierem i analizy pary zdjęć.");NightButton(panel,"Studio",Studio);break;}
                     Say("Kto zamknął Polę w chłodni?");
                     for(int i=0;i<3;i++){int id=i;NightButton(panel,People[i],()=>{_person=id;NightGo(NightPage.Reason);});}
@@ -389,11 +396,117 @@ namespace Lobo.UnityRuntime
                     Kicker("KONIEC    /    "+new[]{"","BŁĘDNY AKT","LUKA W AKTACH","CENA DOWODU","POWRÓT NA ANTENĘ"}[_night.verdict]);
                     Say(new[]{"","Niewłaściwe oskarżenie. Zakład oferuje ci rabat rodzinny.","Trafna hipoteza. Brak spójnej dokumentacji, potwierdzenia lub wiarygodnej chronologii. Sąd oddala sprawę.","Kopia ocalała. Zapadł wyrok. Pola wróciła do zdrowia po miesiącu.","Pola nadaje wyrok na żywo. Portier prosi o zmianę głosu. Na bardziej uczciwy."}[_night.verdict]);
                     Say(People[_night.variant]+" zamyka Polę, by ukryć wyłudzenia. Ten sam podpis na przelewach i ryglu. Taśma podważa alibi.");
+                    if(_night.earlyReport)Say("Raport złożony przed oględzinami korytarza. Niezabezpieczony ślad nie mógł zostać wykorzystany przez sąd.");
                     if(_night.verdict<3)Say(_night.rescued?"Pola ocalała. Serwer skasowano.":"Kopia ocalała. Pola trafiła na intensywną terapię.");
                     NightButton(panel,"Menu główne",NightHome,true);
                     break;
             }
-            if(detail && _reply!="")Kicker(_reply);
+            if(detail && _reply!="" && (_item!=LoboNightCase.Tape || _night.IsPrepared(_item)))Kicker(_reply);
+        }
+
+        // A read-only readiness signal for release smoke tests; coordinates identify
+        // only already-visible local solo controls, never hidden clues or roles.
+        private void PublishNightFrame()
+        {
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            if(Time.unscaledTime-_cut<.55f)return;
+            string state=_page==NightPage.Home?"night-home":_page==NightPage.Desk?"night-desk-"+CurrentNightZone:_page==NightPage.Detail?"night-detail-"+_item:"night-"+_page;
+            if(_nightPublishedState==state)return;
+            Button target=_page==NightPage.Home?_nightStartControl:_page==NightPage.Desk?_nightTags[CurrentNightZone*2]:null;
+            float x=-1,y=-1;
+            if(target!=null){var b=target.worldBound;if(b.width<10 || b.height<10)return;x=b.center.x/Mathf.Max(1,NW);y=b.center.y/Mathf.Max(1,NH);if(x<=0||x>=1||y<=0||y>=1)return;}
+            _nightPublishedState=state;LoboWebSceneReady(state,x,y);
+            #endif
+        }
+
+        private int NightEvidenceCount()
+        {
+            int count=0;for(int i=0;i<4;i++)if(_night.Has(i))count++;return count;
+        }
+
+        private void MoveNight(int zone)
+        {
+            if(_night.MoveTo(zone))NightGo(NightPage.Desk,zone==0?"Studio B. Pola zostawiła ostatnie nagranie.":"Korytarz. Drzwi chłodni zamknięte, na metalu ślady dyżuru.");
+        }
+
+        private void DrawNightTool(VisualElement panel)
+        {
+            if(_night.IsPrepared(_item))
+            {
+                NightText(panel,"USTALENIE / ZABEZPIECZ DOWÓD",12,Ice,true);
+                NightText(panel,_nightFacts[_item],ShortNight?14:16,Color.white);
+                NightButton(panel,"Zapisz w aktach / zdjęcie",NightPhoto,true);
+                return;
+            }
+            switch(_item)
+            {
+                case LoboNightCase.Tape:
+                    NightText(panel,"ANALIZATOR TAŚMY / 3 FRAGMENTY",12,Ice,true);
+                    NightText(panel,"Szukaj dwóch impulsów i niskiego tonu agregatu. Przesłuchaj fragmenty i wskaż zapis odpowiadający opisowi.",14,Color.white);
+                    var waveform=NightRow(panel);
+                    int[][] waves={new[]{2,3,7,3,2,4,2,3},new[]{2,9,2,9,2,5,5,5},new[]{7,7,5,6,6,5,8,7}};
+                    for(int i=0;i<3;i++)
+                    {
+                        int index=i;
+                        var segment=NightButton(waveform,"",()=>{
+                            _nightToolChoice=index;
+                            if(index==1)_audio?.Knock(_fieldRoot.transform.position+new Vector3(0,1,1));
+                            NightGo(NightPage.Detail,new[]{"Fragment A: rozmowa o dostawie.","Fragment B: dwa impulsy, niski ciągły dźwięk.","Fragment C: szum i muzyka z radia, bez impulsów."}[index]);
+                        },_nightToolChoice==i);
+                        segment.style.flexBasis=0;segment.style.height=60;
+                        var bars=NightRow(segment);bars.pickingMode=PickingMode.Ignore;bars.style.justifyContent=Justify.Center;
+                        foreach(int amp in waves[i]){
+                            var bar=new VisualElement{pickingMode=PickingMode.Ignore};bar.style.width=3;bar.style.height=amp*2;bar.style.marginRight=2;bar.style.backgroundColor=_nightToolChoice==i?Ink:Ice;bars.Add(bar);
+                        }
+                    }
+                    NightText(panel,_reply==""?"Wybierz fragment fali dźwiękowej.":_reply,13,Color.white);
+                    NightButton(panel,"Zidentyfikuj sygnał",()=>{bool ok=_night.TuneRecorder(_nightToolChoice);NightGo(NightPage.Detail,ok?"Zapis zgodny z opisem.":"Brak zgodności. Sprawdź pozostałe fragmenty.");},true).SetEnabled(_nightToolChoice>=0);
+                    break;
+                case LoboNightCase.Kit:
+                    NightText(panel,"APTECZKA / KIESZEŃ DOKUMENTÓW",12,Ice,true);
+                    if(!_night.kitOpened)
+                    {
+                        NightText(panel,"Otwórz boczną kieszeń. Zawartość rozłóż na blacie.",14,Color.white);
+                        NightButton(panel,"Otwórz kieszeń",()=>{if(_night.OpenKit())NightGo(NightPage.Detail);},true);
+                    }
+                    else
+                    {
+                        NightText(panel,"Wybierz dokument, który nie pasuje do działalności zakładu. Trzy kartki na blacie są odrębnymi obiektami.",14,Color.white);
+                        AddNightToolTags(new[]{"Dostawa / 01:53","Dyżur / 02:00","Faktura / 02:06"},i=>{
+                            _nightToolChoice=i;bool ok=_night.VerifyInvoice(i);
+                            NightGo(NightPage.Detail,ok?"Kremacja żywego klienta. Faktura nie może być prawdziwa.":"Dokument prawidłowy. Szukaj sprzeczności.");
+                        });
+                    }
+                    break;
+                case LoboNightCase.Torch:
+                    NightText(panel,"LATARKA / PRZESZUKANIE RYGLA",12,Ice,true);
+                    NightText(panel,"Oświetl trzy miejsca przy drzwiach. Tylko jeden punkt kryje wydruk z zamka.",14,Color.white);
+                    AddNightToolTags(new[]{"LEWY","ŚRODEK","PRAWY"},i=>{
+                        _nightToolChoice=i;bool ok=_night.SweepTorch(i);
+                        NightGo(NightPage.Detail,ok?"Pod światłem widoczny wydruk z rejestru rygla.":"Nie ma śladu. Przesuń wiązkę dalej.");
+                    });
+                    break;
+                default:
+                    _angleHint=NightText(panel,"Obejrzyj mechanizm zegara",14,Ice,true);
+                    NightText(panel,"Obróć budzik na spód, wyrównaj pion i sprawdź sprężynę. Złamany mechanizm obala fałszywą godzinę.",14,Color.white);
+                    var row=NightRow(panel);
+                    NightButton(row,"Obróć 45°",()=>{_spin+=45;_pitch=0;});
+                    _cameraTrigger=NightButton(row,"Sprawdź sprężynę",()=>{
+                        if(_night.TestClock(Mathf.DeltaAngle(_spin,180),_pitch))NightGo(NightPage.Detail,"Sprężyna nie pracuje. Godzina jest fałszywym tropem.");
+                    },true);_cameraTrigger.SetEnabled(false);
+                    break;
+            }
+        }
+
+        private void AddNightToolTags(string[] labels,Action<int> inspect)
+        {
+            for(int i=0;i<3;i++)
+            {
+                int index=i;
+                var tag=NightButton(_root,labels[i],()=>inspect(index),_nightToolChoice==i);
+                tag.style.position=Position.Absolute;tag.style.width=104;tag.style.height=48;
+                tag.style.fontSize=12;_nightToolTags[i]=tag;
+            }
         }
 
         private void NightGrid(VisualElement parent,Func<int,bool> available,Action<int> choose,int selected=-1)

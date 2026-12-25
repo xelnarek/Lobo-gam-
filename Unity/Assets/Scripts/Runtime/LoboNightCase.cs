@@ -8,6 +8,8 @@ namespace Lobo.UnityRuntime
     {
         public const int Tape=0, Kit=1, Torch=2, Clock=3;
         public int version=1, variant, photos, links, tests=3, pressure, order, errors;
+        public int zone, prepared;
+        public bool kitOpened, earlyReport;
         public bool asked, statement, alarm, rescued, protectedCopy, playback;
         public int verdict, accused=-1, motive=-1;
 
@@ -15,19 +17,46 @@ namespace Lobo.UnityRuntime
         public bool LostWitness => pressure>=2 && !statement;
         public bool Has(int i) => i>=0 && i<4 && (photos & (1<<i))!=0;
         public bool Ready => (photos&7)==7 && alarm;
+        public bool CanFileIncomplete => !Ready && alarm && asked && links!=0 && !Closed;
+        public static int ZoneOf(int id) => id<2 ? 0 : 1;
+        public bool InZone(int id) => id>=0 && id<4 && ZoneOf(id)==zone;
+        public bool IsPrepared(int id) => id>=0 && id<4 && ((prepared|photos)&(1<<id))!=0;
+        public bool CanPhotograph(int id) => !Closed && !Pending && InZone(id) && IsPrepared(id) && !Has(id);
+        public bool MoveTo(int target)
+        {
+            if(Closed || Pending || target<0 || target>1 || target==zone)return false;
+            zone=target; return true;
+        }
+        private bool CanInspect(int id) => !Closed && !Pending && InZone(id) && !Has(id) && !IsPrepared(id);
+        private bool MarkPrepared(int id)
+        {
+            if(!CanInspect(id))return false;
+            prepared|=1<<id;return true;
+        }
+        // Different evidence, different rules. Selecting a card is never sufficient.
+        public bool TuneRecorder(int segment) => segment==1 && MarkPrepared(Tape);
+        public bool OpenKit()
+        {
+            if(!CanInspect(Kit) || kitOpened)return false;
+            kitOpened=true;return true;
+        }
+        public bool VerifyInvoice(int document) => kitOpened && document==2 && MarkPrepared(Kit);
+        public int ScanTarget => variant==0 ? 1 : 2;
+        public bool SweepTorch(int target) => target==ScanTarget && MarkPrepared(Torch);
+        public bool TestClock(float angle,float pitch) => Math.Abs(angle)<=32 && Math.Abs(pitch)<30 && MarkPrepared(Clock);
         public bool Pending => !alarm && (photos & (photos-1))!=0;
         public string Initials => variant==0 ? "I.K." : "O.W.";
         public string Other => variant==0 ? "O.W." : "I.K.";
         public string[] Facts => new[]{
             "02:14  /  Głos Poli na taśmie. „Oddaj faktury za fikcyjne kremacje!” Potem dwa sygnały zamka i odgłos agregatu.",
             "02:06  /  W apteczce kopia faktur za kremacje żywych klientów. Przelewy na konto "+Initials+" Zlecenia podpisał dyrektor.",
-            "02:17  /  Pod baterią wydruk z zamka. Chłodnia B, rygiel zewnętrzny. Karta "+Initials+" Posiadacz potwierdził odciskiem palca.",
+            "02:17  /  Latarka ujawniła odłożony wydruk z zamka. Chłodnia B, rygiel zewnętrzny. Karta "+Initials+" Posiadacz potwierdził odciskiem palca.",
             "01:40  /  Budzik miał potwierdzić godzinę śmierci. Sprężyna pękła w marcu. Dziś jest listopad."
         };
 
         public bool Photograph(int id, float backAngle)
         {
-            if(Closed || Pending || id<0 || id>3 || Has(id) || !(Math.Abs(backAngle)<=32)) return false;
+            if(!CanPhotograph(id) || float.IsNaN(backAngle) || float.IsInfinity(backAngle)) return false;
             photos |= 1<<id;
             return true;
         }
@@ -100,19 +129,22 @@ namespace Lobo.UnityRuntime
 
         public bool Submit(int suspect,int reason)
         {
-            if(Closed || !playback || !Ready || !asked || links==0 ||
+            if(Closed || (!CanFileIncomplete && (!playback || !Ready || !asked || links==0)) ||
                 suspect<0 || suspect>2 || reason<0 || reason>2) return false;
+            earlyReport=!Ready;
             accused=suspect;
             motive=reason;
             bool documented=(links&(1<<6))!=0 && (links&(1<<5))!=0;
             if(suspect!=variant || reason!=1) verdict=1;
-            else if(!documented || (!statement && !protectedCopy) || errors>1) verdict=2;
+            else if(earlyReport || !documented || (!statement && !protectedCopy) || errors>1) verdict=2;
             else verdict=rescued ? 4 : 3;
             return true;
         }
 
         public bool Valid => version==1 && variant>=0 && variant<=1 && photos>=0 && photos<16 &&
             tests>=0 && tests<=3 && pressure>=0 && pressure<=2 && verdict>=0 && verdict<=4 &&
-            order>=0 && order<=213 && (!playback || order==213) && (!Closed || playback);
+            order>=0 && order<=213 && (!playback || order==213) &&
+            zone>=0 && zone<=1 && prepared>=0 && prepared<16 &&
+            (!earlyReport || (Closed && verdict<=2 && alarm && asked && links!=0 && !Ready)) && (!Closed || playback || earlyReport);
     }
 }
