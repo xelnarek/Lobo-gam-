@@ -112,7 +112,16 @@ Check(!LoboAdventureRules.CanTrackIkar(ikar)&&!LoboAdventureRules.SolveIkarCase(
 Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarNotice)&&
     LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarWitness)&&
     LoboAdventureRules.CanTrackIkar(ikar),"Bulwar notice and witness unlock Kluska's scent investigation");
-ikar.trackingIkar=true;
+Check(LoboAdventureRules.RecordEstateClue(ikar,LoboAdventureRules.EstateList),"Piotr and Bulwar scent can both be available");
+Check(LoboAdventureRules.ToggleScentTracking(ikar,false)&&ikar.trackingList&&!ikar.trackingIkar,
+    "Kluska starts Piotr's trail exclusively");
+Check(LoboAdventureRules.ToggleScentTracking(ikar,true)&&!ikar.trackingList&&ikar.trackingIkar,
+    "new envelope command replaces Piotr's active trail");
+Check(!LoboAdventureRules.ToggleScentTracking(ikar,true)&&!ikar.trackingList&&!ikar.trackingIkar,
+    "cancelling the envelope command recalls Kluska instead of silently resuming Piotr's trail");
+Check(LoboAdventureRules.ToggleScentTracking(ikar,true)&&LoboAdventureRules.ToggleScentTracking(ikar,false)&&
+    ikar.trackingList&&!ikar.trackingIkar,"switching back to Piotr replaces the envelope trail");
+Check(LoboAdventureRules.ToggleScentTracking(ikar,true),"resume the envelope scent for this case");
 Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarScent)&&!ikar.trackingIkar,
     "Kluska's recovered envelope closes the scent-tracking state");
 Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarRepair)&&

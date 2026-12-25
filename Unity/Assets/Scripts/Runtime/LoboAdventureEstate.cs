@@ -289,7 +289,7 @@ namespace Lobo.UnityRuntime
                     Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Na odwrocie odcisk łapy. Kluska dopisała kiełbasę.");
                     if(LoboAdventureRules.CanTrackList(p))
                         Action(scroll,p.trackingList?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ",()=>{
-                            p.trackingList=!p.trackingList;Close();
+                            LoboAdventureRules.ToggleScentTracking(p,false);Close();
                             _kluskaMotion?.OneShot(p.trackingList?"eat":"wag-tail",.9f);
                             SetAdventureStatus(p.trackingList?"Kluska szuka zapachu Piotra. Idź za nią w stronę bramy.":"Kluska wraca do nogi.");
                             SaveAdventureProgress();
@@ -301,7 +301,7 @@ namespace Lobo.UnityRuntime
                     Item("Sprawa 7B / uchwała o ławce","Zaginęła koperta z protokołem. Sprawdź zeznania mieszkańców i ślad pod ławką.");
                 if(LoboAdventureRules.CanTrackIkar(p))
                     Action(scroll,p.trackingIkar?"ODWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ KOPERTĘ",()=>{
-                        p.trackingIkar=!p.trackingIkar;Close();
+                        LoboAdventureRules.ToggleScentTracking(p,true);Close();
                         _kluskaMotion?.OneShot(p.trackingIkar?"eat":"wag-tail",.9f);
                         SetAdventureStatus(p.trackingIkar?"Kluska rusza tropem papieru i smaru. Idź za nią w stronę ławki.":"Kluska wraca do nogi.");
                         SaveAdventureProgress();

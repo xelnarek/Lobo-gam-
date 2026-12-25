@@ -158,6 +158,15 @@ namespace Lobo.UnityRuntime
             => p!=null && p.estateInitialized && !p.ikarSolved &&
                (p.ikarClues&(IkarNotice|IkarWitness))==(IkarNotice|IkarWitness) &&
                (p.ikarClues&IkarScent)==0;
+        // The last explicit scent command wins; recall clears both trails.
+        public static bool ToggleScentTracking(LoboAdventureProgress p,bool ikar)
+        {
+            if(p==null)return false;
+            bool active=ikar ? CanTrackIkar(p)&&!p.trackingIkar : CanTrackList(p)&&!p.trackingList;
+            p.trackingList=!ikar&&active;
+            p.trackingIkar=ikar&&active;
+            return active;
+        }
         public static bool SolveIkarCase(LoboAdventureProgress p,int choice)
         {
             if(p==null || p.ikarSolved || (p.ikarClues&IkarAll)!=IkarAll)return false;
