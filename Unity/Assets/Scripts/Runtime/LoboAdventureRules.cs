@@ -122,7 +122,8 @@ namespace Lobo.UnityRuntime
             "Plac zabaw: uchwała o huśtawce. Prawy wychył wymaga zgody zarządu.",
             "Pralnia: zaginęła skarpetka. Druga nadal składa zeznania.",
             "Ławka: rezerwacja dla komisji do spraw wolnych miejsc.",
-            "Garaż: zgubiono klucz. Znalazca proszony o odkręcenie tabliczki."};
+            "Garaż: zgubiono klucz. Znalazca proszony o odkręcenie tabliczki.",
+            "Bulwar Ikara: zebranie w sprawie ciszy nocnej odbędzie się z nagłośnieniem."};
         public static bool RecordDiscovery(LoboAdventureProgress p,int index){
             if(p==null || index<0 || index>=DiscoveryText.Length || (p.neighborhoodDiscoveries&(1<<index))!=0)return false;
             p.neighborhoodDiscoveries|=1<<index;return true;

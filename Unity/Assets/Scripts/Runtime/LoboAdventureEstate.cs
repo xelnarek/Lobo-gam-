@@ -57,7 +57,9 @@ namespace Lobo.UnityRuntime
             BuildEstatePlayground();
             BuildBiedronkaFront();
             // Boundaries are actual collisions, with a single release gate.
-            _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
+            _adventureCreateBlock("Klatka nr 4 / lewa",new Vector3(-5.4f,1.35f,-37.4f),new Vector3(7.2f,2.7f,.28f),concrete);
+            _adventureCreateBlock("Klatka nr 4 / prawa",new Vector3(5.4f,1.35f,-37.4f),new Vector3(7.2f,2.7f,.28f),concrete);
+            BuildIkarCourtyard(asphalt,concrete,plaster,windows,warm);
             // The previous transverse bench blocked the natural walk-up to Halina
             // and its backrest occluded the interaction ray. Move a real bench
             // beside, not across, the pedestrian approach.

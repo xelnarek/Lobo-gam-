@@ -81,3 +81,6 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 
 ### Tomasz C.
 - Sąsiad biega po wyznaczonej trasie z rekwizytem gazowym. Spotkanie uruchamia poboczne zadanie z gwizdkiem, który musi wywęszyć Kluska. Stan zadania jest zapisywany. Build i testy przeglądarkowe są wymagane.
+
+### Bulwar Ikara – drugie podwórze
+- Przejście za klatką prowadzi do nowego podwórza 38 × 34 m z blokami, oświetleniem, ławkami i ogłoszeniem. Pozycja gracza zapisuje się także poza pierwszym podwórzem. Testy builda i przejścia wymagane.

@@ -69,9 +69,10 @@ try {
   await page.screenshot({path:'/tmp/lobo-adventure-estate.png',timeout:60000});
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
   await page.keyboard.down('w');
-  try { await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000}); }
-  finally {await page.keyboard.up('w');}
-  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-list',{},{timeout:20000});
+  try {
+    await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000});
+    await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-list',{},{timeout:20000});
+  } finally {await page.keyboard.up('w');}
   await page.keyboard.press('e');
   await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-clue.png',timeout:60000});

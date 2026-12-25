@@ -122,6 +122,37 @@ namespace Lobo.UnityRuntime
             Place("TrashBin",new Vector3(-7.3f,0,-36.0f),.9f,0);
         }
 
+        private void BuildIkarCourtyard(Color asphalt,Color concrete,Color plaster,Color glass,Color warm)
+        {
+            // The passage behind the first courtyard leads directly into the second block.
+            _adventureCreateBlock("Bulwar Ikara / nowe podwórze",new Vector3(0,-.2f,-54),new Vector3(38,.4f,34),asphalt);
+            _adventureCreateBlock("Bulwar Ikara / chodnik",new Vector3(0,.035f,-54),new Vector3(4,.07f,34),concrete);
+            _adventureCreateBlock("Bulwar Ikara / koniec",new Vector3(0,1.25f,-70),new Vector3(38,2.5f,.28f),concrete);
+            for(int side=-1;side<=1;side+=2){
+                _adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
+                for(int level=0;level<5;level++)for(int bay=0;bay<6;bay++){
+                    float z=-68+bay*5.2f;
+                    _adventureCreateBlock("Bulwar Ikara / okno",new Vector3(side*18.45f,1.5f+level*1.85f,z),new Vector3(.06f,.8f,1.5f),((level+bay+side)%4==0)?warm:glass,false);
+                }
+            }
+            EstateSign("BULWAR IKARA",new Vector3(0,2.3f,-38.2f),.16f,180);
+            var bench=LoadAdventureCharacter("ParkBench");
+            if(bench!=null)for(int side=-1;side<=1;side+=2){
+                var go=SpawnAdventureModel(bench,_adventureRoot.transform,"Bulwar Ikara / ławka",.85f);
+                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,side*90,0);
+            }
+            var lamp=LoadAdventureCharacter("Lamp");
+            if(lamp!=null)for(int i=0;i<3;i++){
+                var go=SpawnAdventureModel(lamp,_adventureRoot.transform,"Bulwar Ikara / latarnia",4.1f);
+                go.transform.localPosition=new Vector3(i%2==0?4:-4,0,-43-i*11);
+                AddAdventureLight(new Vector3(i%2==0?4:-4,3.8f,-43-i*11),new Color(1f,.77f,.48f),1.45f,11);
+            }
+            var trash=LoadAdventureCharacter("TrashBin");
+            if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);}
+            if((_adventureProgress.neighborhoodDiscoveries&32)==0)
+                AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
+        }
+
         private void BuildBiedronkaFront()
         {
             Color cream=new Color(.84f,.72f,.42f),red=new Color(.64f,.08f,.055f),glass=new Color(.13f,.23f,.27f);

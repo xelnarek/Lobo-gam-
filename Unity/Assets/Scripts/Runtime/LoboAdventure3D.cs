@@ -323,9 +323,9 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventureProgress == null || _adventurePlayer == null) return;
             Vector3 p = _adventurePlayer.transform.localPosition;
-            _adventureProgress.playerX = Mathf.Clamp(p.x, -8.0f, 8.0f);
+            _adventureProgress.playerX = Mathf.Clamp(p.x, -18.0f, 18.0f);
             _adventureProgress.playerY = 0f;
-            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-36.5f,8.2f);
+            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-69.0f,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
             PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
             PlayerPrefs.Save();
@@ -692,7 +692,7 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.finaleStarted){
                 if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
-            }else if (spawn.z > 8f || spawn.z < -36.5f || Mathf.Abs(spawn.x) > 8f)
+            }else if (spawn.z > 8f || spawn.z < -69f || Mathf.Abs(spawn.x) > 18f)
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
