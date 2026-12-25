@@ -6,6 +6,7 @@ namespace Lobo.UnityRuntime
     public sealed class LoboAdventureProgress
     {
         public int version = 1;
+        public bool entryOpened;
         public bool fuseCollected;
         public bool powerRestored;
         public bool maintenanceLogCollected;
