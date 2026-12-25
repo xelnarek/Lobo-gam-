@@ -614,48 +614,127 @@ namespace Lobo.UnityRuntime
 
         private void DrawMenuNavigation(VisualElement parent)
         {
+            // Command rail: six persistent destinations, styled as physical case-file tabs.
             var bar = new VisualElement();
-            _menuNav=bar;
+            _menuNav = bar;
             bar.style.flexDirection = FlexDirection.Row;
             bar.style.flexWrap = Wrap.Wrap;
             bar.style.justifyContent = Justify.Center;
             bar.style.width = Length.Percent(100);
-            bar.style.maxWidth = 980;
+            bar.style.maxWidth = 1120;
             bar.style.alignSelf = Align.Center;
             bar.style.flexShrink = 0;
-            bar.style.marginBottom = 5;
-            bar.style.paddingLeft = bar.style.paddingRight = 5;
-            bar.style.paddingTop = 3;
-            bar.style.backgroundColor = new Color(.028f,.039f,.05f,.97f);
-            LeatherPanel(bar,.28f);
+            bar.style.marginBottom = 8;
+            bar.style.paddingLeft = bar.style.paddingRight = IsCompactDevice ? 5 : 9;
+            bar.style.paddingTop = bar.style.paddingBottom = 7;
+            bar.style.backgroundColor = new Color(.018f, .025f, .033f, .97f);
+            bar.style.borderTopWidth = 1;
+            bar.style.borderTopColor = new Color(.78f, .57f, .31f, .42f);
+            bar.style.borderBottomWidth = 1;
+            bar.style.borderBottomColor = new Color(1f, 1f, 1f, .08f);
+            LeatherPanel(bar, .34f);
             parent.Add(bar);
-            string[] navIcons={"koperta","notatka","badge","telefon","zdjecie","dysk"};
-            for (int i=0;i<_menuTabs.Length;i++)
+
+            string[] navIcons = { "koperta", "notatka", "badge", "telefon", "zdjecie", "dysk" };
+            string[] navHints = { "ROZPOCZNIJ", "WYBIERZ AKTA", "POSTĘP", "WSPÓŁPRACA", "STATYSTYKI", "KONFIGURACJA" };
+            var buttons = new Button[_menuTabs.Length];
+            for (int i = 0; i < _menuTabs.Length; i++)
             {
-                int index=i;
-                bool selected=index==_menuSection;
-                var button=Action(bar,_menuTabs[i]+(index==3 && _remoteRoom!=null ? " •" : ""),()=>SelectMenuSection(index),selected);
-                button.style.minHeight=42;
-                button.style.marginLeft=0;
-                button.style.marginBottom=5;
-                button.style.paddingLeft=button.style.paddingRight=3;
-                button.style.fontSize=13;
-                button.style.flexShrink=0;
-                DecorateNavigationButton(button,_menuTabs[i]+(index==3 && _remoteRoom!=null ? " •" : ""),navIcons[i],selected?new Color(.095f,.07f,.04f):_paper);
-                if(selected){
-                    button.style.backgroundColor=MenuAccent;
-                    button.style.borderBottomWidth=3;
-                    button.style.borderBottomColor=_paper;
-                    button.RegisterCallback<PointerLeaveEvent>(_=>button.style.backgroundColor=MenuAccent);
-                }
+                int index = i;
+                bool selected = index == _menuSection;
+                string title = _menuTabs[i] + (index == 3 && _remoteRoom != null ? "  •" : "");
+                var button = new Button(() =>
+                {
+                    _audio?.UnlockOnUserGesture();
+                    SelectMenuSection(index);
+                }) { text = "", tooltip = _menuTabs[i] + " — " + _menuTitles[i] };
+                buttons[i] = button;
+                button.SetEnabled(!_busy);
+                button.style.flexDirection = FlexDirection.Row;
+                button.style.alignItems = Align.Center;
+                button.style.justifyContent = Justify.FlexStart;
+                button.style.minHeight = IsCompactDevice ? 48 : 58;
+                button.style.paddingLeft = IsCompactDevice ? 6 : 10;
+                button.style.paddingRight = IsCompactDevice ? 5 : 10;
+                button.style.paddingTop = 5;
+                button.style.paddingBottom = 5;
+                button.style.marginLeft = 0;
+                button.style.marginTop = 0;
+                button.style.marginBottom = 4;
+                button.style.marginRight = 5;
+                button.style.flexShrink = 0;
+                button.style.backgroundColor = selected
+                    ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
+                    : new Color(.055f, .071f, .082f, .94f);
+                button.style.borderTopWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 1;
+                button.style.borderBottomWidth = selected ? 3 : 1;
+                Color edge = selected ? MenuAccent : new Color(.27f, .31f, .33f, .72f);
+                button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
+                button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
+                button.style.borderTopLeftRadius = button.style.borderTopRightRadius = 5;
+                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 5;
+
+                var icon = new Image
+                {
+                    image = LoboIcons.GetCategoryIcon(navIcons[i]),
+                    scaleMode = ScaleMode.ScaleToFit,
+                    pickingMode = PickingMode.Ignore
+                };
+                icon.style.width = icon.style.height = IsCompactDevice ? 19 : 23;
+                icon.style.marginRight = IsCompactDevice ? 5 : 9;
+                icon.style.flexShrink = 0;
+                button.Add(icon);
+
+                var copy = new VisualElement { pickingMode = PickingMode.Ignore };
+                copy.style.flexDirection = FlexDirection.Column;
+                copy.style.flexGrow = 1;
+                copy.style.minWidth = 0;
+                var heading = new Label(title) { pickingMode = PickingMode.Ignore };
+                heading.style.color = selected ? MenuAccent : _paper;
+                heading.style.fontSize = IsCompactDevice ? 10 : 12;
+                heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+                heading.style.whiteSpace = WhiteSpace.NoWrap;
+                copy.Add(heading);
+                var hint = new Label(navHints[i]) { pickingMode = PickingMode.Ignore };
+                hint.style.color = _muted;
+                hint.style.fontSize = IsCompactDevice ? 8 : 9;
+                hint.style.whiteSpace = WhiteSpace.NoWrap;
+                hint.style.marginTop = 2;
+                copy.Add(hint);
+                button.Add(copy);
+
+                button.RegisterCallback<PointerEnterEvent>(_ =>
+                {
+                    if (!selected) button.style.backgroundColor = new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .13f);
+                });
+                button.RegisterCallback<PointerLeaveEvent>(_ =>
+                {
+                    button.style.backgroundColor = selected
+                        ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
+                        : new Color(.055f, .071f, .082f, .94f);
+                });
+                button.RegisterCallback<FocusInEvent>(_ =>
+                {
+                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = button.style.borderBottomColor = Color.white;
+                });
+                button.RegisterCallback<FocusOutEvent>(_ =>
+                {
+                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
+                    button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
+                });
+                bar.Add(button);
             }
-            bar.RegisterCallback<GeometryChangedEvent>(evt=>{
-                float width=evt.newRect.width-10;
-                int columns=LoboClientRules.MenuNavigationColumns(width);
-                float itemWidth=Mathf.Floor((width-5*(columns-1)-2)/columns);
-                for(int i=0;i<bar.childCount;i++){
-                    bar[i].style.width=Mathf.Max(0,itemWidth);
-                    bar[i].style.marginRight=i%columns==columns-1?0:5;
+
+            bar.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                float width = evt.newRect.width - (IsCompactDevice ? 10f : 18f);
+                int columns = IsCompactDevice ? 3 : (width >= 900f ? 6 : width >= 580f ? 3 : 2);
+                float gap = 5f;
+                float itemWidth = Mathf.Floor((width - gap * (columns - 1)) / columns);
+                for (int i = 0; i < buttons.Length; i++)
+                {
+                    buttons[i].style.width = Mathf.Max(0, itemWidth);
+                    buttons[i].style.marginRight = i % columns == columns - 1 ? 0 : gap;
                 }
             });
         }
