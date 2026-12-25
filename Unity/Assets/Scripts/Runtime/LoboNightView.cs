@@ -6,7 +6,7 @@ namespace Lobo.UnityRuntime
 {
     public sealed partial class LoboUnityShell
     {
-        private enum NightPage { Home, Reset, Desk, Detail, Radio, Board, Witness, Timeline, Replay, Suspect, Reason, Confirm, End }
+        private enum NightPage { Bureau, Home, Reset, Desk, Detail, Radio, Board, Witness, Timeline, Replay, Suspect, Reason, Confirm, End }
         private NightPage _page;
         private const string NightSave="lobo.night.v1";
         private static readonly string[] Props={"Nagranie","Apteczka","Latarka","Budzik"};
@@ -112,6 +112,7 @@ namespace Lobo.UnityRuntime
 
         private void NightGo(NightPage page,string line="")
         {
+            _hoverProp=-1;
             _page=page;
             _reply=line;
             _cut=Time.unscaledTime;
@@ -297,6 +298,7 @@ namespace Lobo.UnityRuntime
             _nightPerf.style.marginRight=6;
             if(NW<440)_nightPerf.style.display=DisplayStyle.None;
             if(!ShortNight && NW>=640)NightText(head,_night.zone==0?"STUDIO B / 02:19":"KORYTARZ / 02:19",13,Ice,true);
+            if(detail)NightButton(head,"Zoom",()=>_inspectZoom=_inspectZoom<1f?1f:.85f).style.flexGrow=0;
             if(field){
                 _nightDeskToggle=NightButton(head,_nightDeskCollapsed?"Pokaż":"Zwiń",()=>{
                     _nightDeskCollapsed=!_nightDeskCollapsed;DrawNight();
@@ -312,7 +314,7 @@ namespace Lobo.UnityRuntime
                     int id=i;
                     _nightTags[i]=null;
                     if(!_night.InZone(id))continue;
-                    var tag=NightButton(_root,"",()=>{_item=id;_spin=_pitch=0;_nightToolChoice=-1;NightGo(NightPage.Detail);});
+                    var tag=NightButton(_root,"",()=>{_inspectZoom=1;_item=id;_spin=_pitch=0;_nightToolChoice=-1;NightGo(NightPage.Detail);});
                     tag.style.position=Position.Absolute;
                     tag.style.width=130;tag.style.height=108;
                     tag.style.backgroundColor=Color.clear;
@@ -325,6 +327,8 @@ namespace Lobo.UnityRuntime
                     caption.pickingMode=PickingMode.Ignore;
                     tag.RegisterCallback<PointerEnterEvent>(_=>tag.style.backgroundColor=Color.clear);
                     tag.RegisterCallback<PointerLeaveEvent>(_=>tag.style.backgroundColor=Color.clear);
+                    tag.RegisterCallback<PointerEnterEvent>(_=>_hoverProp=id);
+                    tag.RegisterCallback<PointerLeaveEvent>(_=>_hoverProp=-1);
                     _nightTags[i]=tag;
                 }
                 if(_nightDeskCollapsed)return;
@@ -334,6 +338,7 @@ namespace Lobo.UnityRuntime
                 NightText(desk,(_night.zone==0?"STUDIO B":"KORYTARZ / CHŁODNIA")+"  •  "+NightEvidenceCount()+"/4 dowodów",12,Ice,true);
                 NightText(desk,_reply!=""?_reply:cue,ShortNight?13:15,Color.white);
                 var locations=NightRow(desk);
+                NightButton(locations,"Sejf",()=>{_dial=0;NightGo(NightPage.Bureau);});
                 NightButton(locations,"Studio B",()=>MoveNight(0),_night.zone==0).SetEnabled(_night.zone!=0&&!_night.Pending);
                 NightButton(locations,"Korytarz",()=>MoveNight(1),_night.zone==1).SetEnabled(_night.zone!=1&&!_night.Pending);
                 var actions=NightRow(desk);
@@ -348,6 +353,25 @@ namespace Lobo.UnityRuntime
             void Studio()=>NightGo(NightPage.Desk);
             switch(_page)
             {
+                case NightPage.Bureau:
+                    Kicker("DYŻURKA   /   "+(3-_night.wrongCodes)+" PRÓBY");
+                    Say(_night.unlocked?"W sejfie jest kopia dziennika. Odzyskujesz jedną analizę, jeśli była zużyta.":
+                        !_night.drawer?"Odszukaj kluczyk i kartę serwisową.":!_night.ultraviolet?"Kluczyk pasuje. Karta jest pusta w zwykłym świetle.":
+                        "UV / Ustaw godzinę zaryglowania. Ostatnie trzy cyfry bez dwukropka.");
+                    var tools=NightRow(panel);
+                    NightButton(tools,_night.drawer?"Zamknij":"Szuflada",()=>{_night.drawer=!_night.drawer;NightGo(NightPage.Bureau);});
+                    NightButton(tools,_night.ultraviolet?"Lampka":"UV",()=>{_night.ultraviolet=!_night.ultraviolet;NightGo(NightPage.Bureau);});
+                    if(_night.drawer && _night.ultraviolet && !_night.unlocked && _night.wrongCodes<3)
+                    {
+                        var digits=NightRow(panel);
+                        foreach(int place in new[]{100,10,1})
+                        {
+                            int digit=_dial/place%10;
+                            NightButton(digits,digit.ToString(),()=>{_dial+=place*(digit==9?-9:1);DrawNight();});
+                        }
+                        NightButton(digits,"Otwórz",()=>{_night.OpenSafe(_dial);NightGo(NightPage.Bureau);},true);
+                    }
+                    break;
                 case NightPage.Detail:
                     if(_night.Has(_item))
                     {

@@ -398,6 +398,13 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interroga
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
 
 // A photograph alone is not evidence; old one-angle click-through must fail.
+var vault=new LoboNightCase{tests=1};
+Check(!vault.OpenSafe(217) && vault.wrongCodes==0,"safe needs UV and key");
+vault.drawer=vault.ultraviolet=true;
+Check(!vault.OpenSafe(271) && vault.OpenSafe(217) && !vault.OpenSafe(217) && vault.tests==2 && vault.Valid,"safe pays once");
+var locked=new LoboNightCase{drawer=true,ultraviolet=true};
+for(int n=0;n<3;n++)locked.OpenSafe(0);
+Check(!locked.OpenSafe(217) && locked.Valid,"three misses permanently lock the safe");
 var assistance=new LoboNightCase();
 Check(assistance.UseHint(0).Length>0 && assistance.hints==1 && !assistance.IsPrepared(0) && assistance.UseHint(0)=="" && assistance.UseHint(2)=="","hints are optional, local, once per item, and cannot solve evidence");
 Check(assistance.UseHint(1).Length>0 && assistance.MoveTo(1) && assistance.UseHint(2).Length>0 && assistance.hints==3 && !assistance.CanHint(3) && assistance.Valid,"hint allowance persists globally across zones");
