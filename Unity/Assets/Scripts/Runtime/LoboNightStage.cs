@@ -156,7 +156,6 @@ namespace Lobo.UnityRuntime
             Pool(new Color(.32f,.64f,1),new Vector3(2,3,2),3.7f);
             Pool(new Color(.30f,.72f,.78f),new Vector3(NightZoneSpacing+2,3,1),3.5f);
             Pool(new Color(1,.68f,.38f),new Vector3(-2,3,-1),3.4f);
-            BuildNightMascot();
         }
 
         private void LayoutNight()
@@ -229,7 +228,6 @@ namespace Lobo.UnityRuntime
             lens.m02=home && WideNight?-.32f:!field && !home && !inspect && !replay && WideNight?.32f:0;
             lens.m12=home?(WideNight?0:-.49f):field?-.11f:inspect||replay?-.20f:WideNight?0:-.40f;
             _office.projectionMatrix=lens;
-            UpdateNightMascot(t);
             if(_nightLight!=null)
             {
                 _nightLight.transform.localPosition=new Vector3(NightZoneX(zone)-1.6f+drift*.5f,3,-1);

@@ -17,7 +17,8 @@ namespace Lobo.UnityRuntime
         private int _item,_first=-1,_person,_reason;
         private int _nightToolChoice=-1;
         private readonly Button[] _nightToolTags=new Button[3];
-        private Button _nightStartControl,_nightSettingsControl,_nightHomeToggle;
+        private Button _nightStartControl,_nightSettingsControl,_nightHomeToggle,_nightDeskToggle;
+        private bool _nightDeskCollapsed;
         private string _nightPublishedState="";
         private float _nightPublishedAt;
         private string _reply="";
@@ -35,6 +36,7 @@ namespace Lobo.UnityRuntime
         private static extern void LoboWebSceneReady(string state,float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebSettingsTarget(float x,float y,float aspect);
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebHomePanelState(int collapsed,float x,float y,int mascotVisible);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebDeskPanelState(int collapsed,float x,float y,float aspect);
         #endif
 
         private bool _nightPreparedPlayback;
@@ -102,6 +104,7 @@ namespace Lobo.UnityRuntime
         {
             ClearPrints();
             _night=new LoboNightCase{variant=UnityEngine.Random.Range(0,2)};
+            _nightDeskCollapsed=false;
             NightGo(NightPage.Desk);
             _audio?.Knock(_fieldRoot.transform.position+new Vector3(-3,1,0));
             NightVoice(Opening);
@@ -219,8 +222,13 @@ namespace Lobo.UnityRuntime
                 _nightHomeToggle.style.flexGrow=0;_nightHomeToggle.style.minWidth=76;_nightHomeToggle.style.height=36;
                 if(_homeMenuCollapsed)return;
             }
-            var word=NightText(col,"LOBO",ShortNight?40:Mathf.Min(84,NH*.092f),Color.white,true);
-            word.style.letterSpacing=8;
+            var titleRow=NightRow(col);
+            float cardWidth=WideNight?Mathf.Min(NW*.41f,440):NW-36;
+            float titleSize=ShortNight?40:Mathf.Min(84,NH*.092f);
+            if(_showMascot&&_page==NightPage.Home)titleSize=Mathf.Min(titleSize,Mathf.Max(29,(cardWidth-112)/3.5f));
+            var word=NightText(titleRow,"LOBO",titleSize,Color.white,true);
+            word.style.letterSpacing=5;word.style.flexGrow=1;word.style.flexShrink=1;word.style.minWidth=0;
+            DrawMascotBadge(titleRow,col);
             NightText(col,"01     MARTWA ANTENA     /     SOLO 3D",ShortNight?12:14,Gold,true);
             if(_page==NightPage.Reset)
             {
@@ -251,7 +259,7 @@ namespace Lobo.UnityRuntime
         private void DrawNight()
         {
             _root.Clear();
-            _nightStartControl=null;_nightSettingsControl=null;_nightHomeToggle=null;_mascotCaption=null;_nightPublishedState="";
+            _nightStartControl=null;_nightSettingsControl=null;_nightHomeToggle=null;_nightDeskToggle=null;_mascotBadge=null;_mascotCaption=null;_nightPublishedState="";
             #if UNITY_WEBGL && !UNITY_EDITOR
             LoboWebSceneReady("night-transition",-1,-1);
             #endif
@@ -264,7 +272,7 @@ namespace Lobo.UnityRuntime
             _nightPerf=null;
             _root.style.paddingLeft=_root.style.paddingRight=_root.style.paddingTop=_root.style.paddingBottom=0;
             LayoutNight();
-            if(_page==NightPage.Home || _page==NightPage.Reset){NightTitle();if(_page==NightPage.Home)DrawMascotOverlay();return;}
+            if(_page==NightPage.Home || _page==NightPage.Reset){NightTitle();return;}
             bool detail=_page==NightPage.Detail;
             bool field=_page==NightPage.Desk;
             if(detail)
@@ -284,10 +292,19 @@ namespace Lobo.UnityRuntime
             back.SetEnabled(!_night.Pending);
             var title=NightText(head,detail?Props[_item].ToUpperInvariant():"MARTWA ANTENA",14,Gold,true);
             title.style.marginLeft=10;
-            title.style.flexGrow=1;
+            title.style.flexGrow=1;title.style.flexShrink=1;title.style.minWidth=0;
             _nightPerf=NightText(head,"",11,Ice);
             _nightPerf.style.marginRight=6;
-            if(!ShortNight && NW>=510)NightText(head,_night.zone==0?"STUDIO B / 02:19":"KORYTARZ / 02:19",13,Ice,true);
+            if(NW<440)_nightPerf.style.display=DisplayStyle.None;
+            if(!ShortNight && NW>=640)NightText(head,_night.zone==0?"STUDIO B / 02:19":"KORYTARZ / 02:19",13,Ice,true);
+            if(field){
+                _nightDeskToggle=NightButton(head,_nightDeskCollapsed?"Pokaż":"Zwiń",()=>{
+                    _nightDeskCollapsed=!_nightDeskCollapsed;DrawNight();
+                });
+                _nightDeskToggle.tooltip="Zwiń lub pokaż panel śledztwa";
+                _nightDeskToggle.style.flexGrow=0;_nightDeskToggle.style.flexShrink=0;
+                _nightDeskToggle.style.minWidth=62;_nightDeskToggle.style.fontSize=12;
+            }
             if(field)
             {
                 for(int i=0;i<4;i++)
@@ -310,6 +327,7 @@ namespace Lobo.UnityRuntime
                     tag.RegisterCallback<PointerLeaveEvent>(_=>tag.style.backgroundColor=Color.clear);
                     _nightTags[i]=tag;
                 }
+                if(_nightDeskCollapsed)return;
                 var desk=NightPanel(true);
                 string cue=!_night.alarm?Opening:!_night.Ready?"Sprawdź, co łączy głos Poli, przelewy i zamek.":
                     !_night.asked?"Zadzwoń do portiera. Sprawdź jego wersję.":_night.links==0?"Zestaw dwa ślady na tablicy.":"Odtwórz kolejność zdarzeń i wskaż sprawcę.";
@@ -438,6 +456,10 @@ namespace Lobo.UnityRuntime
         {
             #if UNITY_WEBGL && !UNITY_EDITOR
             if(Time.unscaledTime-_cut<.55f)return;
+            if(_page==NightPage.Desk){
+                var deskToggle=ControlTarget(_nightDeskToggle);
+                if(deskToggle.x>0)LoboWebDeskPanelState(_nightDeskCollapsed?1:0,deskToggle.x,deskToggle.y,NW/Mathf.Max(1,NH));
+            }
             string state=_page==NightPage.Home?(_homeMenuCollapsed?"night-home-collapsed":"night-home"):_page==NightPage.Desk?"night-desk-"+CurrentNightZone:_page==NightPage.Detail?"night-detail-"+_item:"night-"+_page;
             // UI Toolkit applies absolute styles during layout, after this Update. A
             // slow WebGL frame can already exceed the cut delay on its first
@@ -468,7 +490,7 @@ namespace Lobo.UnityRuntime
             }
             if(_page==NightPage.Home){
                 var toggle=ControlTarget(_nightHomeToggle);if(toggle.x<=0)return;
-                LoboWebHomePanelState(_homeMenuCollapsed?1:0,toggle.x,toggle.y,_nightMascot!=null&&_nightMascot.activeSelf?1:0);
+                LoboWebHomePanelState(_homeMenuCollapsed?1:0,toggle.x,toggle.y,_mascotBadge!=null&&_mascotBadge.panel!=null?1:0);
                 if(!_homeMenuCollapsed){var settings=ControlTarget(_nightSettingsControl);if(settings.x<=0)return;LoboWebSettingsTarget(settings.x,settings.y,NW/Mathf.Max(1,NH));}
             }
             _nightPublishedState=state;_nightPublishedAt=Time.unscaledTime;LoboWebSceneReady(state,x,y);

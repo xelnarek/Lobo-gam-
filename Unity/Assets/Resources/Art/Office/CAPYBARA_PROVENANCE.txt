@@ -1,3 +1,5 @@
-Capybara (Jungle and Rainforest Animals), 3DAssets.dev. CC0 1.0 Universal. Source: https://3dassets.dev/assets/rainforest-and-jungle-fauna-capybara-8d6c2ccd
-GLB source: https://cdn.3dassets.dev/assets/21668/v1/model.glb
-Source SHA256: f6a266f38c24f73f9246b7e964f9da24d49765850841009422bd608878dd23b2. 5072 triangles, 2 meshes and materials; FBX converted using Blender for native Unity import. No runtime network downloads.
+Portrait of a real capybara, Yinan Chen, 15 November 2013.
+Source: https://commons.wikimedia.org/wiki/File:Gfp-capybara.jpg
+Public domain dedication; original photo may be used, redistributed and modified.
+Local 960×640 thumbnail; Unity crops at runtime for the illustrated character dossier.
+The former low-poly FBX mascot is removed. No runtime network downloads.
