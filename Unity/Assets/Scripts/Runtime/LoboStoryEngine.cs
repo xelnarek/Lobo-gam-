@@ -115,6 +115,24 @@ namespace Lobo.UnityRuntime
         public string StatusBadge { get; set; } = "";
     }
 
+    public sealed class LoboSideCaseImpact
+    {
+        public int ScoreDelta { get; set; }
+        public int HeatDelta { get; set; }
+        public int SuspicionDelta { get; set; }
+        public int NervesDelta { get; set; }
+        public int TimePenaltyDelta { get; set; }
+        public string Summary { get; set; } = "";
+    }
+
+    public sealed class LoboInterviewForecast
+    {
+        public int StressDelta { get; set; }
+        public int RiskLevel { get; set; }
+        public string Heading { get; set; } = "";
+        public string Guidance { get; set; } = "";
+    }
+
     // Pure C# narrative, witness-psychology, board-analysis and finale-press engine.
     // Contains zero answer keys and never reads server solutions.
     public static class LoboStoryEngine
@@ -126,6 +144,73 @@ namespace Lobo.UnityRuntime
             "podczas", "między", "obok", "jako", "jego", "jej", "sobie", "tego", "tamtej",
             "wszyscy", "nikt", "nie ma", "była", "było", "był", "jest", "są", "tutaj"
         };
+
+        public static LoboSideCaseImpact EvaluateSideCase(bool solved)
+        {
+            return solved
+                ? new LoboSideCaseImpact
+                {
+                    ScoreDelta = 35,
+                    HeatDelta = -6,
+                    SuspicionDelta = -4,
+                    NervesDelta = -5,
+                    Summary = "Premia: +35 pkt, presja spada. Dodatkowy trop realnie wzmacnia sprawę."
+                }
+                : new LoboSideCaseImpact
+                {
+                    ScoreDelta = -12,
+                    HeatDelta = 12,
+                    SuspicionDelta = 9,
+                    NervesDelta = 8,
+                    TimePenaltyDelta = 15,
+                    Summary = "Koszt błędu: -12 pkt, +12 presji, +9 podejrzeń i 15 s straty."
+                };
+        }
+
+        public static LoboInterviewForecast ForecastApproach(
+            LoboWitnessState state,
+            string approach,
+            bool hasCorroboratingEvidence)
+        {
+            string tactic = (approach ?? "calm").Trim().ToLowerInvariant();
+            LoboWitnessMood mood = state == null ? LoboWitnessMood.Calm : state.Mood;
+            if (tactic == "pressure")
+            {
+                bool closingOff = mood == LoboWitnessMood.Defensive || mood == LoboWitnessMood.Cracked;
+                return new LoboInterviewForecast
+                {
+                    StressDelta = hasCorroboratingEvidence ? 15 : 21,
+                    RiskLevel = closingOff ? 3 : (hasCorroboratingEvidence ? 1 : 2),
+                    Heading = closingOff ? "Wysokie ryzyko zerwania rozmowy" : "Presja — szybki efekt, realny koszt",
+                    Guidance = closingOff
+                        ? "Świadek jest już w defensywie. Bez mocnego potwierdzenia możesz zamknąć sobie drogę do dalszych zeznań."
+                        : hasCorroboratingEvidence
+                            ? "Masz punkt zaczepienia. Presja może przyspieszyć reakcję, ale podniesie napięcie."
+                            : "Nie masz potwierdzenia na tablicy. Presja może dać odpowiedź, ale łatwo spalić zaufanie."
+                };
+            }
+            if (tactic == "bluff")
+            {
+                return new LoboInterviewForecast
+                {
+                    StressDelta = 13,
+                    RiskLevel = hasCorroboratingEvidence ? 1 : 3,
+                    Heading = hasCorroboratingEvidence ? "Blef podparty materiałem" : "Blef bez pokrycia",
+                    Guidance = hasCorroboratingEvidence
+                        ? "Masz trop, który może uwiarygodnić blef. Nie przesadzaj z pewnością."
+                        : "Brak potwierdzenia. Jeśli świadek sprawdzi szczegóły, stracisz wiarygodność."
+                };
+            }
+            return new LoboInterviewForecast
+            {
+                StressDelta = 4,
+                RiskLevel = mood == LoboWitnessMood.Defensive ? 0 : 1,
+                Heading = "Spokojna rozmowa — niskie ryzyko",
+                Guidance = mood == LoboWitnessMood.Defensive
+                    ? "Daj świadkowi przestrzeń. To najlepsza droga do odbudowania kontaktu."
+                    : "Wolniejsza metoda. Dobra do doprecyzowania godzin, miejsc i szczegółów."
+            };
+        }
 
         public static LoboWitnessState CreateWitnessState(string suspectId, int seedOffset = 0)
         {
@@ -287,6 +372,42 @@ namespace Lobo.UnityRuntime
                 report.Recommendation = "Dobry kierunek! Połącz jeszcze jednego świadka z nowym tropem, aby domknąć oś czasu.";
 
             return report;
+        }
+
+        // Short, contextual dry humour. It punctuates outcomes without obscuring clues or changing scoring.
+        public static string BuildDryRemark(string mode, int actNumber, string choiceId, bool success)
+        {
+            string key = (choiceId ?? "").Trim().ToLowerInvariant();
+            if (mode == "dispatch")
+            {
+                switch (key)
+                {
+                    case "lamp": return "Technik potwierdził autentyczność odbitki. Budżet na kawę nadal pozostaje fikcją.";
+                    case "seal": return "Archiwum przyjęło kopertę. Archiwista odmówił przyjęcia odpowiedzialności.";
+                    case "press": return "Nakład wzrósł. Liczba przyjaciół w wydziale — nie.";
+                    case "trace": return "Ślad zabezpieczony. Ktoś właśnie przypomniał sobie hasło do niszczarki.";
+                    case "lock": return "Sejf zamknięty. Klucz ma tylko sześć osób. I portier.";
+                    case "call": return "Połączenie przerwane. Przynajmniej rachunek będzie krótki.";
+                    case "protocol": return "Protokół przyjęty w trzech egzemplarzach. Sensu nadal nie stwierdzono.";
+                    case "whisper": return "Prokurator potwierdził odbiór. Odpowiedzialność nadal nieodebrana.";
+                }
+            }
+
+            switch (mode)
+            {
+                case "solo_action":
+                    return success ? "Bieg zakończony. Adrenalina zeszła, rachunek za naprawę dopiero przyjdzie."
+                        : "Plan nie wypalił. Dobra wiadomość: raport będzie krótki. Zła: będzie o tobie.";
+                case "solo_interrogate":
+                    return success ? "Świadek zmienił wersję. Po raz trzeci. Tym razem nawet pamięta własne nazwisko."
+                        : "Świadek nic nie powiedział. Za to prawnik już zamówił taksówkę.";
+                case "pass_play":
+                    return success ? "Stół wydał werdykt. Przyjaźń przeszła do trybu warunkowego."
+                        : "Głosowanie zakończone. Wszyscy są niewinni, szczególnie ten, kto liczył głosy.";
+                default:
+                    return success ? "Trop potwierdzony. Ktoś wreszcie przeczytał akta przed podpisaniem."
+                        : "Fałszywy trop. Segregator przyjął to spokojniej niż przełożony.";
+            }
         }
 
         public static LoboDispatchEpisode BuildDispatchEpisode(
