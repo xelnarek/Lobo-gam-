@@ -269,10 +269,11 @@ namespace Lobo.UnityRuntime
             optionsPanel.style.paddingTop=8;optionsPanel.style.paddingBottom=8;
             optionsPanel.style.backgroundColor=new Color(.025f,.045f,.06f,.96f);
             optionsPanel.style.borderLeftWidth=2;optionsPanel.style.borderLeftColor=Ice;
-            var options=AdventureAction(parent,"USTAWIENIA GRY  +",()=>{
+            Button options=null;
+            options=AdventureAction(parent,"USTAWIENIA GRY  +",()=>{
                 bool show=optionsPanel.style.display.value!=DisplayStyle.Flex;
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
-                options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
+                if(options!=null)options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
             });
             options.style.minHeight=44;
             parent.Add(optionsPanel);
