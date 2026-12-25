@@ -131,6 +131,15 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/lobo-browser" --no-audit --no-fund playwright-core@1.55.0
           LOBO_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lobo-browser/node_modules/playwright-core" LOBO_CHROME_PATH="$(command -v google-chrome)" node scripts/smoke-unity-browser.mjs
 
+      - name: Upload adventure screenshots from the actual Unity browser test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOBO-Adventure-Screenshots
+          path: /tmp/lobo-adventure-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload Unity WebGL build artifact
         uses: actions/upload-artifact@v4
         with:

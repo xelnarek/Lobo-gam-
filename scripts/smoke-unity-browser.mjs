@@ -52,9 +52,11 @@ try {
     await page.mouse.click(coords.x,coords.y);
   };
   await scene('production-selector');
+  await page.screenshot({path:'/tmp/lobo-adventure-selector.png',timeout:60000});
   await clickVisible('loboAdventure');await scene('adventure-menu');
   await clickVisible('loboAdventureStart');await scene('adventure-active');
   assert.equal(await page.locator('html').getAttribute('data-lobo-adventure-models'),'2','both 3D characters must be skinned');
+  await page.screenshot({path:'/tmp/lobo-adventure-estate.png',timeout:60000});
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
   await page.keyboard.down('w');
   try { await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000}); }
@@ -62,6 +64,7 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-list',{},{timeout:20000});
   await page.keyboard.press('e');
   await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
+  await page.screenshot({path:'/tmp/lobo-adventure-clue.png',timeout:60000});
   await clickVisible('loboAdventureExit');await scene('production-selector');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');

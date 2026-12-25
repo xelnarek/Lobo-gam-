@@ -69,7 +69,7 @@ namespace Lobo.UnityRuntime
             Text(classic,"01  /  ŚLEDZTWO",12,true,Gold);
             Text(classic,"LOBO — Tajne Akta",22,true,Color.white);
             Text(classic,"Kampania, śledztwa, zagadki oraz rozgrywka solo i multiplayer.",14,false,_paper);
-            var main=Action(classic,"OTWÓRZ GŁÓWNĄ GRĘ",ShowMenu,true);
+            var main=Action(classic,"OTWÓRZ GŁÓWNĄ GRĘ",NightHome,true);
             main.style.minHeight=52;
 
             Text(adventure,"02  /  PRZYGODA TPP",12,true,Ice);
