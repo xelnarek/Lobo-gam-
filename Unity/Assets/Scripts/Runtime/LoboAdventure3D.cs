@@ -323,7 +323,7 @@ namespace Lobo.UnityRuntime
             options=FieldMenuButton(tools,"OPCJE  +",()=>{
                 bool show=optionsPanel.style.display.value!=DisplayStyle.Flex;
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
-                if(options!=null)options.text=show?"OPCJE  −":"OPCJE  +";
+                if(options!=null)options.text=show?"OPCJE  -":"OPCJE  +";
             },false,"settings");options.style.flexGrow=1;options.style.flexBasis=0;
             StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.97f),Ice);parent.Add(optionsPanel);
 

@@ -145,3 +145,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 - CI wykazało, że dotychczasowe proste metadane importu 512 px nie zmieniły faktycznego rozmiaru tekstur. Dlatego dwa małe atlasy rekwizytów przeskalowano fizycznie z 1024² do 512² (oryginały w historii Git). Zachowano budżet 30 MiB, okładkę, postacie i wszystkie nagrania.
 - Zapowiedź oraz morał otwierają tekst tylko na życzenie; przy wyłączonym lektorze pozostają dostępne do czytania, po włączeniu głosu odtwarzają nagranie przy kolejnym kliknięciu bez ponownego wejścia w menu. Dźwięk jest przerywany po schowaniu tekstu.
+
+- CI i faktyczne WebGL dla e952280 przeszły. Na ekranach telefonu i w poziomie nowa okładka, rozwijana zapowiedź i opcje wyświetlają się poprawnie. W widoku torby wykryto zbyt wąski przycisk MORAŁ; wymuszono czytelną minimalną szerokość i brak zawijania. Konieczna weryfikacja ostatniego commitu przed publikacją.

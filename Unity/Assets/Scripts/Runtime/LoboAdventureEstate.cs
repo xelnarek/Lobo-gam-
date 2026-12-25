@@ -349,6 +349,7 @@ namespace Lobo.UnityRuntime
                 FitJournal();
             },false,"microphone");
             moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;
+            moral.style.width=108;moral.style.minWidth=108;moral.style.flexShrink=0;moral.style.whiteSpace=WhiteSpace.NoWrap;
             Button bag=null,notes=null;
             void SelectTab(bool items){
                 SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
