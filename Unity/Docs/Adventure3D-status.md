@@ -70,3 +70,8 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 - Kod: tabliczki odsunięte z osi przejścia, mniejszy napis terminala, lamperia i listwy, oprawy, obramowanie bramki, lastryko z trilinear/mipmaps, trzy już zaimportowane skanowane modele CC0 (krzesło, CRT, archiwum) z istniejącymi teksturami. Elementy ozdobne poza trasą, bez dodatkowych colliderów; stan zagadki bez zmian.
 - Cloudflare: cały zestaw warunków manifest/index/loader/cache/409 w jednym ograniczonym polling retry. Nie osłabiono żadnej asercji. Przejściowy 409 loadera nie wymusza natychmiastowego powtórnego deployu.
 - Do potwierdzenia na realnym WebGL: znana trasa urzędu, wszystkie interakcje, czytelność tabliczek, wydajność i budżet pliku. Zmiany nie są jeszcze publiczne.
+
+### Adventure 3D – poprawki ekranu
+- Usunięto walkę i przyciski ataku z aktywnej przygody. Zapis pozostaje zgodny, stacja nie wymaga pokonania Cieni.
+- Poprawiono kierunek napisów sklepu, usunięto zawieszony napis, dodano ogłoszenia na tablicy i zwiększono przycisk powrotu.
+- Kontrole C# i struktury wykonane lokalnie. Animowane tło menu, pełna rozbudowa świata oraz pomiar FPS wymagają dalszych prac.

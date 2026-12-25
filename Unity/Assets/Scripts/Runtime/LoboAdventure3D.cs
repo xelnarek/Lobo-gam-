@@ -352,7 +352,8 @@ namespace Lobo.UnityRuntime
             if (_adventureProgress == null || LoboAdventureRules.CampaignFinished(_adventureProgress))
                 _adventureProgress = new LoboAdventureProgress();
             LoboAdventureRules.InitializeEstate(_adventureProgress,oldSave);
-            LoboAdventureRules.InitializeCombat(_adventureProgress);
+            // Adventure is an exploration game. Existing saves remain readable.
+            _adventureProgress.combatInitialized = false;
             if(resume&&_adventureProgress.completed&&!_adventureProgress.finaleStarted)LoboAdventureRules.StartFinale(_adventureProgress);
 
             _adventureOldFog = RenderSettings.fog;
@@ -820,11 +821,8 @@ namespace Lobo.UnityRuntime
             actions.style.width=Length.Percent(100);actions.style.maxWidth=360;
             promptPanel.Add(actions);
             _adventureInteractControl=AdventureAction(actions,"ZBADAJ",TryAdventureInteract,true);
-            _adventureStrikeControl=AdventureAction(actions,"UDERZ",TryAdventureStrike);
-            _adventureDodgeControl=AdventureAction(actions,"UNIK",TryAdventureDodge);
             _adventureTorchControl=AdventureAction(actions,"LATARKA",ToggleAdventureFlashlight);
             _adventureInteractControl.style.display=DisplayStyle.None;
-            _adventureStrikeControl.style.display=_adventureDodgeControl.style.display=DisplayStyle.None;
 
             var statusPanel=_adventureStatusPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             statusPanel.style.position=Position.Absolute;statusPanel.style.right=0;
@@ -1027,9 +1025,6 @@ namespace Lobo.UnityRuntime
                 if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.None;
                 ResetAdventureTouch();UpdateAdventureCamera();return;
             }
-            if (Input.GetKeyDown(KeyCode.Q)) TryAdventureStrike();
-            if (Input.GetKeyDown(KeyCode.Space)) TryAdventureDodge();
-            UpdateAdventureCombat();
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             Vector2 move = _adventureMobileMove.sqrMagnitude > .01f ? _adventureMobileMove : keyboard;

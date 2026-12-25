@@ -128,11 +128,11 @@ namespace Lobo.UnityRuntime
             // Detached low retail volume separates human-scale storefront from 28m residential slabs.
             _adventureCreateBlock("Sklep / pawilon",new Vector3(6.8f,1.65f,-27.6f),new Vector3(3.7f,3.3f,4.0f),cream);
             _adventureCreateBlock("Sklep / czerwony pas",new Vector3(6.8f,2.78f,-29.65f),new Vector3(3.7f,.65f,.14f),red,false);
-            EstateSign("BIEDRONKA",new Vector3(6.8f,2.78f,-29.74f),.22f);
+            EstateSign("BIEDRONKA",new Vector3(6.8f,2.78f,-29.74f),.22f,180);
             _adventureCreateBlock("Sklep / witryna",new Vector3(7.25f,1.46f,-29.67f),new Vector3(2.2f,1.55f,.08f),glass,false);
             _adventureCreateBlock("Sklep / szyba wejścia",new Vector3(5.6f,1.17f,-29.67f),new Vector3(.95f,2.25f,.10f),glass,false);
             _adventureCreateBlock("Sklep / próg",new Vector3(5.6f,.06f,-30.05f),new Vector3(1.3f,.12f,.75f),new Color(.40f,.38f,.37f),false);
-            EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f);
+            EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f,180);
         }
 
         // A separate optional investigation: a full three-person clue chain and
