@@ -204,7 +204,8 @@ const director=read("Unity/Assets/Scripts/Runtime/LoboDirector.cs");
 const field=read("Unity/Assets/Scripts/Runtime/LoboFieldInvestigation.cs");
 assert.ok(director.includes("LoboMissionStep") && gameplayPresentation.includes("CurrentMissionStep") && shell.includes("DrawMissionShortcut(body)"),"investigation director must be wired across local modes");
 assert.ok(cinematic.includes("LoboNarrationPolicy.PreparedOnly") && cinematic.includes("NarrationAllowed()") && director.includes(".workers.dev"),"Cloudflare narration must use prepared clips without paid API");
-assert.ok(shell.includes("!NarrationAllowed()") && shell.includes("ApplyPlaybackSettings"),"replaying narration must honor mute/privacy and live volume settings");
+const controls=read("Unity/Assets/Scripts/Runtime/LoboControlCenter.cs");
+assert.ok(shell.includes("!NarrationAllowed()") && controls.includes("ApplyPlaybackSettings"),"replaying narration must honor mute/privacy and live volume settings");
 for(const asset of ["field_camera.fbx","field_camera_diffuse.jpg","field_lamp.fbx","field_lamp_diffuse.jpg"]){
   const path="Unity/Assets/Resources/Art/Field/"+asset;
   assert.ok(existsSync(path)&&existsSync(path+".meta")&&readFileSync(path).length>1000,"missing field scenery "+asset);
@@ -214,3 +215,7 @@ assert.ok(field.includes('ImportFieldProp("field_camera"') && field.includes('Im
 assert.ok(officeInteract.includes("DrawCampaignMap(parent") && officeInteract.includes("CampaignStageStatus"),"campaign must use ordered stage-map state");
 assert.ok(desk.includes("DrawProfileAchievements(parent)") && !officeInteract.includes("var achCard = Surface(parent"),"achievements must be rendered in profile instead of campaign");
 assert.ok(shell.includes("StyleRebornField") && desk.includes("StyleRebornField(nickField)"),"settings and multiplayer must share high-contrast field styling");
+
+assert.ok(shell.includes("DrawControlCenter(body)") && controls.includes("OptionSwitch") && controls.includes("OptionStepper"),"settings must use native compact controls rather than default sliders/toggles");
+assert.ok(controls.includes("ConfirmHistoryReset(false)")&&controls.includes("LoboControlPolicy.HistoryKeys(closed)"),"confirmed local history reset wired without deleting active saves");
+assert.ok(build.includes("PlayerVoice.js.txt") && webBridge.includes("LoboDeviceVoiceStatus"),"voice availability and asynchronous playback must be wired");

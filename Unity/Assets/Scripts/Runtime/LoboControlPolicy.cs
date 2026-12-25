@@ -1,0 +1,23 @@
+using System;
+using System.Collections.Generic;
+
+namespace Lobo.UnityRuntime
+{
+    public static class LoboControlPolicy
+    {
+        public static float Step(float value,float min,float max,float increment,int direction)
+        {
+            if(float.IsNaN(value)||float.IsInfinity(value))value=min;
+            if(increment<=0 || direction==0)return Math.Max(min,Math.Min(max,value));
+            float stepped=(float)Math.Round((value-min)/increment+Math.Sign(direction))*increment+min;
+            return Math.Max(min,Math.Min(max,stepped));
+        }
+        // History is not the same as active game or device settings. Never DeleteAll.
+        public static string[] HistoryKeys(bool completedNightCase)
+        {
+            var keys=new List<string>{"lobo.cases","lobo.best",LoboCampaignStore.PrefsKey};
+            if(completedNightCase)keys.Add("lobo.night.v1");
+            return keys.ToArray();
+        }
+    }
+}

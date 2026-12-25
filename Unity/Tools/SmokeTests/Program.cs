@@ -13,6 +13,12 @@ mapState.completedThemes=new[]{mapArc.Themes[0],mapArc.Themes[2]};
 Check(LoboCampaignStore.StageStatus(mapState,mapArc,0)==CampaignStageStatus.Completed && LoboCampaignStore.StageStatus(mapState,mapArc,1)==CampaignStageStatus.Available && LoboCampaignStore.StageStatus(mapState,mapArc,2)==CampaignStageStatus.Completed,"campaign map respects existing out-of-order save progress");
 Check(LoboCampaignStore.StageStatus(mapState,mapArc,999)==CampaignStageStatus.Locked,"invalid campaign node is locked");
 
+Check(LoboControlPolicy.Step(.95f,0,1,.1f,1)==1f && LoboControlPolicy.Step(0,0,1,.1f,-1)==0,"option steppers clamp on both ends");
+Check(Math.Abs(LoboControlPolicy.Step(.5f,0,1,.1f,1)-.6f)<.001f,"option stepper changes in rounded increments");
+var resetKeys=LoboControlPolicy.HistoryKeys(false);
+Check(resetKeys.Contains("lobo.cases")&&resetKeys.Contains("lobo.best")&&resetKeys.Contains(LoboCampaignStore.PrefsKey)&&!resetKeys.Contains(LoboSaveStore.PrefsKey)&&!resetKeys.Contains("lobo.night.v1")&&!resetKeys.Contains("lobo.graphics"),"reset only history and preserve active cases and settings");
+Check(LoboControlPolicy.HistoryKeys(true).Contains("lobo.night.v1"),"completed separate night case can be cleared with history");
+
 var full = new CaseSession();
 Check(full.ActionsRemaining == 10, "case starts with a finite action budget");
 Check(full.SearchLocation("archive").Success, "archive search reveals financial evidence");
