@@ -244,3 +244,22 @@ assert.ok(!/StringField\("unity(?:CaseFile|LatestTwist|Finale)"/.test(firestoreC
 assert.ok(firestoreClient.includes('StringField("phase", "vote")')&&firestoreClient.includes('publicTwist.Remove("sealedLeaks")'),'canonical vote phase and no public leak payload');
 assert.ok(!shell.includes('threadStarts') && !shell.includes('Floating dust'), 'No unanchored strings or opaque dust');
 assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evidencePinPos.TryGetValue') && desk.includes('suspectPinPos.TryGetValue'), 'Require real card anchors');
+
+// Adventure art is bundled locally and must have valid import metadata, actual
+// garment UVs and crossfade instead of tearing down the graph on every step.
+const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
+const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
+assert.ok(motionArt.includes('bodyMesh.uv = uv') && motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure coat UVs and animation blending required');
+assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/trench'), 'Actual materials must be bound to the estate and character');
+for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-normal.png']) {
+  const path='Unity/Assets/Resources/AdventureMaterials/'+asset;
+  assert.ok(existsSync(path+'.meta') && readFileSync(path).length>1024, 'Missing bundled material '+asset);
+  assert.ok(read(path+'.meta').includes('enableMipMap: 1'), 'Material mipmaps required: '+asset);
+  if(asset.includes('-normal'))assert.ok(read(path+'.meta').includes('textureType: 1'), 'Normal importer required: '+asset);
+}
+assert.ok(motionArt.includes('ApplyHeroTexture') && motionArt.includes('AdventureMaterials/Joanna-albedo') && motionArt.includes('AdventureMaterials/Kluska-albedo'), 'Textured main characters require explicit WebGL materials');
+assert.ok(estateArt.includes('LookRotation(-toCamera,Vector3.up)'), 'Estate TextMesh faces must be readable from the camera');
+const adventureHudArt=read('Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs');
+for(const label of ['"W"','"A"','"D"','"S"'])assert.ok(adventureHudArt.includes('AddAdventureHoldButton(')&&adventureHudArt.includes(label),'Readable mobile directional label '+label);
+assert.ok(adventureHudArt.includes('AmbientMode.Trilight') && adventureHudArt.includes('_adventureOldAmbientSky') && adventureHudArt.includes('OpenAdventureJournal'),'Adventure must restore lighting and offer the evidence journal');
+assert.ok(estateArt.includes('LoboAdventureRules.JournalEntries') && estateArt.includes('NightVoice(response)'),'Evidence journal and NPC response playback must be connected');

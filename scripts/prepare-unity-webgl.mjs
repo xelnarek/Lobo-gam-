@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const files = ['index.html', 'Build/unity.loader.js', 'Build/unity.framework.js', 'Build/unity.data', 'Build/unity.wasm'];
@@ -18,9 +18,18 @@ function regular(path) {
 }
 function inspect(directory) {
   const result = {};
-  for (const file of (existsSync(join(directory,'cover.jpg')) ? [...files,'cover.jpg'] : files)) {
+  const videoNames = readdirSync(join(directory,'Build')).filter(n=>/^adventure-intro-[a-f0-9]{12}\.mp4$/.test(n));
+  if(videoNames.length>1)throw Error('Multiple adventure intro videos in a release');
+  const media=videoNames.map(n=>'Build/'+n);
+  for (const file of [...files,...(existsSync(join(directory,'cover.jpg')) ? ['cover.jpg'] : []),...media]) {
     const path = join(directory,file); regular(path);
-    result[file] = hash(readFileSync(path));
+    const data=readFileSync(path);
+    if(media.includes(file)){
+      if(data.length<10000 || data.length>8*1024*1024 || data.subarray(4,8).toString('ascii')!=='ftyp')throw Error('Invalid adventure intro MP4');
+      const prefix=file.match(/intro-([a-f0-9]{12})/)[1];
+      if(!hash(data).startsWith(prefix))throw Error('Adventure video filename hash mismatch');
+    }
+    result[file] = hash(data);
   }
   const html = readFileSync(join(directory,'index.html'),'utf8');
   const wasm = readFileSync(join(directory,'Build/unity.wasm'));
@@ -35,7 +44,8 @@ function verify(directory) {
   if (manifest.commit !== commit) throw Error('Unity was built from a different commit');
   const actual = inspect(directory);
   if (actual['cover.jpg'] !== manifest.sha256?.['cover.jpg']) throw Error('Unity cover checksum mismatch');
-  for (const file of files) if (manifest.sha256?.[file] !== actual[file]) throw Error('Unity checksum mismatch: '+file);
+  for (const file of Object.keys(actual)) if (manifest.sha256?.[file] !== actual[file]) throw Error('Unity checksum mismatch: '+file);
+  for (const file of Object.keys(manifest.sha256||{})) if (!(file in actual)) throw Error('Missing Unity manifest member: '+file);
   console.log('Verified Unity WebGL for '+commit);
 }
 async function fetchBounded(url,max) {

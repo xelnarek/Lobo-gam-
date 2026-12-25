@@ -135,6 +135,7 @@ namespace Lobo.UnityRuntime
         private FogMode _adventureOldFogMode;
         private float _adventureOldFogDensity;
         private Color _adventureOldAmbient;
+        private Color _adventureOldAmbientSky,_adventureOldAmbientEquator,_adventureOldAmbientGround;
         private AmbientMode _adventureOldAmbientMode;
         private bool _adventureOldCursorVisible;
         private CursorLockMode _adventureOldCursorLock;
@@ -180,7 +181,7 @@ namespace Lobo.UnityRuntime
             var card = Surface(parent, "NOWY ROZDZIAŁ  /  PRZYGODA 3D");
             Text(card, "DWIE GODZINY PO BUŁKACH", 21, true, Gold);
             Text(card,
-                "Piotr miał wrócić z zakupów dwie godziny temu. Telefon milczy. Asia i Kluska ruszają przez wrocławskie blokowisko. " +
+                 "Piotr, mąż Asi, miał wrócić z zakupów dwie godziny temu. Telefon milczy. Asia i Kluska ruszają przez wrocławskie blokowisko. " +
                 "Rozmawiaj z mieszkańcami, łącz tropy i śledź zapach prowadzący do stacji nadawczej.",
                 14, false, _paper);
             Text(card, "Joanna i Kluska • TPP • eksploracja • Cienie stacji • walka i uniki • osobny zapis",
@@ -192,7 +193,7 @@ namespace Lobo.UnityRuntime
             if (ready)
             {
                 var start = Action(card, saved != null && !saved.completed
-                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", () => EnterAdventure(false), true);
+                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", ShowAdventureIntro, true);
                 start.style.minHeight = 50;
                 PublishAdventureStart(card,start);
                 if (saved != null && !saved.completed)
@@ -262,6 +263,9 @@ namespace Lobo.UnityRuntime
             _adventureOldFogMode = RenderSettings.fogMode;
             _adventureOldFogDensity = RenderSettings.fogDensity;
             _adventureOldAmbient = RenderSettings.ambientLight;
+            _adventureOldAmbientSky=RenderSettings.ambientSkyColor;
+            _adventureOldAmbientEquator=RenderSettings.ambientEquatorColor;
+            _adventureOldAmbientGround=RenderSettings.ambientGroundColor;
             _adventureOldAmbientMode = RenderSettings.ambientMode;
             _adventureOldCursorVisible = Cursor.visible;
             _adventureOldCursorLock = Cursor.lockState;
@@ -293,8 +297,12 @@ namespace Lobo.UnityRuntime
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = new Color(.045f, .060f, .070f, 1f);
             RenderSettings.fogDensity = .018f;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.15f, .16f, .17f);
+            // Night-noir palette: cool overhead bounce, neutral faces and
+            // warm ground bounce. Built-in pipeline, no new URP dependency.
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=new Color(.27f,.34f,.43f);
+            RenderSettings.ambientEquatorColor=new Color(.18f,.21f,.24f);
+            RenderSettings.ambientGroundColor=new Color(.12f,.10f,.085f);
 
             BuildAdventureWorld();
             BuildHousingEstate();
@@ -640,6 +648,7 @@ namespace Lobo.UnityRuntime
             title.style.fontSize = IsCompactDevice ? 12 : 16;
             title.style.flexGrow = 1; title.style.whiteSpace = WhiteSpace.Normal;
             top.Add(title);
+            Action(top,"TROPY",OpenAdventureJournal);
             var exitControl=Action(top, "WYJDŹ", ExitAdventure);
             PublishAdventureFrame(top,exitControl);
 
@@ -650,7 +659,7 @@ namespace Lobo.UnityRuntime
             _adventureHud.pickingMode = PickingMode.Ignore;
             _root.Add(_adventureHud);
 
-            var mission = new VisualElement();
+            var mission = _adventureMissionPanel = new VisualElement();
             mission.pickingMode = PickingMode.Position;
             mission.style.position = Position.Absolute;
             mission.style.top = 0; mission.style.left = 0; mission.style.width = IsCompactDevice ? 260 : 360;
@@ -663,7 +672,7 @@ namespace Lobo.UnityRuntime
             _adventureClues = Text(mission, "", 11, false, Ice);
             _combatVitals = Text(mission, "", 12, true, Gold);
 
-            var promptPanel = new VisualElement();
+            var promptPanel = _adventurePromptPanel = new VisualElement();
             promptPanel.pickingMode = PickingMode.Position;
             promptPanel.style.position = Position.Absolute;
             promptPanel.style.bottom = IsCompactDevice ? 90 : 20;
@@ -679,7 +688,7 @@ namespace Lobo.UnityRuntime
             Action(actions, "UDERZ / Q", TryAdventureStrike);
             Action(actions, "UNIK / SPACJA", TryAdventureDodge);
 
-            var statusPanel = new VisualElement();
+            var statusPanel = _adventureStatusPanel = new VisualElement();
             statusPanel.pickingMode = PickingMode.Ignore;
             statusPanel.style.position = Position.Absolute;
             statusPanel.style.top = IsCompactDevice ? 114 : 0; statusPanel.style.right = 0;
@@ -690,12 +699,13 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(statusPanel);
             _adventureStatus = Text(statusPanel, "", 12, true, Gold);
 
-            if (IsCompactDevice) BuildAdventureMobileControls();
+            BuildAdventureMobileControls();
+            LayoutAdventureViewport();
         }
 
         private void BuildAdventureMobileControls()
         {
-            var controls = new VisualElement();
+            var controls = _adventureMobileControls = new VisualElement();
             controls.pickingMode = PickingMode.Position;
             controls.style.position = Position.Absolute;
             controls.style.left = 4; controls.style.right = 4; controls.style.bottom = 0;
@@ -705,27 +715,30 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(controls);
 
             var move = new VisualElement();
-            move.style.flexDirection = FlexDirection.Row;
-            move.style.flexWrap = Wrap.Wrap;
+            move.style.flexDirection = FlexDirection.Column;
             move.style.width = 148; move.style.maxWidth = 148;
-            move.style.justifyContent = Justify.Center;
+            move.style.alignItems = Align.Center;
             controls.Add(move);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▲", Vector2.up, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "◀", Vector2.left, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▶", Vector2.right, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▼", Vector2.down, false);
-            AddAdventureTouchSpacer(move);
+            VisualElement Row(){
+                var row=new VisualElement();
+                row.style.flexDirection=FlexDirection.Row;
+                row.style.justifyContent=Justify.Center;
+                row.style.flexWrap=Wrap.NoWrap;
+                move.Add(row);return row;
+            }
+            AddAdventureHoldButton(Row(), "W", Vector2.up, false);
+            var middle=Row();
+            AddAdventureHoldButton(middle, "A", Vector2.left, false);
+            AddAdventureTouchSpacer(middle);
+            AddAdventureHoldButton(middle, "D", Vector2.right, false);
+            AddAdventureHoldButton(Row(), "S", Vector2.down, false);
 
             var look = new VisualElement();
             look.style.flexDirection = FlexDirection.Column;
             look.style.width = 108; look.style.alignItems = Align.Stretch;
             controls.Add(look);
-            AddAdventureHoldButton(look, "OBRÓT ◀", Vector2.left, true);
-            AddAdventureHoldButton(look, "OBRÓT ▶", Vector2.right, true);
+            AddAdventureHoldButton(look, "OBRÓT L", Vector2.left, true);
+            AddAdventureHoldButton(look, "OBRÓT P", Vector2.right, true);
             Action(look, "LATARKA", ToggleAdventureFlashlight);
         }
 
@@ -746,6 +759,10 @@ namespace Lobo.UnityRuntime
             button.text = label;
             button.style.minHeight = 38;
             button.style.minWidth = 46;
+            button.style.width = look ? 104 : 46;
+            button.style.flexShrink=0;
+            button.style.flexGrow=0;
+            button.style.marginLeft=0;
             button.style.marginRight = 3; button.style.marginBottom = 3;
             button.style.backgroundColor = new Color(.05f, .10f, .13f, .92f);
             button.style.color = Color.white;
@@ -804,6 +821,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventure()
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
+            RefreshAdventureViewport();
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (_adventureRadioOpen)
@@ -991,7 +1009,11 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventureFocus == null || _adventureRadioOpen || _adventureEnding) return;
             string id = _adventureFocus.Id;
-            if(TryEstateInteraction(id)){UpdateAdventureHud();SaveAdventureProgress();return;}
+            int previousEstateClues=_adventureProgress.estateClues;
+            if(TryEstateInteraction(id)){
+                if(previousEstateClues!=_adventureProgress.estateClues)_audio?.PlayStamp();
+                UpdateAdventureHud();SaveAdventureProgress();return;
+            }
             switch (id)
             {
                 case "entry-door":
@@ -1193,7 +1215,7 @@ namespace Lobo.UnityRuntime
             }
 
             ClearAdventureCombat();
-            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);
@@ -1215,8 +1237,11 @@ namespace Lobo.UnityRuntime
             RenderSettings.fogColor = _adventureOldFogColor;
             RenderSettings.fogMode = _adventureOldFogMode;
             RenderSettings.fogDensity = _adventureOldFogDensity;
-            RenderSettings.ambientLight = _adventureOldAmbient;
-            RenderSettings.ambientMode = _adventureOldAmbientMode;
+            RenderSettings.ambientMode=_adventureOldAmbientMode;
+            RenderSettings.ambientSkyColor=_adventureOldAmbientSky;
+            RenderSettings.ambientEquatorColor=_adventureOldAmbientEquator;
+            RenderSettings.ambientGroundColor=_adventureOldAmbientGround;
+            if(_adventureOldAmbientMode==AmbientMode.Flat)RenderSettings.ambientLight=_adventureOldAmbient;
             Cursor.visible = _adventureOldCursorVisible;
             Cursor.lockState = _adventureOldCursorLock;
             ShowProductionLauncher();

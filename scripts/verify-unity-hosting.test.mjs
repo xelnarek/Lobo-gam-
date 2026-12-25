@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -55,6 +56,19 @@ test('bind the loading cover to the verified release',()=>fixture((root,run)=>{
   assert.notEqual(run('--check').status,0);
   rmSync(cover);
   assert.notEqual(run('--check').status,0);
+}));
+
+test('bind optional adventure intro MP4 to the exact release and reject modified or missing video',()=>fixture((root,run)=>{
+  const data=Buffer.alloc(16384);data.write('ftyp',4,'ascii');
+  const hash=createHash('sha256').update(data).digest('hex');
+  const name='Build/adventure-intro-'+hash.slice(0,12)+'.mp4';
+  const path=join(root,name);
+  writeFileSync(path,data);assert.equal(run('--stamp').status,0);
+  assert.equal(JSON.parse(readFileSync(join(root,'unity-build.json'),'utf8')).sha256[name],hash);
+  assert.equal(run('--check').status,0);
+  writeFileSync(path,Buffer.concat([data,Buffer.from('x')]));
+  assert.notEqual(run('--check').status,0);
+  rmSync(path);assert.notEqual(run('--check').status,0);
 }));
 
 // Resolution policy is shared verbatim with the generated WebGL entry page.

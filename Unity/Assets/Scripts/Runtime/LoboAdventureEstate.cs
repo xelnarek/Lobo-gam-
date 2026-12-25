@@ -27,7 +27,7 @@ namespace Lobo.UnityRuntime
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.GetComponent<MeshRenderer>().sharedMaterial=text.font.material;
-            text.text=title;text.characterSize=size;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
+            text.text=title;text.characterSize=size*.72f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
 
@@ -41,7 +41,7 @@ namespace Lobo.UnityRuntime
             var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
-            caption.text=name;caption.characterSize=.13f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;
+            caption.text=name;caption.characterSize=.092f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;
             _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset)};
         }
 
@@ -53,19 +53,9 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Osiedle / dziedziniec",new Vector3(0,-.2f,-31),new Vector3(23,.4f,22),asphalt);
             _adventureCreateBlock("Osiedle / chodnik lewy",new Vector3(-6,.04f,-31),new Vector3(2,.08f,20),concrete);
             _adventureCreateBlock("Osiedle / chodnik prawy",new Vector3(6,.04f,-31),new Vector3(2,.08f,20),concrete);
-            for(int side=-1;side<=1;side+=2)
-            {
-                _adventureCreateBlock("Blok / wielka płyta",new Vector3(side*10.2f,4.7f,-32),new Vector3(2.6f,9.4f,17.4f),plaster);
-                for(int row=0;row<4;row++)for(int bay=0;bay<5;bay++)
-                {
-                    float z=-38+bay*2.9f;
-                    Color c=(row+bay+side)%3==0?warm:windows;
-                    _adventureCreateBlock("Blok / okno",new Vector3(side*8.86f,1.9f+row*2f,z),
-                        new Vector3(.045f,1.2f,1.8f),c,false);
-                    _adventureCreateBlock("Blok / parapet",new Vector3(side*8.72f,1.25f+row*2f,z),
-                        new Vector3(.33f,.08f,1.95f),concrete,false);
-                }
-            }
+            BuildTallEstateFacades(plaster,windows,warm,concrete);
+            BuildEstatePlayground();
+            BuildBiedronkaFront();
             // Boundaries are actual collisions, with a single release gate.
             _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
             EstateSign("WROCŁAW  •  OSIEDLE 02:17",new Vector3(0,2.45f,-37.2f),.19f);
@@ -85,15 +75,16 @@ namespace Lobo.UnityRuntime
             var kiosk=LoadAdventureCharacter("Kiosk");if(kiosk!=null)
             {
                 var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
-                store.transform.localPosition=new Vector3(6.7f,0,-27.7f);store.transform.localRotation=Quaternion.identity;
+                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;
             }
-            EstateSign("SKLEP U BUŁY\nOSTATNIA CHWILÓWKA",new Vector3(6.3f,2.65f,-28.1f),.16f);
+            EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
             EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
+            EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
 
             var scent=AdventureTarget("Szal Piotra","estate-scent","Podejdź z Kluską. Pies rozpoznaje zapach szala.",
-                new Vector3(3.4f,.12f,-22.5f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
+                new Vector3(-5.4f,.12f,-22.8f),new Vector3(.65f,.14f,.38f),new Color(.13f,.24f,.39f));
             _adventureClueTargets.Add(scent.GetComponent<LoboAdventureInteractable>());
             _adventureCreateBlock("Tablica / słup",new Vector3(0,.9f,-20.4f),new Vector3(.12f,1.8f,.12f),wood);
             AdventureTarget("Tablica osiedlowa","estate-board","Połącz godziny z zeznań, wybierz następny trop.",
@@ -107,8 +98,18 @@ namespace Lobo.UnityRuntime
 
             // The estate needs its own concrete, asphalt, plaster and worn timber
             // surfaces; they share a tiny local texture set across all repeated props.
-            ApplyAdventureSurface(asphalt,CreateAdventureTexture(LoboTextures.CreateConcrete(256)),
-                new Vector2(8,6),new Color(.80f,.85f,.89f),.10f,0f);
+            var asphaltTex=Resources.Load<Texture2D>("AdventureMaterials/asphalt");
+            if(asphaltTex==null)asphaltTex=CreateAdventureTexture(LoboTextures.CreateConcrete(256));
+            Vector2 asphaltTiling=new Vector2(8,6);
+            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.90f,.93f,.96f),.15f,0f);
+            var asphaltNormal=Resources.Load<Texture2D>("AdventureMaterials/asphalt-normal");
+            if(asphaltNormal!=null && _adventureMaterials.TryGetValue(asphalt,out Material asphaltMaterial))
+            {
+                asphaltMaterial.EnableKeyword("_NORMALMAP");
+                asphaltMaterial.SetTexture("_BumpMap",asphaltNormal);
+                asphaltMaterial.SetTextureScale("_BumpMap",asphaltTiling);
+                asphaltMaterial.SetFloat("_BumpScale",.38f);
+            }
             ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),
                 new Vector2(3,2),new Color(.78f,.80f,.77f),.14f,0f);
             Texture2D facade=Resources.Load<Texture2D>("Art/Office/plaster");
@@ -142,6 +143,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
             {
@@ -201,6 +203,25 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        private void OpenAdventureJournal()
+        {
+            if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
+            _adventureRadioOpen=true;
+            var panel=new VisualElement();_adventureModal=panel;
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(7);panel.style.right=Length.Percent(7);
+            panel.style.top=Length.Percent(12);panel.style.bottom=Length.Percent(10);
+            panel.style.paddingLeft=panel.style.paddingRight=14;panel.style.paddingTop=panel.style.paddingBottom=12;
+            panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
+            _adventureHud.Add(panel);Text(panel,"NOTATNIK JOANNY",20,true,Gold);
+            Text(panel,"Zapisane obserwacje. Nie ma tu odpowiedzi, których jeszcze nie odkryłaś.",13,false,Ice);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;panel.Add(scroll);
+            var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
+            if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
+            for(int i=0;i<entries.Length;i++)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
+            Action(panel,"WRÓĆ DO ŚLEDZTWA",()=>{panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;},true);
+            _audio?.PlayPaperFlip();
+        }
+
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
         {
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
@@ -211,12 +232,23 @@ namespace Lobo.UnityRuntime
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
             _adventureHud.Add(panel);Text(panel,speaker,20,true,Gold);Text(panel,line,15,false,Color.white);
             NightVoice(line);
+            var reply=Text(panel,"",14,true,Ice);
+            reply.style.display=DisplayStyle.None;
+            var choiceButtons=new List<Button>();
             for(int i=0;i<choices.Length;i++)
             {
-                int choice=i;Action(panel,choices[i],()=>{
-                    if(!react(choice))return;
-                    NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;UpdateAdventureHud();SaveAdventureProgress();
+                int choice=i;var button=Action(panel,choices[i],()=>{
+                    int before=_adventureProgress.estateClues;
+                    bool finished=react(choice);
+                    string response=_adventureStatus?.text??"";
+                    if(!string.IsNullOrEmpty(response)){
+                        reply.text=response;reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                    }
+                    if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
+                    UpdateAdventureHud();SaveAdventureProgress();
+                    if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
                 },i==0);
+                choiceButtons.Add(button);
             }
             Action(panel,"Zakończ rozmowę",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
         }
@@ -224,12 +256,13 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
+            UpdateEstateSwing();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
                 Vector3 toCamera=_office.transform.position-actor.caption.transform.position;
                 if(toCamera.sqrMagnitude>.001f)
-                    actor.caption.transform.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+                    actor.caption.transform.rotation=Quaternion.LookRotation(-toCamera,Vector3.up);
             }
             for(int i=0;i<_estateSigns.Count;i++)
             {
@@ -237,7 +270,7 @@ namespace Lobo.UnityRuntime
                 if(sign==null)continue;
                 Vector3 toCamera=_office.transform.position-sign.position;
                 if(toCamera.sqrMagnitude>.001f)
-                    sign.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+                    sign.rotation=Quaternion.LookRotation(-toCamera,Vector3.up);
             }
         }
 

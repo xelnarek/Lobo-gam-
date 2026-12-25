@@ -38,6 +38,12 @@ Check(LoboAdventureRules.CombatCleared(adventure), "existing completed adventure
 var estate=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(estate,false);
 Check(estate.playerZ < -30 && !estate.estateSolved,"new story starts at housing estate");
 Check(!LoboAdventureRules.SolveEstate(estate,0),"estate puzzle requires all clues");
+Check(LoboAdventureRules.JournalEntries(estate).Length==0,"journal does not reveal undiscovered evidence");
+var notes=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(notes,false);
+LoboAdventureRules.RecordEstateClue(notes,LoboAdventureRules.EstateHalina);
+Check(LoboAdventureRules.JournalEntries(notes).Length==1 && LoboAdventureRules.JournalEntries(notes)[0].Contains("19:08"),"journal reveals only acquired clue");
+notes.estateClockSeen=true;
+Check(LoboAdventureRules.JournalEntries(notes).Length==2 && !notes.estateSolved,"optional clock evidence does not solve the case");
 foreach(int clue in new[]{1,2,4,8,16})Check(LoboAdventureRules.RecordEstateClue(estate,clue),"estate clue retained");
 Check(!LoboAdventureRules.RecordEstateClue(estate,16),"estate clue not duplicated");
 Check(!LoboAdventureRules.SolveEstate(estate,1)&&estate.estateMistakes==1,"wrong chronology retry");
@@ -511,3 +517,6 @@ foreach(int reason in new[]{0,1,2})
     if(!night.Submit(suspect,reason) || night.verdict!=expected || night.Submit(variant,1))throw new Exception("Finality");
 }
 Check(true,"Night shift: 72 combinations of identity, rescue, witness and accusation");
+
+Check(LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?mode=adventure"), "direct adventure deep link");
+Check(!LoboAdventureRules.WantsDirectAdventure("https://lobo.test/unity/index.html?room=ABCDE"), "room link does not select adventure");
