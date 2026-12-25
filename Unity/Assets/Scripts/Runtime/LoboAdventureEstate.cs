@@ -178,6 +178,7 @@ namespace Lobo.UnityRuntime
                 return true;
             }
             if(TryIkarInteraction(id))return true;
+            if(TryParkInteraction(id))return true;
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved&&!_estateActors.ContainsKey(id)){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
@@ -312,6 +313,35 @@ namespace Lobo.UnityRuntime
                     Item("Wyjaśnienie Michała","Koperta służyła jako klin pod krótszą nogę ławki.");
                 if(p.ikarSolved)
                     Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka ustabilizowana. Spółdzielnia ma nowy problem: brak formularza naprawy.");
+                if(p.depositQuestStarted)
+                    Item("Butelkomat / kaucja 0,50 zł","Pan Roman walczy z automatem. Sprawdź ekran, a Kluska znajdzie zagiętą etykietę.");
+                if(LoboAdventureRules.CanTrackDeposit(p))
+                    Action(scroll,p.trackingDeposit?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ETYKIETĘ",()=>{
+                        LoboAdventureRules.ToggleDepositScent(p);Close();
+                        _kluskaMotion?.OneShot(p.trackingDeposit?"wag-tail":"eat",.9f);
+                        SetAdventureStatus(p.trackingDeposit?"Kluska szuka kodu EAN przy koszu. Idź za nią.":"Kluska wraca do nogi.");
+                        SaveAdventureProgress();
+                    },true);
+                if(p.depositLabelFound)Item("Etykieta EAN","Zagięty kod z butelki Romana. Wyprostuj etykietę i sprawdź sposób wkładania.");
+                if(p.depositQuestDone)Item("Zwrot kaucji / 0,50 zł","Roman odzyskał kaucję. Opłata manipulacyjna przewyższyła wartość zwrotu.");
+                if(p.holidayEventStarted)
+                    Item("Choinka wspólnoty","Bombel czeka na przedłużacz. Znajdź go z pomocą Kluski i uruchom skrzynkę choinki.");
+                if(LoboAdventureRules.CanTrackHoliday(p))
+                    Action(scroll,p.trackingHoliday?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ PRZEDŁUŻACZ",()=>{
+                        LoboAdventureRules.ToggleHolidayScent(p);Close();
+                        _kluskaMotion?.OneShot(p.trackingHoliday?"wag-tail":"eat",.9f);
+                        SetAdventureStatus(p.trackingHoliday?"Kluska szuka przewodu przy paletach. Idź za nią.":"Kluska wraca do nogi.");
+                        SaveAdventureProgress();
+                    },true);
+                if(p.holidayCordFound)Item("Przedłużacz","Kluska odnalazła kabel. Zanieś go do skrzynki choinki.");
+                if(p.holidayLightsFixed)Item("Światła choinki","Bulwar Ikara ma świąteczne oświetlenie zatwierdzone przez komisję.");
+                if(p.santaFound)Item("Sekret / Święty Mikołaj","Za paletami ukrywał się Mikołaj. Kluska dostała prezent.");
+                if(p.parkGoblinFootprintsFound)Item("Ślady za zjeżdżalnią","Trzy palce i głęboki odcisk. Mały pasażer nie jest zwykłym dzieckiem.");
+                if(p.parkGoblinRevealed)Item("Goblin z placu zabaw","Goblin przyznał się do pilnowania piaskownicy. Ma 300 lat i legitymację na siedem.");
+                if(p.parkFoxCaught && p.parkFoxRewardIndex>=0 && p.parkFoxRewardIndex<LoboAdventureRules.ParkFoxRewards.Length)
+                    Item("Lis / losowa zdobycz",LoboAdventureRules.ParkFoxRewards[p.parkFoxRewardIndex]+" — jednorazowa nagroda z parku.");
+                if(p.parkKrasnalFound)Item("Krasnal Biletus","Wrocławski easter egg: inspektor ławek ukryty pod parkową ławką.");
+                if(p.parkFountainReported)Item("Fontanna / zgłoszenie 000","Awaria została zgłoszona. Termin naprawy nie został jeszcze wyznaczony.");
                 if(p.fuseCollected&&!p.powerRestored)Item("Bezpiecznik 25 A","Zamontuj w rozdzielni stacji.");
                 if(p.cassetteCollected&&!p.radioTuned)Item("Kaseta","Odsłuchaj po ustawieniu częstotliwości nadajnika.");
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
@@ -370,7 +400,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

@@ -109,3 +109,13 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 ### Jedno polecenie tropienia Kluski
 - W rzeczywistym WebGL PR69, na odizolowanym zapisie testowym z dostępnymi dwoma tropami, dotknięcie polecenia koperty pozostawiało oba przyciski odwołania aktywne. Odwołanie koperty wyświetlało powrót psa, lecz po normalnym wyjściu zapis nadal zawierał trackingList=true. Ostatnie polecenie ma teraz wyłącznie jeden trop; odwołanie wyłącza oba. Dodano testy przełączania w obie strony i odwołania. Weryfikacja nowego artefaktu WebGL jest wymagana.
+
+
+## Etap 4 — park osiedlowy i rozszerzenie mapy (PR #70, wspólna gałąź)
+- Bulwar Ikara przechodzi płynnie w nowy, eksplorowalny park osiedlowy. Poprzednią ścianę końcową przesunięto na skraj nowej strefy; podłoże nakłada się na poprzedni dziedziniec, a granice mają fizyczne kolizje. Limit pozycji i zapis v1 rozszerzono do nowego obszaru.
+- Nowy set: aleja z płyt, poprzeczny trakt, trawniki, drzewa i krzewy, latarnie, ławki, kiosk, staw, fontanna, piaskownica i plac zabaw ze zjeżdżalnią, sprężynowcem oraz matą bezpieczeństwa.
+- Proceduralne tekstury: zużyte płyty chodnikowe i guma placu zabaw. Modele środowiska są lokalną geometrią Unity i używanymi już zasobami CC0; bez nowych zależności runtime.
+- Mały pasażer zjeżdżalni okazuje się goblinem. Dodatkowy łańcuch: rozmowa, zbadanie trójpalczastych śladów i poprawna dedukcja; pomyłki są liczone.
+- Lis patroluje park, reaguje na podejście i można go złapać. Pierwsze złapanie przyznaje dokładnie jeden z pięciu przedmiotów: monetę 2 zł, baterię, klucz do piwnicy, kulkę z automatu lub przysmak dla Kluski. Wynik zapisuje się i nie można go farmić po ponownym wejściu.
+- Ukryty krasnal Biletus i fontanna z numerem zgłoszenia dodają wrocławskie easter eggi. Dialogi są wielokrotnego użytku, a odkrycia trafiają do dziennika.
+- Testy domenowe sprawdzają blokady goblina, błędne i poprawne rozpoznanie, wszystkie pięć nagród, jednorazowość, easter eggi i zapis/odczyt. Wymagany rzeczywisty build WebGL oraz test przeglądarkowy mapy i interakcji przed scaleniem lub publikacją.

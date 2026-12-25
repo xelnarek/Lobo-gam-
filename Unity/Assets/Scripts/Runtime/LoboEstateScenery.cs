@@ -127,7 +127,8 @@ namespace Lobo.UnityRuntime
             // The passage behind the first courtyard leads directly into the second block.
             _adventureCreateBlock("Bulwar Ikara / nowe podwórze",new Vector3(0,-.2f,-54),new Vector3(38,.4f,34),asphalt);
             _adventureCreateBlock("Bulwar Ikara / chodnik",new Vector3(0,.035f,-54),new Vector3(4,.07f,34),concrete);
-            _adventureCreateBlock("Bulwar Ikara / koniec",new Vector3(0,1.25f,-70),new Vector3(38,2.5f,.28f),concrete);
+            // The former end wall is now the far boundary of a continuous park extension.
+            _adventureCreateBlock("Bulwar Ikara / koniec parku",new Vector3(0,1.25f,-112.35f),new Vector3(38,2.5f,.35f),concrete);
             for(int side=-1;side<=1;side+=2){
                 _adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
                 for(int level=0;level<5;level++)for(int bay=0;bay<6;bay++){
@@ -152,6 +153,7 @@ namespace Lobo.UnityRuntime
             if((_adventureProgress.neighborhoodDiscoveries&32)==0)
                 AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
             BuildIkarLife();
+            BuildParkDistrict();
         }
 
         private void BuildBiedronkaFront()

@@ -114,6 +114,81 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        public static Texture2D CreateWornEnamel(int size = 192)
+        {
+            var tex = NewTex("LOBO Worn Enamel", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size, v = y / (float)size;
+                float patch = Mathf.PerlinNoise(u * 7.5f, v * 8.5f);
+                float grain = Hash2(x, y) * .16f;
+                bool scratch = Hash2(x / 2, y / 17) > .986f && patch > .38f;
+                float shade = Mathf.Clamp01(.34f + patch * .31f + grain);
+                Color c = scratch
+                    ? new Color(.53f,.59f,.57f)
+                    : new Color(shade*.58f,shade*.72f,shade*.69f);
+                px[y * size + x] = new Color32(ToByte(c.r),ToByte(c.g),ToByte(c.b),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
+        public static Texture2D CreateFrost(int size = 128)
+        {
+            var tex = NewTex("LOBO Courtyard Frost", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u=x/(float)size,v=y/(float)size;
+                float cloud=Mathf.PerlinNoise(u*9f,v*9f);
+                float grain=Hash2(x,y)*.12f;
+                float frost=Mathf.Clamp01(.72f+cloud*.19f+grain);
+                if (Hash2(x/3,y/3)>.91f) frost=Mathf.Min(1f,frost+.08f);
+                px[y*size+x]=new Color32(ToByte(frost*.82f),ToByte(frost*.91f),ToByte(frost),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
+        public static Texture2D CreateParkPavers(int size = 192)
+        {
+            var tex = NewTex("LOBO Park Pavers", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            int tile = Mathf.Max(12,size/4);
+            for (int y=0;y<size;y++)
+            for (int x=0;x<size;x++)
+            {
+                int row=y/tile, col=(x/tile)+(row%2);
+                int dx=x%tile,dy=y%tile;
+                bool grout=dx<3||dy<3;
+                float weather=Mathf.PerlinNoise(x/(float)size*8f,y/(float)size*8f);
+                float grain=(Hash2(x,y)-.5f)*.10f;
+                float lum=Mathf.Clamp01(.43f+weather*.20f+grain);
+                if(grout)lum*=.53f;
+                if(Hash2(x/3,y/3)>.992f)lum*=.72f;
+                px[y*size+x]=new Color32(ToByte(lum*.94f),ToByte(lum*.96f),ToByte(lum),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
+        public static Texture2D CreatePlaygroundRubber(int size = 160)
+        {
+            var tex = NewTex("LOBO Playground Rubber", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                float u=x/(float)size,v=y/(float)size;
+                float cloud=Mathf.PerlinNoise(u*12f,v*12f);
+                float speck=Hash2(x,y);
+                float wear=Mathf.PerlinNoise(u*3f,v*21f)*.08f;
+                float lum=Mathf.Clamp01(.36f+cloud*.20f+wear+(speck>.985f?.12f:0f));
+                px[y*size+x]=new Color32(ToByte(lum*.58f),ToByte(lum*.77f),ToByte(lum*.56f),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
         // 2x2 worn terrazzo squares per repeat. Mips and anisotropic sampling
         // stop the small floor pattern shimmering when seen at a shallow angle.
         public static Texture2D CreateOfficeTiles(int size=256)

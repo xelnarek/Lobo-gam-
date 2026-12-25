@@ -350,7 +350,9 @@ namespace Lobo.UnityRuntime
             float limit=LoboAdventureRules.AdventureSaveXLimit(p.z,_adventureProgress.finaleStarted);
             _adventureProgress.playerX = Mathf.Clamp(p.x,-limit,limit);
             _adventureProgress.playerY = 0f;
-            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-69.0f,8.2f);
+            _adventureProgress.playerZ = _adventureProgress.finaleStarted
+                ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
+                : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
             PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
             PlayerPrefs.Save();
@@ -671,6 +673,9 @@ namespace Lobo.UnityRuntime
                     case "estate-scent":
                         target.gameObject.SetActive((_adventureProgress.estateClues & LoboAdventureRules.EstateScent) == 0);
                         break;
+                    case "estate-park-footprints":
+                        target.gameObject.SetActive(!_adventureProgress.parkGoblinFootprintsFound);
+                        break;
                     case "entry-door":
                         target.gameObject.SetActive(!_adventureProgress.entryOpened);
                         break;
@@ -729,7 +734,7 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.finaleStarted){
                 if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
-            }else if (spawn.z > 8.2f || spawn.z < -69f || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false))
+            }else if (spawn.z > 8.2f || spawn.z < LoboAdventureRules.EstateWorldMinZ || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false))
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
@@ -1157,13 +1162,18 @@ namespace Lobo.UnityRuntime
             // Follow an unobstructed scent only when Joanna is near the same trail.
             bool tracking=_adventureProgress.trackingList && LoboAdventureRules.CanTrackList(_adventureProgress);
             bool trackingIkar=_adventureProgress.trackingIkar && LoboAdventureRules.CanTrackIkar(_adventureProgress);
-            bool trackingAny=tracking||trackingIkar;
+            bool trackingDeposit=_adventureProgress.trackingDeposit && LoboAdventureRules.CanTrackDeposit(_adventureProgress);
+            bool trackingHoliday=_adventureProgress.trackingHoliday && LoboAdventureRules.CanTrackHoliday(_adventureProgress);
+            bool trackingAny=tracking||trackingIkar||trackingDeposit||trackingHoliday;
             float scentDistance=trackingAny?17f:4.8f;
             bool following=false;
             foreach(var clue in _adventureClueTargets)
             {
                 if(clue==null || !clue.gameObject.activeInHierarchy)continue;
-                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||(trackingIkar&&clue.Id=="estate-ikar-scent")))continue;
+                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||
+                    (trackingIkar&&clue.Id=="estate-ikar-scent")||
+                    (trackingDeposit&&clue.Id=="estate-deposit-label")||
+                    (trackingHoliday&&clue.Id=="estate-holiday-cord")))continue;
                 Vector3 p=clue.transform.position;
                 float d=Vector3.Distance(p,_adventurePlayer.transform.position);
                 if(d>=scentDistance)continue;
@@ -1172,7 +1182,7 @@ namespace Lobo.UnityRuntime
                 if(Physics.Linecast(from+Vector3.up*.39f,flat+Vector3.up*.39f,out var wall)
                     && wall.collider.GetComponentInParent<LoboAdventureInteractable>()!=clue)continue;
                 target=flat+(from-flat).normalized*.65f;
-                if(tracking){
+                if(trackingAny){
                     Vector3 lead=target-_adventurePlayer.transform.position;lead.y=0;
                     if(lead.sqrMagnitude>12.25f)target=_adventurePlayer.transform.position+lead.normalized*3.5f;
                 }

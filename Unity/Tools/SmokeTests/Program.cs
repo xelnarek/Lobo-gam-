@@ -131,6 +131,84 @@ Check(!LoboAdventureRules.SolveIkarCase(ikar,2)&&ikar.ikarMistakes==1&&!ikar.ika
     "wrong Bulwar deduction is rejected and counted");
 Check(LoboAdventureRules.SolveIkarCase(ikar,0)&&ikar.ikarSolved&&!LoboAdventureRules.SolveIkarCase(ikar,0),
     "correct Bulwar deduction closes the optional case once");
+
+var deposit=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(deposit,false);
+Check(!LoboAdventureRules.CanTrackDeposit(deposit)&&!LoboAdventureRules.InspectDepositMachine(deposit),
+    "bottle-return scent stays locked until Roman starts the task");
+Check(LoboAdventureRules.StartDepositQuest(deposit)&&!LoboAdventureRules.StartDepositQuest(deposit),
+    "Roman's bottle-return request starts once");
+Check(LoboAdventureRules.InspectDepositMachine(deposit)&&!LoboAdventureRules.InspectDepositMachine(deposit),
+    "the bottle-return display must be inspected before tracking");
+Check(LoboAdventureRules.ToggleDepositScent(deposit)&&deposit.trackingDeposit&&
+    !deposit.trackingList&&!deposit.trackingIkar,"Kluska follows only the bottle-label scent");
+Check(LoboAdventureRules.RecordDepositLabel(deposit)&&!deposit.trackingDeposit&&
+    !LoboAdventureRules.RecordDepositLabel(deposit),"the label can be recovered only once");
+Check(!deposit.depositQuestDone && deposit.depositLabelFound,
+    "deposit solution is available after the label has been recovered");
+Check(!LoboAdventureRules.CompleteDepositQuest(deposit,1)&&deposit.depositMistakes==1&&!deposit.depositQuestDone,
+    "forcing the bottle into the slot is rejected and counted");
+Check(LoboAdventureRules.CompleteDepositQuest(deposit,0)&&deposit.depositQuestDone&&
+    deposit.depositCreditCents==50&&!LoboAdventureRules.CompleteDepositQuest(deposit,0),
+    "careful barcode alignment awards the deposit exactly once");
+var depositReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(deposit,optsBag),optsBag)!;
+Check(depositReload.depositQuestDone&&depositReload.depositCreditCents==50,
+    "deposit reward survives save roundtrip");
+
+var holiday=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(holiday,false);
+Check(LoboAdventureRules.StartHolidayEvent(holiday)&&!LoboAdventureRules.StartHolidayEvent(holiday),
+    "the winter event starts once from the courtyard tree");
+Check(!LoboAdventureRules.FixHolidayLights(holiday)&&LoboAdventureRules.CanTrackHoliday(holiday),
+    "Christmas lights cannot be fixed before the cable is recovered");
+Check(LoboAdventureRules.ToggleHolidayScent(holiday)&&holiday.trackingHoliday,
+    "Kluska can follow the holiday extension-cord scent");
+Check(LoboAdventureRules.RecordHolidayCord(holiday)&&holiday.holidayCordFound&&
+    !LoboAdventureRules.RecordHolidayCord(holiday),"the extension cord is recorded once");
+Check(LoboAdventureRules.FixHolidayLights(holiday)&&holiday.holidayLightsFixed&&
+    !LoboAdventureRules.FixHolidayLights(holiday),"the tree is powered only once after the cord is found");
+Check(LoboAdventureRules.FindSanta(holiday)&&holiday.santaFound&&holiday.santaGiftClaimed&&
+    !LoboAdventureRules.FindSanta(holiday),"the hidden Santa reward can be claimed once");
+var seasonalReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(holiday,optsBag),optsBag)!;
+Check(seasonalReload.holidayLightsFixed&&seasonalReload.santaGiftClaimed&&
+    LoboAdventureRules.JournalEntries(seasonalReload).Any(line=>line.Contains("Święty Mikołaj")),
+    "winter event and hidden Santa persist in the existing v1 save");
+
+var parkGoblin=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(parkGoblin,false);
+Check(!LoboAdventureRules.RevealParkGoblin(parkGoblin,0),
+    "park goblin cannot be identified before the footprint evidence");
+Check(LoboAdventureRules.RecordParkGoblinFootprints(parkGoblin)&&
+    !LoboAdventureRules.RecordParkGoblinFootprints(parkGoblin),
+    "three-toed playground tracks are recorded once");
+Check(!LoboAdventureRules.RevealParkGoblin(parkGoblin,1)&&parkGoblin.parkGoblinMistakes==1,
+    "wrong goblin identification is rejected and counted");
+Check(LoboAdventureRules.RevealParkGoblin(parkGoblin,0)&&parkGoblin.parkGoblinRevealed,
+    "correct deduction reveals the goblin child");
+var foxRewards=new System.Collections.Generic.HashSet<int>();
+for(int rewardIndex=0;rewardIndex<5;rewardIndex++)
+{
+    var fox=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(fox,false);
+    Check(LoboAdventureRules.CatchParkFox(fox,rewardIndex)&&fox.parkFoxRewardIndex==rewardIndex,
+        "fox can award valid random item "+rewardIndex);
+    Check(!LoboAdventureRules.CatchParkFox(fox,rewardIndex),
+        "fox reward is one-time for item "+rewardIndex);
+    foxRewards.Add(fox.parkFoxRewardIndex);
+}
+Check(foxRewards.Count==5&&!LoboAdventureRules.CatchParkFox(new LoboAdventureProgress(),5),
+    "fox reward pool contains exactly five distinct valid items");
+Check(LoboAdventureRules.FindParkKrasnal(parkGoblin)&&!LoboAdventureRules.FindParkKrasnal(parkGoblin),
+    "Wroclaw dwarf easter egg is discovered once");
+Check(LoboAdventureRules.ReportParkFountain(parkGoblin)&&!LoboAdventureRules.ReportParkFountain(parkGoblin),
+    "park fountain report cannot be duplicated");
+parkGoblin.parkFoxCaught=true;parkGoblin.parkFoxRewardIndex=3;
+var parkReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(parkGoblin,optsBag),optsBag)!;
+Check(parkReload.parkGoblinRevealed&&parkReload.parkKrasnalFound&&parkReload.parkFoxRewardIndex==3&&
+    LoboAdventureRules.JournalEntries(parkReload).Any(line=>line.Contains(LoboAdventureRules.ParkFoxRewards[3])),
+    "park investigation, fox reward and easter egg survive save roundtrip");
+Check(LoboAdventureRules.EstateWorldMinZ < -110f&&LoboAdventureRules.AdventureSaveXLimit(-90,false)==18f,
+    "player save bounds cover the continuous new park district");
+
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
