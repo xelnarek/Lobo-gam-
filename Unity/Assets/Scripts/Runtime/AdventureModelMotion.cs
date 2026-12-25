@@ -200,10 +200,10 @@ namespace Lobo.UnityRuntime
             float worldDiameter = Mathf.Clamp(worldLength * .39f, .045f, .095f);
             float diameter = worldDiameter / unitScale;
             sleeve.transform.localScale = new Vector3(diameter,
-                Mathf.Max(.012f, (length - diameter) * .5f), diameter);
+                Mathf.Max(.012f, length * .5f), diameter);
             sleeve.GetComponent<Renderer>().sharedMaterial = material;
             var collider = sleeve.GetComponent<Collider>();
-            if (collider != null) UnityEngine.Object.Destroy(collider);
+            if (collider != null) collider.enabled = false;
         }
 
         private void AddCoatTriangle(Transform parent, string name, Material material,
@@ -231,7 +231,7 @@ namespace Lobo.UnityRuntime
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = material;
             var collider = go.GetComponent<Collider>();
-            if (collider != null) UnityEngine.Object.Destroy(collider);
+            if (collider != null) collider.enabled = false;
         }
 
         private static void AddCoatButton(Transform parent, Material material, Vector3 position)
