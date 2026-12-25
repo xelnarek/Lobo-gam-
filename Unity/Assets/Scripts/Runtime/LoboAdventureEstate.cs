@@ -178,6 +178,7 @@ namespace Lobo.UnityRuntime
                 return true;
             }
             if(TryIkarInteraction(id))return true;
+            if(TryParkInteraction(id))return true;
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved&&!_estateActors.ContainsKey(id)){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
@@ -335,6 +336,12 @@ namespace Lobo.UnityRuntime
                 if(p.holidayCordFound)Item("Przedłużacz","Kluska odnalazła kabel. Zanieś go do skrzynki choinki.");
                 if(p.holidayLightsFixed)Item("Światła choinki","Bulwar Ikara ma świąteczne oświetlenie zatwierdzone przez komisję.");
                 if(p.santaFound)Item("Sekret / Święty Mikołaj","Za paletami ukrywał się Mikołaj. Kluska dostała prezent.");
+                if(p.parkGoblinFootprintsFound)Item("Ślady za zjeżdżalnią","Trzy palce i głęboki odcisk. Mały pasażer nie jest zwykłym dzieckiem.");
+                if(p.parkGoblinRevealed)Item("Goblin z placu zabaw","Goblin przyznał się do pilnowania piaskownicy. Ma 300 lat i legitymację na siedem.");
+                if(p.parkFoxCaught && p.parkFoxRewardIndex>=0 && p.parkFoxRewardIndex<LoboAdventureRules.ParkFoxRewards.Length)
+                    Item("Lis / losowa zdobycz",LoboAdventureRules.ParkFoxRewards[p.parkFoxRewardIndex]+" — jednorazowa nagroda z parku.");
+                if(p.parkKrasnalFound)Item("Krasnal Biletus","Wrocławski easter egg: inspektor ławek ukryty pod parkową ławką.");
+                if(p.parkFountainReported)Item("Fontanna / zgłoszenie 000","Awaria została zgłoszona. Termin naprawy nie został jeszcze wyznaczony.");
                 if(p.fuseCollected&&!p.powerRestored)Item("Bezpiecznik 25 A","Zamontuj w rozdzielni stacji.");
                 if(p.cassetteCollected&&!p.radioTuned)Item("Kaseta","Odsłuchaj po ustawieniu częstotliwości nadajnika.");
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
@@ -393,7 +400,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
