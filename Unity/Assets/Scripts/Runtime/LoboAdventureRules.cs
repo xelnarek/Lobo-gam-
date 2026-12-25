@@ -21,6 +21,8 @@ namespace Lobo.UnityRuntime
         public bool estateSolved;
         public int estateClues;
         public int estateMistakes;
+        public bool estateMotherSeen;
+        public bool estateClockSeen;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -37,6 +39,18 @@ namespace Lobo.UnityRuntime
         public const string SaveKey = "lobo.adventure.v1";
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
+
+        public static bool WantsDirectAdventure(string url)
+        {
+            if(!Uri.TryCreate(url,UriKind.Absolute,out var uri))return false;
+            foreach(string item in uri.Query.TrimStart('?').Split('&'))
+            {
+                string[] part=item.Split(new[]{'='},2);
+                if(part.Length==2 && string.Equals(part[0],"mode",StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(part[1],"adventure",StringComparison.OrdinalIgnoreCase))return true;
+            }
+            return false;
+        }
 
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
         public const int AllEstateClues=31;
@@ -63,6 +77,27 @@ namespace Lobo.UnityRuntime
             if(progress==null || !progress.estateInitialized || progress.estateSolved || (progress.estateClues&AllEstateClues)!=AllEstateClues)return false;
             if(choice!=0){progress.estateMistakes++;return false;}
             progress.estateSolved=true;return true;
+        }
+
+        // A journal records discovered facts only. It never leaks the solution
+        // or awards a clue simply for opening the page.
+        public static string[] JournalEntries(LoboAdventureProgress progress)
+        {
+            var entries=new System.Collections.Generic.List<string>();
+            if(progress==null)return entries.ToArray();
+            if((progress.estateClues&EstateList)!=0)entries.Add("Lista Piotra: chleb, mleko, ogórki. Ładowarka została w domu.");
+            if((progress.estateClues&EstateHalina)!=0)entries.Add("Halina: 19:08, Piotr szedł od sklepu z torbą i rozmawiał przez telefon.");
+            if((progress.estateClues&EstateReceipt)!=0)entries.Add("Paragon: 19:04, wyszedł bocznym przejściem. Telefon jeszcze działał.");
+            if((progress.estateClues&EstateWatchman)!=0)entries.Add("Monitoring: 19:15 na nagraniu. Wiesiek przyznał, że zegar spieszy pięć minut.");
+            if((progress.estateClues&EstateScent)!=0)entries.Add("Kluska rozpoznała szal Piotra; trop prowadzi do bramy stacji.");
+            if(progress.estateMotherSeen)entries.Add("Teściowa: Piotruś pojawił się przy placu ok. 19:10.");
+            if(progress.estateClockSeen)entries.Add("Zegar przy huśtawce: 19:10. Niezależne potwierdzenie godziny.");
+            if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
+            if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
+            if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");
+            if(progress.cassetteCollected)entries.Add("Kaseta: trzy krótkie impulsy na końcu nagrania.");
+            if(progress.radioTuned)entries.Add("Nadajnik zsynchronizowany.");
+            return entries.ToArray();
         }
 
         public static string EstateObjective(LoboAdventureProgress progress)

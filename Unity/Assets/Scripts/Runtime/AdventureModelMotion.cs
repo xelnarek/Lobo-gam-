@@ -13,6 +13,11 @@ namespace Lobo.UnityRuntime
         private AnimationClip[] _clips;
         private PlayableGraph _graph;
         private AnimationClipPlayable _play;
+        private AnimationMixerPlayable _mixer;
+        private AnimationClipPlayable _outgoing;
+        private int _activeSlot;
+        private float _blendStart;
+        private const float BlendSeconds=.16f;
         private AnimationClip _current;
         private Animator _animator;
         private Animation _legacy;
@@ -42,11 +47,37 @@ namespace Lobo.UnityRuntime
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
             if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
             motion.Locomotion("idle");
-            if (resource == "AdventureCC0/Joanna") motion.AddDetectiveTrenchCoat(wrapper, model);
-            else if (resource == "AdventureCC0/Kluska") motion.AddKluskaCollar(wrapper, model);
+            if (resource == "AdventureCC0/Joanna") {
+                motion.ApplyHeroTexture(model,"AdventureMaterials/Joanna-albedo");
+                motion.AddDetectiveTrenchCoat(wrapper, model);
+            } else if (resource == "AdventureCC0/Kluska") {
+                motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
+                motion.AddKluskaCollar(wrapper, model);
+            }
             return motion;
         }
 
+
+        // The browser may render the glTF material white even though its JPEG
+        // is embedded. Explicitly reuse the exact same recolored UV map with the
+        // built-in Standard shader used by the rest of the WebGL environment.
+        private void ApplyHeroTexture(GameObject model,string resource)
+        {
+            var texture=Resources.Load<Texture2D>(resource);
+            var shader=Shader.Find("Standard");
+            if(texture==null || shader==null)return;
+            var material=new Material(shader){name="LOBO / "+resource};
+            material.mainTexture=texture;
+            material.color=Color.white;
+            material.SetFloat("_Metallic",0f);
+            material.SetFloat("_Glossiness",.12f);
+            _ownedMaterials.Add(material);
+            foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)slots[i]=material;
+                renderer.sharedMaterials=slots;
+            }
+        }
 
         // The bundled rigged Joanna model is deliberately lightweight and neutral.
         // Add a double-breasted trench coat as real 3D geometry around its existing
@@ -59,7 +90,16 @@ namespace Lobo.UnityRuntime
             coatMaterial.color = new Color(.40f, .245f, .145f, 1f);
             coatMaterial.SetFloat("_Glossiness", .22f);
             coatMaterial.SetFloat("_Metallic", .025f);
-            coatMaterial.mainTexture = CreateCoatFabricTexture();
+            var trench=Resources.Load<Texture2D>("AdventureMaterials/trench");
+            coatMaterial.mainTexture = trench != null ? trench : CreateCoatFabricTexture();
+            if(trench!=null)coatMaterial.color=new Color(.94f,.91f,.87f);
+            var trenchNormal=Resources.Load<Texture2D>("AdventureMaterials/trench-normal");
+            if(trenchNormal!=null){
+                coatMaterial.EnableKeyword("_NORMALMAP");
+                coatMaterial.SetTexture("_BumpMap",trenchNormal);
+                coatMaterial.SetTextureScale("_BumpMap",new Vector2(1.8f,2.8f));
+                coatMaterial.SetFloat("_BumpScale",.24f);
+            }
             coatMaterial.mainTextureScale = new Vector2(1.8f, 2.8f);
 
             var lapelMaterial = new Material(Shader.Find("Standard"));
@@ -68,6 +108,7 @@ namespace Lobo.UnityRuntime
             lapelMaterial.color = new Color(.25f, .145f, .085f, 1f);
             lapelMaterial.SetFloat("_Glossiness", .20f);
             lapelMaterial.mainTexture = coatMaterial.mainTexture;
+            if(trench!=null)lapelMaterial.color=new Color(.57f,.54f,.50f);
             lapelMaterial.mainTextureScale = new Vector2(1.4f, 2.2f);
 
             var liningMaterial = new Material(Shader.Find("Standard"));
@@ -87,66 +128,83 @@ namespace Lobo.UnityRuntime
             coat.transform.SetParent(wrapper.transform, false);
 
             // A rounded four-ring coat shell: shoulder, chest, waist and a flared
-            // knee-length hem. Twelve sides keep the silhouette smooth at gameplay distance.
-            const int segments = 12;
+            // knee-length hem. Twenty-four sides reduce faceting without adding draw calls.
+            const int segments = 24;
             const int rings = 4;
-            var vertices = new Vector3[rings * segments + 2];
+            const int stride=segments+1; // duplicate seam to keep UVs continuous
+            var vertices = new Vector3[rings * stride + 2*(segments+1)];
+            var uv=new Vector2[vertices.Length];
             float[] heights = { .34f, .66f, .98f, 1.34f };
             float[] halfWidths = { .285f, .255f, .215f, .245f };
             float[] halfDepths = { .165f, .158f, .145f, .155f };
             for (int ring = 0; ring < rings; ring++)
             {
-                for (int segment = 0; segment < segments; segment++)
+                for (int segment = 0; segment <= segments; segment++)
                 {
                     float angle = -Mathf.PI * 2f * segment / segments;
-                    int index = ring * segments + segment;
+                    int index = ring * stride + segment;
                     vertices[index] = new Vector3(
                         Mathf.Cos(angle) * halfWidths[ring],
                         heights[ring],
                         Mathf.Sin(angle) * halfDepths[ring]);
+                    uv[index]=new Vector2((float)segment/segments,(heights[ring]-heights[0])/(heights[rings-1]-heights[0]));
                 }
             }
 
-            int bottomCenter = rings * segments;
-            int topCenter = bottomCenter + 1;
-            vertices[bottomCenter] = new Vector3(0, heights[0], 0);
-            vertices[topCenter] = new Vector3(0, heights[rings - 1], 0);
+            // Caps use separate vertices and planar UVs; the curved side keeps
+            // its own smooth normals and cloth weave.
+            int bottomRim=rings*stride;
+            int topRim=bottomRim+segments;
+            int bottomCenter=topRim+segments;
+            int topCenter=bottomCenter+1;
+            for(int segment=0;segment<segments;segment++){
+                float angle=-Mathf.PI*2f*segment/segments;
+                vertices[bottomRim+segment]=vertices[segment];
+                vertices[topRim+segment]=vertices[(rings-1)*stride+segment];
+                var planar=new Vector2(.5f+.5f*Mathf.Cos(angle),.5f+.5f*Mathf.Sin(angle));
+                uv[bottomRim+segment]=uv[topRim+segment]=planar;
+            }
+            vertices[bottomCenter]=new Vector3(0,heights[0],0);
+            vertices[topCenter]=new Vector3(0,heights[rings-1],0);
+            uv[bottomCenter]=uv[topCenter]=new Vector2(.5f,.5f);
             var triangles = new int[(rings - 1) * segments * 6 + segments * 6];
             int t = 0;
             for (int ring = 0; ring < rings - 1; ring++)
             {
                 for (int segment = 0; segment < segments; segment++)
                 {
-                    int next = (segment + 1) % segments;
-                    int a = ring * segments + segment;
-                    int b = ring * segments + next;
-                    int d = (ring + 1) * segments + segment;
-                    int e = (ring + 1) * segments + next;
+                    int next=segment+1;
+                    int a = ring * stride + segment;
+                    int b = ring * stride + next;
+                    int d = (ring + 1) * stride + segment;
+                    int e = (ring + 1) * stride + next;
                     // Keep the outside of the coat front-facing for Unity's back-face culling.
-                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = e;
-                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = b;
+                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = d;
+                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = e;
                 }
             }
 
-            // Close the hem and shoulders with correctly wound triangle fans.
-            for (int segment = 0; segment < segments; segment++)
-            {
-                int next = (segment + 1) % segments;
-                triangles[t++] = bottomCenter;
-                triangles[t++] = segment;
-                triangles[t++] = next;
-
-                int top = (rings - 1) * segments;
-                triangles[t++] = topCenter;
-                triangles[t++] = top + next;
-                triangles[t++] = top + segment;
+            // Separate cap fans with normals facing down/up.
+            for(int segment=0;segment<segments;segment++){
+                int next=(segment+1)%segments;
+                triangles[t++]=bottomCenter;triangles[t++]=bottomRim+next;triangles[t++]=bottomRim+segment;
+                triangles[t++]=topCenter;triangles[t++]=topRim+segment;triangles[t++]=topRim+next;
             }
 
             var bodyMesh = new Mesh { name = "LOBO / rounded tailored trench body" };
             _ownedMeshes.Add(bodyMesh);
             bodyMesh.vertices = vertices;
             bodyMesh.triangles = triangles;
+            bodyMesh.uv = uv;
             bodyMesh.RecalculateNormals();
+            var normals=bodyMesh.normals;
+            for(int ring=0;ring<rings;ring++){
+                int a=ring*stride,b=a+segments;
+                Vector3 n=(normals[a]+normals[b]).normalized;
+                normals[a]=normals[b]=n;
+            }
+            bodyMesh.normals=normals;
+            bodyMesh.RecalculateTangents();
             bodyMesh.RecalculateBounds();
             var body = new GameObject("Płaszcz / korpus");
             body.transform.SetParent(coat.transform, false);
@@ -348,7 +406,8 @@ namespace Lobo.UnityRuntime
             var mesh = new Mesh { name = "LOBO / " + name };
             _ownedMeshes.Add(mesh);
             mesh.vertices = new[] { a, b, c };
-            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.uv = new[] { new Vector2(0,1),new Vector2(.5f,0),new Vector2(1,1) };
+            mesh.triangles = Vector3.Cross(b-a,c-a).z >= 0f ? new[] { 0, 1, 2 } : new[] { 0, 2, 1 };
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var go = new GameObject(name);
@@ -425,27 +484,61 @@ namespace Lobo.UnityRuntime
             if(clip==_current && loop==_loop)return;
             Select(clip,loop);
         }
+        private void ClearOutgoing()
+        {
+            if(!_graph.IsValid() || !_mixer.IsValid() || !_outgoing.IsValid())return;
+            int slot=1-_activeSlot;
+            _mixer.DisconnectInput(slot);
+            _mixer.SetInputWeight(slot,0f);
+            _graph.DestroyPlayable(_outgoing);
+            _outgoing=default;
+        }
         private void Select(AnimationClip clip,bool loop)
         {
-            if(_graph.IsValid())_graph.Destroy();
             _current=clip;_loop=loop;
             if(clip.legacy)
             {
+                if(_graph.IsValid())_graph.Destroy();
+                _play=default;_outgoing=default;_mixer=default;
                 if(_legacy!=null){_legacy.wrapMode=loop?WrapMode.Loop:WrapMode.Once;_legacy.Play(clip.name);}
                 return;
             }
-            _graph=PlayableGraph.Create("LOBO adventure movement");
-            _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-            var output=AnimationPlayableOutput.Create(_graph,"Character",_animator);
+            if(!_graph.IsValid())
+            {
+                if(_legacy!=null)_legacy.Stop();
+                _graph=PlayableGraph.Create("LOBO adventure movement");
+                _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+                var output=AnimationPlayableOutput.Create(_graph,"Character",_animator);
+                _mixer=AnimationMixerPlayable.Create(_graph,2);
+                output.SetSourcePlayable(_mixer);
+                _activeSlot=0;
+                _play=AnimationClipPlayable.Create(_graph,clip);
+                _play.SetApplyFootIK(false);
+                _graph.Connect(_play,0,_mixer,_activeSlot);
+                _mixer.SetInputWeight(_activeSlot,1f);
+                _graph.Play();
+                return;
+            }
+            ClearOutgoing();
+            _outgoing=_play;
+            _mixer.SetInputWeight(_activeSlot,1f);
+            _activeSlot=1-_activeSlot;
             _play=AnimationClipPlayable.Create(_graph,clip);
             _play.SetApplyFootIK(false);
-            output.SetSourcePlayable(_play);
-            _graph.Play();
+            _graph.Connect(_play,0,_mixer,_activeSlot);
+            _mixer.SetInputWeight(_activeSlot,0f);
+            _blendStart=Time.unscaledTime;
         }
         private void LateUpdate()
         {
             if(_loop && _graph.IsValid() && _current!=null && _current.length>.01f && _play.GetTime()>=_current.length)
                 _play.SetTime(_play.GetTime()%_current.length);
+            if(_graph.IsValid() && _mixer.IsValid() && _outgoing.IsValid()){
+                float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_blendStart)/BlendSeconds));
+                _mixer.SetInputWeight(_activeSlot,alpha);
+                _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
+                if(alpha>=1f)ClearOutgoing();
+            }
             if(!_armOverride)return;
             float t=(Time.unscaledTime-_swingStart)/.4f;
             if(t>=1){_armOverride=false;return;}
