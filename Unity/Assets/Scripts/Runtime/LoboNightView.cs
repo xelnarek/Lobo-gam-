@@ -225,6 +225,9 @@ namespace Lobo.UnityRuntime
                     _homeMenuCollapsed=!_homeMenuCollapsed;DrawNight();
                 });
                 _nightHomeToggle.style.flexGrow=0;_nightHomeToggle.style.minWidth=76;_nightHomeToggle.style.height=36;
+                var production=NightButton(bar,"Gry",ShowProductionLauncher);
+                production.style.flexGrow=0;production.style.minWidth=54;production.style.height=36;
+                production.tooltip="Wróć do wyboru produkcji";
                 if(_homeMenuCollapsed)return;
             }
             var titleRow=NightRow(col);
