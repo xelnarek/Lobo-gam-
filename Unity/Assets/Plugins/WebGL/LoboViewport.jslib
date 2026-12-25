@@ -7,7 +7,7 @@ mergeInto(LibraryManager.library, {
   },
   LoboSaveWebResolutionMode: function(mode) {
     try {
-      if(mode<0 || mode>2) return 0;
+      if(mode<0 || mode>3 || mode!==Math.floor(mode)) return 0;
       window.localStorage.setItem('lobo.renderMode',String(mode));
       return 1;
     } catch (_) { return 0; }

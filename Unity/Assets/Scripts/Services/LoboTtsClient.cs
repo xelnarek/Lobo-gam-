@@ -41,7 +41,7 @@ namespace Lobo.UnityRuntime
 
         public bool TryPlayPreparedClip(string resourceKey,string expectedText,float volume,float rate)
         {
-            if(!TryGetPrepared(resourceKey,expectedText,out AudioClip clip))return false;
+            if(_source==null || !TryGetPrepared(resourceKey,expectedText,out AudioClip clip))return false;
             Stop();
             _source.volume=Mathf.Clamp01(volume);
             _source.pitch=Mathf.Clamp(rate,.75f,1.35f);
@@ -115,6 +115,13 @@ namespace Lobo.UnityRuntime
                 _source.clip = clip;
                 _source.Play();
             }
+        }
+
+        public void ApplyPlaybackSettings(float volume,float rate)
+        {
+            if(_source==null)return;
+            _source.volume=Mathf.Clamp01(volume);
+            if(_activeClip!=null && !_ownsActiveClip)_source.pitch=Mathf.Clamp(rate,.75f,1.35f);
         }
 
         private void OnDestroy() { Stop(); }

@@ -135,3 +135,10 @@ test('Vercel Preview builds without a main-only Unity release',()=>{
     assert.equal(existsSync(join(dir,'public','unity')),false);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('desktop ultra mode permits 4K while mobile remains within HD+ budget',()=>{
+  assert.equal(1920*1080*scale(1920,1080,1,3)**2,8294400);
+  assert.ok(3840*2160*scale(3840,2160,2,3)**2<=8294401);
+  assert.equal(scale(390,844,3,3),scale(390,844,3,2));
+  assert.ok(390*844*scale(390,844,3,3)**2<=5200001);
+});

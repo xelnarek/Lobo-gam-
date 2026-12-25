@@ -90,6 +90,7 @@ namespace Lobo.UnityRuntime
             int done, total, target;
             string title, instruction, next;
             Color accent = _amber;
+            LoboMissionStep step=CurrentMissionStep();
             switch (_mode)
             {
                 case "solo_action":
@@ -119,9 +120,13 @@ namespace Lobo.UnityRuntime
                 default:
                     title = "ŚLEDZTWO NOIR";
                     done = UsableEvidenceCount(); total = _caseData?.evidence?.Length ?? 0;
-                    target = _hardcoreFailed || _actionsRemaining <= 0 ? 5 : done == 0 || string.IsNullOrEmpty(_selectedSuspectId) ? 1 : 2;
-                    instruction = target == 5 ? "Złóż świadomy werdykt na podstawie zebranych informacji." : target == 1 ? "Odtajnij materiał i wybierz świadka. Odtajnienie kosztuje jedną akcję." : "Sprawdź alibi świadka, połącz fakty lub skonfrontuj z dowodem.";
-                    next = target == 5 ? "WERDYKT" : target == 1 ? "DOWODY" : "ŚWIADEK";
+                    target = MissionTarget(step);
+                    instruction = step==LoboMissionStep.Field ? "Zabezpiecz dowód w rekonstrukcji 3D. Koszt: jedna czynność." :
+                        step==LoboMissionStep.Witness ? "Wybierz świadka i sprawdź jego alibi." :
+                        step==LoboMissionStep.Lab ? "Porównaj dowód z innym tropem lub zeznaniem." :
+                        step==LoboMissionStep.Board ? "Połącz tropy, zanim wybierzesz hipotezę." :
+                        "Możesz złożyć raport albo nadal badać dostępne tropy.";
+                    next = MissionLabel(step);
                     break;
             }
             var mode = new VisualElement();
@@ -132,8 +137,62 @@ namespace Lobo.UnityRuntime
             Text(mode,title,15,true,accent);
             AddProgress(mode, done + " / " + total + (_mode == "solo_noir" ? " dowodów" : " ukończone"),done,total,accent);
             if (_fileTab == 0 || _fileTab == 5) Text(mode,instruction,13,false,_paper);
+            Text(mode,LoboDirector.Dispatch(step),11,false,_muted);
             if (_fileTab != target && !_busy && !_hardcoreFailed)
-                Action(mode,"→ " + next,()=>SwitchGameTab(target),true);
+                Action(mode,"→ " + next,()=>{ if(_mode=="solo_noir") NavigateMissionStep(step); else SwitchGameTab(target); },true);
+        }
+
+        private LoboMissionStep CurrentMissionStep() => LoboDirector.Next(_mode,CanFinalizeCurrentMode(),
+            _hardcoreFailed,_actionsRemaining,UsableEvidenceCount(),!string.IsNullOrEmpty(_selectedSuspectId),
+            _labComparisonsDone,_boardThreads.Count);
+
+        private static int MissionTarget(LoboMissionStep step)
+        {
+            switch(step) {
+                case LoboMissionStep.Field: return 1;
+                case LoboMissionStep.Witness: return 2;
+                case LoboMissionStep.Lab: return 3;
+                case LoboMissionStep.Board: return 4;
+                case LoboMissionStep.Verdict: return 5;
+                default: return 0;
+            }
+        }
+
+        private static string MissionLabel(LoboMissionStep step)
+        {
+            switch(step) {
+                case LoboMissionStep.Field: return "TEREN 3D";
+                case LoboMissionStep.Witness: return "ŚWIADEK";
+                case LoboMissionStep.Lab: return "LABORATORIUM";
+                case LoboMissionStep.Board: return "TABLICA";
+                case LoboMissionStep.Verdict: return "WERDYKT";
+                case LoboMissionStep.Action: return "SCENA AKCJI";
+                case LoboMissionStep.Interview: return "RUNDA PRZESŁUCHANIA";
+                default: return "DRUŻYNA";
+            }
+        }
+
+        private void NavigateMissionStep(LoboMissionStep step)
+        {
+            if (_busy || _showSecret || _ballotOpen) return;
+            if (step==LoboMissionStep.Field && CanEnterField()) OpenFieldScene();
+            else SwitchGameTab(MissionTarget(step));
+        }
+
+        private void DrawMissionShortcut(VisualElement parent)
+        {
+            if (_fileTab==0 || _busy || _showSecret || _ballotOpen || _introActive || _hardcoreFailed) return;
+            var step=CurrentMissionStep();
+            if (_fileTab==MissionTarget(step) || step==LoboMissionStep.Team) return;
+            var strip=new VisualElement();
+            strip.style.flexDirection=FlexDirection.Row;
+            strip.style.flexWrap=Wrap.Wrap;
+            strip.style.alignItems=Align.Center;
+            strip.style.backgroundColor=new Color(.025f,.045f,.055f,.92f);
+            strip.style.marginBottom=5;strip.style.paddingLeft=6;strip.style.paddingRight=6;
+            parent.Add(strip);
+            Text(strip,"SUGEROWANY KROK / NIEOBOWIĄZKOWY",10,true,_muted);
+            Action(strip,"→ "+MissionLabel(step),()=>NavigateMissionStep(step),true).style.minHeight=44;
         }
 
         private void DrawPrivateVoteCurtain(VisualElement parent)

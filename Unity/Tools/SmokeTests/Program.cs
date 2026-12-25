@@ -336,3 +336,24 @@ Check(LoboFieldRules.ClampPage(99,7)==1 && LoboFieldRules.ClampPage(-1,7)==0, "f
 Check(LoboFieldRules.Cost(LoboFieldEvidenceState.Ready)==1 && LoboFieldRules.Cost(LoboFieldEvidenceState.Collected)==0, "field and dossier costs agree");
 Check(LoboFieldRules.Cost(LoboFieldEvidenceState.NoActions)==-1 && LoboFieldRules.Cost(LoboFieldEvidenceState.Lost)==-1, "blocked field evidence cannot consume actions");
 Check(LoboFieldRules.DispatchLine(LoboFieldEvidenceState.Ready).Contains("papier", StringComparison.OrdinalIgnoreCase), "dark humor is about paperwork, not clue facts");
+
+Check(LoboDirector.Next("solo_noir",false,false,12,0,false,0,0)==LoboMissionStep.Field,"director sends new investigation into 3D terrain");
+Check(LoboDirector.Next("solo_noir",false,false,11,1,false,0,0)==LoboMissionStep.Witness,"director routes secured evidence to witnesses");
+Check(LoboDirector.Next("solo_noir",false,false,10,1,true,0,0)==LoboMissionStep.Lab,"director proposes lab before theory");
+Check(LoboDirector.Next("solo_noir",false,false,9,2,true,1,0)==LoboMissionStep.Board,"director proposes linking corroborating clues");
+Check(LoboDirector.Next("solo_noir",false,false,8,2,true,1,1)==LoboMissionStep.Verdict,"director proposes report without forcing it");
+Check(LoboDirector.Next("solo_noir",false,false,0,0,false,0,0)==LoboMissionStep.Verdict,"director doesn't recommend unaffordable actions");
+Check(LoboDirector.Next("solo_action",false,false,3,0,false,0,0)==LoboMissionStep.Action,"action mode remains a tactical sequence");
+Check(LoboDirector.Next("solo_interrogate",true,false,3,1,true,1,1)==LoboMissionStep.Verdict,"completed timed interrogation goes to report");
+Check(LoboDirector.Next("pass_play",false,false,3,1,true,0,0)==LoboMissionStep.Team,"team mode never routes away from privacy workflow");
+Check(LoboDirector.Next("solo_action",false,true,0,0,false,0,0)==LoboMissionStep.Verdict,"failed mode goes to report");
+Check(LoboNarrationPolicy.PreparedOnly("https://lobo-preview.xelnarek.workers.dev",false),"Cloudflare never requests paid narration");
+Check(LoboNarrationPolicy.PreparedOnly("https://lobo-unity.vercel.app",false),"Vercel never requests paid narration");
+Check(LoboNarrationPolicy.PreparedOnly("https://custom.example.com",true),"archive source does not request paid narration");
+Check(!LoboNarrationPolicy.PreparedOnly("https://workers.dev.example.com",false),"host boundary prevents false match");
+Check(!LoboNarrationPolicy.CanPlay(false,false,false,false,false),"disabled audio blocks replay");
+Check(!LoboNarrationPolicy.CanPlay(true,true,false,false,false),"captions-only blocks replay");
+Check(!LoboNarrationPolicy.CanPlay(true,false,true,false,false),"private role blocks replay");
+Check(!LoboNarrationPolicy.CanPlay(true,false,false,true,false),"private ballot blocks replay");
+Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interrogation blocks replay");
+Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");

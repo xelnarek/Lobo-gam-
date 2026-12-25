@@ -199,3 +199,14 @@ for (const [path, source] of [
 }
 
 console.log("verify-unity-structure: OK");
+
+const director=read("Unity/Assets/Scripts/Runtime/LoboDirector.cs");
+const field=read("Unity/Assets/Scripts/Runtime/LoboFieldInvestigation.cs");
+assert.ok(director.includes("LoboMissionStep") && gameplayPresentation.includes("CurrentMissionStep") && shell.includes("DrawMissionShortcut(body)"),"investigation director must be wired across local modes");
+assert.ok(cinematic.includes("LoboNarrationPolicy.PreparedOnly") && cinematic.includes("NarrationAllowed()") && director.includes(".workers.dev"),"Cloudflare narration must use prepared clips without paid API");
+assert.ok(shell.includes("!NarrationAllowed()") && shell.includes("ApplyPlaybackSettings"),"replaying narration must honor mute/privacy and live volume settings");
+for(const asset of ["field_camera.fbx","field_camera_diffuse.jpg","field_lamp.fbx","field_lamp_diffuse.jpg"]){
+  const path="Unity/Assets/Resources/Art/Field/"+asset;
+  assert.ok(existsSync(path)&&existsSync(path+".meta")&&readFileSync(path).length>1000,"missing field scenery "+asset);
+}
+assert.ok(field.includes('ImportFieldProp("field_camera"') && field.includes('ImportFieldProp("field_lamp"') && field.includes("LightShadows.None"), "field assets must be loaded locally with low-cost lighting");
