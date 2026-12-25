@@ -131,6 +131,49 @@ Check(!LoboAdventureRules.SolveIkarCase(ikar,2)&&ikar.ikarMistakes==1&&!ikar.ika
     "wrong Bulwar deduction is rejected and counted");
 Check(LoboAdventureRules.SolveIkarCase(ikar,0)&&ikar.ikarSolved&&!LoboAdventureRules.SolveIkarCase(ikar,0),
     "correct Bulwar deduction closes the optional case once");
+
+var deposit=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(deposit,false);
+Check(!LoboAdventureRules.CanTrackDeposit(deposit)&&!LoboAdventureRules.InspectDepositMachine(deposit),
+    "bottle-return scent stays locked until Roman starts the task");
+Check(LoboAdventureRules.StartDepositQuest(deposit)&&!LoboAdventureRules.StartDepositQuest(deposit),
+    "Roman's bottle-return request starts once");
+Check(LoboAdventureRules.InspectDepositMachine(deposit)&&!LoboAdventureRules.InspectDepositMachine(deposit),
+    "the bottle-return display must be inspected before tracking");
+Check(LoboAdventureRules.ToggleDepositScent(deposit)&&deposit.trackingDeposit&&
+    !deposit.trackingList&&!deposit.trackingIkar,"Kluska follows only the bottle-label scent");
+Check(LoboAdventureRules.RecordDepositLabel(deposit)&&!deposit.trackingDeposit&&
+    !LoboAdventureRules.RecordDepositLabel(deposit),"the label can be recovered only once");
+Check(!LoboAdventureRules.CompleteDepositQuest(deposit,0)==false,
+    "deposit solution remains available after the label has been recovered");
+Check(!LoboAdventureRules.CompleteDepositQuest(deposit,1)&&deposit.depositMistakes==1&&!deposit.depositQuestDone,
+    "forcing the bottle into the slot is rejected and counted");
+Check(LoboAdventureRules.CompleteDepositQuest(deposit,0)&&deposit.depositQuestDone&&
+    deposit.depositCreditCents==50&&!LoboAdventureRules.CompleteDepositQuest(deposit,0),
+    "careful barcode alignment awards the deposit exactly once");
+var depositReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(deposit,optsBag),optsBag)!;
+Check(depositReload.depositQuestDone&&depositReload.depositCreditCents==50,
+    "deposit reward survives save roundtrip");
+
+var holiday=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(holiday,false);
+Check(LoboAdventureRules.StartHolidayEvent(holiday)&&!LoboAdventureRules.StartHolidayEvent(holiday),
+    "the winter event starts once from the courtyard tree");
+Check(!LoboAdventureRules.FixHolidayLights(holiday)&&!LoboAdventureRules.CanTrackHoliday(holiday)==false,
+    "Christmas lights cannot be fixed before the cable is recovered");
+Check(LoboAdventureRules.ToggleHolidayScent(holiday)&&holiday.trackingHoliday,
+    "Kluska can follow the holiday extension-cord scent");
+Check(LoboAdventureRules.RecordHolidayCord(holiday)&&holiday.holidayCordFound&&
+    !LoboAdventureRules.RecordHolidayCord(holiday),"the extension cord is recorded once");
+Check(LoboAdventureRules.FixHolidayLights(holiday)&&holiday.holidayLightsFixed&&
+    !LoboAdventureRules.FixHolidayLights(holiday),"the tree is powered only once after the cord is found");
+Check(LoboAdventureRules.FindSanta(holiday)&&holiday.santaFound&&holiday.santaGiftClaimed&&
+    !LoboAdventureRules.FindSanta(holiday),"the hidden Santa reward can be claimed once");
+var seasonalReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(holiday,optsBag),optsBag)!;
+Check(seasonalReload.holidayLightsFixed&&seasonalReload.santaGiftClaimed&&
+    LoboAdventureRules.JournalEntries(seasonalReload).Any(line=>line.Contains("Święty Mikołaj")),
+    "winter event and hidden Santa persist in the existing v1 save");
+
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
