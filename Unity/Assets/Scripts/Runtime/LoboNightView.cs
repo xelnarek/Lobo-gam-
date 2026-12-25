@@ -243,7 +243,7 @@ namespace Lobo.UnityRuntime
                     if(!saved)NightExit(0,true);
                     else NightGo(_night.Closed?NightPage.End:_night.Pending?NightPage.Radio:NightPage.Desk);
                 },saved&&!_night.Closed);
-            _nightStartControl=NightButton(col,"Nowa gra    /    Martwa antena",()=>{
+            _nightStartControl=NightButton(col,"Nowa gra    /    Martwa Antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
             NightButton(col,"Tryby i scenariusze",()=>NightExit(0));

@@ -193,48 +193,6 @@ namespace Lobo.UnityRuntime
                 _keyLight.shadows = low ? LightShadows.None : (cinematic ? LightShadows.Soft : LightShadows.Hard);
         }
 
-        private void StyleGraphicsField(DropdownField field) => StyleRebornField(field);
-
-        private void DrawGraphicsSettings(VisualElement parent)
-        {
-            var labels = new List<string> { "Automatyczny", "Wydajność (mobilny)", "Kinowy (deszcz i cienie)" };
-            var dropdown = new DropdownField("Profil grafiki", labels, Mathf.Clamp(_qualityProfile, 0, 2));
-            StyleGraphicsField(dropdown);
-            dropdown.RegisterValueChangedCallback(evt =>
-            {
-                int idx = labels.IndexOf(evt.newValue);
-                if (idx >= 0)
-                {
-                    _qualityProfile = idx;
-                    PlayerPrefs.SetInt("lobo.graphics", _qualityProfile);
-                    PlayerPrefs.Save();
-                    ApplyGraphics();
-                }
-            });
-            parent.Add(dropdown);
-            DrawResolutionSettings(parent);
-        }
-
-        private void DrawResolutionSettings(VisualElement parent)
-        {
-            Text(parent,"Aktualny obraz: "+Screen.width+" × "+Screen.height+" px",14,true,_paper);
-            #if UNITY_WEBGL && !UNITY_EDITOR
-            int current=Mathf.Clamp(LoboWebResolutionMode(),0,3);
-            var resolutions=new List<string>{"Auto HD","Wydajność","Ostrość HD+","Ultra 4K (PC)"};
-            var quality=new DropdownField("Rozdzielczość WebGL",resolutions,current);
-            StyleGraphicsField(quality);
-            parent.Add(quality);
-            var note=Text(parent,"HD+ zwiększa ostrość. Ultra 4K udostępnia na dużym ekranie do 8,29 mln pikseli; na telefonie pozostaje limit HD+. Zmiana zapisuje sprawę przed przeładowaniem.",13,false,_muted);
-            var apply=Action(parent,"ZASTOSUJ I PRZEŁADUJ GRĘ",()=>{
-                if(quality.index<0||quality.index==current)return;
-                if(LoboSaveWebResolutionMode(quality.index)==1){ SaveCurrentProgress(); LoboRestartWebPlayer(); }
-                else note.text="Przeglądarka zablokowała zapis ustawień rozdzielczości.";
-            },true);
-            apply.SetEnabled(false);
-            quality.RegisterValueChangedCallback(_=>apply.SetEnabled(quality.index>=0&&quality.index!=current));
-            #endif
-        }
-
         private void TextureDesk(Material floor, Material wood, Material board, Material paper)
         {
             try
