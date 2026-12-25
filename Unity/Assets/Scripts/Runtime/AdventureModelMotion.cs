@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -21,6 +22,8 @@ namespace Lobo.UnityRuntime
         private Quaternion _armBase,_foreBase;
         private float _swingStart=-100f;
         private bool _armOverride;
+        private readonly List<Material> _ownedMaterials = new List<Material>();
+        private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
 
         public static AdventureModelMotion Attach(GameObject wrapper,string resource)
         {
@@ -46,26 +49,30 @@ namespace Lobo.UnityRuntime
         // The bundled rigged Joanna model is deliberately lightweight and neutral.
         // Add a double-breasted trench coat as real 3D geometry around its existing
         // skeleton, with articulated sleeves parented to the forearm bones.
-        private static void AddDetectiveTrenchCoat(GameObject wrapper, GameObject model)
+        private void AddDetectiveTrenchCoat(GameObject wrapper, GameObject model)
         {
             var coatMaterial = new Material(Shader.Find("Standard"));
             coatMaterial.name = "Joanna / camel trench fabric";
+            _ownedMaterials.Add(coatMaterial);
             coatMaterial.color = new Color(.40f, .245f, .145f, 1f);
             coatMaterial.SetFloat("_Glossiness", .22f);
             coatMaterial.SetFloat("_Metallic", .025f);
 
             var lapelMaterial = new Material(Shader.Find("Standard"));
             lapelMaterial.name = "Joanna / trench lapel";
+            _ownedMaterials.Add(lapelMaterial);
             lapelMaterial.color = new Color(.25f, .145f, .085f, 1f);
             lapelMaterial.SetFloat("_Glossiness", .20f);
 
             var liningMaterial = new Material(Shader.Find("Standard"));
             liningMaterial.name = "Joanna / coat lining";
+            _ownedMaterials.Add(liningMaterial);
             liningMaterial.color = new Color(.075f, .065f, .055f, 1f);
             liningMaterial.SetFloat("_Glossiness", .12f);
 
             var brassMaterial = new Material(Shader.Find("Standard"));
             brassMaterial.name = "Joanna / antique brass";
+            _ownedMaterials.Add(brassMaterial);
             brassMaterial.color = new Color(.64f, .43f, .18f, 1f);
             brassMaterial.SetFloat("_Metallic", .68f);
             brassMaterial.SetFloat("_Glossiness", .55f);
@@ -111,6 +118,7 @@ namespace Lobo.UnityRuntime
             triangles[t++] = 8; triangles[t++] = 10; triangles[t++] = 11;
 
             var bodyMesh = new Mesh { name = "LOBO / tailored trench body" };
+            _ownedMeshes.Add(bodyMesh);
             bodyMesh.vertices = vertices;
             bodyMesh.triangles = triangles;
             bodyMesh.RecalculateNormals();
@@ -123,8 +131,8 @@ namespace Lobo.UnityRuntime
             // Double lapels, a narrow dark opening and stitched front seams.
             AddCoatTriangle(coat.transform, "Lewy wyłóg", lapelMaterial,
                 new Vector3(-.235f, 1.32f, .161f),
-                new Vector3(-.035f, 1.27f, .188f),
-                new Vector3(-.105f, .99f, .177f));
+                new Vector3(-.105f, .99f, .177f),
+                new Vector3(-.035f, 1.27f, .188f));
             AddCoatTriangle(coat.transform, "Prawy wyłóg", lapelMaterial,
                 new Vector3(.235f, 1.32f, .161f),
                 new Vector3(.035f, 1.27f, .188f),
@@ -198,10 +206,11 @@ namespace Lobo.UnityRuntime
             if (collider != null) UnityEngine.Object.Destroy(collider);
         }
 
-        private static void AddCoatTriangle(Transform parent, string name, Material material,
+        private void AddCoatTriangle(Transform parent, string name, Material material,
             Vector3 a, Vector3 b, Vector3 c)
         {
             var mesh = new Mesh { name = "LOBO / " + name };
+            _ownedMeshes.Add(mesh);
             mesh.vertices = new[] { a, b, c };
             mesh.triangles = new[] { 0, 1, 2 };
             mesh.RecalculateNormals();
@@ -308,6 +317,15 @@ namespace Lobo.UnityRuntime
             if(_rightArm!=null)_rightArm.localRotation=_armBase*Quaternion.Euler(-65*swing,0,-30*swing);
             if(_rightFore!=null)_rightFore.localRotation=_foreBase*Quaternion.Euler(-65*swing,0,0);
         }
-        private void OnDestroy(){if(_graph.IsValid())_graph.Destroy();}
+        private void OnDestroy()
+        {
+            if (_graph.IsValid()) _graph.Destroy();
+            foreach (var material in _ownedMaterials)
+                if (material != null) UnityEngine.Object.Destroy(material);
+            foreach (var mesh in _ownedMeshes)
+                if (mesh != null) UnityEngine.Object.Destroy(mesh);
+            _ownedMaterials.Clear();
+            _ownedMeshes.Clear();
+        }
     }
 }
