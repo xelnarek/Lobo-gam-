@@ -53,22 +53,25 @@ namespace Lobo.UnityRuntime
             if (_body == null || _tourButton == null) return;
             if (_fieldActive) { FrameFieldView(); return; }
             float w = _width / Mathf.Max(.1f, _panelSettings.scale);
-            bool split = w >= 820f && !_showSecret && !_ballotOpen;
-            _framing = !_tour && split ? (_screen == "menu" ? .48f : .57f) : 0f;
+            float h=_height/Mathf.Max(.1f,_panelSettings.scale);
+            bool split = LoboClientRules.OfficeSplit(w,h) && !_showSecret && !_ballotOpen;
+            _framing = !_tour && split ? (_screen == "menu" ? .52f : .61f) : 0f;
             _body.style.display = _tour ? DisplayStyle.None : DisplayStyle.Flex;
             _body.style.alignSelf = split ? Align.FlexEnd : Align.Center;
             _body.style.width = Length.Percent(split ? _framing * 100f : 100f);
-            _body.style.maxWidth = split ? w : 880f;
+            _body.style.maxWidth = split ? Mathf.Min(970,w) : 1040f;
             _body.style.backgroundColor = new Color(.015f,.035f,.055f,_screen=="menu"?.72f:.88f);
             // Menu uses its own theme illustration and doesn't waste phone height.
             _body.style.marginTop = 0;
+            _body.style.paddingLeft=_body.style.paddingRight=IsCompactDevice?5:12;
+            _body.verticalScroller.style.width=IsCompactDevice?4:7;
             foreach(var menuPiece in new[]{_menuNav,_menuFooter,_gameNav})
             {
                 if(menuPiece==null) continue;
                 menuPiece.style.display=_tour?DisplayStyle.None:DisplayStyle.Flex;
                 menuPiece.style.alignSelf=split?Align.FlexEnd:Align.Center;
                 menuPiece.style.width=Length.Percent(split?_framing*100f:100f);
-                menuPiece.style.maxWidth=split?w:880;
+                menuPiece.style.maxWidth=split?Mathf.Min(970,w):1040;
             }
             _tourBar.style.display = _tour ? DisplayStyle.Flex : DisplayStyle.None;
             _tourButton.text = _tour ? "Wróć" : "Biuro";

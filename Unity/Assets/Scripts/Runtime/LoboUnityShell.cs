@@ -159,7 +159,7 @@ namespace Lobo.UnityRuntime
             TryLoadSavedSummary();
             BuildDocument();
             _remoteRoomCodeInput = LoboClientRules.RoomCodeFromInvite(Application.absoluteURL);
-            if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) { _menuSection = 3; _remotePanelOpen = true; }
+            if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) { _menuSection = 3; _remotePanelOpen = true; _remoteJoinMode=true; }
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
@@ -1036,12 +1036,13 @@ namespace Lobo.UnityRuntime
             }
 
             _screen = "game";
+            if(!LoboClientRules.ModeTabs(_mode).Contains(_fileTab))_fileTab=0;
             SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
             // A secret is shown behind its own privacy curtain; the rest of the
             // interface is not rendered until the player closes the envelope.
             if (_mode == "pass_play" && _showSecret && _seats.Count > 0) {
-                _tts?.Stop();
+                NightVoice();
                 var current = _seats[Mathf.Clamp(_currentSeatIndex,0,_seats.Count-1)];
                 var curtain = Surface(body,"Tylko dla gracza: " + current.Name);
                 curtain.style.backgroundColor = new Color(.035f,.055f,.065f,1f);
@@ -1056,7 +1057,7 @@ namespace Lobo.UnityRuntime
             }
             if (_mode == "pass_play" && _ballotOpen && _currentVoterIndex < _seats.Count)
             {
-                _tts?.Stop();
+                NightVoice();
                 DrawPrivateVoteCurtain(body);
                 return;
             }
@@ -1067,6 +1068,11 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if (!_busy) DrawGameNavigation();
+            if(!_busy&&!_hardcoreFailed&&_fileTab==0&&(_mode=="solo_action"||_mode=="solo_interrogate")){
+                var mission=Surface(body);Text(mission,_caseData.title,20,true,_paper);DrawModeProgress(mission);
+                if(_mode=="solo_action")DrawActionScene(body);else DrawInterrogationRound(body);
+                DrawNarrationControls(body);DrawLeaveCase(body);return;
+            }
             bool challenge=_fileTab==0 && (_mode=="solo_interrogate" || _mode=="solo_action" || _mode=="pass_play");
             if(!challenge)
             {
@@ -1112,7 +1118,7 @@ namespace Lobo.UnityRuntime
                 DrawMeter(hero,"NAPIĘCIE",_heat,new Color(.90f,.44f,.24f));
                 DrawModeProgress(hero);
             } else {
-                Text(stats, "RUNDA " + _round + "  ·  AKCJE " + _actionsRemaining + "  ·  NAPIĘCIE " + _heat + "%",13,true,_muted);
+                Text(stats,_mode=="solo_action"?"SCENY "+_actionSceneIndex+" / "+(_caseData.actionScenes?.Length??0):_mode=="solo_interrogate"?"ODPOWIEDZI "+_interrogationRoundIndex+" / "+InterrogationTotal:"RUNDA " + _round + "  ·  AKCJE " + _actionsRemaining + "  ·  NAPIĘCIE " + _heat + "%",13,true,_muted);
             }
             if(_mode=="solo_action" && _fileTab == 0) {
                 DrawMeter(hero,"NERWY",_nerves,new Color(.76f,.63f,.29f));
@@ -1132,10 +1138,10 @@ namespace Lobo.UnityRuntime
             if (_hardcoreFailed && _mode != "pass_play") { DrawVerdict(body); return; }
             if (_fileTab == 0)
             {
-                DrawDispatch(body);
-                DrawNightFile(body);
                 if (CanEnterField()) Action(body, "TEREN 3D / REKONSTRUKCJA", OpenFieldScene, true);
                 Action(body, "BADAJ DOWODY", () => SwitchGameTab(1), true);
+                var side=new Foldout{text="Dodatkowe sprawy i komunikaty centrali",value=false};body.Add(side);
+                DrawDispatch(side);DrawNightFile(side);
             }
             if (_fileTab == 1) DrawEvidenceAndSuspects(body);
             if (_fileTab == 2) {
@@ -1145,6 +1151,11 @@ namespace Lobo.UnityRuntime
             if (_fileTab == 3) DrawLabPanel(body);
             if (_fileTab == 4) DrawNotebook(body);
             if (_fileTab == 5) DrawVerdict(body);
+            DrawLeaveCase(body);
+        }
+
+        private void DrawLeaveCase(VisualElement body)
+        {
             Action(body, "ZAKOŃCZ BEZ WERDYKTU", () => {
                 _screen="confirm";
                 var confirm = Surface(NewRoot(), "Porzucić sprawę?");
@@ -1641,7 +1652,7 @@ namespace Lobo.UnityRuntime
             LoboActionScene scene = _caseData.actionScenes[index];
             Text(card, "SCENA " + (index + 1) + " / " + _caseData.actionScenes.Length + "  •  " + scene.title, 15, true, _amber);
             Text(card, scene.narration, 15,false,Color.white);
-            Text(card,"Oceniaj sytuację na podstawie przebiegu akcji. Konsekwencje ujawnią się po decyzji.",13,false,Ice);
+            Text(card,"Cel: przejdź wszystkie sceny bez spalenia przykrywki (95% podejrzeń). Ostrożna decyzja chroni nerwy; ryzykowna może dać więcej punktów.",13,false,Ice);
             if (scene.choices != null)
             {
                 foreach (LoboActionChoice choice in scene.choices)
@@ -1650,7 +1661,7 @@ namespace Lobo.UnityRuntime
                     var decision = Surface(card);
                     decision.style.borderLeftWidth=2;
                     decision.style.borderLeftColor=Ice;
-                    Text(decision,"DECYZJA TAKTYCZNA",12,true,Ice);
+                    Text(decision,"RYZYKO: "+LoboClientRules.ActionRisk(choice.suspicionDelta,choice.nervesDelta,choice.tensionDelta),12,true,Ice);
                     Action(decision, choice.label, () =>
                     {
                         if (_screen != "game" || _mode != "solo_action" || _caseData?.actionScenes == null || !LoboClientRules.CanCommitActionScene(index,_actionSceneIndex,_caseData.actionScenes.Length,_suspicion,_busy,_hardcoreFailed)) return;
@@ -1661,7 +1672,7 @@ namespace Lobo.UnityRuntime
                         _actionSceneIndex++;
                         _nerves = Mathf.Clamp(_nerves + choice.nervesDelta, 0, 100);
                         _round = Mathf.Min(6, _round + 1);
-                        _status = choice.consequence;
+                        _status = choice.consequence+" · Nerwy "+(choice.nervesDelta>=0?"+":"")+choice.nervesDelta+" · Podejrzenia "+(choice.suspicionDelta>=0?"+":"")+choice.suspicionDelta+" · Punkty "+(choice.scoreDelta>=0?"+":"")+choice.scoreDelta;
                         if (_suspicion >= 95) { _status += " Przykrywka spalona."; _fileTab = 5; }
                         else if (_actionSceneIndex >= _caseData.actionScenes.Length) _fileTab = 5;
                         _audio?.PlayStamp();
@@ -1688,7 +1699,7 @@ namespace Lobo.UnityRuntime
             if (_interrogationDeadline < 0)
             {
                 if (index > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
-                Text(card,"Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s na przeczytanie tropu i wybór zeznania. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
+                Text(card,"W każdej rundzie wskaż jedno zeznanie sprzeczne z dowodem. Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
                     _tts?.Stop();
@@ -1702,7 +1713,7 @@ namespace Lobo.UnityRuntime
             _interrogationTimerLabel = Text(card,"CZAS: " + Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)) + " s",16,true,_amber);
             int totalSeconds = LoboClientRules.InterrogationSeconds(_settings.intensity);
             _interrogationTimerFill = AddProgress(card,"POZOSTAŁY CZAS",Mathf.Max(0,Mathf.CeilToInt(_interrogationDeadline-Time.realtimeSinceStartup)),totalSeconds,new Color(.48f,.88f,.95f));
-            Text(card,round.evidenceHint,17,true);
+            Text(card,"DOWÓD / PRZECZYTAJ UWAŻNIE",12,true,Ice);Text(card,round.evidenceHint,17,true);Text(card,"Która wypowiedź przeczy temu dowodowi?",13,true,_paper);
             var statements = round.statements ?? new string[0];
             for(int i=0;i<Math.Min(4,statements.Length);i++) {
                 int choice=i; string statement=statements[i];
@@ -1745,7 +1756,7 @@ namespace Lobo.UnityRuntime
         private void DrawPassAndPlay(VisualElement parent)
         {
             var card = Surface(parent, "Pass & Play — tajne role i głosowanie");
-            Text(card, "Każdy gracz ma własną tożsamość Firebase i osobną zapieczętowaną rolę.", 11, false, _muted);
+            Text(card,"1. Otwórzcie prywatne role. 2. Zbadajcie wspólne dowody i omówcie podejrzenia. 3. Podajcie telefon kolejno, głosując tajnie.",14,false,Ice);
 
             var seats = new VisualElement();
             seats.style.flexDirection = FlexDirection.Row;

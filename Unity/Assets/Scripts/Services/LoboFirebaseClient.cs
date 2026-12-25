@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -126,6 +127,7 @@ namespace Lobo.UnityRuntime
         public List<string> TieBreakerCandidates = new List<string>();
         public List<string> VotesSubmittedUids = new List<string>();
         public Dictionary<string, string> VotesByUid = new Dictionary<string, string>(StringComparer.Ordinal);
+        public Dictionary<string, Dictionary<string,int>> DuelAnswersByUid = new Dictionary<string, Dictionary<string,int>>(StringComparer.Ordinal);
         public List<LoboRemotePublicEvent> PublicEvents = new List<LoboRemotePublicEvent>();
         public List<LoboRemoteAction> Actions = new List<LoboRemoteAction>();
     }
@@ -550,14 +552,40 @@ namespace Lobo.UnityRuntime
                         int slash = docName.LastIndexOf('/');
                         string voterUid = slash >= 0 ? docName.Substring(slash + 1) : docName;
                         if (string.IsNullOrEmpty(voterUid)) continue;
-                        string targetUid = ExtractStringField(chunk, "targetUid");
-                        snapshot.VotesByUid[voterUid] = targetUid ?? "";
-                        snapshot.VotesSubmittedUids.Add(voterUid);
+                        ReadPrivateBallot(snapshot,voterUid,chunk);
                     }
                 }
             }
 
+            // Non-host participants may read just their own private ballot, never list the room's votes.
+            if(!isHostCaller && (snapshot.Phase=="voting"||snapshot.Phase=="runoff") && snapshot.Players.Any(p=>p.Uid==identity.Uid&&!p.IsSpectator))
+            {
+                string ownVote=null;
+                yield return FirestoreGet(FirestoreBaseUrl()+"/rooms/"+code+"/votes/"+UnityWebRequest.EscapeURL(identity.Uid),identity.IdToken,j=>ownVote=j,_=>{});
+                if(!string.IsNullOrEmpty(ownVote))ReadPrivateBallot(snapshot,identity.Uid,ownVote);
+            }
             onSuccess?.Invoke(snapshot);
+        }
+
+        private static void ReadPrivateBallot(LoboRemoteRoomSnapshot snapshot,string uid,string fields)
+        {
+            var answers=new Dictionary<string,int>(StringComparer.Ordinal);
+            var suspects=(snapshot.CaseFile?.suspects??Array.Empty<LoboSuspect>()).Where(x=>x!=null&&!string.IsNullOrEmpty(x.id)).Select(x=>x.id).ToArray();
+            if(LoboRoomRules.IsCooperative(snapshot.Mode))
+            {
+                int npc=ExtractIntField(fields,"npc",-1);if(npc>=0&&npc<4)answers["npc"]=npc;
+            }
+            else if(LoboRoomRules.IsDuel(snapshot.Mode))
+            {
+                foreach(var q in snapshot.CaseFile?.duelQuestions??Array.Empty<LoboDuelQuestion>())
+                {
+                    if(q==null||string.IsNullOrEmpty(q.id))continue;
+                    int value=ExtractIntField(fields,q.id,-1);if(value>=0&&value<=3)answers[q.id]=value;
+                }
+                snapshot.DuelAnswersByUid[uid]=answers;
+            }
+            snapshot.VotesByUid[uid]=LoboRoomRules.DecodeVote(snapshot.Mode,ExtractStringField(fields,"targetUid"),answers,suspects);
+            if(!snapshot.VotesSubmittedUids.Contains(uid))snapshot.VotesSubmittedUids.Add(uid);
         }
 
         private static string ExtractUpdateTime(string json)
@@ -939,14 +967,19 @@ namespace Lobo.UnityRuntime
             LoboFirebaseIdentity identity,
             string targetUid,
             Action onSuccess,
-            Action<string> onError)
+            Action<string> onError,
+            IDictionary<string,int> answers=null)
         {
             string code = (roomCode ?? "").Trim().ToUpperInvariant();
+            if(identity==null||!IsValidRoomCode(code)||answers!=null&&(answers.Count>5||answers.Any(k=>string.IsNullOrEmpty(k.Key)||k.Key.Length>128||k.Value<0||k.Value>3)))
+            {onError?.Invoke("Nieprawidłowa karta głosowania.");yield break;}
             long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             string url = FirestoreBaseUrl() + "/rooms/" + code + "/votes/" + UnityWebRequest.EscapeURL(identity.Uid);
+            var map=new List<string>();
+            if(answers!=null)foreach(var pair in answers)map.Add("\""+Esc(pair.Key)+"\":{\"integerValue\":\""+pair.Value+"\"}");
             string body = "{\"fields\":{"
                 + "\"targetUid\":{\"stringValue\":\"" + Esc(targetUid ?? "") + "\"},"
-                + "\"answers\":{\"mapValue\":{\"fields\":{}}},"
+                + "\"answers\":{\"mapValue\":{\"fields\":{"+string.Join(",",map)+"}}},"
                 + "\"updatedAt\":{\"integerValue\":\"" + nowMs + "\"}"
                 + "}}";
             yield return FirestoreWrite(url, "PATCH", body, identity.IdToken, _ => onSuccess?.Invoke(), onError);

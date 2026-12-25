@@ -63,9 +63,11 @@ try {
   await page.waitForFunction(()=>Number(document.documentElement.dataset.loboControlAspect)<.8,{},{timeout:90000});
   await page.screenshot({path:'/tmp/lobo-settings-portrait.png',timeout:60000});
   await clickVisible('loboData');await settingsPage(3);
+  await page.setViewportSize({width:844,height:390});
+  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboControlAspect)>1.8,{},{timeout:90000});
   await clickVisible('loboBack');await scene('night-home');
-  await page.setViewportSize({width:1000,height:700});
-  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboSettingsAspect)>1.1,{},{timeout:90000});
+  await page.setViewportSize({width:1366,height:768});
+  await page.waitForFunction(()=>Math.abs(Number(document.documentElement.dataset.loboSettingsAspect)-1366/768)<.08,{},{timeout:90000});
   await clickVisible();await scene('night-desk-0');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-desk-0','new game must open Studio B');
   await clickVisible();await scene('night-detail-0');

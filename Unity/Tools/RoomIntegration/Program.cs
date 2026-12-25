@@ -90,3 +90,30 @@ Refresh();
 Run(a.PublishRemoteFinale(room,host,new LoboFinaleResponse{gameId="demo",caseTitle="Studio B",won=true,score=123},()=>{},Fail));
 Run(b.FetchRemoteRoom(code,guest,x=>other=x,Fail));
 Check(other.Phase=="finale" && other.Finale!=null && other.Finale.won && other.Finale.score==123,"both clients see synchronized finale");
+
+// Validate the real Firestore vote transport for the previously broken modes.
+void NewBallotRoom(string mode,LoboIntroResponse file)
+{
+    Run(a.CreateRemoteRoom(host,"Iga","classic",mode,x=>room=x,Fail));code=room.Code;
+    Run(b.JoinRemoteRoom(code,guest,"Olek",x=>other=x,Fail));Refresh();
+    Run(a.PublishRemoteCase(room,host,file,roles,()=>{},Fail));Refresh();
+    Run(a.StartRemoteVoting(room,host,()=>{},Fail));Refresh();
+}
+var suspects=new[]{new LoboSuspect{id="s1",name="Iga"},new LoboSuspect{id="s2",name="Olek"},new LoboSuspect{id="s3",name="Pola"},new LoboSuspect{id="s4",name="Jan"}};
+NewBallotRoom("duo_coop",new LoboIntroResponse{gameId="coop",title="Wspólne akta",solutionBlob="fixture",suspects=suspects});
+Run(a.SubmitRemoteVote(code,host,"",()=>{},Fail,new Dictionary<string,int>{{"npc",1}}));
+Run(b.SubmitRemoteVote(code,guest,"",()=>{},Fail,new Dictionary<string,int>{{"npc",2}}));
+Refresh();Run(b.FetchRemoteRoom(code,guest,x=>other=x,Fail));
+Check(room.VotesByUid[host.Uid]=="s2"&&room.VotesByUid[guest.Uid]=="s3","cooperative ballots decode actual NPC IDs in Firebase");
+Check(other.VotesByUid.Count==1&&other.VotesByUid[guest.Uid]=="s3","participant sees own cooperative ballot only");
+Denied(error=>b.SubmitRemoteVote(code,wrongSeat,"",()=>{},error,new Dictionary<string,int>{{"npc",0}}),"cooperative player cannot write another ballot");
+var questions=new[]{new LoboDuelQuestion{id="q1",question="Które?",options=new[]{"A","B","C","D"}},new LoboDuelQuestion{id="q2",question="Kiedy?",options=new[]{"A","B","C","D"}}};
+NewBallotRoom("duo_duel",new LoboIntroResponse{gameId="duel",title="Pojedynek",solutionBlob="fixture",duelQuestions=questions});
+Run(a.SubmitRemoteVote(code,host,"",()=>{},Fail,new Dictionary<string,int>{{"q1",1}}));
+Run(b.SubmitRemoteVote(code,guest,"",()=>{},Fail,new Dictionary<string,int>{{"q1",0},{"q2",3}}));
+Refresh();Run(b.FetchRemoteRoom(code,guest,x=>other=x,Fail));
+var ids=new[]{host.Uid,guest.Uid};var qids=new[]{"q1","q2"};
+Check(room.DuelAnswersByUid[guest.Uid]["q2"]==3 && !other.DuelAnswersByUid.ContainsKey(host.Uid),"private duel answers are recovered only by host and ballot owner");
+Check(LoboRoomRules.CompletedBallots("duo_duel",ids,Array.Empty<string>(),qids,room.VotesByUid,room.DuelAnswersByUid)==1,"partial duel answers block finale");
+Run(a.SubmitRemoteVote(code,host,"",()=>{},Fail,new Dictionary<string,int>{{"q1",1},{"q2",2}}));Refresh();
+Check(LoboRoomRules.CompletedBallots("duo_duel",ids,Array.Empty<string>(),qids,room.VotesByUid,room.DuelAnswersByUid)==2,"complete private duel ballots permit finale");
