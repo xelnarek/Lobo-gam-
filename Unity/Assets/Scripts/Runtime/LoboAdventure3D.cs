@@ -237,7 +237,7 @@ namespace Lobo.UnityRuntime
             if (joannaPrefab == null || kluskaPrefab == null)
             {
                 _status = "Brak modeli 3D Joanny lub Kluski. Przygotuj je w Unity Editor.";
-                ShowMenu();
+                ShowAdventureMenu();
                 return;
             }
 
@@ -1062,8 +1062,7 @@ namespace Lobo.UnityRuntime
             RenderSettings.ambientMode = _adventureOldAmbientMode;
             Cursor.visible = _adventureOldCursorVisible;
             Cursor.lockState = _adventureOldCursorLock;
-            _screen = "menu";
-            ShowMenu();
+            ShowProductionLauncher();
         }
     }
 }

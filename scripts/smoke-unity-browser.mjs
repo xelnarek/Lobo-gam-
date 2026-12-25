@@ -51,7 +51,10 @@ try {
     assert.ok(Number.isFinite(coords.x)&&Number.isFinite(coords.y),'Unity control coordinates must be finite');
     await page.mouse.click(coords.x,coords.y);
   };
-  await scene('night-home');
+  await scene('production-selector');
+  await clickVisible('loboAdventure');await scene('adventure-menu');
+  await clickVisible();await scene('production-selector');
+  await clickVisible();await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
   assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'1','real capybara portrait loaded in menu');
   await clickVisible('loboHomeToggle');await scene('night-home-collapsed');
@@ -103,7 +106,10 @@ try {
     },prefix);
     await touch.touchscreen.tap(p.x,p.y);
   };
-  await waitTouch('night-home');
+  await waitTouch('production-selector');
+  await tap('loboAdventure');await waitTouch('adventure-menu');
+  await tap();await waitTouch('production-selector');
+  await tap();await waitTouch('night-home');
   await tap('loboHomeToggle');await waitTouch('night-home-collapsed');
   assert.equal(await touch.locator('html').getAttribute('data-lobo-mascot-visible'),'0');
   await tap('loboHomeToggle');await waitTouch('night-home');

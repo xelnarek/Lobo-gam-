@@ -163,8 +163,8 @@ namespace Lobo.UnityRuntime
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
-            if (_menuSection == 3 || _office == null) ShowMenu();
-            else NightHome();
+            if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) ShowMenu();
+            else ShowProductionLauncher();
         }
 
         private bool IsCompactDevice
@@ -184,6 +184,11 @@ namespace Lobo.UnityRuntime
             if (_adventureActive)
             {
                 UpdateAdventure();
+                return;
+            }
+            if (_screen == "production-selector" || _screen == "adventure-menu")
+            {
+                if (_width != Screen.width || _height != Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f) ScalePanel();
                 return;
             }
             UpdateRoom();
@@ -697,7 +702,6 @@ namespace Lobo.UnityRuntime
             Text(modeCard, modePlayers, 13, true, MenuAccent);
             Text(modeCard, "Pokoje i tryby dla większej grupy znajdziesz w zakładce ONLINE.", 13, false, _muted);
             DrawOfficeStations(body);
-            DrawAdventureEntry(body);
             DrawThemePicker(body);
             if (_mode == "pass_play") DrawSeatSetup(Surface(body, "Obsada przy stole"));
             // Keep the main action visible while the setup card scrolls.
