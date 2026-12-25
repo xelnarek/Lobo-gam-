@@ -153,6 +153,7 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.5f),
                 new Vector3(38,.40f,42.5f),grass);
             ApplyAdventureSurface(grass,ParkGrassTexture(),new Vector2(18f,21f),Color.white,.08f,0f);
+            ApplyAdventureSurface(_parkTreeBark,CreateAdventureTexture(LoboTextures.CreateTreeBark(128)),new Vector2(2f,4f),new Color(.75f,.62f,.48f),.09f,0f);
             _adventureCreateBlock("Park / aleja z płyt",new Vector3(0,.035f,-91.5f),
                 new Vector3(6.6f,.07f,42.0f),path,false);
             _adventureCreateBlock("Park / ścieżka poprzeczna",new Vector3(0,.045f,-92.0f),
@@ -231,8 +232,8 @@ namespace Lobo.UnityRuntime
             ParkPart(_adventureRoot.transform,"Park / tablica muralu",new Vector3(-17.9f,1.5f,-90.0f),
                 new Vector3(.10f,2.2f,6.0f),new Color(.25f,.31f,.29f));
             EstateSign("MURAL: WOLNOŚĆ  /  PO UZYSKANIU ZGODY",new Vector3(-17.82f,1.65f,-90.0f),.085f,90);
-            EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(0,2.4f,-73.2f),.16f,180);
-            EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(0,1.8f,-74.5f),.09f,180);
+            EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(0,2.4f,-73.2f),.16f,0f,true);
+            EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(0,1.8f,-74.5f),.09f,0f,true);
             EstateSign("ZAKAZ KARMIENIA KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.6f,-109.4f),.08f,0);
             EstateSign("WROCŁAW  /  SEKTOR ZIELONY  /  ZGODY: 0",new Vector3(0,2.1f,-111.1f),.08f,0);
         }
