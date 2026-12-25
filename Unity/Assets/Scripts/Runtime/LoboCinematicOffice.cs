@@ -10,6 +10,8 @@ namespace Lobo.UnityRuntime
     {
         private Texture2D _officeLeather;
         private Material _officeSignalMaterial;
+        private Material _monitorScanMaterial;
+        private GameObject _monitorScanLine;
         private float _officeSignal;
         private string _lastCinematicKey = "";
         private string _lastCaseSignalKey = "";
@@ -150,6 +152,12 @@ namespace Lobo.UnityRuntime
                 monitorHit.AddComponent<BoxCollider>().size=new Vector3(.95f,.78f,.68f);
                 TagProp(monitorHit,"monitor","Monitor centrali: sprawdź sygnał sprawy i ostatni zwrot.");
             }
+            // A restrained moving CRT scan line gives the 3D office a living control-room backdrop.
+            _monitorScanMaterial = MakeMaterial(new Color(.22f,.72f,.55f), new Color(.08f,.42f,.27f));
+            _monitorScanLine = CreateBlock("Animated CRT scan line",
+                new Vector3(2.64f,1.04f,1.235f), new Vector3(.68f,.012f,.012f), _monitorScanMaterial);
+            _monitorScanLine.transform.rotation = Quaternion.Euler(0f,-13f,0f);
+
             // Small physical indicator beside the CRT, not a distracting full-screen flash.
             var signalBase=CreateBlock("Central signal housing",new Vector3(1.95f,.97f,1.4f),new Vector3(.34f,.16f,.24f),brass);
             _officeSignalMaterial=MakeMaterial(new Color(.3f,.7f,.44f),new Color(.14f,.38f,.21f));
@@ -167,6 +175,19 @@ namespace Lobo.UnityRuntime
             _officeSignalMaterial.SetColor("_EmissionColor",target*glow);
             if(!_motionReduced)_officeSignal=Mathf.MoveTowards(_officeSignal,0,Time.unscaledDeltaTime*1.6f);
             else _officeSignal=0;
+
+            if (_monitorScanLine != null)
+            {
+                float scan = _motionReduced ? .5f : Mathf.Repeat(Time.unscaledTime * .16f, 1f);
+                Vector3 p = _monitorScanLine.transform.position;
+                p.y = 1.02f + scan * .39f;
+                _monitorScanLine.transform.position = p;
+                if (_monitorScanMaterial != null)
+                {
+                    float glow = _motionReduced ? .55f : .45f + Mathf.Sin(Time.unscaledTime * 1.4f) * .08f;
+                    _monitorScanMaterial.SetColor("_EmissionColor", new Color(.08f,.42f,.27f) * glow);
+                }
+            }
         }
 
         private void CinematicReveal(VisualElement element,string key,bool rail=false)
