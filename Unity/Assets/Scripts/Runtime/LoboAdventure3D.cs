@@ -1157,13 +1157,18 @@ namespace Lobo.UnityRuntime
             // Follow an unobstructed scent only when Joanna is near the same trail.
             bool tracking=_adventureProgress.trackingList && LoboAdventureRules.CanTrackList(_adventureProgress);
             bool trackingIkar=_adventureProgress.trackingIkar && LoboAdventureRules.CanTrackIkar(_adventureProgress);
-            bool trackingAny=tracking||trackingIkar;
+            bool trackingDeposit=_adventureProgress.trackingDeposit && LoboAdventureRules.CanTrackDeposit(_adventureProgress);
+            bool trackingHoliday=_adventureProgress.trackingHoliday && LoboAdventureRules.CanTrackHoliday(_adventureProgress);
+            bool trackingAny=tracking||trackingIkar||trackingDeposit||trackingHoliday;
             float scentDistance=trackingAny?17f:4.8f;
             bool following=false;
             foreach(var clue in _adventureClueTargets)
             {
                 if(clue==null || !clue.gameObject.activeInHierarchy)continue;
-                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||(trackingIkar&&clue.Id=="estate-ikar-scent")))continue;
+                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||
+                    (trackingIkar&&clue.Id=="estate-ikar-scent")||
+                    (trackingDeposit&&clue.Id=="estate-deposit-label")||
+                    (trackingHoliday&&clue.Id=="estate-holiday-cord")))continue;
                 Vector3 p=clue.transform.position;
                 float d=Vector3.Distance(p,_adventurePlayer.transform.position);
                 if(d>=scentDistance)continue;
@@ -1172,7 +1177,7 @@ namespace Lobo.UnityRuntime
                 if(Physics.Linecast(from+Vector3.up*.39f,flat+Vector3.up*.39f,out var wall)
                     && wall.collider.GetComponentInParent<LoboAdventureInteractable>()!=clue)continue;
                 target=flat+(from-flat).normalized*.65f;
-                if(tracking){
+                if(trackingAny){
                     Vector3 lead=target-_adventurePlayer.transform.position;lead.y=0;
                     if(lead.sqrMagnitude>12.25f)target=_adventurePlayer.transform.position+lead.normalized*3.5f;
                 }
