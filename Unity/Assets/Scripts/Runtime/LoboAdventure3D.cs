@@ -105,6 +105,9 @@ namespace Lobo.UnityRuntime
         private GameObject _adventureCameraRig;
         private Vector3 _adventureCameraRigVelocity,_adventureCameraPositionVelocity;
         private float _adventureCameraPitchVelocity;
+        private Vector3 _adventureCameraPreviousPlayerPosition;
+        private float _adventureCameraGaitPhase;
+        private bool _adventureCameraHasPlayerSample;
         private float _adventureCameraSensitivity=1f,_adventureCameraDistance=4.65f;
         private bool _adventureCameraSmooth=true,_adventureInvertLookY,_adventureClueHints=true;
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
@@ -411,6 +414,8 @@ namespace Lobo.UnityRuntime
             _adventureClueHints=PlayerPrefs.GetInt("lobo.adventure.dog_hints",1)==1;
             _adventureCameraRigVelocity=Vector3.zero;_adventureCameraPositionVelocity=Vector3.zero;
             _adventureCameraPitchVelocity=0f;
+            _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
+            _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
             _estateFrames=0;_estateWindow=_estateSlow=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
@@ -752,6 +757,8 @@ namespace Lobo.UnityRuntime
                 _adventureCameraRig.transform.SetParent(_adventureRoot.transform,false);
                 _adventureCameraRig.transform.position=_adventurePlayer.transform.position;
                 _adventureCameraRig.transform.rotation=Quaternion.Euler(0,_adventureYaw,0);
+                _adventureCameraPreviousPlayerPosition=_adventurePlayer.transform.position;
+                _adventureCameraHasPlayerSample=true;_adventureCameraGaitPhase=0f;
                 _office.transform.SetParent(_adventureCameraRig.transform, false);
                 _office.transform.localPosition = _adventureCameraOffset;
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
