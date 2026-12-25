@@ -135,11 +135,46 @@ foreach (var id in LoboThemePalettes.OrderedIds)
 }
 
 // --- Story engine (witness psychology, red-thread alibi analyzer, 2-act dispatch, newspaper finale) ---
+var lobbyPlayers = new[]
+{
+    new LoboRemotePlayer { Uid = "host", Nick = "Host", IsHost = true },
+    new LoboRemotePlayer { Uid = "guest", Nick = "Guest" },
+    new LoboRemotePlayer { Uid = "spectator", Nick = "Observer", IsSpectator = true }
+};
+var lobbyReady = LoboRoomRules.Evaluate("party_saboteur", lobbyPlayers, "host", "host");
+Check(lobbyReady.CanStart && lobbyReady.ActivePlayers == 2 && lobbyReady.Spectators == 1,
+    "online lobby readiness counts active players separately from spectators");
+var lobbyWaiting = LoboRoomRules.Evaluate("party_saboteur",
+    new[] { lobbyPlayers[0] }, "host", "host");
+Check(!lobbyWaiting.CanStart && lobbyWaiting.Message.Contains("Brakuje"),
+    "online lobby blocks host start until the mode minimum is met");
+var guestLobby = LoboRoomRules.Evaluate("party_saboteur", lobbyPlayers, "guest", "host");
+Check(!guestLobby.CanStart && guestLobby.Message.Contains("gospodarza"),
+    "online lobby keeps start authority with the host");
+Check(LoboRoomRules.IsValidNickname("  Detektyw  ") &&
+      !LoboRoomRules.IsValidNickname(" ") &&
+      LoboRoomRules.NormalizeNickname("  A very long detective nickname  ").Length <= 24,
+    "online nickname validation trims controls and enforces a safe length");
+Check(LoboRoomRules.CanJoin("AB234", "Jan") && !LoboRoomRules.CanJoin("O0I1!", "J"),
+    "online join validates invite code and nickname before network calls");
+
 var witness = LoboStoryEngine.CreateWitnessState("npc-1", 2);
 LoboStoryEngine.ApplyApproach(witness, "pressure");
 Check(witness.QuestionsAsked == 1 && witness.Stress > 20, "pressure approach increases witness stress");
 LoboStoryEngine.ApplyConfrontation(witness, "hit", "cracked");
 Check(witness.Mood == LoboWitnessMood.Cracked && LoboStoryEngine.MoodLabelPl(witness.Mood) == "Pęknięty", "server cracked state updates witness mood");
+
+var unpreparedWitness = LoboStoryEngine.CreateWitnessState("npc-2");
+var noEvidencePressure = LoboStoryEngine.ForecastApproach(unpreparedWitness, "pressure", false);
+var backedBluff = LoboStoryEngine.ForecastApproach(unpreparedWitness, "bluff", true);
+var unsupportedBluff = LoboStoryEngine.ForecastApproach(unpreparedWitness, "bluff", false);
+Check(noEvidencePressure.RiskLevel > 0 && noEvidencePressure.StressDelta > 0,
+    "interview forecast exposes the cost of unsupported pressure");
+Check(backedBluff.RiskLevel < unsupportedBluff.RiskLevel,
+    "corroborating evidence makes a bluff safer than an unsupported claim");
+unpreparedWitness.Mood = LoboWitnessMood.Defensive;
+Check(LoboStoryEngine.ForecastApproach(unpreparedWitness, "pressure", false).RiskLevel == 3,
+    "pressuring a defensive witness is flagged as a high-risk tactic");
 
 var threads = new[]
 {
