@@ -1903,15 +1903,15 @@ namespace Lobo.UnityRuntime
             }
             var players = room.Players.Where(p => !p.IsSpectator).Select(p => new LoboPlayerSummary { uid = p.Uid, nick = p.Nick }).ToArray();
             bool duo = room.Mode.StartsWith("duo_", StringComparison.Ordinal);
-            LoboRoomReadiness readiness = LoboRoomRules.Evaluate(room.Mode, room.Players, host.Uid, room.HostUid);
+            LoboRoomReadiness readiness = LoboRoomRules.Evaluate(room.Mode, room.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }), host.Uid, room.HostUid);
             if (!readiness.CanStart)
             {
                 RemoteInvestigationFailed(readiness.Message);
                 return;
             }
-            if (players.Length < minimum || players.Length > (duo ? 2 : 12))
+            if (players.Length < readiness.MinimumPlayers || players.Length > readiness.MaximumPlayers)
             {
-                RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + minimum + " do 12 osób.");
+                RemoteInvestigationFailed(duo ? "W tym trybie grają dokładnie dwie osoby." : "Ten tryb wymaga od " + readiness.MinimumPlayers + " do " + readiness.MaximumPlayers + " osób.");
                 return;
             }
             var request = new LoboIntroRequest
