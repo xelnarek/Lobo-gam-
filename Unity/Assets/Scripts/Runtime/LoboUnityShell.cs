@@ -1036,6 +1036,7 @@ namespace Lobo.UnityRuntime
             if(!_busy&&!_hardcoreFailed&&_fileTab==0&&(_mode=="solo_action"||_mode=="solo_interrogate")){
                 var mission=Surface(body);Text(mission,_caseData.title,20,true,_paper);DrawModeProgress(mission);
                 if(_mode=="solo_action")DrawActionScene(body);else DrawInterrogationRound(body);
+                if(_interrogationDeadline<0)ChapterBeat(mission,_caseData.caseId,_actionSceneIndex+_interrogationRoundIndex>0?1:0);
                 if(_interrogationDeadline<0 && (_mode!="solo_action" || _suspicion<95))DrawExtraFile(body);
                 DrawNarrationControls(body);DrawLeaveCase(body);return;
             }
@@ -1068,6 +1069,7 @@ namespace Lobo.UnityRuntime
             Text(heroLine, "AKTA " + (_caseData.caseId ?? "").ToUpperInvariant(), 10, false, _muted);
 
             Text(hero, _caseData.title, _fileTab == 0 ? 27 : 17, true, _paper);
+            if(_fileTab==0)ChapterBeat(hero,_caseData.caseId,_actionsSpent>0 || _round>1 || _routeSolved?1:0);
             if (_fileTab == 0) Text(hero, _caseData.spark, 15, true, _amber);
             if (_fileTab == 0) Text(hero, _caseData.narration, 15, false, _paper);
 
@@ -2114,6 +2116,7 @@ namespace Lobo.UnityRuntime
             Text(hero, "Metoda: " + _finale.method, 12, false, _muted);
             Text(hero, "Motyw: " + _finale.motive, 12, false, _muted);
             Text(hero, _finale.truthSummary, 13, false, _paper);
+            ChapterBeat(hero,_caseData.caseId,_finale.won?2:3);
 
             if (_dispatch.Length > 0) Text(hero, _dispatch + (_finale.won ? " Nad ranem na odwrocie zdjęcia pojawia się data zamknięcia sprawy." : " Zdjęcie wraca w następnej przesyłce. Tym razem ktoś wyciął z niego twoją twarz."), 15, true, _amber);
             var timeline = Surface(body, "Oś prawdy");

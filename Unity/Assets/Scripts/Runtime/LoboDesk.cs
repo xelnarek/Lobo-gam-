@@ -913,6 +913,21 @@ namespace Lobo.UnityRuntime
             Text(card, "Wynik zagadki wpływa na punktację, presję, podejrzenia i czas całego śledztwa.", 10, false, _muted);
         }
 
+        private void ChapterBeat(VisualElement parent,string caseId,int beat)
+        {
+            var chapter=LoboCaseFiles.Read(caseId);
+            if(chapter==null)return;
+            string line=beat==0?chapter.Opening:beat==1?chapter.Turn:beat==2?chapter.Win:chapter.Loss;
+            var panel=new VisualElement();
+            panel.style.paddingLeft=11;panel.style.marginTop=6;panel.style.marginBottom=9;
+            panel.style.borderLeftWidth=2;panel.style.borderLeftColor=beat<2?Ice:Gold;
+            parent.Add(panel);
+            Text(panel,beat==0?"PROLOG":beat==1?"NA MARGINESIE AKT":"EPILOG",12,true,beat<2?Ice:Gold);
+            Text(panel,line,16,false,_paper);
+            if(NarrationAllowed())
+                Action(panel,"Odsłuchaj fragment",()=>{_tts?.Stop();NightVoice(line);});
+        }
+
         private void DrawIntroSequence(VisualElement body)
         {
             var card = Surface(body);
@@ -921,6 +936,7 @@ namespace Lobo.UnityRuntime
             AddStamp(card,"TAJNE   /   "+p.StampCode,"amber");
             CinematicReveal(card,"briefing|"+_caseData.gameId);
             Text(card,_caseData.title,IsCompactDevice?22:30,true,_paper);
+            ChapterBeat(card,_caseData.caseId,0);
             Text(card,_caseData.spark,17,true,Ice);
             int actor=_theme=="fantasy" || _theme=="occult" || _theme=="horror"?2:
                 _theme=="cyber" || _theme=="spy" || _theme=="scifi"?1:0;
@@ -1580,6 +1596,7 @@ namespace Lobo.UnityRuntime
                     var dossier = _remoteRoom.CaseFile;
                     Text(sharedPage, dossier.title, 24, true, _paper);
                     if(roundPhase&&_remoteRoundPage==0)DrawModeVoice(sharedPage,"online");
+                    if(roundPhase)ChapterBeat(sharedPage,dossier.caseId,_remoteRoom.Round>1?1:0);
                     Text(sharedPage, dossier.spark, 16, true, _amber);
                     Text(sharedPage, dossier.narration, 15, false, _paper);
                     Meter(sharedPage, "NAPIĘCIE POKOJU", _remoteRoom.Tension, new Color(0.90f, 0.44f, 0.24f));
@@ -1783,6 +1800,7 @@ namespace Lobo.UnityRuntime
                     var finCard = Surface(resultPage, "Wspólny finał pokoju");
                     AddStamp(finCard, fin.won ? "SPRAWA ZAMKNIĘTA" : "SPRAWCA POZA ZASIĘGIEM", fin.won ? "teal" : "red");
                     Text(finCard, fin.rankTitle + "  ·  " + fin.score + " / " + fin.maxScore + " pkt", 18, true, _amber);
+                    ChapterBeat(finCard,_remoteRoom.CaseFile?.caseId,fin.won?2:3);
                     Text(finCard, "Sprawca: " + fin.culpritName, 14, true, _paper);
                     if (!string.IsNullOrEmpty(fin.method)) Text(finCard, "Metoda: " + fin.method, 13, false, _muted);
                     if (!string.IsNullOrEmpty(fin.motive)) Text(finCard, "Motyw: " + fin.motive, 13, false, _muted);
