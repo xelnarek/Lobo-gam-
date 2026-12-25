@@ -65,9 +65,24 @@ try{
   if(!/^refs\/heads\/cloudflare-preview/.test(process.env.GITHUB_REF||'')) for(const name of ['unity.loader.js','unity.framework.js','unity.data','unity.wasm']) assert.ok(html.includes('/'+name+'?v='+expected));
   const stamp=await req('/unity/unity-build.json');assert.equal(stamp.status,200);
   const manifest=await stamp.json();assert.equal(manifest.commit,expected);
+  const immutable='public, max-age=31536000, immutable';
+  for(const name of ['unity.loader.js','unity.framework.js','unity.data']){
+    const pinned=await req('/unity/Build/'+name+'?v='+expected);
+    assert.equal(pinned.status,200,'pinned '+name+' must be served');
+    assert.equal(pinned.headers.get('cache-control'),immutable,'pinned '+name+' must be immutable');
+    const legacy=await req('/unity/Build/'+name);
+    assert.equal(legacy.status,200,'legacy '+name+' must remain available');
+    assert.match(legacy.headers.get('cache-control'),/no-store/,'legacy '+name+' must not be cached');
+    const stale=await req('/unity/Build/'+name+'?v='+'0'.repeat(40));
+    assert.equal(stale.status,409,'stale '+name+' must be rejected');
+    assert.match(stale.headers.get('cache-control'),/no-store/);
+  }
+  const missing=await req('/unity/Build/missing.js?v='+expected);
+  assert.equal(missing.status,404);
+  assert.match(missing.headers.get('cache-control'),/no-store/,'missing assets must not be cached as immutable');
   const stale=await req('/unity/Build/unity.wasm?v='+'0'.repeat(40));assert.equal(stale.status,409);assert.match(stale.headers.get('cache-control'),/no-store/);
   const wasm=await req('/unity/Build/unity.wasm?v='+expected,{headers:{'accept-encoding':'br'}});assert.equal(wasm.status,200);
-  assert.equal(wasm.headers.get('content-type'),'application/wasm');assert.match(wasm.headers.get('cache-control'),/no-store/);
+  assert.equal(wasm.headers.get('content-type'),'application/wasm');assert.equal(wasm.headers.get('cache-control'),immutable);
   const encoding=wasm.headers.get('content-encoding');
   let payload=Buffer.from(await wasm.arrayBuffer());
   console.log('WASM response:',encoding||'decoded by runtime',payload.length,payload.subarray(0,4).toString('hex'));

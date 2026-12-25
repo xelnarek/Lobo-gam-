@@ -17,8 +17,9 @@ export default {
     // Unity WebGL is a static payload. Because the Worker runs first for
     // /unity/*, explicitly hand these requests to the Workers Static Assets binding.
     if (url.pathname === "/unity" || url.pathname.startsWith("/unity/")) {
-      // A stale tab must never quietly receive a different player release.
-      // Versioned URLs isolate browser/Unity caches; legacy stable URLs are no-store.
+      // The entry page and manifest stay fresh. Build assets are immutable only
+      // after their URL SHA has been matched to the currently published manifest.
+      let pinnedBuildAsset = false;
       if (url.pathname.startsWith("/unity/Build/") && url.searchParams.has("v")) {
         const stampUrl = new URL("/unity/unity-build.json", url);
         const stamp = await env.ASSETS.fetch(new Request(stampUrl));
@@ -28,7 +29,11 @@ export default {
             status: 409, headers: { "Cache-Control": "no-store" },
           });
         }
+        pinnedBuildAsset = true;
       }
+      const assetCache = pinnedBuildAsset
+        ? "public, max-age=31536000, immutable"
+        : "no-store";
       // The Unity WASM file exceeds the 25 MiB per-file static asset limit.
       // CI stores it as Brotli; preserve Unity's original URL and serve the
       // compressed payload with browser-transparent decoding.
@@ -42,7 +47,7 @@ export default {
         headers.set("Content-Encoding", "br");
         headers.set("Content-Type", "application/wasm");
         headers.delete("Content-Length");
-        headers.set("Cache-Control", "no-store, no-transform");
+        headers.set("Cache-Control", pinnedBuildAsset ? "public, max-age=31536000, immutable" : "no-store, no-transform");
         headers.set("Vary","Accept-Encoding");
         // The asset is already Brotli-compressed. Do not have the Worker
         // interpret compressed bytes as an unencoded response body.
@@ -55,7 +60,7 @@ export default {
       }
       const asset = await env.ASSETS.fetch(request);
       const headers = new Headers(asset.headers);
-      headers.set("Cache-Control", "no-store");
+      headers.set("Cache-Control", asset.ok ? assetCache : "no-store");
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
     if (url.pathname === "/api/archive") {

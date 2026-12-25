@@ -23,6 +23,13 @@ This directory contains isolated Cloudflare migration assets. It is not the prod
 - Firebase remains the source of truth for rooms, membership, game state, and live multiplayer synchronization.
 - Keep the existing `APP_SECRET` unchanged. Never put secrets in this directory, GitHub Actions logs, or client bundles.
 
+## Unity asset caching
+
+- Unity entry HTML and the build manifest remain no-store, so a new release is discovered on the next visit.
+- Assets under /unity/Build/ are cacheable for one year with public, max-age=31536000, immutable only when their ?v= value matches the commit in the live manifest.
+- Missing version parameters retain no-store; stale or mixed-version requests receive HTTP 409 with no-store. This preserves the release-mixing guard while allowing browsers and edge caches to reuse verified, SHA-pinned player files.
+- Brotli WASM responses use the same immutable policy only after the version check; unversioned WASM remains no-store, no-transform.
+
 ## Validation
 
 CI checks the original Next.js build, vinext compatibility, TypeScript, unit tests, D1 migration schema, D1 archive API, Firebase token verification, AES-GCM compatibility, D1 rate limiting, and built Worker runtime smoke. Main deploys only the isolated `lobo-preview` Worker with the already-provisioned D1 database (no resource provisioning) after all checks pass and a matching Unity release exists. The live smoke checks the public manifest, health and catalog. Node/Miniflare tests do not prove full live multiplayer.
