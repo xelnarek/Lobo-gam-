@@ -257,8 +257,8 @@ namespace Lobo.UnityRuntime
             const int majorSegments = 24;
             const int minorSegments = 6;
             float unit = Mathf.Max(.001f, neck.lossyScale.x);
-            float majorRadius = .112f / unit;
-            float tubeRadius = .012f / unit;
+            float majorRadius = .069f / unit;
+            float tubeRadius = .006f / unit;
             var vertices = new Vector3[majorSegments * minorSegments];
             var triangles = new int[majorSegments * minorSegments * 6];
             for (int major = 0; major < majorSegments; major++)
@@ -296,16 +296,16 @@ namespace Lobo.UnityRuntime
             _ownedMeshes.Add(mesh);
             var ring = new GameObject("Kluska / czerwona obroża");
             ring.transform.SetParent(neck, false);
-            ring.transform.localPosition = new Vector3(0f, -.012f / unit, .014f / unit);
+            ring.transform.localPosition = new Vector3(0f, -.006f / unit, .008f / unit);
             ring.AddComponent<MeshFilter>().sharedMesh = mesh;
             ring.AddComponent<MeshRenderer>().sharedMaterial = leather;
 
             var tag = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             tag.name = "Kluska / mosiężny medalik";
             tag.transform.SetParent(neck, false);
-            tag.transform.localPosition = new Vector3(0f, -.095f / unit, .111f / unit);
+            tag.transform.localPosition = new Vector3(0f, -.061f / unit, .068f / unit);
             tag.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            tag.transform.localScale = new Vector3(.044f / unit, .009f / unit, .044f / unit);
+            tag.transform.localScale = new Vector3(.032f / unit, .006f / unit, .032f / unit);
             tag.GetComponent<Renderer>().sharedMaterial = brass;
             var collider = tag.GetComponent<Collider>();
             if (collider != null) collider.enabled = false;
