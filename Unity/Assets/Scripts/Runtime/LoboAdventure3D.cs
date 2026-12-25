@@ -180,7 +180,7 @@ namespace Lobo.UnityRuntime
             var card = Surface(parent, "NOWY ROZDZIAŁ  /  PRZYGODA 3D");
             Text(card, "DWIE GODZINY PO BUŁKACH", 21, true, Gold);
             Text(card,
-                "Piotr miał wrócić z zakupów dwie godziny temu. Telefon milczy. Asia i Kluska ruszają przez wrocławskie blokowisko. " +
+                 "Piotr, mąż Asi, miał wrócić z zakupów dwie godziny temu. Telefon milczy. Asia i Kluska ruszają przez wrocławskie blokowisko. " +
                 "Rozmawiaj z mieszkańcami, łącz tropy i śledź zapach prowadzący do stacji nadawczej.",
                 14, false, _paper);
             Text(card, "Joanna i Kluska • TPP • eksploracja • Cienie stacji • walka i uniki • osobny zapis",
@@ -192,7 +192,7 @@ namespace Lobo.UnityRuntime
             if (ready)
             {
                 var start = Action(card, saved != null && !saved.completed
-                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", () => EnterAdventure(false), true);
+                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", ShowAdventureIntro, true);
                 start.style.minHeight = 50;
                 PublishAdventureStart(card,start);
                 if (saved != null && !saved.completed)

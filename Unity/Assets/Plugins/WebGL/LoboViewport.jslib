@@ -8,6 +8,7 @@ mergeInto(LibraryManager.library, {
   LoboWebAdventureStart: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureStartX=String(x);d.loboAdventureStartY=String(y); },
   LoboWebAdventureFrame: function(x,z,ex,ey,models,focus,entrance,estateClues) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance);d.loboEstateClues=String(estateClues); },
   LoboWebAdventureTarget: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureX=String(x);d.loboAdventureY=String(y); },
+  LoboWebIntroMedia: function(prepared,playing,seconds) { var d=document.documentElement.dataset;d.loboIntroPrepared=String(prepared);d.loboIntroPlaying=String(playing);d.loboIntroSeconds=String(seconds); },
   LoboWebSceneReady: function(state,x,y) {
     var root=document.documentElement;
     root.dataset.loboVisibleX=String(x);

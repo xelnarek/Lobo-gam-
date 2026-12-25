@@ -186,6 +186,7 @@ namespace Lobo.UnityRuntime
                 UpdateAdventure();
                 return;
             }
+            if (_screen == "adventure-intro") { UpdateAdventureIntro(); return; }
             if (_screen == "production-selector" || _screen == "adventure-menu")
             {
                 if (_width != Screen.width || _height != Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f) ScalePanel();

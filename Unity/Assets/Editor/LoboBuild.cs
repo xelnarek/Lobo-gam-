@@ -117,6 +117,14 @@ namespace Lobo.UnityEditor
                     $"errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
             }
 
+            // Keep the 10-second cutscene out of Unity .data to retain the
+            // mobile initial-load budget. Hashed filename lives in the exact release.
+            const string introName="adventure-intro-9736b60e03ee.mp4";
+            string introSource=Path.Combine(unityProject,"Media",introName);
+            if(!File.Exists(introSource) || new FileInfo(introSource).Length<10000)
+                throw new BuildFailedException("Missing adventure intro media");
+            File.Copy(introSource,Path.Combine(outputPath,"Build",introName),true);
+
             string coverSource = Path.Combine(Application.dataPath, "Resources", "Art", "unity_loading_cover.jpg");
             if (File.Exists(coverSource))
             {

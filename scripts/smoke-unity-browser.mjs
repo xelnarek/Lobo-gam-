@@ -7,14 +7,19 @@ import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
 const { chromium }=require(process.env.LOBO_PLAYWRIGHT_MODULE || 'playwright-core');
 const root=resolve(process.env.LOBO_PUBLIC_DIR || 'public');
-const types={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.data':'application/octet-stream','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png'};
+const types={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.data':'application/octet-stream','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4'};
 const server=createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   const file=resolve(root,'.'+pathname);
   try {
     if(!file.startsWith(root+sep)||!statSync(file).isFile())throw Error('not found');
-    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
-    createReadStream(file).pipe(res);
+    const size=statSync(file).size;
+    const type=types[extname(file)]||'application/octet-stream';
+    const match=extname(file)==='.mp4'&&/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
+    if(match){const start=Number(match[1]),end=match[2]?Math.min(Number(match[2]),size-1):size-1;
+      if(start>=size||end<start){res.writeHead(416,{'Content-Range':'bytes */'+size});res.end();return;}
+      res.writeHead(206,{'Content-Type':type,'Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':end-start+1});createReadStream(file,{start,end}).pipe(res);
+    }else{res.writeHead(200,{'Content-Type':type,'Content-Length':size,'Cache-Control':'no-store','Accept-Ranges':'bytes'});createReadStream(file).pipe(res);}
   } catch { res.writeHead(404);res.end(); }
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -53,7 +58,10 @@ try {
   };
   await scene('production-selector');
   await clickVisible('loboAdventure');await scene('adventure-menu');
-  await clickVisible('loboAdventureStart');await scene('adventure-active');
+  await clickVisible('loboAdventureStart');await scene('adventure-intro');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboIntroPrepared==='1'&&Number(document.documentElement.dataset.loboIntroSeconds)>0.1,{},{timeout:20000});
+  await clickVisible();await scene('adventure-active');
+  console.log('Intro video actually prepared and advanced in Unity WebGL; skip opens adventure.');
   assert.equal(await page.locator('html').getAttribute('data-lobo-adventure-models'),'2','both 3D characters must be skinned');
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
   await page.keyboard.down('w');
