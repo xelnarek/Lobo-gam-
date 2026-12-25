@@ -710,10 +710,15 @@ namespace Lobo.UnityRuntime
             move.style.width = 148; move.style.maxWidth = 148;
             move.style.justifyContent = Justify.Center;
             controls.Add(move);
+            AddAdventureTouchSpacer(move);
             AddAdventureHoldButton(move, "▲", Vector2.up, false);
+            AddAdventureTouchSpacer(move);
             AddAdventureHoldButton(move, "◀", Vector2.left, false);
-            AddAdventureHoldButton(move, "▼", Vector2.down, false);
+            AddAdventureTouchSpacer(move);
             AddAdventureHoldButton(move, "▶", Vector2.right, false);
+            AddAdventureTouchSpacer(move);
+            AddAdventureHoldButton(move, "▼", Vector2.down, false);
+            AddAdventureTouchSpacer(move);
 
             var look = new VisualElement();
             look.style.flexDirection = FlexDirection.Column;
@@ -722,6 +727,17 @@ namespace Lobo.UnityRuntime
             AddAdventureHoldButton(look, "OBRÓT ◀", Vector2.left, true);
             AddAdventureHoldButton(look, "OBRÓT ▶", Vector2.right, true);
             Action(look, "LATARKA", ToggleAdventureFlashlight);
+        }
+
+        private void AddAdventureTouchSpacer(VisualElement parent)
+        {
+            var spacer = new VisualElement();
+            spacer.pickingMode = PickingMode.Ignore;
+            spacer.style.width = 46;
+            spacer.style.height = 38;
+            spacer.style.marginRight = 3;
+            spacer.style.marginBottom = 3;
+            parent.Add(spacer);
         }
 
         private void AddAdventureHoldButton(VisualElement parent, string label, Vector2 axis, bool look)
