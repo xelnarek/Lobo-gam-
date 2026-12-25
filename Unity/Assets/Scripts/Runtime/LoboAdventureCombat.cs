@@ -30,7 +30,7 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureStart(float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models,string focus,int entrance,int estateClues);
+        private static extern void LoboWebAdventureFrame(float x,float y,float z,float exitX,float exitY,int models,string focus,int entrance,int estateClues);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureHud(float missionBottom,float promptTop,float ix,float iy,int combat,int modal,int expanded,float tx,float ty,string action);
         [System.Runtime.InteropServices.DllImport("__Internal")]
@@ -59,7 +59,7 @@ namespace Lobo.UnityRuntime
                 var pos=_adventurePlayer.transform.localPosition;
                 int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
                     (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
-                LoboWebAdventureFrame(pos.x,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
+                LoboWebAdventureFrame(pos.x,pos.y,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
                 PublishAdventureTouch();
                 var interact=_adventureInteractControl!=null&&_adventureInteractControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_adventureInteractControl):new Vector2(-1,-1);
                 var task=ControlTarget(_adventureTaskToggle);

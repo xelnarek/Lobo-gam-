@@ -71,6 +71,9 @@ try {
   await page.keyboard.down('w');
   try {
     await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000});
+    const positionAfterStart=await page.evaluate(()=>{const d=document.documentElement.dataset;return {x:Number(d.loboAdventurePlayerX),y:Number(d.loboAdventurePlayerY),z:Number(d.loboAdventurePlayerZ),focus:d.loboAdventureFocus};});
+    console.log('Adventure start position after input:',positionAfterStart);
+    assert.ok(Number.isFinite(positionAfterStart.y)&&positionAfterStart.y>-.6,'player must remain above the walkable floor after intro');
     await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-list',{},{timeout:20000});
   } finally {await page.keyboard.up('w');}
   await page.keyboard.press('e');

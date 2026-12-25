@@ -84,3 +84,6 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 
 ### Bulwar Ikara – drugie podwórze
 - Przejście za klatką prowadzi do nowego podwórza 38 × 34 m z blokami, oświetleniem, ławkami i ogłoszeniem. Pozycja gracza zapisuje się także poza pierwszym podwórzem. Testy builda i przejścia wymagane.
+### Zabezpieczenie startu sceny i ruchu na wolnych urządzeniach
+- Main 1cee393 skompilował WebGL, ale rzeczywisty CI po intro pokazał samotną Joannę na jednolitym tle; focus listy nie nastąpił. Ten sam diagnostyczny build lokalnie i z CPU throttling 6× działał, więc błąd jest nieregularny. Widoczne ryzyko w kodzie to niezsynchronizowane transformy colliderów nowej sceny i nieograniczona unscaledDeltaTime w ruchu.
+- Jednorazowe Physics.SyncTransforms + osadzenie kontrolera na podłożu po konstrukcji i przejściu do urzędu, ograniczenie kroku ruchu do 100 ms oraz powrót pod powierzchnią do ostatniej bezpiecznej pozycji, bez resetu logiki lub zapisów. Test CI sprawdza realną wysokość kontrolera po intro i zachowuje wszystkie dotychczasowe asercje interakcji. Do potwierdzenia na nowym buildzie WebGL, nie uznajemy problemu za rozwiązany przed testem.

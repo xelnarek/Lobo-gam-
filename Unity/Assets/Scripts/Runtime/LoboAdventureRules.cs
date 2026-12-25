@@ -63,6 +63,10 @@ namespace Lobo.UnityRuntime
             return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
         }
 
+        // A browser loading stall must never become a single huge physics step.
+        public static float AdventureFrameStep(float elapsed)
+            => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
+
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
         {
