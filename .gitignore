@@ -15,3 +15,5 @@ public/unity/
 # .NET integration checks
 Unity/Tools/**/bin/
 Unity/Tools/**/obj/
+# Local-only third-party adventure character imports (license does not allow republishing source models).
+Unity/Assets/Resources/Adventure/
