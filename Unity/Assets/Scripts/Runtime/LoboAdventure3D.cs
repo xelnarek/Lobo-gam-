@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.Rendering;
 
 namespace Lobo.UnityRuntime
 {
@@ -95,6 +96,7 @@ namespace Lobo.UnityRuntime
         private float _adventurePitch = 13f;
         private float _adventureFrequency = 94.0f;
         private float _adventureSaveAt;
+        private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
         private Vector2 _adventureMobileMove;
         private Vector2 _adventureMobileLook;
 
@@ -144,9 +146,13 @@ namespace Lobo.UnityRuntime
             var renderer = part.GetComponent<Renderer>();
             if (renderer != null)
             {
-                var material = new Material(Shader.Find("Standard"));
-                material.color = color;
-                material.SetFloat("_Glossiness", .24f);
+                if (!_adventureMaterials.TryGetValue(color, out Material material))
+                {
+                    material = new Material(Shader.Find("Standard"));
+                    material.color = color;
+                    material.SetFloat("_Glossiness", .24f);
+                    _adventureMaterials[color] = material;
+                }
                 renderer.sharedMaterial = material;
             }
             if (!collider)
@@ -155,16 +161,6 @@ namespace Lobo.UnityRuntime
                 if (hit != null) Destroy(hit);
             }
             return part;
-        }
-
-        private GameObject AdventureTarget(string name, string id, string prompt, Vector3 pos,
-            Vector3 size, Color tint)
-        {
-            var target = _adventureCreateBlock(name, pos, size, tint, true);
-            var marker = target.AddComponent<LoboAdventureInteractable>();
-            marker.Id = id;
-            marker.Prompt = prompt;
-            return target;
         }
 
         private void DrawAdventureEntry(VisualElement parent)
@@ -335,10 +331,15 @@ namespace Lobo.UnityRuntime
                 new Vector3(.25f, 3.4f, 8.8f), darkWall);
             _adventureCreateBlock("Przegroda wschodnia", new Vector3(.25f, 1.7f, -.6f),
                 new Vector3(.25f, 3.4f, 5.2f), darkWall);
-            _adventureCreateBlock("Ścianka archiwum", new Vector3(-5.2f, 1.55f, 6.6f),
-                new Vector3(8.2f, 3.1f, .22f), darkWall);
-            _adventureCreateBlock("Ścianka reżyserki", new Vector3(5.1f, 1.55f, 6.6f),
-                new Vector3(8.4f, 3.1f, .22f), darkWall);
+            // Leave real door-width passages into both rear rooms.
+            _adventureCreateBlock("Ścianka archiwum / lewa", new Vector3(-8.1f, 1.55f, 6.6f),
+                new Vector3(2.6f, 3.1f, .22f), darkWall);
+            _adventureCreateBlock("Ścianka archiwum / prawa", new Vector3(-3.2f, 1.55f, 6.6f),
+                new Vector3(3.9f, 3.1f, .22f), darkWall);
+            _adventureCreateBlock("Ścianka reżyserki / lewa", new Vector3(2.9f, 1.55f, 6.6f),
+                new Vector3(3.2f, 3.1f, .22f), darkWall);
+            _adventureCreateBlock("Ścianka reżyserki / prawa", new Vector3(8.0f, 1.55f, 6.6f),
+                new Vector3(2.6f, 3.1f, .22f), darkWall);
 
             _adventureEntryDoor = AdventureTarget("Drzwi wejściowe", "entry-door",
                 "Drzwi są zamknięte. Spróbuj otworzyć je ręcznie.",
@@ -604,6 +605,7 @@ namespace Lobo.UnityRuntime
             button.style.color = Color.white;
             button.RegisterCallback<PointerDownEvent>(evt =>
             {
+                button.CapturePointer(evt.pointerId);
                 if (look) _adventureMobileLook = axis;
                 else _adventureMobileMove = axis;
                 evt.StopPropagation();
@@ -637,7 +639,17 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventure()
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
-            if (Input.GetKeyDown(KeyCode.Escape)) { ExitAdventure(); return; }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (_adventureRadioOpen)
+                {
+                    _adventureRadioOpen = false;
+                    if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
+                    _adventureModal = null;
+                }
+                else ExitAdventure();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
             if (_adventureEnding || _adventureRadioOpen) return;
@@ -655,6 +667,7 @@ namespace Lobo.UnityRuntime
             else if (!IsCompactDevice) Cursor.visible = true;
 
             _adventureYaw += _adventureMobileLook.x * 95f * Time.unscaledDeltaTime;
+            if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
             if (move.sqrMagnitude > .001f)
             {
                 float speed = Input.GetKey(KeyCode.LeftShift) ? 5.1f : 2.8f;
@@ -909,6 +922,7 @@ namespace Lobo.UnityRuntime
             _adventureMobileLook = Vector2.zero;
             if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
 
+            if (_adventureFlashlight != null) Destroy(_adventureFlashlight.gameObject);
             if (_office != null)
             {
                 _office.transform.SetParent(_adventureCameraOldParent, true);
@@ -920,6 +934,9 @@ namespace Lobo.UnityRuntime
             }
 
             if (_adventureRoot != null) Destroy(_adventureRoot);
+            foreach (var material in _adventureMaterials.Values)
+                if (material != null) Destroy(material);
+            _adventureMaterials.Clear();
             _adventureRoot = _adventurePlayer = _adventureJoanna = _adventureKluska = null;
             _adventureController = null;
             _adventureDogAnimator = null;
