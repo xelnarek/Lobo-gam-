@@ -213,6 +213,11 @@ namespace Lobo.UnityRuntime
             BreadAsiaLine=>"Narration/Adventure/bread_asia",
             BreadShopLine=>"Narration/Adventure/bread_shop",
             BreadWatchLine=>"Narration/Adventure/bread_watch",
+            "Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę."=>"Narration/Adventure/halina_intro",
+            "Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon."=>"Narration/Adventure/halina_clue",
+            "Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna."=>"Narration/Adventure/buleczka_intro",
+            "Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał."=>"Narration/Adventure/buleczka_clue",
+            "Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja."=>"Narration/Adventure/wiesiek_clue",
             _=>""
         };
         public static bool StartBreadLead(LoboAdventureProgress p)
@@ -240,6 +245,32 @@ namespace Lobo.UnityRuntime
         {
             if(p==null || !p.estateSecretFound || p.courierStamped || p.finaleStarted || (p.defeatedMask&1)!=0)return false;
             p.courierStamped=true;return true;
+        }
+
+        // A direct HUD command becomes useful exactly when the required scarf is the last missing clue.
+        public static bool RequiredScentPending(LoboAdventureProgress p)
+            => CanTrackList(p) && p.estateInitialized && !p.finaleStarted &&
+               (p.estateClues & AllEstateClues) == (AllEstateClues & ~EstateScent);
+
+        public static bool CanApproachScent(LoboAdventureProgress p,string id)
+        {
+            if(p==null)return false;
+            if(p.finaleStarted)return id=="office-scent"&&(p.finaleClues&FinaleScent)==0;
+            return id switch {
+                "estate-scent" => CanTrackList(p),
+                "estate-ikar-scent" => CanTrackIkar(p),
+                "estate-deposit-label" => CanTrackDeposit(p)&&p.trackingDeposit,
+                "estate-holiday-cord" => CanTrackHoliday(p)&&p.trackingHoliday,
+                "estate-letter" => ActiveScent(p)==id,
+                "estate-bread-bag" => p.breadLeadStage==1,
+                "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
+                "estate-santa" => !p.santaFound,
+                "estate-carbon" => p.garageUnlocked&&!p.garageProof,
+                "fuse" => p.estateSolved&&!p.fuseCollected,
+                "maintenance-log" => p.estateSolved&&!p.maintenanceLogCollected,
+                "cassette" => p.estateSolved&&!p.cassetteCollected,
+                _ => false
+            };
         }
 
         public static bool CanTrackList(LoboAdventureProgress p)

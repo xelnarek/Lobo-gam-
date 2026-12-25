@@ -837,7 +837,7 @@ namespace Lobo.UnityRuntime
             _adventureFlashlight.enabled = _adventureFlashlightOn;
         }
 
-        private Button _adventureTaskToggle,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
+        private Button _adventureTaskToggle,_requiredScentControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
         private Button _adventureDialogChoice,_adventureDialogClose;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
@@ -936,9 +936,12 @@ namespace Lobo.UnityRuntime
             _adventureClues=AdventureLabel(missionRow,"",11,Ice);
             _adventureClues.style.flexGrow=1;_adventureClues.style.flexShrink=1;_adventureClues.style.minWidth=0;
             _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
-            _trail.Reset();_trailRetry=_nextHint=0;_scentId="";_adventureLastDogAlert="";
+            _trail.Reset();_trailRetry=_nextHint=_dogRecallUntil=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
             _adventureObjective=AdventureLabel(_adventureTaskBody,"",12,Color.white,true);
+            _requiredScentControl=AdventureAction(_adventureTaskBody,"TROP Z KLUSKĄ",ToggleRequiredScent,true);
+            _requiredScentControl.style.alignSelf=Align.FlexStart;
+            _requiredScentControl.style.display=DisplayStyle.None;
             _combatVitals=AdventureLabel(_adventureTaskBody,"",11,Gold,true);_combatVitals.style.display=DisplayStyle.None;
             UpdateAdventureTask();
 
@@ -1104,9 +1107,22 @@ namespace Lobo.UnityRuntime
             #endif
         }
 
+        private void ToggleRequiredScent()
+        {
+            if(!LoboAdventureRules.CanTrackList(_adventureProgress))return;
+            bool active=LoboAdventureRules.ToggleScentTracking(_adventureProgress,false);
+            _kluskaMotion?.OneShot(active?"eat":"wag-tail",.9f);
+            SetAdventureStatus(active?"Kluska szuka szala Piotra. Rusz za nią.":"Kluska wraca do nogi.");
+            UpdateAdventureHud();SaveAdventureProgress();
+        }
+
         private void UpdateAdventureHud()
         {
             if (!_adventureActive || _adventureProgress == null) return;
+            if(_requiredScentControl!=null){
+                _requiredScentControl.style.display=LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
+                _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
+            }
             if (_adventureObjective != null)
                 _adventureObjective.text = LoboAdventureRules.Objective(_adventureProgress);
             if (_adventureClues != null)
@@ -1254,10 +1270,27 @@ namespace Lobo.UnityRuntime
 
         private readonly LoboAdventureRules.ScentPath _trail=new LoboAdventureRules.ScentPath();
         private Vector3 _trailStart,_trailGoal;
-        private float _trailRetry,_nextHint;
+        private float _trailRetry,_nextHint,_dogRecallUntil;
         private string _scentId="";
         private Label _trailHint;
         private readonly RaycastHit[] _trailHits=new RaycastHit[12];
+        private readonly RaycastHit[] _dogGroundHits=new RaycastHit[8];
+        // SpawnAdventureModel aligns the paws with the wrapper's zero-height plane.
+        // Only accept a real, walkable surface within the dog's step/drop range.
+        private bool TryDogGround(Vector3 point,out Vector3 grounded){
+            grounded=point;
+            int n=Physics.RaycastNonAlloc(point+Vector3.up*.34f,Vector3.down,_dogGroundHits,.78f,~0,QueryTriggerInteraction.Ignore);
+            float best=float.PositiveInfinity;
+            for(int i=0;i<n;i++){
+                var hit=_dogGroundHits[i];var col=hit.collider;
+                if(col==null||hit.normal.y<.72f||col.transform.IsChildOf(_adventurePlayer.transform)||col.transform.IsChildOf(_adventureKluska.transform))continue;
+                if(col.GetComponentInParent<LoboAdventureInteractable>()!=null)continue;
+                float dy=hit.point.y-point.y;
+                if(dy>.24f||dy<-.36f||hit.distance>=best)continue;
+                best=hit.distance;grounded.y=hit.point.y+.012f;
+            }
+            return !float.IsPositiveInfinity(best);
+        }
         private Vector3 TrailPoint(int x,int z)=>_trailStart+new Vector3(.65f*x,0,.65f*z);
 
         private bool DogClear(Vector3 a,Vector3 b){
@@ -1273,8 +1306,7 @@ namespace Lobo.UnityRuntime
         }
         private bool TrailEdge(int x,int z,int u,int v){
             var end=TrailPoint(u,v);
-            return DogClear(TrailPoint(x,z),end) &&
-                Physics.Raycast(end+Vector3.up*.28f,Vector3.down,.64f,~0,QueryTriggerInteraction.Ignore);
+            return DogClear(TrailPoint(x,z),end) && TryDogGround(end,out _);
         }
         private Vector3 DogWaypoint(Vector3 from,Vector3 goal){
             if(DogClear(from,goal)){
@@ -1306,14 +1338,16 @@ namespace Lobo.UnityRuntime
             var from=dog.position;
             string command=LoboAdventureRules.ActiveScent(_adventureProgress);
             if(command!=_scentId){
+                if(command==""&&_scentId!="")_dogRecallUntil=Time.unscaledTime+5f;
+                else if(command!="")_dogRecallUntil=0;
                 _scentId=command;_trail.Reset();_nextHint=_trailRetry=0;_adventureLastDogAlert="";
                 _trailHint.style.display=DisplayStyle.None;
             }
             LoboAdventureInteractable found=null;
-            float radius=command!=""?float.PositiveInfinity:4.8f;
+            float radius=command!=""?float.PositiveInfinity:Time.unscaledTime<_dogRecallUntil?0f:3.0f;
             foreach(var clue in _adventureClueTargets){
                 if(clue==null||!clue.gameObject.activeInHierarchy||(command!=""&&clue.Id!=command))continue;
-                if(command==""&&clue.Id=="estate-letter")continue;
+                if(!LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
                 float d=Vector3.Distance(clue.transform.position,owner.position);
                 if(d>=radius)continue;
                 if(command==""&&!DogClear(from,clue.transform.position))continue;
@@ -1321,14 +1355,26 @@ namespace Lobo.UnityRuntime
             }
             var goal=found!=null?found.transform.position:owner.position-owner.forward*.68f-owner.right*.85f;
             goal.y=from.y;
-            float separation=Vector3.Distance(from,owner.position);
+            var ownerGap=from-owner.position;ownerGap.y=0;
+            float separation=ownerGap.magnitude;
             bool guiding=command!=""&&found!=null;
+            // If Joanna walks onto a stopped dog, step aside before continuing the scent.
+            if(separation<.66f){
+                var away=ownerGap.sqrMagnitude>.0001f?ownerGap.normalized:owner.right;
+                var side=from+away*.85f;
+                if(DogClear(from,side)&&TryDogGround(side,out _))goal=side;
+                else{
+                    side=from+owner.right*.85f;
+                    if(DogClear(from,side)&&TryDogGround(side,out _))goal=side;
+                    else {side=from-owner.right*.85f;if(DogClear(from,side)&&TryDogGround(side,out _))goal=side;}
+                }
+            }
             bool waiting=guiding&&separation>4.1f&&Vector3.Dot(goal-from,owner.position-from)<0;
             if(!guiding&&separation>6f){goal=owner.position;goal.y=from.y;}
             var next=DogWaypoint(from,goal);
             Vector3 delta=next-from;delta.y=0;
             float distance=delta.magnitude;
-            bool arrived=(goal-from).sqrMagnitude<(found!=null?.74f:.30f);
+            bool arrived=(goal-from).sqrMagnitude<(found!=null?.64f:.25f);
             float speed=arrived||waiting||distance<.015f?0:separation>4.8f?5.8f:guiding?3.5f:Mathf.Lerp(1.55f,4.2f,separation/4f);
             float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             var direction=waiting?owner.position-from:arrived&&found!=null?goal-from:delta;
@@ -1341,9 +1387,14 @@ namespace Lobo.UnityRuntime
                     if(Vector3.Dot(tangent,away)<0)tangent=-tangent;
                     var side=(dir*.28f+tangent).normalized;
                     if(DogClear(from,from+side*.4f)){dir=side;direction=side;}
+                    else speed=0;
                 }
-                dog.position+=dir*Mathf.Min(distance,speed*dt);
-            }
+                if(speed>0){
+                    var proposed=from+dir*Mathf.Min(distance,speed*dt);
+                    if(DogClear(from,proposed)&&TryDogGround(proposed,out var supported))dog.position=supported;
+                    else {_trail.Reset();_trailRetry=Time.unscaledTime+.15f;}
+                }
+            }else if(TryDogGround(from,out var grounded))dog.position=grounded;
             if(direction.sqrMagnitude>.0001f)
                 dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-10f*dt));
             _kluskaMotion?.MoveAt(Vector3.Distance(dog.position,from)/Mathf.Max(.001f,dt),true);
@@ -1565,7 +1616,8 @@ namespace Lobo.UnityRuntime
             {
                 if (clue == null || !clue.gameObject.activeInHierarchy) continue;
                 if(_scentId!=""&&clue.Id!=_scentId)continue;
-                if(_scentId==""&&clue.Id=="estate-letter")continue;
+                if(!LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
+                if(_scentId==""&&Time.unscaledTime<_dogRecallUntil)continue;
                 float distance = Vector3.Distance(origin, clue.transform.position);
                 if (distance >= bestDistance) continue;
 
@@ -1587,6 +1639,7 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
+            if(bestDistance>1.3f){_adventureDogSniffing=false;return;}
             Vector3 direction = best.transform.position - _adventureKluska.transform.position;
             direction.y = 0f;
             if (direction.sqrMagnitude > .01f)
@@ -1594,7 +1647,6 @@ namespace Lobo.UnityRuntime
                     _adventureKluska.transform.rotation, Quaternion.LookRotation(direction),
                     Time.deltaTime * 5f);
 
-            if(bestDistance>1.3f){_adventureDogSniffing=false;return;}
             _kluskaMotion.Locomotion("idle");
             if (_adventureLastDogAlert != best.Id &&
                 Time.unscaledTime - _adventureLastDogAlertAt > 1.2f)

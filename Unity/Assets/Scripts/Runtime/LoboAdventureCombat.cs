@@ -35,6 +35,8 @@ namespace Lobo.UnityRuntime
         private static extern void LoboWebAdventureHud(float missionBottom,float promptTop,float ix,float iy,int combat,int modal,int expanded,float tx,float ty,string action);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureDialogue(float ax,float ay,float cx,float cy);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureDog(float x,float y,float z,string scent,float tx,float ty);
         #endif
 
         private void PublishAdventureStart(VisualElement panel,Button start)
@@ -68,6 +70,9 @@ namespace Lobo.UnityRuntime
                     interact.x,interact.y,_adventureInCombat?1:0,_adventureRadioOpen?1:0,_adventureTaskExpanded?1:0,task.x,task.y,_adventureInteractControl?.text??"");
                 var answer=ControlTarget(_adventureDialogChoice);var close=ControlTarget(_adventureDialogClose);
                 LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y);
+                var dog=_adventureKluska.transform.position;
+                var guide=_requiredScentControl!=null&&_requiredScentControl.resolvedStyle.display==DisplayStyle.Flex&&_adventureTaskExpanded?ControlTarget(_requiredScentControl):new Vector2(-1,-1);
+                LoboWebAdventureDog(dog.x,dog.y,dog.z,_scentId,guide.x,guide.y);
                 LoboWebSceneReady("adventure-active",point.x,point.y);
             }).Every(250);
             #endif

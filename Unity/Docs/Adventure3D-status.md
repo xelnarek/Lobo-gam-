@@ -153,3 +153,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Obok stolika z listą pojawia się gwiżdżący grzyb z autorskim modelem i dźwiękiem. Zjedzenie uruchamia jednorazową, pomijalną scenę. W torbie pojawia się ślad atramentu. Kluska prowadzi do skrzynki na drugim podwórzu. Sposób przekazania listu Halinie wpływa na finał.
 - Bombel wyjaśnia 0,5, szyfr pozostaje zgodny z zapisem. Kamera przetrwa przejście do urzędu. Dodano spotkanie z Piotrem, animacje i torbę z piekarni. Użyto dostępnych rigów, polskiego TTS i napisów.
 - Lokalnie 472 kontrole domenowe (w tym objazd, blokada, przełączanie tropu, zapis i obie decyzje) i weryfikacja struktury Unity przeszły. Test fizycznego telefonu i pełnego przejścia fabuły pozostają osobne od testów CI.
+
+### Doprecyzowanie Kluski i pierwsze nagrania dialogów
+- W zapisach z 4/5 tropów cel pokazuje bezpośrednio „TROP Z KLUSKĄ”, bez szukania polecenia w torbie. Ten sam przełącznik steruje przywołaniem, z zachowaniem wyłączności aktywnego zapachu. Węch ignoruje nieaktywne zadania, a po odwołaniu pies przez chwilę wraca do Asi zamiast natychmiast podejmować trop ponownie. Ruch sprawdza realne podparcie pod łapami i zatrzymuje się przed przeszkodą, jeżeli nie ma przejścia.
+- Dodano pięć polskich nagrań AI Voice Generator dla Haliny, Bułeczki i Wieśka (dokładne transkrypcje, krótkie skompresowane OGG); pozostałe dialogi nadal korzystają z istniejącego bezpłatnego głosu urządzenia. Pełny dubbing pozostaje oddzielnym zadaniem z kontrolą budżetu WebGL.
+- Dodano kontrole domenowe dostępności tropu i poprawnego powrotu do innych zadań oraz współrzędne psa i przycisku w diagnostyce WebGL do rzeczywistych testów mobilnych. Publikacja po buildzie i weryfikacji rozgrywki.

@@ -470,10 +470,7 @@ namespace Lobo.UnityRuntime
                     Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Na odwrocie odcisk łapy. Kluska dopisała kiełbasę.");
                     if(LoboAdventureRules.CanTrackList(p))
                         Action(scroll,p.trackingList?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ",()=>{
-                            LoboAdventureRules.ToggleScentTracking(p,false);Close();
-                            _kluskaMotion?.OneShot(p.trackingList?"eat":"wag-tail",.9f);
-                            SetAdventureStatus(p.trackingList?"Kluska szuka zapachu Piotra. Idź za nią w stronę bramy.":"Kluska wraca do nogi.");
-                            SaveAdventureProgress();
+                            Close();ToggleRequiredScent();
                         },true);
                 }
                 if(p.breadLeadStage==1)Item("Komisja Bułkowa","Podejdź z Kluską do papierowej torby przed kioskiem.");

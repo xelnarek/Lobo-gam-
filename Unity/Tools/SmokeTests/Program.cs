@@ -231,6 +231,22 @@ Check(parkReload.parkGoblinRevealed&&parkReload.parkKrasnalFound&&parkReload.par
 Check(LoboAdventureRules.EstateWorldMinZ < -110f&&LoboAdventureRules.AdventureSaveXLimit(-90,false)==18f,
     "player save bounds cover the continuous new park district");
 
+var dogGuide=new LoboAdventureProgress();
+LoboAdventureRules.InitializeEstate(dogGuide,false);
+Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");
+Check(!LoboAdventureRules.CanApproachScent(dogGuide,"estate-scent"),"dog does not seek the scarf before finding Piotr's list");
+dogGuide.estateClues=15;
+Check(LoboAdventureRules.RequiredScentPending(dogGuide)&&LoboAdventureRules.CanApproachScent(dogGuide,"estate-scent"),"4/5 clues: guide to scarf can be activated directly");
+Check(!LoboAdventureRules.CanApproachScent(dogGuide,"estate-ikar-scent"),"dog ignores locked optional clues");
+Check(!LoboAdventureRules.CanApproachScent(dogGuide,"estate-letter"),"mailbox requires explicit scent command");
+LoboAdventureRules.ToggleScentTracking(dogGuide,false);
+Check(LoboAdventureRules.ActiveScent(dogGuide)=="estate-scent","guide uses existing exclusive scent command");
+LoboAdventureRules.RecordEstateClue(dogGuide,LoboAdventureRules.EstateScent);
+Check(!LoboAdventureRules.RequiredScentPending(dogGuide)&&!LoboAdventureRules.CanApproachScent(dogGuide,"estate-scent"),"guide and scarf sensing end after collection");
+dogGuide.tomaszQuestStarted=true;
+Check(LoboAdventureRules.CanApproachScent(dogGuide,"estate-tomasz-pistol"),"started Tomasz side quest remains detectable");
+dogGuide.finaleStarted=true;
+Check(LoboAdventureRules.CanApproachScent(dogGuide,"office-scent")&&!LoboAdventureRules.CanApproachScent(dogGuide,"estate-tomasz-pistol"),"office scent remains detectable without reopening estate quests");
 var phil=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(phil,false);
 LoboAdventureRules.ToggleLetter(phil);
