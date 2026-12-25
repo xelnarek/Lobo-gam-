@@ -1,0 +1,876 @@
+{
+  "generator": "AI Voice Generator",
+  "clips": [
+    {
+      "speaker": "piotr_reunion_1",
+      "line": "Asia? Przez dwie godziny układałem, co ci powiem.",
+      "voice": "deep",
+      "file": "adventure-voice-8435e171e9d7.ogg",
+      "sha256": "8435e171e9d71a4549193fc29f310a2d2661cb43637322a0b95478e041792ee7"
+    },
+    {
+      "speaker": "joanna_reunion",
+      "line": "I wymyśliłeś?",
+      "voice": "clear",
+      "file": "adventure-voice-5e54d97b2a6f.ogg",
+      "sha256": "5e54d97b2a6fceeb75a549ee850800b40ee1050eeeac965a77e3f3a3d74da59e"
+    },
+    {
+      "speaker": "piotr_reunion_2",
+      "line": "Że się bałem. A potem usłyszałem, jak jej blaszka obija się o obrożę.",
+      "voice": "deep",
+      "file": "adventure-voice-f8786fc7f055.ogg",
+      "sha256": "f8786fc7f055dfd430704fab12f03eab0013af4362f8f3827e58b9b76a20bde8"
+    },
+    {
+      "speaker": "kluska_philosophy_1",
+      "line": "Joanno. Odłóż ten grzyb. Próbuję ci to powiedzieć od trzech lat.",
+      "voice": "delicate",
+      "file": "adventure-voice-e153db32fb13.ogg",
+      "sha256": "e153db32fb13c7e152709be1539a29a1035a711dea7abcc18024c978b120706f"
+    },
+    {
+      "speaker": "kluska_philosophy_2",
+      "line": "Jestem Kluska z rodu Klusek. Filozofka z dziada pradziada.",
+      "voice": "delicate",
+      "file": "adventure-voice-4778fd1f5bc3.ogg",
+      "sha256": "4778fd1f5bc312e838c95b07bac72bc8ae68b4e6ca325816ae61db3d28b510ab"
+    },
+    {
+      "speaker": "kluska_philosophy_3",
+      "line": "Pradziad gonił własny ogon. Dopadł go i odkrył, że ból jest obustronny.",
+      "voice": "delicate",
+      "file": "adventure-voice-95a3de5b98d9.ogg",
+      "sha256": "95a3de5b98d97b34ce0fb26dbce8626e8d3a45d80a8fdbd7d48fa922a76de33a"
+    },
+    {
+      "speaker": "kluska_philosophy_4",
+      "line": "Wy, ludzie, rzucacie nam patyk, a potem pytacie, po co wracamy.",
+      "voice": "delicate",
+      "file": "adventure-voice-8ad2977b669c.ogg",
+      "sha256": "8ad2977b669c850e0346ead244c22f3a8ba456ecb92e5405693d25d87b6936ad"
+    },
+    {
+      "speaker": "kluska_philosophy_5",
+      "line": "Wracamy po was. A cała prawda o tym świecie jest taka, że…",
+      "voice": "delicate",
+      "file": "adventure-voice-26c0a34e29c5.ogg",
+      "sha256": "26c0a34e29c5afea6b9364861a73d0d82b28540303551457a0c4c4c1ce4c8291"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Mam dyżur do zmierzchu. Po godzinach zbieram kapsle, drobne i niezatwierdzone wnioski.",
+      "voice": "normal",
+      "file": "adventure-voice-8cc6ca53a9e5.ogg",
+      "sha256": "8cc6ca53a9e5dcb0762d449bf10bba11dd20106b9045d344f4e58b024eff7f0d"
+    },
+    {
+      "speaker": "Fontanna / punkt zgłoszeń",
+      "line": "Tabliczka: AWARIA WODY. Zgłoszenie 000/2019. Status: przekazano do właściwego działu. Fontanna działa jako ozdoba.",
+      "voice": "crisp",
+      "file": "adventure-voice-dfbb58cab3b2.ogg",
+      "sha256": "dfbb58cab3b2972616eff4204a3a0738160162cd62cb86323446fb2fff019c28"
+    },
+    {
+      "speaker": "Bombel / komisja ławkowa",
+      "line": "Ławka jest wspólna, więc nikt nie może na niej siedzieć bez zgody pozostałych. Zwołaliśmy zebranie w tej sprawie. Potrwa do przyszłego zebrania.",
+      "voice": "normal",
+      "file": "adventure-voice-49fdc47fdd3f.ogg",
+      "sha256": "49fdc47fdd3f90f6d8930d3ab9fa02f1e246c1aabb8e9e80320cac4d69d1c4ec"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
+      "voice": "normal",
+      "file": "adventure-voice-651dcb4f5f5e.ogg",
+      "sha256": "651dcb4f5f5e6e175086e1fd301c37ccc1f181246ea9d2aa79365863007b7cf1"
+    },
+    {
+      "speaker": "Halina",
+      "line": "Znam te ślady zębów. Czternaście lat nosił mi gazetę, nawet w niedzielę. Sąsiadowi musiałam potem oddawać.",
+      "voice": "delicate",
+      "file": "adventure-voice-6a969c015f4e.ogg",
+      "sha256": "6a969c015f4ee986fd9eadf57cc8a8ed1058634373230253a2ac17d9bff50e38"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Nie jestem dzieckiem, tylko konsultantem do spraw dziecięcych. Mam siedem lat... w dokumentach. Proszę nie patrzeć na uszy.",
+      "voice": "normal",
+      "file": "adventure-voice-e584cc4cd936.ogg",
+      "sha256": "e584cc4cd9368bf441be340235c8ee9f7d240eb781455f66a8263bf61d0f0393"
+    },
+    {
+      "speaker": "Kurier Zenek",
+      "line": "Mam dostawę do klatki 4, ale na domofonie jest tylko numer komisji śledczej i jedno tajemnicze „nie działa”.",
+      "voice": "deep",
+      "file": "adventure-voice-2cd5e32d8f28.ogg",
+      "sha256": "2cd5e32d8f284706f0393881668dc7f04ed614814e49d06c29cad1a170907d93"
+    },
+    {
+      "speaker": "Krasnal Biletus",
+      "line": "Nie jestem dekoracją. Jestem miejskim inspektorem ławek. Sprawdzam, czy każda ma numer, protokół i osobę odpowiedzialną za siedzenie.",
+      "voice": "normal",
+      "file": "adventure-voice-43af79a0902f.ogg",
+      "sha256": "43af79a0902faafe203b804d65a4671894e7f86c1f897394ab4707f4bf5133a7"
+    },
+    {
+      "speaker": "Odbitka z warsztatu",
+      "line": "Michał chowa kalkę w szufladzie o numerze brakującego klucza. Obejrzyj sześć haczyków nad blatem.",
+      "voice": "crisp",
+      "file": "adventure-voice-c03eb3508145.ogg",
+      "sha256": "c03eb35081451299411c7077d68b84bcfadb969bc44482498944b3f6011619a3"
+    },
+    {
+      "speaker": "Michał / złota rączka",
+      "line": "Dobra, podłożyłem kopertę pod krótszą nogę ławki. Miałem zamówić podkładkę, ale wniosek o podkładkę wymagał numeru ławki. Numer ławki jest na formularzu, który leży pod ławką.",
+      "voice": "deep",
+      "file": "adventure-voice-b1399f4239e8.ogg",
+      "sha256": "b1399f4239e8f6da91fa9c3c80bf6bff80e0411ad00ac597fbd86d50367f7e95"
+    },
+    {
+      "speaker": "Michał",
+      "line": "Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
+      "voice": "deep",
+      "file": "adventure-voice-daba5ec673a4.ogg",
+      "sha256": "daba5ec673a47c2b62b9fbb9e4be40b4c70a5b778e036bd26440b22fe20ed6f3"
+    },
+    {
+      "speaker": "Michał / złota rączka",
+      "line": "Ławka kiwała się od zeszłego zebrania. Zgłosiłem naprawę, ale system pokazuje: „oczekuje na akceptację”. Bez papieru niczego nie dotykam. Prawie niczego.",
+      "voice": "deep",
+      "file": "adventure-voice-1466583f3c99.ogg",
+      "sha256": "1466583f3c990494b9143cafd4e663bad5abe2550d1124ca4d53ffad7d88c04b"
+    },
+    {
+      "speaker": "Pani Halina / rada osiedla",
+      "line": "Ja tylko przyszłam przypilnować, żeby ławka była przesunięta dokładnie tam, gdzie stała. Wrocławskie powietrze robi swoje, ale protokół musi być na papierze.",
+      "voice": "delicate",
+      "file": "adventure-voice-c9b5ec62bac7.ogg",
+      "sha256": "c9b5ec62bac798c62152b796c7a811d4164e348a9fb5a27e98411fdab2ccffff"
+    },
+    {
+      "speaker": "Pan Roman / ostatnia próba",
+      "line": "Jest etykieta! Tylko proszę bez siłowania się z automatem. On ma gwarancję, a ja mam kręgosłup.",
+      "voice": "deep",
+      "file": "adventure-voice-63fbf8abf5ab.ogg",
+      "sha256": "63fbf8abf5abe5e8cb36494dd8733d55bab301d510cec7f58d5f6cf1b6a03bca"
+    },
+    {
+      "speaker": "Pan Roman / po zwrocie",
+      "line": "Oddałem butelkę. Automat wydał 50 groszy, ale pobrał 80 groszy opłaty manipulacyjnej. Bilans się zgadza, bo mam paragon.",
+      "voice": "deep",
+      "file": "adventure-voice-b2e2af89fa88.ogg",
+      "sha256": "b2e2af89fa8809f5cdc67a81b2975b0d74823fae2f555505856643d302e1537b"
+    },
+    {
+      "speaker": "Pan Staszek / konserwator",
+      "line": "Zgłaszanie napraw odbywa się w godzinach pracy. Godziny pracy wyznacza zegar, który spieszy pięć minut. To nie błąd, tylko standard.",
+      "voice": "deep",
+      "file": "adventure-voice-ceb66d574abf.ogg",
+      "sha256": "ceb66d574abf54b8d7aee16b4c0ad1bce057fa990507e552a13a677461bde150"
+    },
+    {
+      "speaker": "Pan Roman / klient butelkomatu",
+      "line": "Panie, ta maszyna ma otwór jak do listu, a butelka jest jak do butelki. Próbowałem już pionowo, poziomo i po dobroci. Automat oddał mi numer reklamacji, ale nie butelkę.",
+      "voice": "deep",
+      "file": "adventure-voice-62e63c3a387b.ogg",
+      "sha256": "62e63c3a387bfb38c001e599d4d74f0124d007336714e33d983504ca8cd84ef8"
+    },
+    {
+      "speaker": "Skrzynka Michała",
+      "line": "Najpierw pojemność z opowieści Bombla bez przecinka. Potem minuty z zegara.",
+      "voice": "deep",
+      "file": "adventure-voice-edaaec3977c6.ogg",
+      "sha256": "edaaec3977c63269b11817dc9a2b7dc14747245216d1bef597268246692c9d79"
+    },
+    {
+      "speaker": "Punkt odbioru / okienko",
+      "line": "Tu można odebrać paczkę, awizo, decyzję i numer do kolejki. Nie wydajemy tylko świętego spokoju — skończył się w zeszłym kwartale.",
+      "voice": "clear",
+      "file": "adventure-voice-3eacd5007394.ogg",
+      "sha256": "3eacd50073944275c3415b06a3e85218a3b29302db8edb7803e0278b8507acb8"
+    },
+    {
+      "speaker": "Rada Osiedla / ogłoszenie",
+      "line": "ZGŁOSZENIE 7B. Zaginęła koperta z uchwałą o naprawie ławki przy latarni. Ostatni wpis w książce: 19:17. Dokument należy odnaleźć przed kolejnym posiedzeniem, czyli przed końcem kadencji.",
+      "voice": "crisp",
+      "file": "adventure-voice-b15f9933f62f.ogg",
+      "sha256": "b15f9933f62f5217eec4db95e763cff3cd1325f9f560bba1cd1a2ca520eda8cb"
+    },
+    {
+      "speaker": "Pani z dziekanatu czasu",
+      "line": "Czas zaginiony wydajemy od 8 do 16. Poza godzinami urzędowania czas oczywiście nie istnieje.",
+      "voice": "clear",
+      "file": "adventure-voice-86d52f551ebd.ogg",
+      "sha256": "86d52f551ebd3f7cbe70b9575237a2c25ee0fd3d72f046781e43a4ea9b70b05b"
+    },
+    {
+      "speaker": "Rada Osiedla / protokół 02-17",
+      "line": "Cztery ślady, jedna koperta. Co naprawdę stało się z uchwałą o naprawie ławki?",
+      "voice": "crisp",
+      "file": "adventure-voice-c41706eb5118.ogg",
+      "sha256": "c41706eb51183ce4c899e19603cb42774d46958ce7106c1e2a1f0f93dc4566e9"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Dobra, dobra. Ślady były moje. Nie jestem dzieckiem — jestem goblinem. Pilnuję piaskownicy, bo w regulaminie jest punkt o istotach podziemnych. Nikt go nie czytał.",
+      "voice": "normal",
+      "file": "adventure-voice-0cbe19b046bc.ogg",
+      "sha256": "0cbe19b046bc801356942780a553c69181d5111754a2409fa23b94a8ded1c57e"
+    },
+    {
+      "speaker": "Tablica ogłoszeń",
+      "line": "Paragon 19:04. Halina widziała Piotra 19:08. Monitoring pokazuje 19:15, ale zegar spieszy 5 minut. Szal prowadzi do stacji. Jaka jest poprawna kolejność?",
+      "voice": "crisp",
+      "file": "adventure-voice-a0be2cd2e92a.ogg",
+      "sha256": "a0be2cd2e92a1e353b4cf0fd08b743b893b93b02691969009fecf1cd2796fe7a"
+    },
+    {
+      "speaker": "Tomasz C.",
+      "line": "W czarnym płaszczu łatwo zgubić cierpliwość, ale pistolet? Ten mi wcięło przy ławce. Pomożesz mi go znaleźć? Największy huk i tak robi komisja.",
+      "voice": "deep",
+      "file": "adventure-voice-69bcef7fc9a9.ogg",
+      "sha256": "69bcef7fc9a9a8fcba71fc67b4af8001c956d802d92c7375c059548b4951513f"
+    },
+    {
+      "speaker": "Zenek • reklamacje",
+      "line": "Paragon na godzinę? Technik ze stacji czeka na nią od osiemdziesiątego szóstego. Wtedy jeszcze rzucał własny cień.",
+      "voice": "deep",
+      "file": "adventure-voice-d7ab337e201b.ogg",
+      "sha256": "d7ab337e201be48c8ba00ab405d519f24f15644ea8275958994642fb6bd615aa"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "line": "Ciszej, pani Asiu, właśnie usypiam wiertarkę. Jak się obudzi, to do szóstej będziemy wiercić.",
+      "voice": "crisp",
+      "file": "adventure-voice-802b604a54a4.ogg",
+      "sha256": "802b604a54a40c234b5e366a0da40b90ca239d407a7e86f04e3327f5d9d5226f"
+    },
+    {
+      "speaker": "Sąsiad z anteną",
+      "line": "Ja niczego nie widziałem. Tylko stałem przy oknie, bo antena odbiera lepiej, gdy człowiek trzyma ją za kabel. Kopertę widziałem przy ławce, a Michał kręcił się obok.",
+      "voice": "crisp",
+      "file": "adventure-voice-69c6fc547309.ogg",
+      "sha256": "69c6fc547309ff25229075db4a19ded00c4afdab79772dc4aa3ba1ee7f517183"
+    },
+    {
+      "speaker": "Terminal 01",
+      "line": "Wprowadź numer kolejki i formularz odpowiadający jednej zagubionej godzinie.",
+      "voice": "crisp",
+      "file": "adventure-voice-178e6689300c.ogg",
+      "sha256": "178e6689300ce84249a466516d8616b08e112e3486a1941596e74f5e6cadea77"
+    },
+    {
+      "speaker": "Asia / Kluska — odnaleziony trop",
+      "line": "Kwit R-60. Stanowisko 217. Odbiór jednej godziny. Wiesiek powinien wiedzieć, co tu się odwaliło.",
+      "voice": "delicate",
+      "file": "adventure-voice-e39103a9a005.ogg",
+      "sha256": "e39103a9a005218a24864657f45c36b28dea814c857dcf02d80ac0b2fce85d5a"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Bombel: widziałem go przy garażu Michała. Nie wiem, co znalazł.",
+      "voice": "normal",
+      "file": "adventure-voice-fc9181228412.ogg",
+      "sha256": "fc9181228412edd139bcd6d4032dc4fdee7ccc9adf0177a609e250f81ff3ff0b"
+    },
+    {
+      "speaker": "Bombel / komisja ławkowa",
+      "line": "Bombel: można, ale trzeba zgłosić zamiar siedzenia.",
+      "voice": "normal",
+      "file": "adventure-voice-ee9fa7c494bb.ogg",
+      "sha256": "ee9fa7c494bb45964b7d40d1c8b0ca85d13b840e85f9a617a910314a845e4df7"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Pół litra czystej. Zero przecinek pięć. Michał ma zamek bez przecinka, więc zacznij od 05.",
+      "voice": "normal",
+      "file": "adventure-voice-e0d9b8b98797.ogg",
+      "sha256": "e0d9b8b9879709bd9f92d3701eca706a54d9568b3724dc2fd66a14745773ff25"
+    },
+    {
+      "speaker": "Bombel / komisja ławkowa",
+      "line": "Bombel: Michał miał klucz do schowka. Ale klucz jest wspólny, czyli niczyj.",
+      "voice": "normal",
+      "file": "adventure-voice-56776a2bed8e.ogg",
+      "sha256": "56776a2bed8eba800c89475ea68b0460c43fcc7ad58eea61fab2b0c9b772a604"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Pół litra czystej, Asiu. Numer bloku pamiętam tylko na trzeźwo, więc nie będę strzelał.",
+      "voice": "normal",
+      "file": "adventure-voice-f9f81808ea4c.ogg",
+      "sha256": "f9f81808ea4c1253cea4b9288bd841367a6c6e26aa65fac8e57168425a20339e"
+    },
+    {
+      "speaker": "Fontanna / punkt zgłoszeń",
+      "line": "Przycisk testowy wydaje dźwięk. Woda nie pojawia się, ale system potwierdza sukces.",
+      "voice": "crisp",
+      "file": "adventure-voice-0eafd56b744c.ogg",
+      "sha256": "0eafd56b744cd1f681cd524de2108e638e2ff1e2a5944ed063c5203614d13644"
+    },
+    {
+      "speaker": "Halina",
+      "line": "„Pani Halinko, tu też jest park. Jak już pani przyjdzie, proszę gwizdnąć. Ja poznam”.",
+      "voice": "delicate",
+      "file": "adventure-voice-789ebe35d861.ogg",
+      "sha256": "789ebe35d861cb950a166b872599b0bc19d146d2c96ec06a4636d191b5c8758e"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Goblin: pod ławką przy stawie mieszka krasnal. Nie lubi, gdy mówi się na niego dekoracja.",
+      "voice": "normal",
+      "file": "adventure-voice-75579f3c7407.ogg",
+      "sha256": "75579f3c74079d3fcb77f10050f87597ad50942dd3d0d66bd29775898a3b424b"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Goblin: można, ale trzeba wypełnić formularz odpoczynku.",
+      "voice": "normal",
+      "file": "adventure-voice-ec176a396f1d.ogg",
+      "sha256": "ec176a396f1d2541ea8dcbf8c20444290e2d6c8f7ad4e31ba14d1b68aab3db9b"
+    },
+    {
+      "speaker": "Fontanna / punkt zgłoszeń",
+      "line": "Zgłoszenie przyjęte. Przewidywany termin: po zakończeniu kadencji.",
+      "voice": "crisp",
+      "file": "adventure-voice-dff47458036b.ogg",
+      "sha256": "dff47458036bc816214f5d2fe3fc558d3139fdb59ff5ac93d00e0696a0d01ee4"
+    },
+    {
+      "speaker": "Halina",
+      "line": "Halina składa kopertę na pół. Zanim odchodzisz, słyszysz, jak cicho gwiżdże.",
+      "voice": "delicate",
+      "file": "adventure-voice-ca9454ea4ae9.ogg",
+      "sha256": "ca9454ea4ae9b4116b6ad4fc61068f3fe769bb54667b7f84398e89252b208c7f"
+    },
+    {
+      "speaker": "Krasnal Biletus",
+      "line": "Biletus: mam bilet. Jest nieważny, ale ważność wygasła dopiero w przyszłym tygodniu.",
+      "voice": "normal",
+      "file": "adventure-voice-d5006535dc63.ogg",
+      "sha256": "d5006535dc63a6c3ff66e23a35001f4d1248fa9754bcc82509fb473ee110601d"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: odbiór był w 1998 roku. Protokół podpisała osoba, której nie ma w rejestrze.",
+      "voice": "normal",
+      "file": "adventure-voice-2e29bab3dfa9.ogg",
+      "sha256": "2e29bab3dfa92ef1ab8f06bd6247192418195be52b4561fb9d3ae5598c7815c5"
+    },
+    {
+      "speaker": "Kurier Zenek",
+      "line": "To nie torba. To przenośne biuro reklamacji. Zamek jest na zwolnieniu.",
+      "voice": "deep",
+      "file": "adventure-voice-26d6d8de3cd8.ogg",
+      "sha256": "26d6d8de3cd8e3adbc3c4bd760f4eefea0daf179cae76af5bb6c2c96275c8461"
+    },
+    {
+      "speaker": "Krasnal Biletus",
+      "line": "Biletus: lis ma pięć drobnych przedmiotów. Odda jeden, jeśli go dogonisz.",
+      "voice": "normal",
+      "file": "adventure-voice-8340eb7fe9b5.ogg",
+      "sha256": "8340eb7fe9b5b2c06891ff0f5d2288c88efc1c03754a62a9f594bd4e85bbc7f1"
+    },
+    {
+      "speaker": "Kurier Zenek",
+      "line": "Zenek: Piotra nie widziałem. Ale Kluska coś węszyła przy koszu obok placu.",
+      "voice": "deep",
+      "file": "adventure-voice-968b6ff730da.ogg",
+      "sha256": "968b6ff730dad5ad17291b5da90b235ad1dc72d6c0b038a4c7837934bf132d0b"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: rodzice są w pracy. Oboje od 300 lat.",
+      "voice": "normal",
+      "file": "adventure-voice-9fb20a49551a.ogg",
+      "sha256": "9fb20a49551a1805fc26ad0db6fe9350e5b6c376861cdbb2c39c08fed1f1cd0f"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: to czapka. Czapka ma uszy. Proszę nie dotykać.",
+      "voice": "normal",
+      "file": "adventure-voice-913d939a5824.ogg",
+      "sha256": "913d939a5824b3a103c891ecdcec4a3519e70e56c554ec9612476a45a30a46c1"
+    },
+    {
+      "speaker": "Michał / złota rączka",
+      "line": "Wyjaśnienie Michała zapisane. Została analiza na tablicy wspólnoty.",
+      "voice": "deep",
+      "file": "adventure-voice-f4ea011155cd.ogg",
+      "sha256": "f4ea011155cd53b04130603d311d19ddb62382ac90a1e112cca2ac6e9d73a5ad"
+    },
+    {
+      "speaker": "Michał",
+      "line": "Michał: cztery cyfry. Najpierw pojemność Bombla bez przecinka, potem minuty z zegara. Popytaj pozostałych.",
+      "voice": "deep",
+      "file": "adventure-voice-9c53e2b05fad.ogg",
+      "sha256": "9c53e2b05fad151dac94d112b31583a9a24b20f71945a377e855b9db27772839"
+    },
+    {
+      "speaker": "Michał",
+      "line": "Radio zaczęło czytać nasze myśli. Piotr wyjął baterie, a ono powiedziało „też o tym pomyślałem”.",
+      "voice": "deep",
+      "file": "adventure-voice-032ddb7b90ee.ogg",
+      "sha256": "032ddb7b90ee6291c31cfd69fe117befae9fc830ab43f648915c3ae8d6656faf"
+    },
+    {
+      "speaker": "Michał / złota rączka",
+      "line": "Michał: za blokiem. Drzwi otwierają się po złożeniu wniosku.",
+      "voice": "deep",
+      "file": "adventure-voice-3cb0d4cd6ff8.ogg",
+      "sha256": "3cb0d4cd6ff8ed4609cfad563a0c602a39bd48e4ab13d4c4e27bea1216324bbc"
+    },
+    {
+      "speaker": "Michał / złota rączka",
+      "line": "Michał: niczego nie ruszałem. Tylko sprawdzałem, czy koperta wytrzyma obciążenie.",
+      "voice": "deep",
+      "file": "adventure-voice-6e091a40fb63.ogg",
+      "sha256": "6e091a40fb636368bf22793ddd65976b08580b5bd553b82cc7340c368a47208b"
+    },
+    {
+      "speaker": "Pan Roman / po zwrocie",
+      "line": "Roman: działa. Teraz nie przyjmuje tylko butelek z nakrętką, bez nakrętki i w godzinach parzystych.",
+      "voice": "deep",
+      "file": "adventure-voice-e4d6ec354ced.ogg",
+      "sha256": "e4d6ec354ced955b8f15efc2b632415e4f2233a8f8e6eda3fc2ccded36f50944"
+    },
+    {
+      "speaker": "Odbitka z warsztatu",
+      "line": "Na kalce widać potrącenia z całego bloku. Przy Piotrze dopisek: «godzina gratis dla urzędu».",
+      "voice": "crisp",
+      "file": "adventure-voice-aea120e55be4.ogg",
+      "sha256": "aea120e55be4d133b41942890ded9aa347c1aea3a616fb7607e8771b572214e3"
+    },
+    {
+      "speaker": "Odbitka z warsztatu",
+      "line": "Puste. Spójrz na trzpienie pod żółtymi zawieszkami.",
+      "voice": "crisp",
+      "file": "adventure-voice-98b1c90876c0.ogg",
+      "sha256": "98b1c90876c0a5230cd900c1a429bb7861d7497dc7ea855ba94f68211c517f1e"
+    },
+    {
+      "speaker": "Pan Roman / klient butelkomatu",
+      "line": "Roman: etykieta gdzieś odpadła. Automat lubi kody bardziej niż ludzi.",
+      "voice": "deep",
+      "file": "adventure-voice-45ad9cb71ba3.ogg",
+      "sha256": "45ad9cb71ba35ab7064363d647d0c41fcfec277ba3905c12e6b3ae6fb1914f55"
+    },
+    {
+      "speaker": "Pan Roman / ostatnia próba",
+      "line": "Automat wyświetlił: „PROSZĘ NIE NEGOCJOWAĆ Z URZĄDZENIEM”. Roman odsuwa się o krok.",
+      "voice": "deep",
+      "file": "adventure-voice-1f66cd046701.ogg",
+      "sha256": "1f66cd046701958f35bb1251c1359fce2570c9fab42431f6a8f24c86f15350d5"
+    },
+    {
+      "speaker": "Pan Roman / ostatnia próba",
+      "line": "PRZYJĘTO. Zwrot: 0,50 zł. Roman świętuje, jakby właśnie odzyskał mieszkanie.",
+      "voice": "deep",
+      "file": "adventure-voice-4a20461f7710.ogg",
+      "sha256": "4a20461f7710d2c1726684eec67b4a543c9fee097d008e35e676b29209551584"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.",
+      "voice": "deep",
+      "file": "adventure-voice-d3029f85b6e8.ogg",
+      "sha256": "d3029f85b6e8c543408bf1bfcc84573b00e2c168874a4e7cb8540744f723186e"
+    },
+    {
+      "speaker": "Pan Staszek / konserwator",
+      "line": "Staszek: za garażem. Klucz ma Michał, ale Michał jest na urlopie.",
+      "voice": "deep",
+      "file": "adventure-voice-74d09cc1ac05.ogg",
+      "sha256": "74d09cc1ac054aa42ad312d43a18010fb02cbd6dfada53611b11ee9f64d3e19a"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Kolejka 217 już potwierdzona. Dziennik czeka na dalsze tropy.",
+      "voice": "deep",
+      "file": "adventure-voice-ed0ee649075e.ogg",
+      "sha256": "ed0ee649075e4a2a56833663f3b312148ca4bebbf3c1b4b79fa61d54f891901e"
+    },
+    {
+      "speaker": "Pan Staszek / konserwator",
+      "line": "Staszek: Michał składał wniosek. Wniosek czeka na zgodę na wniosek.",
+      "voice": "deep",
+      "file": "adventure-voice-cffefe2aa8b8.ogg",
+      "sha256": "cffefe2aa8b8ca26505361aa5832e577947e8047bdf918dcdbf8ee85059f324f"
+    },
+    {
+      "speaker": "Pan Roman / po zwrocie",
+      "line": "Roman: dziękuję. Wydrukowałem podziękowanie w trzech kopiach.",
+      "voice": "deep",
+      "file": "adventure-voice-1b1bcde0298c.ogg",
+      "sha256": "1b1bcde0298c9ee6856d8c905b911d65d0fc406908ad75f81cd8065d6104f77c"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "217 zł za bułkę? Jeszcze nie. Przeczytaj kwit R-60.",
+      "voice": "deep",
+      "file": "adventure-voice-35eeecb0f01c.ogg",
+      "sha256": "35eeecb0f01c303b1c80122653fd1b4d96e08c6dff906207ffdc624e35a7f5dc"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Najpierw zapytaj sprzedawczynię i znajdź torbę z Kluską.",
+      "voice": "deep",
+      "file": "adventure-voice-fd3fde935b8c.ogg",
+      "sha256": "fd3fde935b8cc74171c5c30fba7017d67814f5b73005cc02a9f07099825b7e93"
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.",
+      "voice": "delicate",
+      "file": "adventure-voice-2ed57df5e6b8.ogg",
+      "sha256": "2ed57df5e6b8b5f80401fab47682b1c3f256e2c8add06273be8581a0f919b1a9"
+    },
+    {
+      "speaker": "Pani Halina / rada osiedla",
+      "line": "Halina: odbyło się trzy razy. Za każdym razem ustaliliśmy termin następnego.",
+      "voice": "delicate",
+      "file": "adventure-voice-76f200e4ed06.ogg",
+      "sha256": "76f200e4ed060baf8c89076a8dbdce4d9ccc30350a99c9aca963bdeb902ca7be"
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "line": "Komisja Bułkowa zamknięta. Piotr ma do odbioru godzinę, nie bułkę.",
+      "voice": "clear",
+      "file": "adventure-voice-3205e588d6f3.ogg",
+      "sha256": "3205e588d6f328ee63bc7a47fa17c7c3c3c984df1803a025ac666868b017919f"
+    },
+    {
+      "speaker": "Pani Halina / rada osiedla",
+      "line": "Halina: widziałam Michała z papierem. Powiedział, że to dokument techniczny.",
+      "voice": "delicate",
+      "file": "adventure-voice-911a190d66bf.ogg",
+      "sha256": "911a190d66bf6c25121ac11ce9d119faeb8e24b42188f4bbb9b27c0002e71e00"
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "line": "Została jedna kiszona sztuka. Ma pani może drobne? Bo zalewę liczymy na metry sześcienne.",
+      "voice": "clear",
+      "file": "adventure-voice-57a9dfd60e1f.ogg",
+      "sha256": "57a9dfd60e1fafb23d40083ac16a57eadc203fca51e2ebbb8556dae80664ccc7"
+    },
+    {
+      "speaker": "Pani z dziekanatu czasu",
+      "line": "Formularz R-60, odzyskanie 60 minut. Potrzebny też numer kolejki i rozpoznanie rzeczy właściciela.",
+      "voice": "clear",
+      "file": "adventure-voice-2c10af9f6ae4.ogg",
+      "sha256": "2c10af9f6ae491a9363d0d21ae38ebb5e71aa10eca5cd1c90c3bcc0f8f66e519"
+    },
+    {
+      "speaker": "Pani z dziekanatu czasu",
+      "line": "Skargę na brak czasu rozpatrujemy w ciągu trzydziestu dni roboczych.",
+      "voice": "clear",
+      "file": "adventure-voice-4b6bf5a58c52.ogg",
+      "sha256": "4b6bf5a58c52cc0b2bda3562e2c9b8581d03200d2ba5e07eb33e80f6f787f156"
+    },
+    {
+      "speaker": "Punkt odbioru / okienko",
+      "line": "Pani z okienka: proszę wypełnić formularz 7B, żeby dostać numer telefonu.",
+      "voice": "clear",
+      "file": "adventure-voice-fa869e28d027.ogg",
+      "sha256": "fa869e28d02788346b804b5925877e5fdf9dd6f39bff99c70447e78298de2036"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Goblin: odpowiedź niezgodna z rzeczywistością. Proszę wrócić po przeczytaniu śladów.",
+      "voice": "normal",
+      "file": "adventure-voice-65729305484f.ogg",
+      "sha256": "65729305484f767d3110d1f4d37354091c19eb63c35993c40e81d83a2f1e26a2"
+    },
+    {
+      "speaker": "Punkt odbioru / okienko",
+      "line": "Pani z okienka: nie. Ale koperty wracają, gdy brakuje im pieczątki.",
+      "voice": "clear",
+      "file": "adventure-voice-5e95eebc889d.ogg",
+      "sha256": "5e95eebc889d5a635c63046fe0825f80f63535086a19b3a4721b0ce9aba298e5"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Goblin przyznaje się do prawdziwej postaci. W nagrodę pokazuje skrót przez plac zabaw.",
+      "voice": "normal",
+      "file": "adventure-voice-70ccf7e6ce36.ogg",
+      "sha256": "70ccf7e6ce3640c4382e063dbd4a5fbc76089631b0123aaa4eaf5542b3715d5c"
+    },
+    {
+      "speaker": "Rada Osiedla / protokół 02-17",
+      "line": "Wniosek odrzucony. Porównaj ślad smaru, drewna i zeznanie Michała.",
+      "voice": "crisp",
+      "file": "adventure-voice-ddd4598296c2.ogg",
+      "sha256": "ddd4598296c253fc8b22fff7824a1285a552ab672a54607fbd8a3d189754b43e"
+    },
+    {
+      "speaker": "Sąsiad z anteną",
+      "line": "Sąsiad: zgoda jest w drodze. Wyszła z urzędu w 2019 roku.",
+      "voice": "crisp",
+      "file": "adventure-voice-434b54c73e46.ogg",
+      "sha256": "434b54c73e465c94ed36bb21cf9820ed14d931b6781390912e0e3b432fb9dcfd"
+    },
+    {
+      "speaker": "Rada Osiedla / protokół 02-17",
+      "line": "Sprawa rozwiązana: koperta była podkładką pod ławkę. Naprawa zatwierdzona jednogłośnie przez trzy osoby, z których dwie nie przyszły.",
+      "voice": "crisp",
+      "file": "adventure-voice-28a13ed022e4.ogg",
+      "sha256": "28a13ed022e459067d8d475d7895a354b07ada8f7645acffcaec16c9c2539bb4"
+    },
+    {
+      "speaker": "Rada Osiedla / ogłoszenie",
+      "line": "Ogłoszenie zapisane. Porozmawiaj z sąsiadem krążącym po bulwarze.",
+      "voice": "crisp",
+      "file": "adventure-voice-10f4172ea492.ogg",
+      "sha256": "10f4172ea492ab89a5e970b72e03d62641ebe7839264b9ed2e957f2dc647bfec"
+    },
+    {
+      "speaker": "Skrzynka Michała",
+      "line": "Brama ruszyła. Kluska łapie zapach przy stole.",
+      "voice": "deep",
+      "file": "adventure-voice-f95b460240f0.ogg",
+      "sha256": "f95b460240f09d7b29b6815861e06df6c5245ec3d05b4129812818e6f13fbb77"
+    },
+    {
+      "speaker": "Skrzynka Michała",
+      "line": "Zamek nie puścił. Sprawdź kolejność w notatniku.",
+      "voice": "deep",
+      "file": "adventure-voice-434de07f0083.ogg",
+      "sha256": "434de07f0083a5446886f3db8723f208707f6c0a585d475734cead0c8214a0b8"
+    },
+    {
+      "speaker": "Tablica ogłoszeń",
+      "line": "Zgadza się! Piotr przeszedł do starej stacji. Brama odblokowana.",
+      "voice": "crisp",
+      "file": "adventure-voice-51d8fa950f5e.ogg",
+      "sha256": "51d8fa950f5e2c51e5bd2d0ae8629cff86330eeb5976e117f14105dccfb3fb0a"
+    },
+    {
+      "speaker": "Sąsiad z anteną",
+      "line": "To zeznanie jest już w aktach.",
+      "voice": "crisp",
+      "file": "adventure-voice-92a43fa04884.ogg",
+      "sha256": "92a43fa048841b8f9ed1f0adf004ea29821d9ec35b98af2a685aea1d8bfbf981"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "line": "Sąsiad: noc to pojęcie umowne. Mój remont jest poza czasem.",
+      "voice": "crisp",
+      "file": "adventure-voice-5fbb24b2c141.ogg",
+      "sha256": "5fbb24b2c141451f2ac11acb45d05b17621452f031d95d9f9c14dc840300314b"
+    },
+    {
+      "speaker": "Tablica ogłoszeń",
+      "line": "Zegar Wieśka spieszy. Odejmij pięć minut, a potem porównaj godziny.",
+      "voice": "crisp",
+      "file": "adventure-voice-15b331689083.ogg",
+      "sha256": "15b3316890834c636fe4dc1837cd3aae75208e552e231158f2e02b520cae51b7"
+    },
+    {
+      "speaker": "Sąsiad z anteną",
+      "line": "Zeznanie zapisane. Ślad papieru prowadzi w okolice ławki.",
+      "voice": "crisp",
+      "file": "adventure-voice-ef0c2ad2d671.ogg",
+      "sha256": "ef0c2ad2d6714b384636649d90c0b61a367b91a9afbe903e6f7e8fac0db98aca"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "line": "Sąsiad: zegar na skrzynce zatrzymał się na siedemnastej minucie. Druga część: 17.",
+      "voice": "crisp",
+      "file": "adventure-voice-8db79e557fd9.ogg",
+      "sha256": "8db79e557fd906f23645900ef91fe15de4b0ab8a84c1c95c367cd6313da7843d"
+    },
+    {
+      "speaker": "Teściowa Joanny",
+      "line": "Raz wyszedł po baterie do pilota. Wrócił z czajnikiem, psem sąsiada i trzema paragonami.",
+      "voice": "delicate",
+      "file": "adventure-voice-ccb4f0252db1.ogg",
+      "sha256": "ccb4f0252db1efb01f35c319a03120ce7cfbf8cb667c75d60a696359b2f42eff"
+    },
+    {
+      "speaker": "Teściowa Joanny",
+      "line": "Teściowa: na placu widziałam go koło 19:10. Sprawdź zegar przy huśtawce; Wiesiek ma swoje czasy.",
+      "voice": "delicate",
+      "file": "adventure-voice-b165c64f2694.ogg",
+      "sha256": "b165c64f2694f8aa3c96fb14d19445d908aca1d6fef97a0fda64102cd3d00069"
+    },
+    {
+      "speaker": "Tomasz C.",
+      "line": "Bieg po zgodę na bieg. Rekord trasy to trzy pieczątki i dwa wnioski.",
+      "voice": "deep",
+      "file": "adventure-voice-ef67d0e85733.ogg",
+      "sha256": "ef67d0e85733fb2a7ed6e5a80a976ed92f771bbea5f11fe66cc06030c70574f2"
+    },
+    {
+      "speaker": "Terminal 01",
+      "line": "Błąd formularza. Urząd naliczył zero minut kary, bo nie ma na to czasu.",
+      "voice": "crisp",
+      "file": "adventure-voice-444608dca074.ogg",
+      "sha256": "444608dca074002371336036c2a0455a3735370e311c70fd0e2a38ac80fd842f"
+    },
+    {
+      "speaker": "Tomasz C.",
+      "line": "Kluska odzyskała pistolet. Tomasz ma już tylko problem z protokołem.",
+      "voice": "deep",
+      "file": "adventure-voice-0a6e0588a680.ogg",
+      "sha256": "0a6e0588a68008c032d8d3e1673d807574a442a306b49a30f39d7bb79e1b852b"
+    },
+    {
+      "speaker": "Terminal 01",
+      "line": "Numer i formularz prawidłowe. Poczekalnia otwarta!",
+      "voice": "crisp",
+      "file": "adventure-voice-1104208ba91d.ogg",
+      "sha256": "1104208ba91d5193affcd93b0be288507ee0de34373f162938f6272fb63a53e1"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Kluska ma taką minę, jakby wiedziała, po co to wszystko. Też chciałbym wiedzieć. Co robimy z raportem?",
+      "voice": "deep",
+      "file": "adventure-voice-8f83c6845b9f.ogg",
+      "sha256": "8f83c6845b9f45f23230f1f900954f6fe58605aa9edf8845f7ceee8bed2532b9"
+    },
+    {
+      "speaker": "Tomasz C.",
+      "line": "Zgubiłem pistolet przy ławce. Daj Klusce chwilę, niech sprawdzi zapach.",
+      "voice": "deep",
+      "file": "adventure-voice-dcfd86db8e92.ogg",
+      "sha256": "dcfd86db8e92260ded50f933da738c87ea48f0e0d0fa3a246813cbd5c0e0b020"
+    },
+    {
+      "speaker": "Zenek • reklamacje",
+      "line": "Zenek: Kadry. Z piątku wycięły godzinę, żeby starczyło na poniedziałek.",
+      "voice": "deep",
+      "file": "adventure-voice-2fabd78ec81c.ogg",
+      "sha256": "2fabd78ec81cd74c01aa2c1f32c55b21a8c68e6a1617ae84c85204fad9573b54"
+    },
+    {
+      "speaker": "Zenek • reklamacje",
+      "line": "Zwrot podbity. Otwórz torbę przy Cieniu technika na stacji.",
+      "voice": "deep",
+      "file": "adventure-voice-30c032301634.ogg",
+      "sha256": "30c032301634b35ffdbaa74baa6d02c92a64c92d34b00427c2dc8e460afbe91e"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Halina czytała ten list przez domofon. Tu było słychać każde słowo. Co robimy z raportem?",
+      "voice": "deep",
+      "file": "adventure-voice-6ab5bb94e64a.ogg",
+      "sha256": "6ab5bb94e64a9609cff82b0fb0bcdf921c65c4f4689dc6e9816cf66da0889b2f"
+    },
+    {
+      "speaker": "Zenek • reklamacje",
+      "line": "Zenek: Jak się rozmyślisz, szukaj mnie między koszem a awizem.",
+      "voice": "deep",
+      "file": "adventure-voice-2dd2011f8305.ogg",
+      "sha256": "2dd2011f8305dbc7c5cf20497f72a9db8920cdf44b1f1679e6a12bedf94e6267"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Na paragonie napisali „godzina gratis”. Tylko nie dopisali, że dla nich. Co robimy z raportem?",
+      "voice": "deep",
+      "file": "adventure-voice-6a16cc631f8c.ogg",
+      "sha256": "6a16cc631f8c67bf03646ccad9a8f103a1cf22134b94c349e236de7fd4de2c9b"
+    },
+    {
+      "speaker": "Narrator",
+      "line": "Piotr odnaleziony. Asia i Kluska wracają do domu.",
+      "voice": "deep",
+      "file": "adventure-voice-fc1db725cfac.ogg",
+      "sha256": "fc1db725cfacff12669d3be40f299a5aeb2066c6ad37957012ed4550819d0ce5"
+    },
+    {
+      "speaker": "Technik",
+      "line": "Technik: Odbiór godziny? To ja zdążę na ostatni tramwaj.",
+      "voice": "deep",
+      "file": "adventure-voice-f4d77cfaba9d.ogg",
+      "sha256": "f4d77cfaba9d1f2c1e17991d48180083c4c608f25b15e9359c99f2d29ed42c69"
+    },
+    {
+      "speaker": "Narrator",
+      "line": "Piotr odnaleziony. Raport trafił do mieszkańców.",
+      "voice": "deep",
+      "file": "adventure-voice-adbfe468fe5d.ogg",
+      "sha256": "adbfe468fe5d8b70d96eded190a2082e20973dc35c0c6360b81ab3d98dc3b42d"
+    },
+    {
+      "speaker": "Strażnik",
+      "line": "Strażnik: Moje nadgodziny! Wiedziałem, że nie zmarłem na etacie.",
+      "voice": "crisp",
+      "file": "adventure-voice-81d4da153b3f.ogg",
+      "sha256": "81d4da153b3f564ef8cf9c1cddd0585efaef882ea40f206bf4c0945f94e79503"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Miałem zrobić wieczorem dziesięć tysięcy kroków. Zrobiłem dziewięć, bo jeden to była wycieczka do lodówki.",
+      "voice": "deep",
+      "file": "adventure-voice-5d9ec30552a2.ogg",
+      "sha256": "5d9ec30552a2b422fd5746b9bc5cf707fc3077ca7f4892e3404984e8e931d608"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Wracaj główną aleją z parku na Bulwar, potem przejdź przez przerwę w murze.",
+      "voice": "clear",
+      "file": "adventure-voice-21cfce8b58ed.ogg",
+      "sha256": "21cfce8b58ed35f76b348f45504d06dba88f7e1dc0f06bd53eb9bc4907422e17"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Wrocław: człowiek wybiera tramwaj, a tramwaj wybiera człowieka.",
+      "voice": "clear",
+      "file": "adventure-voice-2fb51f0aac41.ogg",
+      "sha256": "2fb51f0aac41731ae78c0fffa296f32968fc57657751a72661f3c513298ef7f7"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Wróć na pierwsze podwórze. Garaż Michała jest po prawej od starej bramy.",
+      "voice": "deep",
+      "file": "adventure-voice-2147bed17e9d.ogg",
+      "sha256": "2147bed17e9d91b0b22ab6692ad54ee6febd6606442ac87972ce743d65d5d8da"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Wyszłam z pracy o siedemnastej. Na końcu ulicy nadal stoję w korku, tylko teraz pieszo.",
+      "voice": "clear",
+      "file": "adventure-voice-3c722f6a57db.ogg",
+      "sha256": "3c722f6a57db78f22edcaa8ea203f5cfa61a70c0e63fcfcc097d766f6c3e0056"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Po prawej masz ławki. Zanim usiądziesz, Kluska sprawdzi, czy nie ma okruszków.",
+      "voice": "delicate",
+      "file": "adventure-voice-99733fb361eb.ogg",
+      "sha256": "99733fb361eb5ecb09d72e0f3eb5058b2c1114b3e10ea3cd22e0c90b2463c91f"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Przejdź do końca alei. Woda nie leci, ale podobno lis potrafi tam zniknąć.",
+      "voice": "delicate",
+      "file": "adventure-voice-1a485dc46421.ogg",
+      "sha256": "1a485dc4642161cffaf21d42861bf082e2ffc9e18b9cf19887e53f996ccd0f60"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Pies ma przynajmniej konkretny cel. Ja od roku próbuję znaleźć sens w liczniku kroków.",
+      "voice": "deep",
+      "file": "adventure-voice-2e9b2bd6e49a.ogg",
+      "sha256": "2e9b2bd6e49ad7757f79623cf1f3099f6d0c96e758e76be088586595ff979496"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Wieczór w parku jest piękny. Dopóki ktoś nie mówi, że wystawił psa na balkon, żeby się sam wyprowadził.",
+      "voice": "delicate",
+      "file": "adventure-voice-58a052a1b865.ogg",
+      "sha256": "58a052a1b865f7789dfdbcd460283f3ff4afef6763a57c1e0ff4fa0e5f096122"
+    },
+    {
+      "speaker": "intro_fallback",
+      "line": "Piotr, mąż Asi, poszedł po zakupy. Dwie godziny później telefon milczy. Asia zakłada płaszcz. Kluska, szukaj!",
+      "voice": "deep",
+      "file": "adventure-voice-f1057539c9fb.ogg",
+      "sha256": "f1057539c9fb3316945179a3830f5ce2d7d68330876c46c15c75a4305555b0a3"
+    }
+  ],
+  "pending": [
+    "Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience."
+  ]
+}

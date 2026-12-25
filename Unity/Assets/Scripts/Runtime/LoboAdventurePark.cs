@@ -57,16 +57,78 @@ namespace Lobo.UnityRuntime
             return go;
         }
 
+        private Mesh _parkTrunkMesh,_parkCrownMesh,_parkShrubMesh;
+        private readonly Color _parkTreeBark=new Color(.27f,.18f,.12f),_parkTreeFoliage=new Color(.13f,.29f,.18f);
+        // Shared irregular organic meshes replace the previous visible primitive spheres.
+        private Mesh ParkVegetationMesh(bool wood,bool shrub=false)
+        {
+            var vertices=new System.Collections.Generic.List<Vector3>();
+            var triangles=new System.Collections.Generic.List<int>();
+            var uv=new System.Collections.Generic.List<Vector2>();
+            void RingShape(Vector3 from,Vector3 to,Vector3 radii,int rings,int segments,float phase,bool tapered){
+                int first=vertices.Count;
+                var up=(to-from).normalized;var right=Vector3.Cross(up,Vector3.forward).normalized;
+                if(right.sqrMagnitude<.01f)right=Vector3.right;
+                var forward=Vector3.Cross(right,up).normalized;
+                for(int r=0;r<=rings;r++){
+                    float t=r/(float)rings;
+                    float factor=tapered?Mathf.Lerp(1f,.32f,t):Mathf.Max(.035f,Mathf.Sin(Mathf.PI*t));
+                    for(int j=0;j<=segments;j++){
+                        float a=2f*Mathf.PI*j/segments;
+                        float irregular=tapered?1f+.07f*Mathf.Sin(a*5+phase):1f+.11f*Mathf.Sin(a*3+phase+t*5)+.07f*Mathf.Sin(a*7-t*9);
+                        vertices.Add(Vector3.Lerp(from,to,t)+(right*(Mathf.Cos(a)*radii.x)+forward*(Mathf.Sin(a)*radii.z))*factor*irregular);
+                        uv.Add(new Vector2(j/(float)segments,t));
+                        if(r<rings&&j<segments){int v=first+r*(segments+1)+j;triangles.Add(v);triangles.Add(v+segments+1);triangles.Add(v+1);triangles.Add(v+1);triangles.Add(v+segments+1);triangles.Add(v+segments+2);}
+                    }
+                }
+            }
+            if(wood){
+                RingShape(new Vector3(0,-.045f,0),new Vector3(.045f,2.25f,.025f),new Vector3(.17f,0,.15f),6,10,1,true);
+                RingShape(new Vector3(0,1.05f,0),new Vector3(-.72f,2.3f,.23f),new Vector3(.082f,0,.08f),4,8,2,true);
+                RingShape(new Vector3(.02f,1.35f,.015f),new Vector3(.74f,2.55f,-.2f),new Vector3(.082f,0,.072f),4,8,4,true);
+                RingShape(new Vector3(.03f,1.55f,0),new Vector3(.18f,2.65f,.73f),new Vector3(.055f,0,.052f),4,7,5,true);
+            }else if(shrub){
+                foreach(var c in new[]{new Vector3(-.30f,.44f,.16f),new Vector3(.31f,.40f,-.13f),new Vector3(.05f,.65f,.04f),new Vector3(-.12f,.32f,-.31f)})
+                    RingShape(c-Vector3.up*.39f,c+Vector3.up*.39f,new Vector3(.46f,0,.43f),5,10,c.x*8,false);
+            }else{
+                foreach(var c in new[]{new Vector3(-.72f,2.07f,.16f),new Vector3(.72f,2.31f,-.22f),new Vector3(.06f,2.78f,.15f),new Vector3(.14f,2.28f,.76f),new Vector3(-.18f,2.36f,-.67f)})
+                    RingShape(c-Vector3.up*.75f,c+Vector3.up*.83f,new Vector3(.86f,0,.79f),7,13,c.x*5,false);
+            }
+            var mesh=new Mesh{name=wood?"Park / gałęzie":shrub?"Park / krzew nieregularny":"Park / liście nieregularne"};
+            mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+        }
+        private void ParkMeshPart(Transform parent,string name,Mesh mesh,Color color){
+            var go=new GameObject(name);go.transform.SetParent(parent,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(color);
+        }
         private void ParkTree(Vector3 position,float scale)
         {
-            Color bark=new Color(.27f,.17f,.10f);
-            Color leaves=new Color(.13f,.29f,.18f);
-            ParkPart(_adventureRoot.transform,"Park / pień drzewa",position+Vector3.up*(.95f*scale),
-                new Vector3(.24f*scale,1.9f*scale,.24f*scale),bark,PrimitiveType.Cylinder);
-            ParkPart(_adventureRoot.transform,"Park / korona drzewa",position+Vector3.up*(2.15f*scale),
-                new Vector3(1.7f*scale,2.0f*scale,1.7f*scale),leaves,PrimitiveType.Sphere);
-            ParkPart(_adventureRoot.transform,"Park / korona drzewa 2",position+new Vector3(.42f*scale,2.55f*scale,.12f*scale),
-                new Vector3(1.12f*scale,1.25f*scale,1.15f*scale),new Color(.17f,.34f,.20f),PrimitiveType.Sphere);
+            if(_parkTrunkMesh==null)_parkTrunkMesh=ParkVegetationMesh(true);
+            if(_parkCrownMesh==null)_parkCrownMesh=ParkVegetationMesh(false);
+            var tree=new GameObject("Park / drzewo liściaste");tree.transform.SetParent(_adventureRoot.transform,false);
+            tree.transform.localPosition=position;tree.transform.localScale=Vector3.one*scale;tree.transform.localRotation=Quaternion.Euler(0,position.x*37+position.z*19,0);
+            ParkMeshPart(tree.transform,"Pień i gałęzie",_parkTrunkMesh,_parkTreeBark);ParkMeshPart(tree.transform,"Korona liściasta",_parkCrownMesh,_parkTreeFoliage);
+            var trunk=tree.AddComponent<CapsuleCollider>();trunk.radius=.18f;trunk.height=1.95f;trunk.center=Vector3.up*.94f;
+        }
+        private void ParkShrub(Vector3 position,float scale){
+            if(_parkShrubMesh==null)_parkShrubMesh=ParkVegetationMesh(false,true);
+            var shrub=new GameObject("Park / żywopłot");shrub.transform.SetParent(_adventureRoot.transform,false);shrub.transform.localPosition=position;shrub.transform.localScale=Vector3.one*scale;shrub.transform.localRotation=Quaternion.Euler(0,position.z*17,0);
+            ParkMeshPart(shrub.transform,"Liście",_parkShrubMesh,_parkTreeFoliage);
+        }
+        private Texture2D ParkGrassTexture(){
+            const int size=128;
+            var texture=new Texture2D(size,size,TextureFormat.RGB24,true);texture.name="Park / faktura trawy";texture.wrapMode=TextureWrapMode.Repeat;texture.filterMode=FilterMode.Trilinear;texture.anisoLevel=2;
+            var pixels=new Color[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float noise=Mathf.PerlinNoise(x*.22f+7,y*.23f+9),detail=Mathf.PerlinNoise(x*.71f+21,y*.87f+5);
+                float n=Mathf.Clamp01(noise*.58f+detail*.42f);
+                pixels[y*size+x]=Color.Lerp(new Color(.20f,.30f,.14f),new Color(.47f,.54f,.31f),n);
+            }
+            texture.SetPixels(pixels);texture.Apply(true,true);return CreateAdventureTexture(texture);
+        }
+        private void ClearParkVegetation(){
+            foreach(var mesh in new[]{_parkTrunkMesh,_parkCrownMesh,_parkShrubMesh})if(mesh!=null)Destroy(mesh);
+            _parkTrunkMesh=_parkCrownMesh=_parkShrubMesh=null;
         }
 
         private void ParkBench(Vector3 position,float yaw)
@@ -77,6 +139,7 @@ namespace Lobo.UnityRuntime
             bench.transform.localPosition=position;
             bench.transform.localRotation=Quaternion.Euler(0,yaw,0);
             foreach(var collider in bench.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            var solid=bench.AddComponent<BoxCollider>();solid.center=Vector3.up*.39f;solid.size=new Vector3(1.9f,.78f,.60f);
         }
 
         private void BuildParkDistrict()
@@ -89,6 +152,7 @@ namespace Lobo.UnityRuntime
             Color rubber=new Color(.22f,.39f,.25f);
             _adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.5f),
                 new Vector3(38,.40f,42.5f),grass);
+            ApplyAdventureSurface(grass,ParkGrassTexture(),new Vector2(18f,21f),Color.white,.08f,0f);
             _adventureCreateBlock("Park / aleja z płyt",new Vector3(0,.035f,-91.5f),
                 new Vector3(6.6f,.07f,42.0f),path,false);
             _adventureCreateBlock("Park / ścieżka poprzeczna",new Vector3(0,.045f,-92.0f),
@@ -131,9 +195,8 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<8;i++)
             {
                 float x=(i%2==0?-1f:1f)*(9.4f+(i%3)*1.5f);
-                float z=-76.5f+(i/2)*7.0f;
-                ParkPart(_adventureRoot.transform,"Park / krzew",new Vector3(x,.55f,z),
-                    new Vector3(1.15f,.95f,1.25f),new Color(.12f,.25f,.15f),PrimitiveType.Sphere);
+                float z=-76.5f-(i/2)*9.0f;
+                ParkShrub(new Vector3(x,0,z),.75f+(i%3)*.10f);
             }
             ParkBench(new Vector3(8.3f,0,-79.2f),-90f);
             ParkBench(new Vector3(8.4f,0,-101.7f),90f);

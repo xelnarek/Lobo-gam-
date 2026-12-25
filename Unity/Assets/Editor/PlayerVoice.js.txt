@@ -2,12 +2,35 @@
 // Local Polish voices are preferred. Browser-provided network voices require explicit opt-in.
 (function(){
   const synth=window.speechSynthesis;
-  let pending=null,timer=null,generation=0,last=0,active=null;
+  let pending=null,timer=null,generation=0,last=0,active=null,recorded=null;
   const supported=()=>synth&&typeof synth.getVoices==='function'&&typeof window.SpeechSynthesisUtterance==='function';
   function list(){try{return supported()?synth.getVoices().filter(v=>/^pl(?:[-_]|$)/i.test(v.lang||'')):[];}catch(_){return [];}}
   function choose(allow){const voices=list();return voices.find(v=>v.localService===true)||(allow?voices[0]:null);}
   function clear(){if(timer!==null){window.clearTimeout(timer);timer=null;}}
-  function cancel(){generation++;pending=null;active=null;last=0;clear();try{synth?.cancel();}catch(_){}}
+  function cancel(){generation++;pending=null;active=null;last=0;clear();if(recorded){const a=recorded;recorded=null;try{a.pause();a.removeAttribute('src');a.load();}catch(_){}}try{synth?.cancel();}catch(_){}}
+  function device(item){
+    if(!supported()||item.id!==generation)return;
+    if(choose(item.allow)){start(item);return;}
+    if(list().length)return;
+    pending=item;last=1;timer=window.setTimeout(()=>{if(pending?.id===item.id){pending=null;last=0;}},2500);
+  }
+  function recording(item){
+    const path=window.loboAdventureRecordings?.[item.text];
+    const commit=window.loboAdventureVoiceCommit;
+    if(typeof window.Audio!=='function'||!/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(path||'')||!/^([a-f0-9]{40})$/.test(commit||''))return false;
+    try{
+      const a=new window.Audio('Build/'+path+'?v='+commit);recorded=a;last=1;
+      a.volume=item.volume;a.playbackRate=item.rate;a.preload='auto';
+      let failed=false;
+      const fallback=()=>{if(failed||item.id!==generation||recorded!==a)return;failed=true;recorded=null;last=7;clear();try{a.pause();a.removeAttribute('src');a.load();}catch(_){}device(item);};
+      a.onplaying=()=>{if(item.id===generation&&recorded===a){clear();last=4;}};
+      a.onended=()=>{if(item.id===generation&&recorded===a){clear();last=6;recorded=null;}};
+      a.onerror=fallback;
+      timer=window.setTimeout(()=>{if(last===1)fallback();},5000);
+      const promise=a.play();if(promise?.catch)promise.catch(fallback);
+      return true;
+    }catch(_){recorded=null;return false;}
+  }
   function start(item){
     if(item.id!==generation)return;
     const voice=choose(item.allow);
@@ -26,18 +49,16 @@
   }
   window.loboSpeakPolish=function(text,volume,rate,allowNetwork){
     cancel();
-    if(!supported()||!text||!(Number(volume)>0))return;
+    if(!text||!(Number(volume)>0))return;
     const item={id:generation,text:String(text),volume:Math.min(1,Math.max(0,Number(volume))),rate:Math.min(1.35,Math.max(.75,Number(rate)||1)),allow:!!allowNetwork};
-    // Voice inventories can initially be empty. Wait briefly for voiceschanged.
-    if(choose(item.allow)){start(item);return;}
-    if(list().length)return; // Only network Polish exists, opt-in disabled.
-    pending=item;last=1;timer=window.setTimeout(()=>{if(pending?.id===item.id){pending=null;last=0;}},2500);
+    // Prepared local media is always preferred; no runtime generation or paid API.
+    if(!recording(item))device(item);
   };
   if(supported())synth.addEventListener?.('voiceschanged',()=>{if(pending&&choose(pending.allow))start(pending);});
   window.addEventListener?.('pagehide',cancel);
   window.loboPolishVoiceStatus=function(allowNetwork){
-    if(!supported())return 0;
     if(last===1||last===4||last===6||last===7)return last;
+    if(!supported())return 0;
     if(list().some(v=>v.localService===true))return 2;
     if(list().length)return allowNetwork?8:3;
     return 5;

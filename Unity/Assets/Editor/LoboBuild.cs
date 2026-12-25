@@ -102,6 +102,9 @@ namespace Lobo.UnityEditor
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.productName = "LOBO — Tajne Akta";
+            // Unity 6 allows an independent splash; LOBO retains its own HTML cover and cinematic intro.
+            // Measure actual raw and Brotli sizes in CI before deployment, never relax the size cap.
+            PlayerSettings.SplashScreen.show = false;
 
             var options = new BuildPlayerOptions
             {
@@ -127,6 +130,21 @@ namespace Lobo.UnityEditor
             if(!File.Exists(introSource) || new FileInfo(introSource).Length<10000)
                 throw new BuildFailedException("Missing adventure intro media");
             File.Copy(introSource,Path.Combine(outputPath,"Build",introName),true);
+            // Voice recordings are ordinary static release files, not part of Unity's initial .data.
+            string voicePack=Path.Combine(unityProject,"Media","AdventureVoices");
+            string voiceMap=Path.Combine(voicePack,"index.json");
+            string voiceBootstrap="";
+            if(Directory.Exists(voicePack)){
+                if(!File.Exists(voiceMap))throw new BuildFailedException("Adventure voice index missing");
+                foreach(var clip in Directory.GetFiles(voicePack,"adventure-voice-*.ogg")){
+                    string name=Path.GetFileName(clip);
+                    if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^adventure-voice-[a-f0-9]{12}\.ogg$"))throw new BuildFailedException("Invalid voice clip name");
+                    File.Copy(clip,Path.Combine(outputPath,"Build",name),true);
+                }
+                string map64=System.Convert.ToBase64String(File.ReadAllBytes(voiceMap));
+                voiceBootstrap="window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';window.loboAdventureRecordings=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('"+map64+"'),c=>c.charCodeAt(0))));\n";
+            }
+
 
             string coverSource = Path.Combine(Application.dataPath, "Resources", "Art", "unity_loading_cover.jpg");
             if (File.Exists(coverSource))
@@ -153,7 +171,7 @@ namespace Lobo.UnityEditor
             html = html.Replace("</head>", "<style>" + css + "</style></head>")
                 .Replace("en-us", "pl")
                 .Replace("var script = document.createElement",
-                    resolutionJs + "\n" + inviteJs + "\n" + voiceJs + "\nconfig.matchWebGLToCanvasSize = false; config.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
+                    resolutionJs + "\n" + inviteJs + "\n" + voiceBootstrap + voiceJs + "\nconfig.matchWebGLToCanvasSize = false; config.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
             // Keep the failure visible and retryable; never clear player saves.
             string recoveryJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerRecovery.js.txt"));
             if (!html.Contains("}).then((unityInstance) => {") || !html.Contains("alert(message);"))

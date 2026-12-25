@@ -30,7 +30,7 @@ namespace Lobo.UnityRuntime
             Locomotion(gait);
             if(gait=="idle"||_current==null)return;
             float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
-            float speed=Mathf.Clamp(_stride/reference,.48f,1.48f);
+            float speed=Mathf.Clamp(_stride/reference,dog ? .48f : .28f,1.48f);
             if(_graph.IsValid()&&_play.IsValid())_play.SetSpeed(speed);
             else if(_legacy!=null&&_legacy[_current.name]!=null)_legacy[_current.name].speed=speed;
         }
@@ -66,6 +66,8 @@ namespace Lobo.UnityRuntime
             var model=wrapper.transform.GetChild(0).gameObject;
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
             motion._animator.applyRootMotion=false;
+            // NPCs outside the camera do not need to evaluate every bone transform.
+            motion._animator.cullingMode=(resource=="AdventureCC0/Joanna"||resource=="AdventureCC0/Kluska")?AnimatorCullingMode.AlwaysAnimate:AnimatorCullingMode.CullUpdateTransforms;
             motion._legacy=model.GetComponentInChildren<Animation>();
             foreach(var bone in model.GetComponentsInChildren<Transform>(true))
             {
