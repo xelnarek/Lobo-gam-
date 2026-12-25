@@ -284,7 +284,7 @@ namespace Lobo.UnityRuntime
             }
             if (_rimLight != null)
             {
-                _rimLight.color = _uvModeEnabled ? new Color(0.58f, 0.36f, 1f) : new Color(0.50f, 0.68f, 0.96f);
+                _rimLight.color = _uvModeEnabled ? new Color(0.58f, 0.36f, 1f) : Color.Lerp(new Color(.37f,.59f,1f),SceneAccent,.38f);
                 _rimLight.intensity = _uvModeEnabled ? 2.6f : 1.45f;
             }
             if (_lampLight != null)
@@ -670,6 +670,7 @@ namespace Lobo.UnityRuntime
         {
             RunBoardAnalysis();
             var board = Surface(parent, "Czerwone nici 3D   /   " + _boardThreads.Count);
+            Instrument(board,"MAP","POWIĄZANIA   /   "+_boardThreads.Count);
             AddStamp(board, _boardAnalysis.ReadinessScore >= 70 ? "SPÓJNA TABLICA" : "ANALIZA W TOKU",
                 _boardAnalysis.ReadinessScore >= 70 ? "teal" : "amber");
             Meter(board, "SPÓJNOŚĆ DOWODÓW", _boardAnalysis.ReadinessScore, new Color(0.24f, 0.78f, 0.72f));
@@ -1384,6 +1385,8 @@ namespace Lobo.UnityRuntime
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
+            if(_remoteRoom==null || _remoteRoom.Phase=="lobby")
+                Instrument(card,"RADIO",_remoteRoom==null?"NASŁUCH":"KANAŁ   /   "+_remoteRoom.Code);
             Text(card, "Stwórz pokój lub dołącz po kodzie. Zaproś znajomych, przygotuj role i zacznij sprawę w Unity.", 13, false, Ice);
             AddStamp(card,_remoteRoom!=null?"POKÓJ · "+(_remoteStatus.StartsWith("Synchronizacja:",StringComparison.Ordinal)?"PONAWIANIE":"POŁĄCZONY"):_firebase.HasProjectId && _firebase.IsConfigured?"FIREBASE · GOTOWY DO POŁĄCZENIA":"FIREBASE · BRAK KONFIGURACJI","teal");
             if (!string.IsNullOrEmpty(_remoteStatus)) Text(card, _remoteStatus, 14, true, _amber);

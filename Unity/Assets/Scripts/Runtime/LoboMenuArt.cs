@@ -92,6 +92,92 @@ namespace Lobo.UnityRuntime
             }).Every(66);
         }
 
+        private Color SceneAccent
+        {
+            get
+            {
+                switch(_theme)
+                {
+                    case "cyber":return new Color(.32f,1f,.85f);
+                    case "scifi":return new Color(.48f,.78f,1f);
+                    case "fantasy":case "occult":return new Color(.83f,.66f,1f);
+                    case "horror":return new Color(1f,.54f,.45f);
+                    case "wesele":case "hotel":return new Color(1f,.68f,.65f);
+                    case "rod":return new Color(.66f,.92f,.56f);
+                    case "prl":case "classic":return new Color(1f,.77f,.43f);
+                    default:return Ice;
+                }
+            }
+        }
+
+        // Draw the instruments once. Only the reticle moves during a scan.
+        private void Instrument(VisualElement parent,string type,string caption)
+        {
+            Color accent=type=="UV"?new Color(.78f,.62f,1f):SceneAccent;
+            var frame=new VisualElement{pickingMode=PickingMode.Ignore};
+            frame.style.height=64;frame.style.marginBottom=8;
+            frame.style.flexShrink=0;frame.style.overflow=Overflow.Hidden;
+            frame.style.backgroundColor=new Color(.018f,.05f,.085f);
+            frame.style.borderLeftWidth=2;frame.style.borderLeftColor=accent;
+            parent.Add(frame);
+            var art=new VisualElement{pickingMode=PickingMode.Ignore};
+            art.style.position=Position.Absolute;art.style.right=0;
+            art.style.width=124;art.style.height=64;frame.Add(art);
+            art.generateVisualContent+=ctx=>{
+                var pen=ctx.painter2D;
+                void Line(float x,float y,float a,float b)
+                {
+                    pen.BeginPath();pen.MoveTo(new Vector2(x,y));
+                    pen.LineTo(new Vector2(a,b));pen.Stroke();
+                }
+                pen.lineWidth=1;pen.strokeColor=new Color(.28f,.72f,.91f,.16f);
+                for(int i=0;i<124;i+=12)Line(i,0,i,64);
+                for(int i=8;i<64;i+=12)Line(0,i,124,i);
+                pen.lineWidth=1.5f;pen.strokeColor=accent;
+                if(type=="RADIO")
+                {
+                    for(int i=0;i<29;i++){
+                        float h=2+22*Mathf.Abs(Mathf.Cos(i*.61f)*Mathf.Sin(i*.24f));
+                        Line(5+i*4,32-h,5+i*4,32+h);
+                    }
+                }
+                else if(type=="MAP")
+                {
+                    Vector2[] nodes={new Vector2(11,38),new Vector2(39,12),new Vector2(59,50),new Vector2(79,20),new Vector2(110,40)};
+                    for(int i=1;i<nodes.Length;i++){
+                        var a=nodes[i-1];var b=nodes[i];Line(a.x,a.y,b.x,b.y);
+                    }
+                    Line(11,38,79,20);Line(39,12,110,40);
+                    pen.strokeColor=Gold;pen.lineWidth=6;
+                    foreach(var node in nodes)Line(node.x,node.y-3,node.x,node.y+3);
+                }
+                else
+                {
+                    for(int n=0;n<8;n++){
+                        float radius=5+3.8f*n;
+                        pen.BeginPath();
+                        for(int j=0;j<=42;j++){
+                            float a=-2.6f+j*.124f;
+                            float x=63+radius*Mathf.Sin(a)+5*Mathf.Cos(a);
+                            float y=40-radius*Mathf.Cos(a)+2*Mathf.Sin(3*a);
+                            if(j==0 || (n%3==0 && j==29))pen.MoveTo(new Vector2(x,y));
+                            else pen.LineTo(new Vector2(x,y));
+                        }
+                        pen.Stroke();
+                    }
+                }
+            };
+            var label=NightText(frame,caption,12,accent,true);
+            label.style.marginLeft=10;label.style.marginRight=127;
+            label.style.flexGrow=1;label.style.unityTextAlign=TextAnchor.MiddleLeft;
+            if(_motionReduced)return;
+            var cursor=new VisualElement{pickingMode=PickingMode.Ignore};
+            cursor.style.width=2;cursor.style.height=64;
+            cursor.style.backgroundColor=new Color(1,.95f,.8f,.78f);
+            art.Add(cursor);
+            cursor.schedule.Execute(()=>cursor.style.translate=new Translate(120*Mathf.PingPong(Time.unscaledTime*.34f,1),0,0)).Every(50);
+        }
+
         private void CaseFrame(VisualElement parent,string theme,string tag)
         {
             var poster=new Image{image=LoboIcons.LoadThemeBackdrop(theme),scaleMode=ScaleMode.ScaleAndCrop,pickingMode=PickingMode.Ignore};

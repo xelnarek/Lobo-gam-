@@ -518,6 +518,7 @@ namespace Lobo.UnityRuntime
             var readiness = EvaluateCurrentCaseReadiness(out var timeline, out var collisions);
 
             var headerCard = Surface(parent, "Laboratorium kryminalistyczne");
+            Instrument(headerCard,_uvModeEnabled?"UV":"LAB",_uvModeEnabled?"ULTRAFIOLET":"ŚWIATŁO BIAŁE");
             AddStamp(headerCard, _uvModeEnabled ? "UV AKTYWNE" : "TRYB DZIENNY", _uvModeEnabled ? "teal" : "amber");
             Text(headerCard, "Porównuj odtajnione dowody ze sobą albo z alibi świadków, skanuj ślady UV i trop kolizje godzinowe.", 13, false, _muted);
             Meter(headerCard, "GOTOWOŚĆ ŚLEDZTWA", readiness.Score, readiness.Score >= 75 ? new Color(0.24f, 0.78f, 0.72f) : _amber);

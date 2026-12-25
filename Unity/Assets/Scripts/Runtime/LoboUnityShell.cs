@@ -448,7 +448,7 @@ namespace Lobo.UnityRuntime
         private VisualElement Surface(VisualElement parent, string title = null)
         {
             var card = new VisualElement();
-            card.style.backgroundColor = Ink;
+            card.style.backgroundColor = Color.Lerp(Ink,SceneAccent,.034f);
             card.style.paddingLeft = card.style.paddingRight = IsCompactDevice ? 9f : 14f;
             card.style.paddingTop = card.style.paddingBottom = IsCompactDevice ? 7f : 11f;
             card.style.marginBottom = IsCompactDevice ? 7f : 12f;
@@ -456,7 +456,8 @@ namespace Lobo.UnityRuntime
             card.style.borderBottomWidth = 1f;
             card.style.borderLeftWidth = 1f;
             card.style.borderRightWidth = 1f;
-            card.style.borderTopColor = new Color(Ice.r,Ice.g,Ice.b,.33f);
+            var tint=SceneAccent;
+            card.style.borderTopColor = new Color(tint.r,tint.g,tint.b,.46f);
             card.style.borderBottomColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderLeftColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderRightColor = new Color(1f, 1f, 1f, 0.045f);
@@ -468,7 +469,8 @@ namespace Lobo.UnityRuntime
             if (!string.IsNullOrEmpty(title))
             {
                 var heading = new Label(title.ToUpperInvariant());
-                heading.style.color = Ice;
+                heading.style.color = SceneAccent;
+                heading.style.letterSpacing=1;
                 heading.style.fontSize = 12f;
                 heading.style.unityFontStyleAndWeight = FontStyle.Bold;
                 heading.style.marginBottom = 6f;
@@ -510,7 +512,7 @@ namespace Lobo.UnityRuntime
             button.style.marginLeft = 0f;
             button.style.marginRight = 7f;
             button.style.marginBottom = 7f;
-            Color primaryColor=Gold;
+            Color primaryColor=SceneAccent;
             button.style.backgroundImage=StyleKeyword.None;
             button.style.backgroundColor = primary ? primaryColor : new Color(.063f,.11f,.16f,.94f);
             button.style.color = primary ? Ink : Color.white;
@@ -520,7 +522,7 @@ namespace Lobo.UnityRuntime
             button.style.borderBottomWidth = 0f;
             button.style.borderLeftWidth = primary?0:2f;
             button.style.borderRightWidth = 0f;
-            Color edge = new Color(.27f,.52f,.61f,.9f);
+            Color edge = Color.Lerp(Ink,SceneAccent,.62f);
             button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
             button.RegisterCallback<FocusInEvent>(evt=>button.style.borderTopColor=button.style.borderBottomColor=button.style.borderLeftColor=button.style.borderRightColor=Color.white);
             button.RegisterCallback<FocusOutEvent>(evt=>button.style.borderTopColor=button.style.borderBottomColor=button.style.borderLeftColor=button.style.borderRightColor=edge);
@@ -2063,6 +2065,8 @@ namespace Lobo.UnityRuntime
             var paperCard = new VisualElement();
             paperCard.AddToClassList("lobo-newspaper");
             body.Add(paperCard);
+            CaseFrame(paperCard,_theme,_finale.won?"WYDANIE SPECJALNE   /   WYROK":"WYDANIE NOCNE   /   SPRAWA OTWARTA");
+            CinematicReveal(paperCard,"edition|"+_caseData.gameId);
 
             var masthead = new Label(edition.Masthead);
             masthead.AddToClassList("lobo-masthead");
