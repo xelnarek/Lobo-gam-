@@ -34,10 +34,15 @@ export default {
       const assetCache = pinnedBuildAsset
         ? "public, max-age=31536000, immutable"
         : "no-store";
-      // The Unity WASM file exceeds the 25 MiB per-file static asset limit.
-      // CI stores it as Brotli; preserve Unity's original URL and serve the
-      // compressed payload with browser-transparent decoding.
-      if (url.pathname.endsWith(".wasm")) {
+      // Unity WASM and DATA can exceed the 25 MiB per-file static asset limit.
+      // CI stores oversized payloads as Brotli; preserve Unity's original URL
+      // and serve them with browser-transparent decoding.
+      const compressedContentType = url.pathname.endsWith(".wasm")
+        ? "application/wasm"
+        : url.pathname.endsWith(".data")
+          ? "application/octet-stream"
+          : null;
+      if (compressedContentType) {
         const compressedUrl = new URL(request.url);
         compressedUrl.pathname += ".br";
         const compressedRequest = new Request(compressedUrl, request);
@@ -45,7 +50,7 @@ export default {
         if (!compressed.ok) return compressed;
         const headers = new Headers(compressed.headers);
         headers.set("Content-Encoding", "br");
-        headers.set("Content-Type", "application/wasm");
+        headers.set("Content-Type", compressedContentType);
         headers.delete("Content-Length");
         headers.set("Cache-Control", pinnedBuildAsset ? "public, max-age=31536000, immutable" : "no-store, no-transform");
         headers.set("Vary","Accept-Encoding");
