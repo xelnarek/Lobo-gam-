@@ -125,6 +125,13 @@ namespace Lobo.UnityEditor
                 .Replace("en-us", "pl")
                 .Replace("var script = document.createElement",
                     resolutionJs + "\n" + inviteJs + "\nconfig.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
+            // Keep the failure visible and retryable; never clear player saves.
+            string recoveryJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerRecovery.js.txt"));
+            if (!html.Contains("}).then((unityInstance) => {") || !html.Contains("alert(message);"))
+                throw new BuildFailedException("Unexpected Unity startup callbacks");
+            html=html.Replace("var script = document.createElement", recoveryJs + "\nvar script = document.createElement")
+                .Replace("}).then((unityInstance) => {", "}).then((unityInstance) => { document.documentElement.dataset.loboReady = 'true';")
+                .Replace("alert(message);", "loboStartupError(message);");
             File.WriteAllText(index, html.Replace("<head>", "<head><base href=\"/unity/\">"));
 
             Debug.Log($"LOBO WebGL ready: {outputPath} ({report.summary.totalSize / 1024 / 1024} MB)");

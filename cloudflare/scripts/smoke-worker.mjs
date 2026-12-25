@@ -60,11 +60,14 @@ try{
   assert.equal(new URL(redirect.headers.get('location')).pathname,'/unity/index.html');
   assert.equal(new URL(redirect.headers.get('location')).searchParams.get('room'),'ABCDE');
   const index=await req('/unity/index.html');
-  assert.equal(index.status,200);assert.match(await index.text(),/<base href="\/unity\/">/);
+  assert.equal(index.status,200);assert.match(index.headers.get('cache-control'),/no-store/);
+  const html=await index.text();assert.match(html,/<base href="\/unity\/">/);
+  if(!/^refs\/heads\/cloudflare-preview/.test(process.env.GITHUB_REF||'')) for(const name of ['unity.loader.js','unity.framework.js','unity.data','unity.wasm']) assert.ok(html.includes('/'+name+'?v='+expected));
   const stamp=await req('/unity/unity-build.json');assert.equal(stamp.status,200);
   const manifest=await stamp.json();assert.equal(manifest.commit,expected);
-  const wasm=await req('/unity/Build/unity.wasm',{headers:{'accept-encoding':'br'}});assert.equal(wasm.status,200);
-  assert.equal(wasm.headers.get('content-type'),'application/wasm');
+  const stale=await req('/unity/Build/unity.wasm?v='+'0'.repeat(40));assert.equal(stale.status,409);assert.match(stale.headers.get('cache-control'),/no-store/);
+  const wasm=await req('/unity/Build/unity.wasm?v='+expected,{headers:{'accept-encoding':'br'}});assert.equal(wasm.status,200);
+  assert.equal(wasm.headers.get('content-type'),'application/wasm');assert.match(wasm.headers.get('cache-control'),/no-store/);
   const encoding=wasm.headers.get('content-encoding');
   let payload=Buffer.from(await wasm.arrayBuffer());
   console.log('WASM response:',encoding||'decoded by runtime',payload.length,payload.subarray(0,4).toString('hex'));
