@@ -107,6 +107,8 @@ namespace Lobo.UnityRuntime
         private readonly RaycastHit[] _adventureRayHits = new RaycastHit[24];
         private Vector2 _adventureMobileMove;
         private Vector2 _adventureMobileLook;
+        private readonly Dictionary<int,Vector2> _adventureMovePointers = new Dictionary<int,Vector2>();
+        private readonly Dictionary<int,Vector2> _adventureLookPointers = new Dictionary<int,Vector2>();
 
         private LoboAdventureProgress _adventureProgress;
         private GameObject _adventureRoot;
@@ -284,6 +286,8 @@ namespace Lobo.UnityRuntime
             _adventureEnding = false;
             _adventureMobileMove = Vector2.zero;
             _adventureMobileLook = Vector2.zero;
+            _adventureMovePointers.Clear();
+            _adventureLookPointers.Clear();
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
@@ -732,18 +736,30 @@ namespace Lobo.UnityRuntime
             button.RegisterCallback<PointerDownEvent>(evt =>
             {
                 button.CapturePointer(evt.pointerId);
-                if (look) _adventureMobileLook = axis;
-                else _adventureMobileMove = axis;
+                var pointers = look ? _adventureLookPointers : _adventureMovePointers;
+                pointers[evt.pointerId] = axis;
+                RebuildAdventureTouchVector(look);
                 evt.StopPropagation();
             });
-            Action release = () =>
+            Action<int> release = pointerId =>
             {
-                if (look) _adventureMobileLook = Vector2.zero;
-                else _adventureMobileMove = Vector2.zero;
+                var pointers = look ? _adventureLookPointers : _adventureMovePointers;
+                pointers.Remove(pointerId);
+                RebuildAdventureTouchVector(look);
             };
-            button.RegisterCallback<PointerUpEvent>(_ => release());
-            button.RegisterCallback<PointerCancelEvent>(_ => release());
+            button.RegisterCallback<PointerUpEvent>(evt => release(evt.pointerId));
+            button.RegisterCallback<PointerCancelEvent>(evt => release(evt.pointerId));
             parent.Add(button);
+        }
+
+        private void RebuildAdventureTouchVector(bool look)
+        {
+            var pointers = look ? _adventureLookPointers : _adventureMovePointers;
+            Vector2 value = Vector2.zero;
+            foreach (var direction in pointers.Values) value += direction;
+            value = Vector2.ClampMagnitude(value, 1f);
+            if (look) _adventureMobileLook = value;
+            else _adventureMobileMove = value;
         }
 
         private void UpdateAdventureHud()
@@ -1145,6 +1161,8 @@ namespace Lobo.UnityRuntime
             _adventureEnding = false;
             _adventureMobileMove = Vector2.zero;
             _adventureMobileLook = Vector2.zero;
+            _adventureMovePointers.Clear();
+            _adventureLookPointers.Clear();
             if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
 
             if (_adventureFlashlight != null) Destroy(_adventureFlashlight.gameObject);
