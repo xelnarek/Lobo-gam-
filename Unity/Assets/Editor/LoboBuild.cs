@@ -94,9 +94,8 @@ namespace Lobo.UnityEditor
                 }
             }
 
-            // Netlify serves static player files. Development builds
-            // are uncompressed; keep release builds on the same safe MIME path
-            // until the host is configured for pre-compressed .br/.gz assets.
+            // Vercel and the isolated Cloudflare preview serve static player files.
+            // Keep the build uncompressed until both hosts have matching .br/.gz MIME handling.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.productName = "LOBO — Tajne Akta";
