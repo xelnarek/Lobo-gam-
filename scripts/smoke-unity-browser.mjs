@@ -53,8 +53,9 @@ try {
   };
   await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
-  assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'1','real capybara model loaded');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'1','real capybara portrait loaded in menu');
   await clickVisible('loboHomeToggle');await scene('night-home-collapsed');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'0','mascot must collapse with menu');
   await clickVisible('loboHomeToggle');await scene('night-home');
   const settingsPage=async n=>page.waitForFunction(value=>document.documentElement.dataset.loboScene==='night-settings'&&document.documentElement.dataset.loboControlPage===String(value),n,{timeout:90000});
   await clickVisible('loboSettings');await settingsPage(0);
@@ -83,4 +84,38 @@ try {
   assert.deepEqual(errors,[],'Portrait resize raised errors');
   await page.screenshot({path:process.env.LOBO_SMOKE_SCREENSHOT||'/tmp/lobo-startup.png',timeout:60000});
   console.log('Actual Chromium WebGL: settings, audio/data tabs, portrait resize, new game and recorder successful; no exception dialogs or page errors.');
+  await page.close();
+  // Fresh touch profile: real Android viewport and no inherited desktop saves.
+  const touch=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Mobile Safari/537.36'});
+  const touchErrors=[];
+  touch.on('pageerror',e=>touchErrors.push(String(e)));
+  touch.on('dialog',async d=>{touchErrors.push(d.message());await d.dismiss();});
+  await touch.goto(`http://127.0.0.1:${server.address().port}/unity/index.html`,{timeout:120000});
+  const waitTouch=async name=>touch.waitForFunction(value=>document.documentElement.dataset.loboScene===value,name,{timeout:180000});
+  const tap=async(prefix='loboVisible')=>{
+    await touch.waitForFunction(key=>{
+      const d=document.documentElement.dataset,x=Number(d[key+'X']),y=Number(d[key+'Y']);
+      return x>0&&x<1&&y>0&&y<1;
+    },prefix,{timeout:90000});
+    const p=await touch.evaluate(key=>{
+      const d=document.documentElement.dataset,r=document.querySelector('#unity-canvas').getBoundingClientRect();
+      return {x:r.left+r.width*Number(d[key+'X']),y:r.top+r.height*Number(d[key+'Y'])};
+    },prefix);
+    await touch.touchscreen.tap(p.x,p.y);
+  };
+  await waitTouch('night-home');
+  await tap('loboHomeToggle');await waitTouch('night-home-collapsed');
+  assert.equal(await touch.locator('html').getAttribute('data-lobo-mascot-visible'),'0');
+  await tap('loboHomeToggle');await waitTouch('night-home');
+  assert.equal(await touch.locator('html').getAttribute('data-lobo-mascot-visible'),'1');
+  await tap();
+  // The desk header must publish independently of prop layout, even before a rotation.
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboDeskCollapsed==='0'&&Number(document.documentElement.dataset.loboDeskToggleX)>0,{},{timeout:90000});
+  await tap('loboDeskToggle');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboDeskCollapsed==='1',{},{timeout:90000});
+  await touch.setViewportSize({width:844,height:390});
+  await touch.waitForFunction(()=>Number(document.documentElement.dataset.loboDeskAspect)>1.8,{},{timeout:90000});
+  await waitTouch('night-desk-0');await tap();await waitTouch('night-detail-0');
+  assert.deepEqual(touchErrors,[],'Android touch and rotation raised runtime errors');
+  console.log('Android touch: collapse/restore home and desk, rotate, tap physical recorder passed.');
 } finally { await browser?.close(); await new Promise(r=>server.close(r)); }
