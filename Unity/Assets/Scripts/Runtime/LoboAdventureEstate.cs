@@ -47,7 +47,7 @@ namespace Lobo.UnityRuntime
 
         private void BuildHousingEstate()
         {
-            _estateActors.Clear();
+            _estateActors.Clear();_estateSigns.Clear();
             Color asphalt=new Color(.10f,.13f,.16f),concrete=new Color(.30f,.31f,.29f),plaster=new Color(.38f,.37f,.33f);
             Color windows=new Color(.16f,.27f,.32f),warm=new Color(.75f,.49f,.20f),wood=new Color(.32f,.22f,.13f);
             _adventureCreateBlock("Osiedle / dziedziniec",new Vector3(0,-.2f,-31),new Vector3(23,.4f,22),asphalt);
