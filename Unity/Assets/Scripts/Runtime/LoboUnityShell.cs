@@ -426,8 +426,12 @@ namespace Lobo.UnityRuntime
 
             var top = new VisualElement();
             top.AddToClassList("lobo-topbar");
-            LeatherPanel(top,.31f);
-            top.style.flexWrap = Wrap.Wrap;
+            top.style.backgroundColor = Ink;
+            top.style.borderBottomColor = new Color(.26f,.58f,.67f,.8f);
+            top.style.borderBottomWidth=2;
+            top.style.borderTopLeftRadius=top.style.borderTopRightRadius=top.style.borderBottomLeftRadius=top.style.borderBottomRightRadius=3;
+            top.style.flexWrap = Wrap.NoWrap;
+            top.style.alignItems=Align.Center;
             top.style.flexShrink = 0;
             if (IsCompactDevice) {
                 top.style.paddingTop = top.style.paddingBottom = 5;
@@ -437,11 +441,13 @@ namespace Lobo.UnityRuntime
 
             var brandWrap = new VisualElement();
             if (_screen=="menu" && !_busy) NightButton(top,"Menu",NightHome).style.flexGrow=0;
-            var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  WYDZIAŁ ŚLEDCZY");
+            var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  ŚLEDZTWO");
             brand.style.whiteSpace = WhiteSpace.Normal;
-            brand.style.color = _screen=="menu"?MenuAccent:_amber;
+            brand.style.color = Gold;
             brand.style.fontSize = IsCompactDevice ? 15f : 18f;
             brandWrap.style.flexShrink = 1;
+            brandWrap.style.flexGrow=1;
+            brandWrap.style.paddingLeft=6;
             brandWrap.style.minWidth = 0;
             brand.style.unityFontStyleAndWeight = FontStyle.Bold;
             brandWrap.Add(brand);
@@ -451,7 +457,7 @@ namespace Lobo.UnityRuntime
             _themeTagLabel.style.color = _muted;
             _themeTagLabel.style.fontSize = 10f;
             _themeTagLabel.style.whiteSpace = WhiteSpace.Normal;
-            brandWrap.Add(_themeTagLabel);
+            if(_screen!="menu"&&!IsCompactDevice)brandWrap.Add(_themeTagLabel);
             top.Add(brandWrap);
 
             var status = new Label(_busy ? "ŁĄCZENIE Z CENTRALĄ…" : "NOCNA ZMIANA");
@@ -473,10 +479,10 @@ namespace Lobo.UnityRuntime
             _body.style.maxWidth = _screen == "menu" ? 980 : 1080;
             _body.style.width = Length.Percent(100);
             _body.style.alignSelf = Align.Center;
-            _body.style.backgroundColor = new Color(.022f,.036f,.048f,.72f);
+            _body.style.backgroundColor = new Color(.015f,.035f,.055f,.52f);
             _body.style.paddingTop = IsCompactDevice ? 6 : 12;
             _body.style.paddingBottom = IsCompactDevice ? 12 : 36;
-            _body.verticalScroller.style.width = IsCompactDevice ? 5 : 9;
+            _body.verticalScroller.style.width = IsCompactDevice ? 4 : 7;
             _body.verticalScroller.lowButton.style.display = DisplayStyle.None;
             _body.verticalScroller.highButton.style.display = DisplayStyle.None;
             _body.verticalScroller.style.backgroundColor = new Color(.05f,.08f,.1f);
@@ -498,33 +504,30 @@ namespace Lobo.UnityRuntime
         private VisualElement Surface(VisualElement parent, string title = null)
         {
             var card = new VisualElement();
-            var themePanel=(_activePalette??LoboThemePalettes.Get(_theme)).Panel;
-            card.style.backgroundColor = new Color(themePanel.R,themePanel.G,themePanel.B,_screen=="menu"?.94f:.96f);
-            if(_screen=="menu") LeatherPanel(card,.17f);
-            card.style.paddingLeft = card.style.paddingRight = IsCompactDevice ? 10f : 18f;
-            card.style.paddingTop = card.style.paddingBottom = IsCompactDevice ? 9f : 15f;
+            card.style.backgroundColor = Ink;
+            card.style.paddingLeft = card.style.paddingRight = IsCompactDevice ? 9f : 14f;
+            card.style.paddingTop = card.style.paddingBottom = IsCompactDevice ? 7f : 11f;
             card.style.marginBottom = IsCompactDevice ? 7f : 12f;
             card.style.borderTopWidth = 1f;
             card.style.borderBottomWidth = 1f;
             card.style.borderLeftWidth = 1f;
             card.style.borderRightWidth = 1f;
-            Color rim=_screen=="menu"?MenuAccent:_amber;
-            card.style.borderTopColor = new Color(rim.r,rim.g,rim.b,.48f);
+            card.style.borderTopColor = new Color(Ice.r,Ice.g,Ice.b,.33f);
             card.style.borderBottomColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderLeftColor = new Color(1f, 1f, 1f, 0.045f);
             card.style.borderRightColor = new Color(1f, 1f, 1f, 0.045f);
-            card.style.borderTopLeftRadius = 10f;
-            card.style.borderTopRightRadius = 10f;
-            card.style.borderBottomLeftRadius = 10f;
-            card.style.borderBottomRightRadius = 10f;
+            card.style.borderTopLeftRadius = 3f;
+            card.style.borderTopRightRadius = 3f;
+            card.style.borderBottomLeftRadius = 3f;
+            card.style.borderBottomRightRadius = 3f;
 
             if (!string.IsNullOrEmpty(title))
             {
                 var heading = new Label(title.ToUpperInvariant());
-                heading.style.color = _screen=="menu"?MenuAccent:_amber;
+                heading.style.color = Ice;
                 heading.style.fontSize = 12f;
                 heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-                heading.style.marginBottom = 10f;
+                heading.style.marginBottom = 6f;
                 card.Add(heading);
             }
             parent.Add(card);
@@ -552,7 +555,7 @@ namespace Lobo.UnityRuntime
                 callback?.Invoke();
             });
             button.text = label;
-            button.style.minHeight = 48f;
+            button.style.minHeight = 44f;
             button.style.whiteSpace = WhiteSpace.Normal;
             button.style.maxWidth = Length.Percent(100);
             button.SetEnabled(!_busy);
@@ -563,23 +566,24 @@ namespace Lobo.UnityRuntime
             button.style.marginLeft = 0f;
             button.style.marginRight = 7f;
             button.style.marginBottom = 7f;
-            Color primaryColor=_screen=="menu"?MenuAccent:_amber;
-            button.style.backgroundColor = primary ? primaryColor : new Color(0.12f, 0.15f, 0.18f);
-            button.style.color = primary ? new Color(0.08f, 0.065f, 0.05f) : _paper;
+            Color primaryColor=Gold;
+            button.style.backgroundImage=StyleKeyword.None;
+            button.style.backgroundColor = primary ? primaryColor : new Color(.063f,.11f,.16f,.94f);
+            button.style.color = primary ? Ink : Color.white;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             button.style.fontSize = 14f;
-            button.style.borderTopWidth = 1f;
-            button.style.borderBottomWidth = 1f;
-            button.style.borderLeftWidth = 1f;
-            button.style.borderRightWidth = 1f;
-            Color edge = new Color(.38f,.43f,.45f,.65f);
+            button.style.borderTopWidth = 0f;
+            button.style.borderBottomWidth = 0f;
+            button.style.borderLeftWidth = primary?0:2f;
+            button.style.borderRightWidth = 0f;
+            Color edge = new Color(.27f,.52f,.61f,.9f);
             button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
             button.RegisterCallback<FocusInEvent>(evt=>button.style.borderTopColor=button.style.borderBottomColor=button.style.borderLeftColor=button.style.borderRightColor=Color.white);
             button.RegisterCallback<FocusOutEvent>(evt=>button.style.borderTopColor=button.style.borderBottomColor=button.style.borderLeftColor=button.style.borderRightColor=edge);
-            button.style.borderTopLeftRadius = 7f;
-            button.style.borderTopRightRadius = 7f;
-            button.style.borderBottomLeftRadius = 7f;
-            button.style.borderBottomRightRadius = 7f;
+            button.style.borderTopLeftRadius = 3f;
+            button.style.borderTopRightRadius = 3f;
+            button.style.borderBottomLeftRadius = 3f;
+            button.style.borderBottomRightRadius = 3f;
             var normal = button.style.backgroundColor;
             button.RegisterCallback<PointerEnterEvent>(evt => button.style.backgroundColor =
                 primary ? Color.Lerp(primaryColor,Color.white,.20f) : Color.Lerp(new Color(.12f,.15f,.18f),primaryColor,.23f));
@@ -647,8 +651,8 @@ namespace Lobo.UnityRuntime
             var marquee = Surface(body);
 
 
-            Text(marquee,_menuTitles[_menuSection], 27, true);
-            Text(marquee,_menuCaptions[_menuSection], 14);
+            Text(marquee,_menuTitles[_menuSection], IsCompactDevice?20:25, true,Color.white);
+            Text(marquee,_menuCaptions[_menuSection], 13,false,Ice);
             CinematicReveal(marquee,"menu|"+_menuSection+"|"+_theme);
             if(_menuSection==0) Text(marquee,"Zamknięte akta: "+PlayerPrefs.GetInt("lobo.cases",0)+"  •  Rekord: "+PlayerPrefs.GetInt("lobo.best",0)+" pkt",13,false,_muted);
             if (_busy) { Text(body, _status, 16, true, _amber); return; }
@@ -752,7 +756,7 @@ namespace Lobo.UnityRuntime
             _menuFooter.style.paddingTop=6;
             _menuFooter.style.paddingLeft=_menuFooter.style.paddingRight=10;
             _menuFooter.style.backgroundColor=new Color(.025f,.034f,.046f,.98f);
-            LeatherPanel(_menuFooter,.28f);
+            _menuFooter.style.borderTopWidth=2;_menuFooter.style.borderTopColor=Ice;
             _root.Insert(_root.IndexOf(_body)+1,_menuFooter);
             var startButton=Action(_menuFooter,"OTWÓRZ AKTA  /  "+_modeLabels[Array.IndexOf(_modeIds,_mode)].ToUpperInvariant(),StartNewCase,true);
             startButton.style.minHeight=52;
@@ -881,6 +885,22 @@ namespace Lobo.UnityRuntime
             settingsCard.Add(sabotageToggle);
 
             DrawGraphicsSettings(Surface(body,"Grafika i wydajność"));
+            foreach(var field in body.Query<DropdownField>().ToList())StyleRebornField(field);
+            foreach(var field in body.Query<Slider>().ToList())StyleRebornField(field);
+            foreach(var field in body.Query<Toggle>().ToList())StyleRebornField(field);
+        }
+
+        private void StyleRebornField<T>(BaseField<T> field)
+        {
+            field.style.flexDirection=FlexDirection.Column;
+            field.style.alignItems=Align.Stretch;field.style.marginBottom=8;
+            field.labelElement.style.minWidth=0;field.labelElement.style.whiteSpace=WhiteSpace.Normal;
+            field.labelElement.style.color=Ice;field.labelElement.style.fontSize=13;field.labelElement.style.marginBottom=4;
+            var input=field.Q<VisualElement>(className:"unity-base-field__input");
+            if(input==null)return;
+            input.style.minHeight=42;input.style.backgroundColor=new Color(.065f,.115f,.16f);
+            input.style.color=Color.white;input.style.borderLeftWidth=2;input.style.borderLeftColor=Ice;
+            var text=input.Q<TextElement>();if(text!=null){text.style.color=Color.white;text.style.fontSize=15;}
         }
 
         private void DrawSeatSetup(VisualElement parent)
@@ -1739,20 +1759,17 @@ namespace Lobo.UnityRuntime
             int index = Mathf.Clamp(_actionSceneIndex, 0, _caseData.actionScenes.Length - 1);
             LoboActionScene scene = _caseData.actionScenes[index];
             Text(card, "SCENA " + (index + 1) + " / " + _caseData.actionScenes.Length + "  •  " + scene.title, 15, true, _amber);
-            Text(card, scene.narration, 13);
+            Text(card, scene.narration, 15,false,Color.white);
+            Text(card,"Oceniaj sytuację na podstawie przebiegu akcji. Konsekwencje ujawnią się po decyzji.",13,false,Ice);
             if (scene.choices != null)
             {
                 foreach (LoboActionChoice choice in scene.choices)
                 {
                     if (choice == null) continue;
-                    int risk = LoboClientRules.ActionRiskLevel(choice.nervesDelta,choice.tensionDelta,choice.suspicionDelta);
                     var decision = Surface(card);
-                    decision.style.borderLeftWidth=3;
-                    decision.style.borderLeftColor=risk==2?new Color(.98f,.44f,.34f):risk==1?_amber:new Color(.57f,.9f,.72f);
-                    Text(decision,risk == 2 ? "WYSOKIE RYZYKO" : risk == 1 ? "UMIARKOWANE RYZYKO" : "NIŻSZE RYZYKO",13,true,risk == 2 ? new Color(.98f,.44f,.34f) : risk == 1 ? _amber : new Color(.57f,.9f,.72f));
-                    string pressure = (choice.nervesDelta > 0 ? "Nerwy rosną" : choice.nervesDelta < 0 ? "Nerwy maleją" : "Nerwy bez zmian") + " · " +
-                        (choice.suspicionDelta > 0 ? "podejrzenia rosną" : choice.suspicionDelta < 0 ? "podejrzenia maleją" : "podejrzenia bez zmian");
-                    Text(decision, pressure, 13, false, _muted);
+                    decision.style.borderLeftWidth=2;
+                    decision.style.borderLeftColor=Ice;
+                    Text(decision,"DECYZJA TAKTYCZNA",12,true,Ice);
                     Action(decision, choice.label, () =>
                     {
                         if (_screen != "game" || _mode != "solo_action" || _caseData?.actionScenes == null || !LoboClientRules.CanCommitActionScene(index,_actionSceneIndex,_caseData.actionScenes.Length,_suspicion,_busy,_hardcoreFailed)) return;

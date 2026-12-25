@@ -734,66 +734,72 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void DrawCampaignPanel(VisualElement parent, bool compact)
+        private void DrawCampaignPanel(VisualElement parent,bool compact)
         {
-            if (_campaign == null) LoadCampaignState();
+            if(_campaign==null)LoadCampaignState();
+            DrawCampaignMap(parent,compact);
+        }
 
-            var summaryCard = Surface(parent, "Kampania i osiągnięcia");
-            Text(summaryCard, "Ranga: " + LoboCampaignStore.GetRankTitle(_campaign), 18, true, _amber);
-            Text(summaryCard,
-                "Rozwiązane: " + _campaign.totalCasesWon + "/" + _campaign.totalCasesPlayed +
-                "  ·  Seria: " + _campaign.winStreak + " (rekord " + _campaign.bestStreak + ")" +
-                "  ·  Łącznie: " + _campaign.totalScore + " pkt",
-                12, false, _muted);
-
-            var arcList = new VisualElement();
-            arcList.style.flexDirection = FlexDirection.Row;
-            arcList.style.flexWrap = Wrap.Wrap;
-            summaryCard.Add(arcList);
-            foreach (var arc in LoboCampaignStore.Arcs)
+        private void DrawCampaignMap(VisualElement parent,bool compact)
+        {
+            var summary=Surface(parent,"MAPA ŚLEDZTW");
+            Text(summary,LoboCampaignStore.GetRankTitle(_campaign),20,true,Gold);
+            Text(summary,"Wygrane "+_campaign.totalCasesWon+" / "+_campaign.totalCasesPlayed+"    •    Seria "+_campaign.winStreak+"    •    "+_campaign.totalScore+" pkt",13,false,Ice);
+            var selector=new VisualElement();selector.style.flexDirection=FlexDirection.Row;selector.style.flexWrap=Wrap.Wrap;summary.Add(selector);
+            foreach(var arc in LoboCampaignStore.Arcs)
             {
-                bool active = arc.Id == _campaign.activeArcId;
-                int progress = LoboCampaignStore.GetArcProgress(_campaign, arc);
-                Action(arcList, arc.Title + " (" + progress + "/" + arc.Themes.Length + ")", () =>
-                {
-                    _campaign.activeArcId = arc.Id;
-                    SaveCampaignState();
-                    _audio?.PlayPaperFlip();
-                    if (_screen == "menu") ShowMenu();
-                    else ShowGame();
-                }, active);
+                var chosen=arc;
+                var tab=Action(selector,arc.Title+" · "+LoboCampaignStore.GetArcProgress(_campaign,arc)+"/"+arc.Themes.Length,()=>{
+                    _campaign.activeArcId=chosen.Id;SaveCampaignState();_audio?.PlayPaperFlip();ShowMenu();
+                },arc.Id==_campaign.activeArcId);
+                tab.style.flexGrow=1;
             }
-
-            var activeArc = LoboCampaignStore.GetActiveArc(_campaign);
-            Text(summaryCard, activeArc.Subtitle, 13, true, _paper);
-            Text(summaryCard, activeArc.ClosingHook, 12, false, _muted);
-
-            if (compact)
+            var active=LoboCampaignStore.GetActiveArc(_campaign);
+            var map=Surface(parent,active.Title);
+            Text(map,active.ClosingHook,14,false,Color.white);
+            for(int i=0;i<active.Themes.Length;i++)
             {
-                string nextTheme = LoboCampaignStore.GetNextArcTheme(_campaign);
-                var pal = LoboThemePalettes.Get(nextTheme);
-                Action(summaryCard, "USTAW KLIMAT NASTĘPNEGO AKTU: " + pal.Label.ToUpperInvariant(), () =>
+                string theme=active.Themes[i];
+                var palette=LoboThemePalettes.Get(theme);
+                var status=LoboCampaignStore.StageStatus(_campaign,active,i);
+                var link=new VisualElement();link.style.flexDirection=FlexDirection.Row;link.style.alignItems=Align.Center;
+                link.style.borderLeftWidth=3;link.style.borderLeftColor=status==CampaignStageStatus.Completed?Ice:status==CampaignStageStatus.Available?Gold:new Color(.24f,.32f,.38f);
+                link.style.backgroundColor=new Color(.065f,.115f,.16f,.94f);link.style.paddingLeft=8;link.style.paddingTop=6;link.style.paddingBottom=6;link.style.marginBottom=5;map.Add(link);
+                var poster=new Image{image=LoboIcons.LoadThemeBackdrop(theme),scaleMode=ScaleMode.ScaleAndCrop,pickingMode=PickingMode.Ignore};poster.style.width=IsCompactDevice?72:120;poster.style.height=IsCompactDevice?68:76;poster.style.marginRight=8;poster.style.flexShrink=0;link.Add(poster);
+                var info=new VisualElement();info.style.flexGrow=1;info.style.minWidth=0;link.Add(info);
+                Text(info,"AKT "+(i+1).ToString("00")+"  /  "+palette.Label,15,true,Color.white);
+                Text(info,status==CampaignStageStatus.Completed?"ZAKOŃCZONY":status==CampaignStageStatus.Available?"GOTOWY DO OTWARCIA":"ODKRYJ POPRZEDNI AKT",12,true,status==CampaignStageStatus.Available?Gold:Ice);
+                if(compact && status==CampaignStageStatus.Available)
+                    Action(info,"Przejdź do akt",()=>OpenCampaignStage(theme),true).style.marginBottom=0;
+                if(i<active.Themes.Length-1)
                 {
-                    _theme = nextTheme;
-                    _customTheme = "";
-                    _presetId = "";
-                    _audio?.PlayStamp();
-                    ApplyThemePalette(_theme);
-                    SelectMenuSection(0);
-                }, true);
+                    var connector=new VisualElement();connector.style.height=10;connector.style.width=3;connector.style.marginLeft=18;connector.style.backgroundColor=status==CampaignStageStatus.Completed?Ice:new Color(.22f,.33f,.39f);map.Add(connector);
+                }
             }
+            if(compact&&LoboCampaignStore.GetArcProgress(_campaign,active)==active.Themes.Length)
+                Action(map,"Powtórz zakończony szlak",()=>OpenCampaignStage(active.Themes[0]),true);
+        }
 
-            var achCard = Surface(parent, "Odznaki (" + (_campaign.unlockedAchievements?.Length ?? 0) + "/" + LoboCampaignStore.Achievements.Length + ")");
-            var unlocked = new HashSet<string>(_campaign.unlockedAchievements ?? new string[0], StringComparer.Ordinal);
-            foreach (var ach in LoboCampaignStore.Achievements)
+        private void OpenCampaignStage(string theme)
+        {
+            _theme=theme;_customTheme="";_presetId="";_catalogPage=0;
+            _mode="solo_noir";_audio?.PlayStamp();ApplyThemePalette(_theme);SelectMenuSection(0);
+        }
+
+        private void DrawProfileAchievements(VisualElement parent)
+        {
+            if(_campaign==null)LoadCampaignState();
+            var unlocked=new HashSet<string>(_campaign.unlockedAchievements??Array.Empty<string>(),StringComparer.Ordinal);
+            var badges=Surface(parent,"ODZNAKI / "+unlocked.Count+" Z "+LoboCampaignStore.Achievements.Length);
+            var grid=new VisualElement();grid.style.flexDirection=FlexDirection.Row;grid.style.flexWrap=Wrap.Wrap;badges.Add(grid);
+            foreach(var ach in LoboCampaignStore.Achievements)
             {
-                bool has = unlocked.Contains(ach.Id);
-                var item = new VisualElement();
-                item.AddToClassList("lobo-achievement-card");
-                if (has) item.AddToClassList("lobo-achievement-card--unlocked");
-                Text(item, (has ? "✓ " : "○ ") + ach.Title + " (+" + ach.Points + " pkt)", 13, true, has ? _amber : _paper);
-                Text(item, ach.Description, 12, false, _muted);
-                achCard.Add(item);
+                bool has=unlocked.Contains(ach.Id);
+                var tile=new VisualElement();tile.style.flexBasis=Length.Percent(47);tile.style.flexGrow=1;tile.style.marginRight=5;tile.style.marginBottom=5;tile.style.paddingLeft=6;tile.style.paddingRight=6;tile.style.paddingTop=7;tile.style.paddingBottom=7;tile.style.backgroundColor=has?new Color(.095f,.19f,.20f):new Color(.065f,.11f,.15f);grid.Add(tile);
+                var icon=new Image{image=LoboIcons.GetCategoryIcon("badge"),scaleMode=ScaleMode.ScaleToFit};icon.style.width=26;icon.style.height=26;icon.style.opacity=has?1f:.38f;tile.Add(icon);
+                Text(tile,ach.Title,13,true,has?Gold:Color.white);
+                Text(tile,has?"ZDOBYTA · +"+ach.Points+" pkt":"DO ODBLOKOWANIA",11,false,Ice);
+                var details=new Foldout{text="Warunek",value=false};Text(details,ach.Description,12,false,Color.white);tile.Add(details);
             }
         }
 

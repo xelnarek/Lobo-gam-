@@ -7,6 +7,12 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+var mapState=new LoboCampaignState();var mapArc=LoboCampaignStore.Arcs[0];
+Check(LoboCampaignStore.StageStatus(mapState,mapArc,0)==CampaignStageStatus.Available && LoboCampaignStore.StageStatus(mapState,mapArc,1)==CampaignStageStatus.Locked,"campaign map shows only next uncompleted stage");
+mapState.completedThemes=new[]{mapArc.Themes[0],mapArc.Themes[2]};
+Check(LoboCampaignStore.StageStatus(mapState,mapArc,0)==CampaignStageStatus.Completed && LoboCampaignStore.StageStatus(mapState,mapArc,1)==CampaignStageStatus.Available && LoboCampaignStore.StageStatus(mapState,mapArc,2)==CampaignStageStatus.Completed,"campaign map respects existing out-of-order save progress");
+Check(LoboCampaignStore.StageStatus(mapState,mapArc,999)==CampaignStageStatus.Locked,"invalid campaign node is locked");
+
 var full = new CaseSession();
 Check(full.ActionsRemaining == 10, "case starts with a finite action budget");
 Check(full.SearchLocation("archive").Success, "archive search reveals financial evidence");
