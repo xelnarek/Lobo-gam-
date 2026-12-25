@@ -135,6 +135,90 @@ namespace Lobo.UnityRuntime
             EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f);
         }
 
+        // A separate optional investigation: a full three-person clue chain and
+        // physical garage console, with no change to the original chapter gate.
+        private int _neighborStop;
+        private float _neighborWait;
+        private static readonly Vector3[] NeighborRoute={
+            new Vector3(-6.3f,0,-33.5f),new Vector3(-4.9f,0,-34.9f),new Vector3(-3.1f,0,-32.9f)
+        };
+        private void BuildNeighborhoodCharacters()
+        {
+            EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-2.8f,0,-29.3f),1.79f);
+            EstateActorAt("Sasiad","estate-neighbor","Sąsiad z góry",NeighborRoute[0],1.77f);
+            EstateActorAt("Michal","estate-michal","Michał",new Vector3(3.0f,0,-24.4f),1.81f);
+            _neighborStop=1;_neighborWait=Time.unscaledTime+3f;
+            Color wall=new Color(.37f,.37f,.33f),steel=new Color(.19f,.26f,.27f),roof=new Color(.13f,.15f,.16f),wood=new Color(.39f,.27f,.15f);
+            _adventureCreateBlock("Garaż / tylna ściana",new Vector3(7.6f,1.3f,-23.0f),new Vector3(.20f,2.6f,3.8f),wall);
+            _adventureCreateBlock("Garaż / ściana północna",new Vector3(5.75f,1.3f,-21.2f),new Vector3(3.9f,2.6f,.20f),wall);
+            _adventureCreateBlock("Garaż / ściana południowa",new Vector3(5.75f,1.3f,-24.8f),new Vector3(3.9f,2.6f,.20f),wall);
+            _adventureCreateBlock("Garaż / dach",new Vector3(5.75f,2.7f,-23),new Vector3(4.0f,.20f,4.0f),roof);
+            _adventureCreateBlock("Garaż / brama segmentowa",new Vector3(3.85f,1.16f,-23),new Vector3(.12f,2.3f,3.10f),steel);
+            for(int i=1;i<7;i++)
+                _adventureCreateBlock("Garaż / prowadnica",new Vector3(3.76f,i*.30f,-23),new Vector3(.05f,.035f,3.05f),roof,false);
+            EstateSign("GARAŻ MICHAŁA",new Vector3(3.73f,2.48f,-23),.15f);
+            _adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
+            AdventureTarget("Skrzynka Michała","estate-garage","Zamek szyfrowy: odczytaj cztery cyfry z zeznań.",
+                new Vector3(3.20f,.97f,-21.6f),new Vector3(.49f,.22f,.40f),steel);
+            AddAdventureLight(new Vector3(3.65f,2.6f,-23),new Color(1f,.72f,.42f),.65f,5.5f);
+        }
+
+        private bool TryNeighborhoodInteraction(string id)
+        {
+            if(id=="estate-bombel"){
+                _estateActors[id].motion?.OneShot("wave",.8f);
+                OpenEstateDialogue("Bombel","05 Górka, mistrz maratonów towarzyskich. Piotr miał wpaść na pięć minut. Tu pięć minut to jednostka administracyjna.",
+                    new[]{"Gdzie poszedł Piotr?","Co to za jednostka?","Pokaż mi konkretny trop."},choice=>{
+                    if(choice==1){SetAdventureStatus("Bombel: pięć minut razy dwa krzesła i jedna historia z podstawówki.");return false;}
+                    if(choice==0){SetAdventureStatus("Bombel: widziałem go przy garażu Michała. Nie wiem, co znalazł.");return false;}
+                    LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodBombel);
+                    SetAdventureStatus("Bombel: zapamiętaj 05, jak nasza górka. Pierwsze dwie cyfry od skrzynki Michała.");return true;});
+                return true;
+            }
+            if(id=="estate-neighbor"){
+                _estateActors[id].motion?.OneShot("wave",.8f);
+                OpenEstateDialogue("Sąsiad z góry","Dzień dobry! Niczego nie widziałem, ale na wszelki wypadek zapisałem wszystko. Z dźwiękiem i komentarzem.",
+                    new[]{"Co zapisałeś przy garażu?","Czy wiesz, że jest noc?"},choice=>{
+                    if(choice==1){SetAdventureStatus("Sąsiad: noc to pojęcie umowne. Mój remont jest poza czasem.");return false;}
+                    LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodNeighbor);
+                    SetAdventureStatus("Sąsiad: zegar na skrzynce zatrzymał się na siedemnastej minucie. Druga część: 17.");return true;});
+                return true;
+            }
+            if(id=="estate-michal"){
+                _estateActors[id].motion?.OneShot("clapping",.6f);
+                OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
+                    new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?"},choice=>{
+                    if(choice==1){SetAdventureStatus("Michał: próbowaliśmy naprawić radio. Ono chyba zaczęło naprawiać nas.");return false;}
+                    LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodMichal);
+                    SetAdventureStatus("Michał: cztery cyfry. Najpierw numer górki, potem minuty z zegara. Popytaj pozostałych.");return true;});
+                return true;
+            }
+            if(id!="estate-garage")return false;
+            if(_adventureProgress.garageUnlocked){SetAdventureStatus("Kopia potwierdzenia odbioru jest już w notatniku.");return true;}
+            if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll){
+                SetAdventureStatus("Brak tropów do szyfru. Odwiedź Bombla, sąsiada z góry i Michała.");return true;}
+            OpenEstateDialogue("Skrzynka Michała","Cztery cyfry. Pierwsza para: górka. Druga: minuty z zegara.",
+                new[]{"0517","1705","0521"},choice=>{
+                if(!LoboAdventureRules.UnlockGarage(_adventureProgress,choice)){
+                    SetAdventureStatus("Zamek nie puścił. Sprawdź kolejność w notatniku.");return false;}
+                _audio?.PlayStamp();SetAdventureStatus("Kopia: Piotr miał odebrać zagubioną godzinę. Adres: administracja przy stacji nadawczej.");return true;});
+            return true;
+        }
+        private void UpdateNeighborhoodCharacters()
+        {
+            if(!_estateActors.TryGetValue("estate-neighbor",out var actor)||actor.root==null||_adventurePlayer==null)return;
+            var t=actor.root.transform;
+            if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.4f||
+                Time.unscaledTime<_neighborWait){actor.motion?.Locomotion("idle");return;}
+            Vector3 delta=NeighborRoute[_neighborStop]-t.localPosition;
+            if(delta.sqrMagnitude<.025f){
+                _neighborStop=(_neighborStop+1)%NeighborRoute.Length;_neighborWait=Time.unscaledTime+3.3f;
+                actor.motion?.Locomotion("idle");return;}
+            t.localPosition=Vector3.MoveTowards(t.localPosition,NeighborRoute[_neighborStop],.95f*Time.unscaledDeltaTime);
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Mathf.Clamp01(7f*Time.unscaledDeltaTime));
+            actor.motion?.Locomotion("walk");
+        }
+
         private bool TryEstateDetailInteraction(string id)
         {
             if(id=="estate-secret")

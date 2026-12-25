@@ -54,6 +54,13 @@ foreach(int clue in new[]{1,2,4,8,16})Check(LoboAdventureRules.RecordEstateClue(
 Check(!LoboAdventureRules.RecordEstateClue(estate,16),"estate clue not duplicated");
 Check(!LoboAdventureRules.SolveEstate(estate,1)&&estate.estateMistakes==1,"wrong chronology retry");
 Check(LoboAdventureRules.SolveEstate(estate,0)&&estate.estateSolved,"chronology unlocks station");
+var neighbors=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(neighbors,false);
+Check(!LoboAdventureRules.UnlockGarage(neighbors,0),"garage cannot open without witnesses");
+foreach(int clue in new[]{1,2,4})Check(LoboAdventureRules.RecordNeighborhoodClue(neighbors,clue),"neighborhood clue retained");
+Check(!LoboAdventureRules.RecordNeighborhoodClue(neighbors,4),"neighborhood clue cannot repeat");
+Check(!LoboAdventureRules.UnlockGarage(neighbors,1)&&!neighbors.garageUnlocked,"wrong garage cipher rejected");
+Check(LoboAdventureRules.UnlockGarage(neighbors,0)&&!LoboAdventureRules.UnlockGarage(neighbors,0),"garage rewards once");
+Check(!neighbors.estateSolved&&LoboAdventureRules.JournalEntries(neighbors).Length==4,"optional puzzle does not bypass main investigation");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

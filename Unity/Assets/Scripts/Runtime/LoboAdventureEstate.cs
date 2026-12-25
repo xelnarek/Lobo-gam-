@@ -83,6 +83,7 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
             EstateActorAt("Straznik","estate-courier","Kurier Zenek",new Vector3(-5.8f,0,-34.7f),1.72f);
+            BuildNeighborhoodCharacters();
             _estateCourierStop=1;_estateCourierWait=Time.unscaledTime+2f;
             if(!_adventureProgress.estateSecretFound)
                 AdventureTarget("Paragon 0000","estate-secret","Dziwny papierek przy koszu. Przyprowadź Kluskę.",
@@ -148,7 +149,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
-            if(TryEstateDetailInteraction(id))return true;
+            if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
             if(_adventureProgress.estateSolved){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
             {
@@ -261,7 +262,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
