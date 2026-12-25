@@ -102,6 +102,39 @@ namespace Lobo.UnityRuntime
             AddAdventureLight(new Vector3(0,3,-30),new Color(1f,.76f,.42f),1.4f,15);
             AddAdventureLight(new Vector3(4,3,-25),new Color(.45f,.76f,1f),1.2f,12);
             AddAdventureLight(new Vector3(-4,3,-22),new Color(1f,.63f,.38f),.9f,11);
+
+            // The estate needs its own concrete, asphalt, plaster and worn timber
+            // surfaces; they share a tiny local texture set across all repeated props.
+            ApplyAdventureSurface(asphalt,CreateAdventureTexture(LoboTextures.CreateConcrete(256)),
+                new Vector2(8,6),new Color(.80f,.85f,.89f),.10f,0f);
+            ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),
+                new Vector2(3,2),new Color(.78f,.80f,.77f),.14f,0f);
+            Texture2D facade=Resources.Load<Texture2D>("Art/Office/plaster");
+            if(facade==null)facade=CreateAdventureTexture(LoboTextures.CreateConcrete(192));
+            ApplyAdventureSurface(plaster,facade,new Vector2(4,2),new Color(.70f,.68f,.61f),.16f,0f);
+            Texture2D timber=Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
+            if(timber==null)timber=CreateAdventureTexture(LoboTextures.CreateWood(192));
+            ApplyAdventureSurface(wood,timber,new Vector2(2,1),new Color(.70f,.57f,.42f),.24f,.015f);
+            if(_adventureMaterials.TryGetValue(warm,out Material windowGlow) && windowGlow!=null)
+            {
+                windowGlow.EnableKeyword("_EMISSION");
+                windowGlow.SetColor("_EmissionColor",new Color(.72f,.32f,.11f)*.42f);
+            }
+
+            var streetLamp=LoadAdventureCharacter("Lamp");
+            if(streetLamp!=null)
+            {
+                var lamp=SpawnAdventureModel(streetLamp,_adventureRoot.transform,"Latarnia osiedlowa",4.1f);
+                lamp.transform.localPosition=new Vector3(-7.2f,0,-29.4f);
+                lamp.transform.localRotation=Quaternion.Euler(0,18,0);
+            }
+            _adventureCreateBlock("Kosz na odpady",new Vector3(7.7f,.44f,-29.4f),
+                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),false);
+            _adventureCreateBlock("Schodek do klatki",new Vector3(-8.8f,.11f,-31.0f),
+                new Vector3(1.0f,.22f,1.35f),concrete,false);
+            _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
+                new Vector3(.08f,1.9f,1.05f),wood,false);
+            EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f);
         }
 
         private bool TryEstateInteraction(string id)
@@ -110,16 +143,19 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.estateSolved){SetAdventureStatus("Trop ustalony — stacja nadawcza za bramą.");return true;}
             if(id=="estate-list")
             {
-                LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateList);
-                SetAdventureStatus("Lista Piotra: chleb, mleko, ogórki. Ładowarka? Znowu nie. Szukaj świadków.");
+                bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateList);
+                if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
+                SetAdventureStatus(added?"Lista Piotra: chleb, mleko, ogórki. Ładowarka? Znowu nie. Szukaj świadków.":"Lista jest już zabezpieczona w notatniku.");
                 return true;
             }
             if(id=="estate-scent")
             {
                 if(_adventureFocus!=null && _adventureKluska!=null && Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)<3.15f)
                 {
-                    LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateScent);
-                    _kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");
+                    bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateScent);
+                    if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
+                    if(added){_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");}
+                    else SetAdventureStatus("Ten zapach jest już zapisany w notatniku.");
                 }
                 else SetAdventureStatus("Poczekaj, aż Kluska podejdzie do szala.");
                 return true;
