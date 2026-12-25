@@ -142,3 +142,6 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Weryfikacja rzeczywistej kompilacji, układu pion/poziom, torby i zachowania nagrań wymagana przed uznaniem publikacji za ukończoną.
 
 - Pierwszy build nowego menu przekroczył budżet 30 MiB (31 782 420 B). Zmniejszono limit importu atlasów dwóch niewielkich rekwizytów (apteczki i lampy) do 512 px, pozostawiając tekstury źródłowe, postacie, grafikę menu, nowe głosy i limit WebGL bez zmian. Ponowny build ma potwierdzić realny rozmiar.
+
+- CI wykazało, że dotychczasowe proste metadane importu 512 px nie zmieniły faktycznego rozmiaru tekstur. Dlatego dwa małe atlasy rekwizytów przeskalowano fizycznie z 1024² do 512² (oryginały w historii Git). Zachowano budżet 30 MiB, okładkę, postacie i wszystkie nagrania.
+- Zapowiedź oraz morał otwierają tekst tylko na życzenie; przy wyłączonym lektorze pozostają dostępne do czytania, po włączeniu głosu odtwarzają nagranie przy kolejnym kliknięciu bez ponownego wejścia w menu. Dźwięk jest przerywany po schowaniu tekstu.

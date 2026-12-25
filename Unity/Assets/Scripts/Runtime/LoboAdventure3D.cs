@@ -306,9 +306,17 @@ namespace Lobo.UnityRuntime
             }else Text(controls,"Nie można uruchomić przygody: brakuje modeli bohaterów.",13,true,Gold);
 
             var tools=new VisualElement();tools.style.flexDirection=FlexDirection.Row;tools.style.marginTop=2;hero.Add(tools);
-            var trailer=FieldMenuButton(tools,"ZAPOWIEDŹ",()=>{NightVoice(LoboAdventureRules.FieldMenuLine);},false,"microphone");
+            var trailerText=Text(hero,LoboAdventureRules.FieldMenuLine,13,false,_paper);
+            trailerText.style.display=DisplayStyle.None;trailerText.style.marginTop=4;
+            bool trailerPlayed=false;
+            var trailer=FieldMenuButton(tools,"ZAPOWIEDŹ",()=>{
+                bool allowed=NarrationAllowed();
+                bool show=trailerText.style.display.value!=DisplayStyle.Flex || (allowed&&!trailerPlayed);
+                trailerText.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
+                trailerPlayed=show&&allowed;
+                NightVoice(show&&NarrationAllowed()?LoboAdventureRules.FieldMenuLine:"");
+            },false,"microphone");
             trailer.style.flexGrow=1;trailer.style.flexBasis=0;trailer.style.marginRight=4;
-            trailer.SetEnabled(NarrationAllowed());
             var optionsPanel=new VisualElement();optionsPanel.style.display=DisplayStyle.None;
             optionsPanel.style.paddingLeft=optionsPanel.style.paddingRight=10;optionsPanel.style.paddingTop=optionsPanel.style.paddingBottom=8;
             Button options=null;

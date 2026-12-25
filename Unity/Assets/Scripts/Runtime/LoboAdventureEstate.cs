@@ -324,7 +324,6 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(panel);
             var headingRow=new VisualElement();headingRow.style.flexDirection=FlexDirection.Row;headingRow.style.alignItems=Align.Center;headingRow.style.flexShrink=0;panel.Add(headingRow);
             var heading=AdventureLabel(headingRow,"TORBA JOANNY",16,Gold,true);heading.style.flexGrow=1;heading.style.marginBottom=0;
-            var moral=FieldMenuButton(headingRow,"MORAŁ",()=>NightVoice(LoboAdventureRules.FieldMoralLine),false,"microphone");moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;moral.SetEnabled(NarrationAllowed());
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
             void FitJournal(){
@@ -337,6 +336,19 @@ namespace Lobo.UnityRuntime
                 }).ExecuteLater(45);
             }
             scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_=>FitJournal());
+            Label moralText=null;
+            var moral=FieldMenuButton(headingRow,"MORAŁ",()=>{
+                if(moralText!=null&&moralText.parent!=null){
+                    moralText.RemoveFromHierarchy();NightVoice();
+                }else{
+                    moralText=Text(scroll,LoboAdventureRules.FieldMoralLine,13,false,Ice);
+                    moralText.RemoveFromHierarchy();scroll.contentContainer.Insert(0,moralText);
+                    scroll.scrollOffset=Vector2.zero;
+                    NightVoice(NarrationAllowed()?LoboAdventureRules.FieldMoralLine:"");
+                }
+                FitJournal();
+            },false,"microphone");
+            moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;
             Button bag=null,notes=null;
             void SelectTab(bool items){
                 SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
