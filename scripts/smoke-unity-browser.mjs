@@ -36,23 +36,33 @@ try {
   // createUnityInstance can resolve while the splash is still visible. Wait
   // for the actual Unity UI to publish a laid-out local solo control.
   const scene=async name=>page.waitForFunction(value=>document.documentElement.dataset.loboScene===value||document.documentElement.dataset.loboFailed==='true',name,{timeout:180000});
-  const clickVisible=async()=>{
-    await page.waitForFunction(()=>{
-      const d=document.documentElement.dataset;const x=Number(d.loboVisibleX),y=Number(d.loboVisibleY);
+  const clickVisible=async(prefix='loboVisible')=>{
+    await page.waitForFunction(key=>{
+      const d=document.documentElement.dataset;const x=Number(d[key+'X']),y=Number(d[key+'Y']);
       const c=document.querySelector('#unity-canvas')?.getBoundingClientRect();
       return c&&c.width>0&&c.height>0&&Number.isFinite(x)&&Number.isFinite(y)&&x>0&&x<1&&y>0&&y<1;
-    },{},{timeout:30000});
-    const coords=await page.evaluate(()=>{
+    },prefix,{timeout:30000});
+    const coords=await page.evaluate(key=>{
       const d=document.documentElement.dataset;
       const c=document.querySelector('#unity-canvas').getBoundingClientRect();
-      return {x:c.left+Number(d.loboVisibleX)*c.width,y:c.top+Number(d.loboVisibleY)*c.height};
-    });
+      return {x:c.left+Number(d[key+'X'])*c.width,y:c.top+Number(d[key+'Y'])*c.height};
+    },prefix);
     console.log('Clicking laid-out Unity control at',coords.x,coords.y);
     assert.ok(Number.isFinite(coords.x)&&Number.isFinite(coords.y),'Unity control coordinates must be finite');
     await page.mouse.click(coords.x,coords.y);
   };
   await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
+  const settingsPage=async n=>page.waitForFunction(value=>document.documentElement.dataset.loboScene==='night-settings'&&document.documentElement.dataset.loboControlPage===String(value),n,{timeout:90000});
+  await clickVisible('loboSettings');await settingsPage(0);
+  await clickVisible('loboAudio');await settingsPage(1);
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboControlAspect)<.8,{},{timeout:90000});
+  await page.screenshot({path:'/tmp/lobo-settings-portrait.png',timeout:60000});
+  await clickVisible('loboData');await settingsPage(3);
+  await clickVisible('loboBack');await scene('night-home');
+  await page.setViewportSize({width:1000,height:700});
+  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboSettingsAspect)>1.1,{},{timeout:90000});
   await clickVisible();await scene('night-desk-0');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-desk-0','new game must open Studio B');
   await clickVisible();await scene('night-detail-0');
@@ -64,5 +74,5 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-lobo-failed'),null,'Portrait resize triggered a runtime failure');
   assert.deepEqual(errors,[],'Portrait resize raised errors');
   await page.screenshot({path:process.env.LOBO_SMOKE_SCREENSHOT||'/tmp/lobo-startup.png',timeout:60000});
-  console.log('Actual Chromium WebGL: home, new game and recorder inspection successful; no exception dialogs or page errors.');
+  console.log('Actual Chromium WebGL: settings, audio/data tabs, portrait resize, new game and recorder successful; no exception dialogs or page errors.');
 } finally { await browser?.close(); await new Promise(r=>server.close(r)); }

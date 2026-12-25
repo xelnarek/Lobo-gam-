@@ -17,7 +17,7 @@ namespace Lobo.UnityRuntime
         private int _item,_first=-1,_person,_reason;
         private int _nightToolChoice=-1;
         private readonly Button[] _nightToolTags=new Button[3];
-        private Button _nightStartControl;
+        private Button _nightStartControl,_nightSettingsControl;
         private string _nightPublishedState="";
         private string _reply="";
         private static Color Ink => new Color(.028f,.055f,.092f,.95f);
@@ -28,15 +28,17 @@ namespace Lobo.UnityRuntime
 
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboDeviceVoice(string line,float volume,float speed);
+        private static extern void LoboDeviceVoice(string line,float volume,float speed,int allowNetwork);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern int LoboDeviceVoiceStatus(int allowNetwork);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebSceneReady(string state,float x,float y);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebSettingsTarget(float x,float y,float aspect);
         #endif
 
         private void NightVoice(string line="")
         {
             #if UNITY_WEBGL && !UNITY_EDITOR
-            LoboDeviceVoice(NarrationAllowed()?line:"",_narrationVolume,_settings.speechRate);
+            LoboDeviceVoice(NarrationAllowed()?line:"",_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
             #endif
         }
 
@@ -219,14 +221,14 @@ namespace Lobo.UnityRuntime
             NightButton(team,"Multiplayer",()=>NightExit(3));
             var options=NightRow(col);
             NightButton(options,"Profil",()=>NightExit(4));
-            NightButton(options,"Ustawienia",()=>NightExit(5));
+            _nightSettingsControl=NightButton(options,"Ustawienia",()=>NightExit(5));
             CinematicReveal(col,"air");
         }
 
         private void DrawNight()
         {
             _root.Clear();
-            _nightStartControl=null;_nightPublishedState="";
+            _nightStartControl=null;_nightSettingsControl=null;_nightPublishedState="";
             _body=null; _mast=_menuNav=_menuFooter=_gameNav=_tourBar=null;
             _tourButton=null;
             _grab=-1;
@@ -423,6 +425,7 @@ namespace Lobo.UnityRuntime
                 // NaN fails every positive range test, unlike negative comparisons.
                 if(!(x>0 && x<1 && y>0 && y<1))return;
             }
+            if(_page==NightPage.Home){var settings=ControlTarget(_nightSettingsControl);if(settings.x<=0)return;LoboWebSettingsTarget(settings.x,settings.y,NW/Mathf.Max(1,NH));}
             _nightPublishedState=state;LoboWebSceneReady(state,x,y);
             #endif
         }

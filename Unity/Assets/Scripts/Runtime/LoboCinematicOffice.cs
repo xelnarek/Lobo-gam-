@@ -57,7 +57,8 @@ namespace Lobo.UnityRuntime
             if(_caseData==null || _showSecret || _ballotOpen)return;
             bool vercel=UsesVercelNarration();
             bool prepared=_narrationCase==_caseData.gameId && _tts!=null && _tts.HasPreparedClip(_narrationResource,_narrationText);
-            if(vercel && !prepared && _fileTab!=0 && _screen!="finale")return;
+            // The current public line is replayable on any tab, not just Akta.
+            if(vercel && !prepared && (string.IsNullOrWhiteSpace(_narrationText)||_narrationCase!=_caseData.gameId))return;
             if(!vercel && string.IsNullOrWhiteSpace(_narrationText))return;
             var panel=new VisualElement();
             panel.style.flexDirection=FlexDirection.Row;
@@ -87,8 +88,8 @@ namespace Lobo.UnityRuntime
                 replay.style.minHeight=44;
                 replay.SetEnabled(voiceActive);
                 Action(panel,voiceActive?"TYLKO NAPISY":"WŁĄCZ LEKTORA",()=>{
-                    _settings.subtitlesOnly=!_settings.subtitlesOnly;
-                    if(_settings.subtitlesOnly){_tts.Stop();NightVoice();}
+                    if(voiceActive){_settings.subtitlesOnly=true;_tts.Stop();NightVoice();}
+                    else {_settings.audioEnabled=true;_settings.subtitlesOnly=false;PlayerPrefs.SetInt("lobo.voice",1);}
                     PlayerPrefs.SetInt("lobo.captions",_settings.subtitlesOnly?1:0);
                     PlayerPrefs.Save();
                     if(!_settings.subtitlesOnly)ReplayCurrentNarration();

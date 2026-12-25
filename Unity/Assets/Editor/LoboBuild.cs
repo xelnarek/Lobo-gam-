@@ -119,12 +119,13 @@ namespace Lobo.UnityEditor
             string css = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "Player.css.txt"));
             string resolutionJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerResolution.js.txt"));
             string inviteJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerInvite.js.txt"));
+            string voiceJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerVoice.js.txt"));
             if (!html.Contains("var script = document.createElement"))
                 throw new BuildFailedException("Unexpected Unity loader initialization");
             html = html.Replace("</head>", "<style>" + css + "</style></head>")
                 .Replace("en-us", "pl")
                 .Replace("var script = document.createElement",
-                    resolutionJs + "\n" + inviteJs + "\nconfig.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
+                    resolutionJs + "\n" + inviteJs + "\n" + voiceJs + "\nconfig.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
             // Keep the failure visible and retryable; never clear player saves.
             string recoveryJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerRecovery.js.txt"));
             if (!html.Contains("}).then((unityInstance) => {") || !html.Contains("alert(message);"))

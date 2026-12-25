@@ -16,6 +16,7 @@ on:
       - "src/**"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
+      - "scripts/verify-unity-voice.test.mjs"
       - "scripts/smoke-unity-browser.mjs"
       - "scripts/vercel-unity/**"
       - "cloudflare/**"
@@ -37,6 +38,7 @@ on:
       - "src/**"
       - "scripts/prepare-unity-webgl.mjs"
       - "scripts/verify-unity-hosting.test.mjs"
+      - "scripts/verify-unity-voice.test.mjs"
       - "scripts/smoke-unity-browser.mjs"
       - "scripts/vercel-unity/**"
       - "cloudflare/**"
@@ -65,7 +67,7 @@ jobs:
           lfs: true
 
       - name: Test WebGL deployment validation
-        run: node --test scripts/verify-unity-hosting.test.mjs
+        run: node --test scripts/verify-unity-hosting.test.mjs scripts/verify-unity-voice.test.mjs
 
       - name: Check required repository secrets
         env:

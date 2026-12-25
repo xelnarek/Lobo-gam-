@@ -146,6 +146,7 @@ namespace Lobo.UnityRuntime
             }
 
             _settings.audioEnabled = PlayerPrefs.GetInt("lobo.voice",1)==1;
+            _networkPolishVoice=PlayerPrefs.GetInt("lobo.voice_network",0)==1;
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
             _settings.speechRate = Mathf.Clamp(PlayerPrefs.GetFloat("lobo.narration_rate",1f),.75f,1.35f);
             _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
@@ -440,7 +441,8 @@ namespace Lobo.UnityRuntime
             }
 
             var brandWrap = new VisualElement();
-            if (_screen=="menu" && !_busy) NightButton(top,"Menu",NightHome).style.flexGrow=0;
+            _controlBackButton=null;
+            if (_screen=="menu" && !_busy){var back=NightButton(top,"Menu",NightHome);back.style.flexGrow=0;if(_menuSection==5)_controlBackButton=back;}
             var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  ŚLEDZTWO");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = Gold;
@@ -642,11 +644,11 @@ namespace Lobo.UnityRuntime
             _screen = "menu";
             SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
-            if (!_busy && _menuSection==0)
+            if(!_busy)DrawUnifiedSubmenu(body);
+            if(_menuSection==5 && !_busy)
             {
-                var shortcuts=NightRow(body);
-                NightButton(shortcuts,"Scenariusze",()=>SelectMenuSection(1));
-                NightButton(shortcuts,"Profil",()=>SelectMenuSection(4));
+                if(!string.IsNullOrEmpty(_status))Text(body,_status,13,false,Ice);
+                DrawMenuSettings(body);return;
             }
             var marquee = Surface(body);
 
@@ -767,128 +769,7 @@ namespace Lobo.UnityRuntime
             FrameOffice();
         }
 
-        private void DrawMenuSettings(VisualElement body)
-        {
-            var settingsCard = Surface(body, "Narracja i trudność");
-            settingsCard.SetEnabled(!_busy);
-            var narrators = new List<string> { "Noir", "Kronikarz", "Reporter", "Przyrodniczy", "Wujek" };
-            var narratorIds = new[] { "noir", "kronikarz", "reporter", "przyrodniczy", "wujek" };
-            int narratorIndex = Math.Max(0, Array.IndexOf(narratorIds, _narrator));
-            var narrator = new DropdownField("Narrator", narrators, narratorIndex);
-            narrator.style.marginBottom = 10f;
-            narrator.RegisterValueChangedCallback(evt =>
-            {
-                int index = narrators.IndexOf(evt.newValue);
-                if (index >= 0) _narrator = narratorIds[index];
-            });
-            settingsCard.Add(narrator);
-            if(UsesVercelNarration()) {
-                narrator.SetEnabled(false);
-                Text(settingsCard,"Gra wybiera nagranie lub lokalny polski głos urządzenia.",13,false,_muted);
-            }
-
-            var intensity = new Slider("Intensywność", 1f, 4f);
-            intensity.value = _settings.intensity;
-            intensity.showInputField = true;
-            intensity.style.marginBottom = 8f;
-            intensity.RegisterValueChangedCallback(evt => _settings.intensity = Mathf.Clamp(Mathf.RoundToInt(evt.newValue), 1, 4));
-            settingsCard.Add(intensity);
-
-            settingsCard=Surface(body,"Dźwięk i napisy");
-
-            bool recorded=UsesVercelNarration();
-            var audioToggle = new Toggle(recorded?"Lektor po polsku":"Lektor AI — narracja po polsku");
-            audioToggle.value = _settings.audioEnabled;
-            audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; PlayerPrefs.SetInt("lobo.voice",evt.newValue?1:0); PlayerPrefs.Save(); if (!evt.newValue) { _tts.Stop(); NightVoice(); } });
-            settingsCard.Add(audioToggle);
-            if(recorded) Text(settingsCard,_tts!=null && _tts.PreparedNarrationAvailable
-                ?"Nagrania dostępne w wybranych aktach. Inne teksty pozostają w napisach."
-                :"Bez lokalnego polskiego głosu pozostają napisy. Gra nie wysyła tekstu do płatnej usługi.",13,false,_muted);
-
-            var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
-            subtitleToggle.value = _settings.subtitlesOnly;
-            subtitleToggle.RegisterValueChangedCallback(evt => {
-                _settings.subtitlesOnly = evt.newValue;
-                if (evt.newValue) _tts.Stop();
-                PlayerPrefs.SetInt("lobo.captions",evt.newValue ? 1 : 0);
-                PlayerPrefs.Save();
-            });
-            settingsCard.Add(subtitleToggle);
-
-            var voiceVolume = new Slider("Głośność lektora", 0f, 1f);
-            voiceVolume.value = _narrationVolume;
-            voiceVolume.RegisterValueChangedCallback(evt => {
-                _narrationVolume=evt.newValue;
-                _tts?.ApplyPlaybackSettings(_narrationVolume,_settings.speechRate);
-                PlayerPrefs.SetFloat("lobo.narration_vol",_narrationVolume);
-                PlayerPrefs.Save();
-            });
-            settingsCard.Add(voiceVolume);
-            var speechRate = new Slider("Tempo lektora", .75f, 1.35f) { value = _settings.speechRate };
-            speechRate.RegisterValueChangedCallback(evt => {
-                _settings.speechRate = evt.newValue;
-                _tts?.ApplyPlaybackSettings(_narrationVolume,_settings.speechRate);
-                PlayerPrefs.SetFloat("lobo.narration_rate",_settings.speechRate);
-                PlayerPrefs.Save();
-            });
-            settingsCard.Add(speechRate);
-
-            settingsCard=Surface(body,"Dostępność");
-            var still = new Toggle("Ogranicz ruch i migotanie") { value = _motionReduced };
-            still.RegisterValueChangedCallback(evt => {
-                _motionReduced = evt.newValue;
-                PlayerPrefs.SetInt("lobo.still", _motionReduced ? 1 : 0);
-                PlayerPrefs.Save();
-                ApplyGraphics();
-            });
-            settingsCard.Add(still);
-            settingsCard=Surface(body,"Efekty dźwiękowe");
-            var sfxToggle = new Toggle("Efekty dźwiękowe (maszyna, stempel, bicie serca)") { value = _sfxEnabled };
-            sfxToggle.RegisterValueChangedCallback(evt =>
-            {
-                _sfxEnabled = evt.newValue;
-                PlayerPrefs.SetInt("lobo.sfx", _sfxEnabled ? 1 : 0);
-                PlayerPrefs.Save();
-                UpdateAudioConfig();
-                if (_sfxEnabled) _audio?.PlayStamp();
-            });
-            settingsCard.Add(sfxToggle);
-
-            var sfxVol = new Slider("Głośność efektów SFX", 0f, 1f) { value = _settings.sfxVolume };
-            sfxVol.RegisterValueChangedCallback(evt =>
-            {
-                _settings.sfxVolume = evt.newValue;
-                PlayerPrefs.SetFloat("lobo.sfx_vol", _settings.sfxVolume);
-                PlayerPrefs.Save();
-                UpdateAudioConfig();
-            });
-            settingsCard.Add(sfxVol);
-
-            settingsCard=Surface(body,"Pass & Play");
-            var timerLabels = new List<string> { "Bez limitu", "30 sekund", "60 sekund", "90 sekund" };
-            int timerIdx = Math.Max(0, Array.IndexOf(LoboClientRules.VoteTimerPresets, _voteTimerPresetSeconds));
-            var voteTimer = new DropdownField("Zegar głosu (Pass & Play)", timerLabels, timerIdx);
-            voteTimer.RegisterValueChangedCallback(evt =>
-            {
-                int idx = timerLabels.IndexOf(evt.newValue);
-                if (idx >= 0)
-                {
-                    _voteTimerPresetSeconds = LoboClientRules.VoteTimerPresets[idx];
-                    PlayerPrefs.SetInt("lobo.vote_timer", _voteTimerPresetSeconds);
-                    PlayerPrefs.Save();
-                }
-            });
-            settingsCard.Add(voteTimer);
-
-            var sabotageToggle = new Toggle("Cichy sabotaż w Pass & Play") { value = _settings.mechanics.silentSabotage };
-            sabotageToggle.RegisterValueChangedCallback(evt => _settings.mechanics.silentSabotage = evt.newValue);
-            settingsCard.Add(sabotageToggle);
-
-            DrawGraphicsSettings(Surface(body,"Grafika i wydajność"));
-            foreach(var field in body.Query<DropdownField>().ToList())StyleRebornField(field);
-            foreach(var field in body.Query<Slider>().ToList())StyleRebornField(field);
-            foreach(var field in body.Query<Toggle>().ToList())StyleRebornField(field);
-        }
+        private void DrawMenuSettings(VisualElement body) => DrawControlCenter(body);
 
         private void StyleRebornField<T>(BaseField<T> field)
         {

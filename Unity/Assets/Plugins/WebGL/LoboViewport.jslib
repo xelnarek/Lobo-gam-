@@ -1,23 +1,19 @@
 mergeInto(LibraryManager.library, {
+  LoboWebControlCenterReady: function(page,ax,ay,dx,dy,bx,by,aspect) {
+    var d=document.documentElement.dataset;d.loboAudioX=String(ax);d.loboAudioY=String(ay);d.loboDataX=String(dx);d.loboDataY=String(dy);d.loboBackX=String(bx);d.loboBackY=String(by);d.loboControlAspect=String(aspect);d.loboControlPage=String(page);d.loboScene='night-settings';
+  },
+  LoboWebSettingsTarget: function(x,y,aspect) { var d=document.documentElement.dataset;d.loboSettingsX=String(x);d.loboSettingsY=String(y);d.loboSettingsAspect=String(aspect); },
   LoboWebSceneReady: function(state,x,y) {
     var root=document.documentElement;
     root.dataset.loboVisibleX=String(x);
     root.dataset.loboVisibleY=String(y);
     root.dataset.loboScene=UTF8ToString(state);
   },
-  LoboDeviceVoice: function (ptr, volume, speed) {
-    try {
-      var voice = window.speechSynthesis;
-      if (!voice) return;
-      voice.cancel();
-      var text = UTF8ToString(ptr);
-      if (!text || !volume) return;
-      var polish = voice.getVoices().find(function(v){ return v.localService && /^pl(-|$)/i.test(v.lang); });
-      if (!polish) return;
-      var line = new SpeechSynthesisUtterance(text);
-      line.voice = polish; line.lang = "pl-PL"; line.volume = volume; line.rate = speed;
-      voice.speak(line);
-    } catch (_) {}
+  LoboDeviceVoice: function (ptr, volume, speed, allowNetwork) {
+    try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,!!allowNetwork); } catch (_) {}
+  },
+  LoboDeviceVoiceStatus: function (allowNetwork) {
+    try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }
   },
   LoboWebRenderScale: function () {
     return window.loboRenderScale || 1;
