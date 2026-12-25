@@ -116,7 +116,7 @@ try {
   touch.on('pageerror',e=>touchErrors.push(String(e)));
   touch.on('dialog',async d=>{touchErrors.push(d.message());await d.dismiss();});
   await touch.goto(`http://127.0.0.1:${server.address().port}/unity/index.html?mode=adventure`,{timeout:120000});
-  const waitTouch=async name=>touch.waitForFunction(value=>document.documentElement.dataset.loboScene===value,name,{timeout:180000});
+  const waitTouch=async (name,timeout=180000)=>touch.waitForFunction(value=>document.documentElement.dataset.loboScene===value,name,{timeout});
   const tap=async(prefix='loboVisible')=>{
     await touch.waitForFunction(key=>{
       const d=document.documentElement.dataset,x=Number(d[key+'X']),y=Number(d[key+'Y']);
@@ -130,7 +130,14 @@ try {
   };
   await waitTouch('adventure-menu'); // direct link must open only the independent product
   await tap('loboAdventureStart');await waitTouch('adventure-intro');
-  await tap();await waitTouch('adventure-active');
+  // Give UI Toolkit a full layout frame, then preserve a screenshot and the
+  // actual skip target before sending a real Android touch.
+  await touch.waitForTimeout(500);
+  const introTarget=await touch.evaluate(()=>{const d=document.documentElement.dataset,c=document.querySelector('#unity-canvas').getBoundingClientRect();return {x:Number(d.loboVisibleX),y:Number(d.loboVisibleY),width:c.width,height:c.height,prepared:d.loboIntroPrepared};});
+  console.log('Android intro skip target:',JSON.stringify(introTarget));
+  await touch.screenshot({path:'/tmp/lobo-adventure-mobile-intro.png',timeout:60000});
+  await tap();
+  await waitTouch('adventure-active',30000);
   await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTouch==='1'&&Number(document.documentElement.dataset.loboAdventureMoveRadius)>0,{},{timeout:20000});
   const cdp=await touch.context().newCDPSession(touch);
   const stick=async kind=>touch.evaluate(k=>{
