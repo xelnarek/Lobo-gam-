@@ -112,6 +112,10 @@ namespace Lobo.UnityEditor
 
             // The /unity rewrite has no trailing slash. Resolve Build and
             // TemplateData relative to the player directory on both URLs.
+            long payload=0;
+            foreach(string file in Directory.GetFiles(outputPath,"*.data",SearchOption.AllDirectories))payload+=new FileInfo(file).Length;
+            if(payload==0 || payload>30L*1024*1024)throw new BuildFailedException("Unity data outside 1–30 MiB budget: "+payload);
+            Debug.Log("LOBO data bytes: "+payload);
             string index = Path.Combine(outputPath, "index.html");
             string html = File.ReadAllText(index);
             if (!html.Contains("<head>"))
