@@ -264,6 +264,7 @@ namespace Lobo.UnityRuntime
             }
 
             _adventureYaw = _adventureProgress.playerYaw;
+            _adventureVerticalVelocity = 0f;
             _adventurePitch = 13f;
             _adventureFrequency = 94f;
             _adventureFlashlightOn = true;
@@ -280,6 +281,8 @@ namespace Lobo.UnityRuntime
             RenderSettings.ambientLight = new Color(.15f, .16f, .17f);
 
             BuildAdventureWorld();
+            if (_adventureProgress.entryOpened && _adventureEntryDoor != null)
+                _adventureEntryDoor.SetActive(false);
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             BuildAdventureHud();
             _adventureActive = true;
@@ -749,6 +752,7 @@ namespace Lobo.UnityRuntime
             switch (id)
             {
                 case "entry-door":
+                    _adventureProgress.entryOpened = true;
                     if (_adventureEntryDoor != null) _adventureEntryDoor.SetActive(false);
                     SetAdventureStatus("Drzwi ustąpiły. W środku czuć kurz i ozon.");
                     break;
