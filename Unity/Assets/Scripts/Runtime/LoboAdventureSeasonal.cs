@@ -162,11 +162,9 @@ namespace Lobo.UnityRuntime
             }
             _holidayTreeLight = AddSeasonalPointLight(tree+Vector3.up*1.45f,new Color(1f,.68f,.35f),.12f,6f);
             SeasonalSign("CHOINKA WSPÓLNOTY  /  WNIOSEK 24-B",tree+new Vector3(0,2.68f,.02f),.07f,0);
-            var treeTarget = SeasonalPart("Choinka / skrzynka sterująca",tree+new Vector3(.62f,.52f,.18f),
-                new Vector3(.32f,.48f,.25f),new Color(.22f,.28f,.29f));
-            var treeInteract = treeTarget.AddComponent<LoboAdventureInteractable>();
-            treeInteract.Id="estate-holiday-tree";
-            treeInteract.Prompt="Sprawdź, dlaczego choinka wspólnoty nie świeci.";
+            var treeTarget = AdventureTarget("Choinka / skrzynka sterująca","estate-holiday-tree",
+                "Sprawdź, dlaczego choinka wspólnoty nie świeci.",
+                tree+new Vector3(.62f,.52f,.18f),new Vector3(.32f,.48f,.25f),new Color(.22f,.28f,.29f));
             var cord = SeasonalPart("Przedłużacz / zwinięty kabel",new Vector3(10.0f,.12f,-63.35f),
                 new Vector3(.52f,.08f,.20f),new Color(.12f,.14f,.15f),PrimitiveType.Cylinder);
             cord.transform.localRotation=Quaternion.Euler(0,0,90);
