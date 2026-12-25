@@ -1,4 +1,4 @@
-name: LOBO Unity WebGL for Vercel
+name: LOBO Unity WebGL build artifact
 
 on:
   push:
