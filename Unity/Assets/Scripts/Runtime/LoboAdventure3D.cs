@@ -365,6 +365,8 @@ namespace Lobo.UnityRuntime
                 return;
             }
 
+            // The menu set is only a backdrop. Release its models before creating the playable world.
+            ClearAdventureMenuScene();
             _tts?.Stop();
             _audio?.StopAll();
             ReleaseFieldScene();
