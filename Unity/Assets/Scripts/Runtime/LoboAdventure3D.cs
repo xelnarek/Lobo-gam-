@@ -210,53 +210,16 @@ namespace Lobo.UnityRuntime
 
         private void DrawAdventureEntry(VisualElement parent)
         {
-            var card=Surface(parent);
-            card.style.borderTopColor=Ice;
-            var skyline=new VisualElement{pickingMode=PickingMode.Ignore};
-            skyline.style.overflow=Overflow.Hidden;skyline.style.flexShrink=0;
-            skyline.style.backgroundColor=new Color(.067f,.137f,.196f);
-            skyline.style.marginBottom=8;
-            skyline.generateVisualContent+=ctx=>{
-                float w=skyline.contentRect.width,h=skyline.contentRect.height;
-                if(w<1 || h<1)return;
-                var pen=ctx.painter2D;
-                void RectFill(float x,float y,float a,float b,Color tint){
-                    pen.fillColor=tint;pen.BeginPath();pen.MoveTo(new Vector2(x,y));
-                    pen.LineTo(new Vector2(x+a,y));pen.LineTo(new Vector2(x+a,y+b));
-                    pen.LineTo(new Vector2(x,y+b));pen.ClosePath();pen.Fill();
-                }
-                var moon=new Vector2(w*.81f,h*.31f);
-                pen.fillColor=Gold;pen.BeginPath();pen.Arc(moon,h*.17f,0f,360f);pen.Fill();
-                var dark=new Color(.02f,.046f,.078f);
-                var dusk=new Color(.10f,.20f,.265f);
-                for(int i=0;i<10;i++){
-                    float y=h*(.34f+((i*7)%5)*.10f);
-                    RectFill(i*w*.1f,y,w*.1f+1,h-y,dusk);
-                }
-                for(int i=0;i<7;i++){
-                    float x=w*i/7f,span=w/7f;
-                    float y=h*(i==6?.29f:i==4?.47f:.62f+(i%3)*.10f);
-                    RectFill(x,y,span+1,h-y,dark);
-                    RectFill(x+span*.2f,y-4,span*.21f,4,dark);
-                    for(int j=0;j<5;j++)for(int k=0;k<8;k++){
-                        if(y+10+k*9>h || (i*3+j*13+k*7)%5>1)continue;
-                        RectFill(x+span*(.07f+.18f*j),y+6+k*9,span*.081f,3.8f,
-                            (k+i+j)%3==0?Gold:new Color(.24f,.52f,.59f));
-                    }
-                }
-                RectFill(w*.915f,h*.08f,1.5f,h*.23f,dark);
-                RectFill(w*.887f,h*.12f,w*.056f,1.5f,dark);
-            };
-            card.Add(skyline);
-            var stamp=Text(skyline,"WROCŁAW    /    21:15",13,true,Color.white);
-            stamp.style.position=Position.Absolute;stamp.style.left=10;stamp.style.top=7;
+            // The empty stage exposes the actual animated Unity office behind the UI.
+            var stage=new VisualElement{pickingMode=PickingMode.Ignore};
+            stage.style.flexShrink=0;stage.style.height=180;parent.Add(stage);
+            var card=Surface(parent);card.style.borderTopColor=Ice;
+            card.style.backgroundColor=new Color(.025f,.045f,.065f,.92f);
             var title=Text(card,"Dwie godziny po bułkach",24,true,Gold);
             parent.RegisterCallback<GeometryChangedEvent>(e=>{
-                float h=e.newRect.height;
-                skyline.style.height=h<365?56:h<510?86:146;
+                stage.style.height=e.newRect.height<400?80:e.newRect.height<560?120:200;
                 title.style.fontSize=e.newRect.width<425?21:30;
             });
-            skyline.style.height=86;
             Text(card,
                 "Piotr wyszedł po chleb. Dwie godziny później pod drzwiami leży lista zakupów. Jeszcze ciepła.",
                 14, false, _paper);
@@ -286,14 +249,21 @@ namespace Lobo.UnityRuntime
                     Text(card, "Zapis: " + LoboAdventureRules.Objective(saved), 12, false, _muted);
                 }
                 var graphics=new VisualElement();
-                var quality=AdventureAction(card,"GRAFIKA   +",()=>{
+                var quality=AdventureAction(card,"OPCJE GRY   +",()=>{
                     bool show=graphics.style.display.value!=DisplayStyle.Flex;
                     graphics.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
                 });
                 quality.style.marginTop=6;quality.style.minHeight=42;
                 graphics.style.display=DisplayStyle.None;
-                graphics.RegisterCallback<GeometryChangedEvent>(_=>quality.text=graphics.style.display.value==DisplayStyle.Flex?"GRAFIKA   −":"GRAFIKA   +");
+                graphics.RegisterCallback<GeometryChangedEvent>(_=>quality.text=graphics.style.display.value==DisplayStyle.Flex?"OPCJE GRY   −":"OPCJE GRY   +");
                 card.Add(graphics);
+                OptionSwitch(graphics,"Dźwięk efektów",_sfxEnabled,on=>{
+                    _sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();
+                });
+                OptionSwitch(graphics,"Tylko napisy",_settings.subtitlesOnly,on=>{
+                    _settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();
+                    if(on){_tts?.Stop();NightVoice();}
+                });
                 OptionChoices(graphics,"Jakość przygody",new[]{"Niskie","Średnie","Wysokie","Ultra"},
                     Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3),
                     i=>{PlayerPrefs.SetInt("lobo.adventure.graphics",i);PlayerPrefs.Save();},
