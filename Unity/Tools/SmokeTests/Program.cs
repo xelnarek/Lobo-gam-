@@ -269,3 +269,24 @@ Check(LoboSaveStore.CanResume(labSave) && labSave.schemaVersion == 4 && labSave.
 labSave.uvScannedEvidence = new[] { "e1" };
 Check(!LoboSaveStore.CanResume(labSave), "tampering with UV scanned evidence invalidates checksum");
 
+
+Check(LoboFieldRules.CanEnter("solo_noir", true, false, false, false, false, false), "field exploration works for local solo noir");
+Check(!LoboFieldRules.CanEnter("solo_action", true, false, false, false, false, false), "field exploration cannot interrupt other mode");
+Check(!LoboFieldRules.CanEnter("solo_noir", true, true, false, false, false, false), "field exploration cannot open during busy request");
+Check(!LoboFieldRules.CanEnter("solo_noir", true, false, true, false, false, false), "field exploration blocks private envelopes");
+Check(!LoboFieldRules.CanEnter("solo_noir", true, false, false, true, false, false), "field exploration blocks private ballot");
+Check(!LoboFieldRules.CanEnter("solo_noir", true, false, false, false, true, false), "field exploration blocks intro");
+Check(!LoboFieldRules.CanEnter("solo_noir", true, false, false, false, false, true), "field exploration blocks failed investigation");
+Check(!LoboFieldRules.CanEnter("solo_noir", false, false, false, false, false, false), "field exploration requires case");
+Check(LoboFieldRules.StateOf("e1", false, 1, 1, false, false, 2) == LoboFieldEvidenceState.Ready, "field evidence available");
+Check(LoboFieldRules.StateOf("e1", false, 2, 1, false, false, 2) == LoboFieldEvidenceState.Locked, "field evidence respects unlock round");
+Check(LoboFieldRules.StateOf("e1", true, 1, 1, true, false, 2) == LoboFieldEvidenceState.Lost, "burned evidence cannot be reused");
+Check(LoboFieldRules.StateOf("e1", false, 1, 1, true, true, 2) == LoboFieldEvidenceState.Lost, "burned IDs override revealed state");
+Check(LoboFieldRules.StateOf("e1", false, 1, 1, true, false, 0) == LoboFieldEvidenceState.Collected, "already revealed evidence remains reviewable with no budget");
+Check(LoboFieldRules.StateOf("e1", false, 1, 1, false, false, 0) == LoboFieldEvidenceState.NoActions, "field evidence cannot bypass budget");
+Check(LoboFieldRules.StateOf("", false, 1, 1, false, false, 4) == LoboFieldEvidenceState.Lost, "empty evidence ID is unavailable");
+Check(LoboFieldRules.PageCount(7)==2 && LoboFieldRules.PageCount(0)==1, "field paging never hides later evidence");
+Check(LoboFieldRules.ClampPage(99,7)==1 && LoboFieldRules.ClampPage(-1,7)==0, "field paging clamps invalid pages");
+Check(LoboFieldRules.Cost(LoboFieldEvidenceState.Ready)==1 && LoboFieldRules.Cost(LoboFieldEvidenceState.Collected)==0, "field and dossier costs agree");
+Check(LoboFieldRules.Cost(LoboFieldEvidenceState.NoActions)==-1 && LoboFieldRules.Cost(LoboFieldEvidenceState.Lost)==-1, "blocked field evidence cannot consume actions");
+Check(LoboFieldRules.DispatchLine(LoboFieldEvidenceState.Ready).Contains("papier", StringComparison.OrdinalIgnoreCase), "dark humor is about paperwork, not clue facts");
