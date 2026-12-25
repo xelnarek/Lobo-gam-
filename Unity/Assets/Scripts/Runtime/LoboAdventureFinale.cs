@@ -151,10 +151,10 @@ namespace Lobo.UnityRuntime
             if(!LoboAdventureRules.StartFinale(_adventureProgress))return;
             _adventureModal?.RemoveFromHierarchy();_adventureModal=null;_adventureEnding=_adventureRadioOpen=false;
             NightVoice();ResetAdventureTouch();
-            // The camera is under the player, and the dog is its own root child.
+            // The camera rig, Joanna and Kluska are separate children of the world.
             // Retire old geometry, triggers, lights and characters as a group.
             foreach(Transform child in _adventureRoot.transform)
-                if(child.gameObject!=_adventurePlayer && child.gameObject!=_adventureKluska){
+                if(child.gameObject!=_adventurePlayer && child.gameObject!=_adventureKluska && child.gameObject!=_adventureCameraRig){
                     child.gameObject.SetActive(false);Destroy(child.gameObject);
                 }
             _shutter=null;
@@ -216,13 +216,23 @@ namespace Lobo.UnityRuntime
             }
             if(id=="office-piotr"){
                 if(!_adventureProgress.finaleGateOpened){SetAdventureStatus("Najpierw otwórz bramkę.");return true;}
-                OpenEstateDialogue("Piotr","Asia! Obiecuję, że wyszedłem po bułki. Pani w kasie powiedziała, że promocja zawiera godzinę gratis. Nie doczytałem regulaminu.",
+                if(!_adventureProgress.metPiotr&&_estateActors.TryGetValue(id,out var piotr)){
+                    _adventureProgress.metPiotr=true;
+                    StartInterlude(Interlude.Reunion,piotr.root.transform);
+                }else OpenPiotrChoice();
+                return true;
+            }
+            return true;
+        }
+
+        private void OpenPiotrChoice()
+        {
+                string story=_adventureProgress.letterStage==2?"Halina czytała ten list przez domofon. Tu było słychać każde słowo.":_adventureProgress.whistlerEaten?"Kluska ma taką minę, jakby wiedziała, po co to wszystko. Też chciałbym wiedzieć.":"Na paragonie napisali „godzina gratis”. Tylko nie dopisali, że dla nich.";
+                OpenEstateDialogue("Piotr",story+" Co robimy z raportem?",
                     new[]{"Ujawnijmy raport mieszkańcom.","Wracamy do domu, akta zachowamy dla siebie."},choice=>{
                     if(!LoboAdventureRules.FinishFinale(_adventureProgress,choice+1))return false;
                     _adventureHud.schedule.Execute(ShowCampaignEnding).StartingIn(350);return true;
-                });return true;
-            }
-            return true;
+                });
         }
 
         private void ShowCampaignEnding()

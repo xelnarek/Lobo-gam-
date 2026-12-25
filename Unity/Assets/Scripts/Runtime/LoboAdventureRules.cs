@@ -57,6 +57,8 @@ namespace Lobo.UnityRuntime
         public bool tomaszQuestStarted;
         public bool tomaszQuestDone;
         public bool courierStamped;
+        public bool whistlerEaten, trackingLetter, metPiotr;
+        public int letterStage;
         public bool trackingList;
         public int releasedMask;
         public int neighborhoodClues;
@@ -83,6 +85,79 @@ namespace Lobo.UnityRuntime
     public static class LoboAdventureRules
     {
         public const string SaveKey = "lobo.adventure.v1";
+        // A bounded, incremental search on the flat estate. Only test edges as needed.
+        // Coordinates are relative to the dog's actual starting point, in 65 cm steps.
+        public sealed class ScentPath
+        {
+            private readonly System.Collections.Generic.SortedSet<(int score,int rank,int x,int z)> open=new System.Collections.Generic.SortedSet<(int,int,int,int)>();
+            private readonly System.Collections.Generic.Dictionary<(int,int),int> cost=new System.Collections.Generic.Dictionary<(int,int),int>();
+            private readonly System.Collections.Generic.Dictionary<(int,int),(int,int)> parent=new System.Collections.Generic.Dictionary<(int,int),(int,int)>();
+            public readonly System.Collections.Generic.Stack<(int x,int z)> Steps=new System.Collections.Generic.Stack<(int,int)>();
+            private int goalX,goalZ;
+            public bool Searching {get;private set;}
+            public void Reset(){
+                open.Clear();cost.Clear();parent.Clear();Steps.Clear();Searching=false;
+            }
+            public void Begin(int x,int z){
+                Reset();goalX=x;goalZ=z;Searching=true;
+                open.Add((0,0,0,0));cost[(0,0)]=0;
+            }
+            public void Advance(Func<int,int,int,int,bool> passable,int budget){
+                while(Searching && budget-->0){
+                    if(open.Count==0 || cost.Count>6400){Searching=false;return;}
+                    var n=open.Min;open.Remove(n);
+                    var cell=(n.x,n.z);
+                    if(n.rank!=0 && cost[cell]+n.rank!=n.score)continue;
+                    if(Math.Abs(n.x-goalX)<=1 && Math.Abs(n.z-goalZ)<=1){
+                        while(cell!=(0,0)){Steps.Push(cell);cell=parent[cell];}
+                        Searching=false;return;
+                    }
+                    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+                        if(i==0 && j==0)continue;
+                        int x=n.x+i,z=n.z+j,g=cost[cell]+(i*j==0?10:14);
+                        if(cost.TryGetValue((x,z),out int prev)&&prev<=g)continue;
+                        if(!passable(n.x,n.z,x,z))continue;
+                        int dx=Math.Abs(x-goalX),dz=Math.Abs(z-goalZ);
+                        int h=10*Math.Max(dx,dz)+4*Math.Min(dx,dz);
+                        cost[(x,z)]=g;parent[(x,z)]=cell;
+                        open.Add((g+h,h,x,z));
+                    }
+                }
+            }
+        }
+
+        public static string ActiveScent(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted)return "";
+            if(p.trackingLetter&&p.whistlerEaten&&p.letterStage==0)return "estate-letter";
+            if(p.trackingList&&CanTrackList(p))return "estate-scent";
+            if(p.trackingIkar&&CanTrackIkar(p))return "estate-ikar-scent";
+            if(p.trackingDeposit&&CanTrackDeposit(p))return "estate-deposit-label";
+            if(p.trackingHoliday&&CanTrackHoliday(p))return "estate-holiday-cord";
+            return "";
+        }
+
+        public static void ToggleLetter(LoboAdventureProgress p){
+            if(p==null||!p.whistlerEaten||p.letterStage!=0||p.finaleStarted)return;
+            p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=false;
+            p.trackingLetter=!p.trackingLetter;
+        }
+
+        public static bool FindLetter(LoboAdventureProgress p,bool dogNear){
+            if(!dogNear||ActiveScent(p)!="estate-letter")return false;
+            p.trackingLetter=false;p.letterStage=1;return true;
+        }
+
+        public static bool DeliverLetter(LoboAdventureProgress p,bool readAloud){
+            if(p==null||p.finaleStarted||p.letterStage!=1)return false;
+            p.letterStage=readAloud?2:3;return true;
+        }
+
+        public static bool EatWhistler(LoboAdventureProgress p){
+            if(p==null || p.whistlerEaten || p.finaleStarted)return false;
+            p.whistlerEaten=true;
+            return true;
+        }
+
         public const float EstateWorldMinZ = -111.5f;
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
@@ -138,6 +213,11 @@ namespace Lobo.UnityRuntime
             BreadAsiaLine=>"Narration/Adventure/bread_asia",
             BreadShopLine=>"Narration/Adventure/bread_shop",
             BreadWatchLine=>"Narration/Adventure/bread_watch",
+            "Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę."=>"Narration/Adventure/halina_intro",
+            "Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon."=>"Narration/Adventure/halina_clue",
+            "Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna."=>"Narration/Adventure/buleczka_intro",
+            "Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał."=>"Narration/Adventure/buleczka_clue",
+            "Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja."=>"Narration/Adventure/wiesiek_clue",
             _=>""
         };
         public static bool StartBreadLead(LoboAdventureProgress p)
@@ -165,6 +245,32 @@ namespace Lobo.UnityRuntime
         {
             if(p==null || !p.estateSecretFound || p.courierStamped || p.finaleStarted || (p.defeatedMask&1)!=0)return false;
             p.courierStamped=true;return true;
+        }
+
+        // A direct HUD command becomes useful exactly when the required scarf is the last missing clue.
+        public static bool RequiredScentPending(LoboAdventureProgress p)
+            => CanTrackList(p) && p.estateInitialized && !p.finaleStarted &&
+               (p.estateClues & AllEstateClues) == (AllEstateClues & ~EstateScent);
+
+        public static bool CanApproachScent(LoboAdventureProgress p,string id)
+        {
+            if(p==null)return false;
+            if(p.finaleStarted)return id=="office-scent"&&(p.finaleClues&FinaleScent)==0;
+            return id switch {
+                "estate-scent" => CanTrackList(p),
+                "estate-ikar-scent" => CanTrackIkar(p),
+                "estate-deposit-label" => CanTrackDeposit(p)&&p.trackingDeposit,
+                "estate-holiday-cord" => CanTrackHoliday(p)&&p.trackingHoliday,
+                "estate-letter" => ActiveScent(p)==id,
+                "estate-bread-bag" => p.breadLeadStage==1,
+                "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
+                "estate-santa" => !p.santaFound,
+                "estate-carbon" => p.garageUnlocked&&!p.garageProof,
+                "fuse" => p.estateSolved&&!p.fuseCollected,
+                "maintenance-log" => p.estateSolved&&!p.maintenanceLogCollected,
+                "cassette" => p.estateSolved&&!p.cassetteCollected,
+                _ => false
+            };
         }
 
         public static bool CanTrackList(LoboAdventureProgress p)
@@ -217,6 +323,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=ikar ? CanTrackIkar(p)&&!p.trackingIkar : CanTrackList(p)&&!p.trackingList;
+            p.trackingLetter=false;
             p.trackingList=!ikar&&active;
             p.trackingIkar=ikar&&active;
             p.trackingDeposit=false;
@@ -249,7 +356,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackDeposit(p)&&!p.trackingDeposit;
-            p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;
+            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;
             p.trackingDeposit=active;return active;
         }
         public static bool RecordDepositLabel(LoboAdventureProgress p)
@@ -277,7 +384,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackHoliday(p)&&!p.trackingHoliday;
-            p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;
+            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;
             p.trackingHoliday=active;return active;
         }
         public static bool RecordHolidayCord(LoboAdventureProgress p)
@@ -400,6 +507,12 @@ namespace Lobo.UnityRuntime
         {
             var entries=new System.Collections.Generic.List<string>();
             if(progress==null)return entries.ToArray();
+            if(progress.whistlerEaten){
+                entries.Add("Kluska wygłosiła wykład. Wniosek końcowy brzmiał „hau”.");
+                if(progress.letterStage==0)entries.Add("Na kapeluszu został ślad starego atramentu. W torbie daj go Klusce do powąchania.");
+                else if(progress.letterStage==1)entries.Add("List do Haliny. Odszukaj ją przy ławce albo na Bulwarze Ikara.");
+                else entries.Add(progress.letterStage==2?"Halina przeczytała list na głos. Kluska znała ostatnie zdanie.":"Halina schowała list. Nie wszystko musi trafić do akt.");
+            }
             if((progress.estateClues&EstateList)!=0)entries.Add("Lista Piotra: chleb, mleko, ogórki. Ładowarka została w domu.");
             if((progress.estateClues&EstateHalina)!=0)entries.Add("Halina: 19:08, Piotr szedł od sklepu z torbą i rozmawiał przez telefon.");
             if((progress.estateClues&EstateReceipt)!=0)entries.Add("Paragon: 19:04, wyszedł bocznym przejściem. Telefon jeszcze działał.");
@@ -410,9 +523,9 @@ namespace Lobo.UnityRuntime
             if((progress.releasedMask&1)!=0)entries.Add("Technik odzyskał godzinę. Po raz pierwszy od trzydziestu lat poszedł do domu o czasie.");
             else if(progress.courierStamped)entries.Add("Zenek podbił paragon 0000. Oddaj go Cieniowi technika na stacji.");
             else if(progress.estateSecretFound)entries.Add("Sekret osiedla: Paragon 0000 — zakup: 1 godzina czasu. Wydano: 0 minut. Odbiór w administracji.");
-            if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel: pierwsza część numeru to 05; Piotr skierował się do garażu Michała.");
+            if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel tłumaczy, że 0,5 to pół litra czystej. Bez przecinka daje 05. Piotr poszedł do garażu.");
             if((progress.neighborhoodClues&NeighborhoodNeighbor)!=0)entries.Add("Sąsiad: zegar na skrzynce przy garażu pokazywał 17. Druga część numeru: 17.");
-            if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
+            if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw pojemność bez przecinka, potem minuty z zegara.");
             if((progress.releasedMask&2)!=0)entries.Add("Strażnik zabrał jedyną kalkę jako dowód zaległych nadgodzin.");
             else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
             for(int i=0;i<DiscoveryText.Length;i++)

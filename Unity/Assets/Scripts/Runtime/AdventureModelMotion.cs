@@ -12,7 +12,28 @@ namespace Lobo.UnityRuntime
     {
         private AnimationClip[] _clips;
         private readonly Dictionary<string,AnimationClip> _clipCache=new Dictionary<string,AnimationClip>();
-        private Transform _head,_chest;
+        private Transform _head,_chest,_dogTag,_dogHead,_bagHandle,_grip;
+        private float _talkUntil,_stride;
+        private Quaternion _beforeNod;
+        private bool _nodding;
+        // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
+        private void Update(){
+            if(_nodding&&_dogHead!=null)_dogHead.localRotation=_beforeNod;
+            _nodding=false;
+        }
+        public void SpeakFor(float seconds)=>_talkUntil=Time.unscaledTime+seconds;
+
+        public void MoveAt(float metresPerSecond,bool dog){
+            if(Time.unscaledTime<_oneShotUntil)return;
+            _stride=Mathf.MoveTowards(_stride,metresPerSecond,Time.unscaledDeltaTime*18);
+            string gait=_stride<.16f?"idle":_stride>(dog?2.75f:3.55f)?"run":"walk";
+            Locomotion(gait);
+            if(gait=="idle"||_current==null)return;
+            float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
+            float speed=Mathf.Clamp(_stride/reference,.48f,1.48f);
+            if(_graph.IsValid()&&_play.IsValid())_play.SetSpeed(speed);
+            else if(_legacy!=null&&_legacy[_current.name]!=null)_legacy[_current.name].speed=speed;
+        }
         private Quaternion _headRest,_chestRest;
         private bool _idlePose;
         private float _gestureStart=-10f,_phase;
@@ -48,6 +69,8 @@ namespace Lobo.UnityRuntime
             motion._legacy=model.GetComponentInChildren<Animation>();
             foreach(var bone in model.GetComponentsInChildren<Transform>(true))
             {
+                if(resource=="AdventureCC0/Kluska" && bone.name=="head")motion._dogHead=bone;
+                if(resource=="AdventureCC0/Piotr" && bone.name=="LeftHand")motion._grip=bone;
                 if(resource!="AdventureCC0/Kluska" && bone.name=="Head")motion._head=bone;
                 if(bone.name=="Spine02")motion._chest=bone;
                 if(bone.name.EndsWith("RightArm",StringComparison.OrdinalIgnoreCase))motion._rightArm=bone;
@@ -68,6 +91,7 @@ namespace Lobo.UnityRuntime
                        resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
             }
+            if(motion._grip!=null)motion.AddShoppingBag();
             return motion;
         }
 
@@ -307,6 +331,32 @@ namespace Lobo.UnityRuntime
             return texture;
         }
 
+        private void AddShoppingBag(){
+            // The folded kraft bag stays upright under the moving wrist.
+            _bagHandle=new GameObject("Piotr / torba z piekarni").transform;
+            _bagHandle.SetParent(transform,false);
+            var paper=new Material(Shader.Find("Standard")){color=new Color(.79f,.54f,.30f)};
+            paper.SetFloat("_Glossiness",.13f);_ownedMaterials.Add(paper);
+            var logo=new Material(paper){color=new Color(.28f,.12f,.064f)};_ownedMaterials.Add(logo);
+            var crumb=new Material(paper){color=new Color(.93f,.63f,.25f)};_ownedMaterials.Add(crumb);
+            void Part(string name,PrimitiveType type,Vector3 position,Vector3 size,Material mat,float tilt=0){
+                var go=GameObject.CreatePrimitive(type);
+                go.GetComponent<Collider>().enabled=false;UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+                go.name=name;go.transform.SetParent(_bagHandle,false);
+                go.transform.localPosition=position;go.transform.localScale=size;
+                go.transform.localRotation=Quaternion.Euler(0,0,tilt);
+                go.GetComponent<Renderer>().sharedMaterial=mat;
+            }
+            Part("Papier",PrimitiveType.Cube,new Vector3(0,-.268f,0),new Vector3(.247f,.31f,.164f),paper);
+            Part("Zakładka",PrimitiveType.Cube,new Vector3(0,-.125f,0),new Vector3(.254f,.034f,.17f),logo);
+            Part("Pieczęć piekarni",PrimitiveType.Cylinder,new Vector3(0,-.26f,.084f),new Vector3(.102f,.002f,.102f),logo);
+            _bagHandle.GetChild(2).localRotation=Quaternion.Euler(90,0,0);
+            for(int side=-1;side<=1;side+=2){
+                Part("Uchwyt",PrimitiveType.Cube,new Vector3(side*.044f,-.057f,0),new Vector3(.014f,.15f,.012f),logo,side*27f);
+                Part("Bułka",PrimitiveType.Sphere,new Vector3(side*.069f,-.119f,.023f),new Vector3(.106f,.135f,.108f),crumb,side*18f);
+            }
+        }
+
         private void AddKluskaCollar(GameObject wrapper, GameObject model)
         {
             Transform neck = FindBone(model.transform, "neck_01") ??
@@ -387,6 +437,7 @@ namespace Lobo.UnityRuntime
             ring.AddComponent<MeshRenderer>().sharedMaterial = leather;
 
             var tag = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _dogTag=tag.transform;
             tag.name = "Kluska / mosiężny medalik";
             tag.transform.SetParent(neck, false);
             tag.transform.localPosition = new Vector3(0f, -.061f / unit, .068f / unit);
@@ -579,12 +630,26 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
             }
+            if(_bagHandle!=null&&_grip!=null){
+                _bagHandle.position=_grip.position+transform.right*(-.085f)+transform.forward*.055f;
+                _bagHandle.rotation=transform.rotation*Quaternion.Euler(3*Mathf.Sin(Time.time*1.6f),0,-5);
+            }
+            if(_dogTag!=null){
+                float swingAngle=Mathf.Sin(Time.time*(5+_stride))*Mathf.Min(28,4+_stride*7);
+                _dogTag.localRotation=Quaternion.Euler(90+swingAngle,0,0);
+            }
+            if(_dogHead!=null&&Time.unscaledTime<_talkUntil){
+                float phase=Time.unscaledTime;
+                _beforeNod=_dogHead.localRotation;_nodding=true;
+                _dogHead.localRotation=_beforeNod*Quaternion.Euler(4*Mathf.Sin(phase*7),0,8*Mathf.Sin(phase*2.7f));
+            }
             if(_idlePose && _head!=null && _chest!=null){
                 float phase=Time.unscaledTime+_phase;
                 float breath=Mathf.Sin(phase*1.72f);
                 float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/1.1f);
                 float nod=Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*3f);
-                _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod,4.2f*Mathf.Sin(phase*.75f),0);
+                float speak=Time.unscaledTime<_talkUntil?1:0;
+                _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod+2.7f*speak*Mathf.Sin(phase*6),4.2f*Mathf.Sin(phase*.75f),speak*3.5f);
                 _chest.localRotation=_chestRest*Quaternion.Euler(.85f*breath+2*nod,0,0);
             }
             if(!_armOverride)return;
