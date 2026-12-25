@@ -59,3 +59,6 @@ Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844
 
 ### Korekta kompilacji Unity 6.6
 PR61: CS0619 (GetInstanceID API wycofane) i CS0136 (powtórzona nazwa zmiennej dir). Faza animacji ma teraz niezależny prosty licznik, kierunek odwrotu ma osobną nazwę. Bez zmiany logiki walki, grafiki ani budżetu; wymaga ponownego WebGL CI.
+
+### Rzeczywisty test finału 78663e1 (16:30)
+W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syntetyczny stary zapis ukończonej stacji (format odczytany z prawdziwego zapisu testowego; nie dotykano konta użytkownika). Rzeczywiste dojście, tap kwitu, rozmowa urzędniczki, odpowiedź, trop Kluski i 3/3 poszlaki potwierdzone. Test zatrzymał się na terminalu: panel cofnięty za podstawę blokował raycast. Zmieniono całą bryłę podstawy na interaktywny terminal i wysunięto dekoracyjny panel, bez zmiany zagadki. Po reintegracji przetestować przejście przez bramkę i wybór finału.
