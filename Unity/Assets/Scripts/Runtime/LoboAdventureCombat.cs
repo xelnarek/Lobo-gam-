@@ -147,13 +147,18 @@ namespace Lobo.UnityRuntime
         private bool ClearStrike(Vector3 start,Vector3 end,GameObject target)
         {
             var delta=end-start;
-            foreach(var hit in Physics.RaycastAll(start,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
+            if(delta.sqrMagnitude<.0001f)return false;
+            int count=Physics.RaycastNonAlloc(start,delta.normalized,_adventureRayHits,
+                delta.magnitude,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++)
             {
-                if(hit.collider==null)continue;
-                if(hit.collider.transform.IsChildOf(_adventurePlayer.transform) || hit.collider.transform.IsChildOf(target.transform))continue;
+                var collider=_adventureRayHits[i].collider;
+                if(collider==null)continue;
+                if(collider.transform.IsChildOf(_adventurePlayer.transform) || collider.transform.IsChildOf(target.transform))continue;
                 return false;
             }
-            return true;
+            // If there were too many hits for the shared buffer, fail closed.
+            return count<_adventureRayHits.Length;
         }
 
         private void TryAdventureStrike()
