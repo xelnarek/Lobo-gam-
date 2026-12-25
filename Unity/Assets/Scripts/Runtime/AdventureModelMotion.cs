@@ -54,7 +54,7 @@ namespace Lobo.UnityRuntime
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
-                       resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni") {
+                       resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
             }
             return motion;
