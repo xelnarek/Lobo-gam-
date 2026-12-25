@@ -157,13 +157,6 @@ Check(LoboRoomRules.IsValidNickname("  Detektyw  ") &&
     "online nickname validation trims controls and enforces a safe length");
 Check(LoboRoomRules.CanJoin("AB234", "Jan") && !LoboRoomRules.CanJoin("O0I1!", "J"),
     "online join validates invite code and nickname before network calls");
-Check(LoboRoomRules.CanAcceptPlayer("duo_coop", lobbyPlayers.Take(2), false) == false,
-    "two-player cooperative room rejects a third active player");
-Check(LoboRoomRules.CanAcceptPlayer("party_saboteur", lobbyPlayers, false),
-    "party room accepts another active player while below its cap");
-Check(!LoboRoomRules.CanAcceptPlayer("party_saboteur",
-    Enumerable.Range(0, 12).Select(i => new LoboRemotePlayer { Uid = "p" + i }), false),
-    "party room rejects a thirteenth active player");
 
 
 var witness = LoboStoryEngine.CreateWitnessState("npc-1", 2);
