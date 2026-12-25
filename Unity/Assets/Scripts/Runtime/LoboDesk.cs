@@ -1969,7 +1969,7 @@ namespace Lobo.UnityRuntime
                 }
                 var roles = ExtractStringMap(json, "sealedSecrets");
                 var playerIds = new HashSet<string>(players.Select(p => p.uid), StringComparer.Ordinal);
-                if (roles.Keys.Any(uid => !playerIds.Contains(uid)))
+                if (roles.Count!=playerIds.Count || roles.Keys.Any(uid => !playerIds.Contains(uid)))
                 {
                     RemoteInvestigationFailed("Role nie pasują do listy graczy.");
                     return;
@@ -1979,8 +1979,8 @@ namespace Lobo.UnityRuntime
                     _remoteBusy = false;
                     _remoteStatus = "Wspólne akta są gotowe.";
                     PollRemoteRoomNow();
-                }, RemoteInvestigationFailed));
-            }, RemoteInvestigationFailed, host.IdToken));
+                }, err=>RemoteInvestigationFailed("Publikacja wspólnych akt: "+err)));
+            }, err=>RemoteInvestigationFailed("Przygotowanie akt: "+err), host.IdToken));
         }
 
         private void RemoteInvestigationFailed(string message)
