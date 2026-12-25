@@ -67,6 +67,11 @@ namespace Lobo.UnityRuntime
         public static float AdventureFrameStep(float elapsed)
             => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
 
+        // Preserve the established station/first courtyard limits and allow
+        // wider saved positions only where the new courtyard actually has floor.
+        public static float AdventureSaveXLimit(float z,bool finale)
+            => finale?6.5f:z < -37.4f?18f:8f;
+
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
         {

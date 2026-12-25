@@ -263,7 +263,7 @@ namespace Lobo.UnityRuntime
                 if(renderer!=null)renderer.sharedMaterial=propMaterial;
             }
             if(!_adventureProgress.tomaszQuestDone){
-                var whistle=AdventureTarget("Gwizdek Tomasza","estate-tomasz-whistle","Kluska może wywęszyć gwizdek przy ławce.",new Vector3(-6f,.2f,-27.5f),new Vector3(.17f,.08f,.1f),new Color(.74f,.60f,.30f));
+                var whistle=AdventureTarget("Gwizdek Tomasza","estate-tomasz-whistle","Kluska może wywęszyć gwizdek przy ławce.",new Vector3(-5.0f,.15f,-27.65f),new Vector3(.17f,.08f,.1f),new Color(.74f,.60f,.30f));
                 whistle.SetActive(_adventureProgress.tomaszQuestStarted);
                 _adventureClueTargets.Add(whistle.GetComponent<LoboAdventureInteractable>());
             }

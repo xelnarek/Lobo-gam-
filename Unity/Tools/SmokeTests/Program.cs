@@ -52,6 +52,7 @@ Check(LoboAdventureRules.HudScale(360,640)<=1f&&LoboAdventureRules.HudScale(320,
 Check(LoboAdventureRules.HudScale(844,390)==1f&&LoboAdventureRules.HudScale(1220,2278)<=1.05f,"orientation and resolution-independent HUD scale cap");
 Check(LoboAdventureRules.AdventureFrameStep(.016f)==.016f,"normal adventure frame keeps motion timing");
 Check(LoboAdventureRules.AdventureFrameStep(3f)==.10f&&LoboAdventureRules.AdventureFrameStep(float.NaN)==0f&&LoboAdventureRules.AdventureFrameStep(-1f)==0f,"browser stalls cannot become a large physics step");
+Check(LoboAdventureRules.AdventureSaveXLimit(-54,false)==18f&&LoboAdventureRules.AdventureSaveXLimit(-30,false)==8f&&LoboAdventureRules.AdventureSaveXLimit(36,true)==6.5f,"save width follows actual courtyard and finale bounds");
 var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");
 var diagonalTouch=LoboAdventureRules.TouchVector(100,-100,50);

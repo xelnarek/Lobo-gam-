@@ -92,7 +92,8 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
             EstateActorAt("Straznik","estate-courier","Kurier Zenek",new Vector3(-5.8f,0,-34.7f),1.72f);
             BuildNeighborhoodCharacters();
-            var discoveries=new[]{new Vector3(6.7f,.15f,-32.0f),new Vector3(2.7f,.15f,-33.5f),new Vector3(-2.2f,.15f,-35.4f),new Vector3(-6.3f,.6f,-28.3f),new Vector3(3.1f,.15f,-23.9f)};
+            // Keep paper targets OUTSIDE the physical bench and witness capsule.
+            var discoveries=new[]{new Vector3(6.7f,.15f,-32.0f),new Vector3(2.7f,.15f,-33.5f),new Vector3(-2.2f,.15f,-35.4f),new Vector3(-4.9f,.15f,-29.7f),new Vector3(2.0f,.15f,-23.35f)};
             for(int i=0;i<discoveries.Length;i++){
                 if((_adventureProgress.neighborhoodDiscoveries&(1<<i))!=0)continue;
                 AdventureTarget("Osiedlowa notatka","estate-discovery-"+i,"Zbadaj znalezioną notatkę.",discoveries[i],new Vector3(.28f,.05f,.24f),new Color(.83f,.77f,.56f));
