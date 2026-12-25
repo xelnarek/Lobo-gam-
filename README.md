@@ -4,11 +4,11 @@ Mroczna gra śledcza i imprezowa bez kart dla 1–12 graczy (PL). Aplikacja wyko
 
 ## Uruchom aplikację
 
-[Graj w LOBO](https://lobo-gam-1506803969.netlify.app/) · [Biuro 3D w Unity](https://lobo-gam-1506803969.netlify.app/unity/)
+[Graj w LOBO — produkcja](https://lobo-unity.vercel.app/) · [Biuro 3D w Unity](https://lobo-unity.vercel.app/unity/) · [Kod źródłowy](https://github.com/xelnarek/Lobo-gam-)
 
 Strona główna obsługuje wszystkie 13 trybów, w tym pokoje sieciowe. Każdy tryb ma osobną zagadkę z cyklu „02:17”. W biurze 3D są trzy tryby solo i lokalny Pass & Play. Notatnik i głosy działają w obrębie bieżącej rozgrywki.
 
-GitHub Actions publikuje zmiany aplikacji z `main` przez workflow **LOBO Netlify**. Netlify przechowuje odrębny klucz szyfrowania i bazę PostgreSQL. Zachowaj klucz przy kolejnych wdrożeniach. Do tej bazy nie przeniesiono wcześniejszej historii z innych serwerów. Migracje są w `netlify/database/migrations`. Szczegóły konfiguracji są w [instrukcji Unity](Unity/README.md).
+Aktualna produkcja działa pod adresem Vercel powyżej. Niezależny Cloudflare Worker `lobo-preview` jest środowiskiem podglądowym, a nie przełączoną produkcją. GitHub Actions buduje Unity WebGL dla dokładnego commita, publikuje niezmienny artefakt i uruchamia walidację zgodności Cloudflare; workflow Cloudflare może wdrożyć wyłącznie izolowany preview. Stara konfiguracja Netlify nie jest aktualną ścieżką publikacji. Szczegóły znajdują się w [instrukcji Unity](Unity/README.md).
 
 ## Szybka diagnostyka połączeń
 
