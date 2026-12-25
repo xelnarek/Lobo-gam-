@@ -17,6 +17,10 @@ namespace Lobo.UnityRuntime
         public bool combatInitialized;
         public int health = 100;
         public int defeatedMask;
+        public bool estateInitialized;
+        public bool estateSolved;
+        public int estateClues;
+        public int estateMistakes;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -33,6 +37,44 @@ namespace Lobo.UnityRuntime
         public const string SaveKey = "lobo.adventure.v1";
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
+
+        public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
+        public const int AllEstateClues=31;
+
+        public static void InitializeEstate(LoboAdventureProgress progress,bool resumeOld)
+        {
+            if(progress==null || progress.estateInitialized)return;
+            progress.estateInitialized=true;
+            progress.estateSolved=resumeOld;
+            if(resumeOld)progress.estateClues=AllEstateClues;
+            else {progress.playerX=0;progress.playerZ=-33.3f;progress.playerYaw=0;}
+        }
+
+        public static bool RecordEstateClue(LoboAdventureProgress progress,int clue)
+        {
+            if(progress==null || !progress.estateInitialized || progress.estateSolved ||
+               (clue!=EstateList && clue!=EstateHalina && clue!=EstateReceipt && clue!=EstateWatchman && clue!=EstateScent))return false;
+            if((progress.estateClues&clue)!=0)return false;
+            progress.estateClues|=clue;return true;
+        }
+
+        public static bool SolveEstate(LoboAdventureProgress progress,int choice)
+        {
+            if(progress==null || !progress.estateInitialized || progress.estateSolved || (progress.estateClues&AllEstateClues)!=AllEstateClues)return false;
+            if(choice!=0){progress.estateMistakes++;return false;}
+            progress.estateSolved=true;return true;
+        }
+
+        public static string EstateObjective(LoboAdventureProgress progress)
+        {
+            if(progress==null || !progress.estateInitialized || progress.estateSolved)return "";
+            if((progress.estateClues&EstateList)==0)return "Zbierz listę zakupów Piotra przy klatce.";
+            if((progress.estateClues&EstateHalina)==0)return "Porozmawiaj z panią Haliną przy ławce.";
+            if((progress.estateClues&EstateReceipt)==0)return "Zapytaj sprzedawczynię o paragon Piotra.";
+            if((progress.estateClues&EstateWatchman)==0)return "Porównaj zapis monitoringu z dozorcą.";
+            if((progress.estateClues&EstateScent)==0)return "Podejdź z Kluską do zgubionego szalika.";
+            return "Na tablicy ogłoszeń uporządkuj godziny i wybierz następny trop.";
+        }
 
         public const int MaxHealth = 100;
         public const int AllThreats = 3;
@@ -149,6 +191,7 @@ namespace Lobo.UnityRuntime
         {
             if (progress == null) return "Rozpocznij nocną zmianę.";
             if (progress.completed) return "Sprawa zamknięta. Archiwum odzyskane.";
+            string estate=EstateObjective(progress);if(!string.IsNullOrEmpty(estate))return estate;
             if (!progress.entryOpened) return "Otwórz drzwi stacji i wejdź do środka z Kluską.";
             if (!progress.fuseCollected) return "Znajdź bezpiecznik w pomieszczeniu ochrony.";
             if (!progress.powerRestored) return "Włóż bezpiecznik do rozdzielni i przywróć zasilanie.";

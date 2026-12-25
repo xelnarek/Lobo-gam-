@@ -6,7 +6,7 @@ mergeInto(LibraryManager.library, {
   LoboWebHomePanelState: function(collapsed,x,y,mascot) { var d=document.documentElement.dataset;d.loboHomeMenuCollapsed=String(collapsed);d.loboHomeToggleX=String(x);d.loboHomeToggleY=String(y);d.loboMascotVisible=String(mascot); },
   LoboWebDeskPanelState: function(collapsed,x,y,aspect) { var d=document.documentElement.dataset;d.loboDeskCollapsed=String(collapsed);d.loboDeskToggleX=String(x);d.loboDeskToggleY=String(y);d.loboDeskAspect=String(aspect); },
   LoboWebAdventureStart: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureStartX=String(x);d.loboAdventureStartY=String(y); },
-  LoboWebAdventureFrame: function(x,z,ex,ey,models,focus,entrance) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance); },
+  LoboWebAdventureFrame: function(x,z,ex,ey,models,focus,entrance,estateClues) { var d=document.documentElement.dataset;d.loboAdventurePlayerX=String(x);d.loboAdventurePlayerZ=String(z);d.loboAdventureExitX=String(ex);d.loboAdventureExitY=String(ey);d.loboAdventureModels=String(models);d.loboAdventureFocus=UTF8ToString(focus);d.loboAdventureEntrance=String(entrance);d.loboEstateClues=String(estateClues); },
   LoboWebAdventureTarget: function(x,y) { var d=document.documentElement.dataset;d.loboAdventureX=String(x);d.loboAdventureY=String(y); },
   LoboWebSceneReady: function(state,x,y) {
     var root=document.documentElement;
