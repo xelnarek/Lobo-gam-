@@ -36,7 +36,7 @@ namespace Lobo.UnityRuntime
         private bool TryCommonCue(string cue)
         {
             if(_tts==null || _caseData==null || _showSecret || _ballotOpen || !UsesVercelNarration()
-                || !_settings.audioEnabled || _settings.subtitlesOnly || (_mode=="solo_interrogate" && _interrogationDeadline>=0))return false;
+                || !NarrationAllowed())return false;
             string line=CommonCueText(cue),resource=LoboClientRules.NarrationCue("Common",cue);
             if(string.IsNullOrEmpty(line)||!_tts.TryPlayPreparedClip(resource,line,_narrationVolume,_settings.speechRate))return false;
             _narrationCase=_caseData.gameId;
@@ -46,8 +46,11 @@ namespace Lobo.UnityRuntime
 
         private bool UsesVercelNarration()
         {
-            return IsVercelArchiveCase() || (_api != null && Uri.TryCreate(_api.ApiBaseUrl,UriKind.Absolute,out var uri) && uri.Host.EndsWith(".vercel.app",StringComparison.OrdinalIgnoreCase));
+            return LoboNarrationPolicy.PreparedOnly(_api?.ApiBaseUrl,IsVercelArchiveCase());
         }
+
+        private bool NarrationAllowed() => LoboNarrationPolicy.CanPlay(_settings.audioEnabled,_settings.subtitlesOnly,
+            _showSecret,_ballotOpen,_mode=="solo_interrogate" && _interrogationDeadline>=0);
 
         private void DrawNarrationControls(VisualElement parent)
         {
@@ -64,16 +67,25 @@ namespace Lobo.UnityRuntime
             panel.style.paddingLeft=6;panel.style.paddingRight=6;
             panel.style.backgroundColor=new Color(.025f,.045f,.055f,.9f);
             parent.Add(panel);
-            bool voiceActive=_settings.audioEnabled && !_settings.subtitlesOnly;
+            bool voiceActive=NarrationAllowed();
             Text(panel,prepared?(_narrationIsCommon?"KOMUNIKAT CENTRALI · PL":"NAGRANA NARRACJA · PL"):(vercel?"NARRACJA TEKSTOWA · PL":(voiceActive?"LEKTOR POLSKI · PL":"LEKTOR WYCISZONY · PL")),11,true,_muted);
             if((prepared && _narrationIsCommon) || (!vercel && !string.IsNullOrWhiteSpace(_narrationText)))
             {
                 string preview=_narrationText.Length>130?_narrationText.Substring(0,127)+"...":_narrationText;
                 Text(panel,preview,13,false,_paper);
             }
+            if(vercel && !prepared && !string.IsNullOrWhiteSpace(_narrationText) && _narrationCase==_caseData.gameId)
+            {
+                var transcript=new Foldout { text="Pokaż tekst narracji (PL)", value=false };
+                transcript.style.flexBasis=Length.Percent(100);
+                Text(transcript,_narrationText,13,false,_paper);
+                panel.Add(transcript);
+            }
             if(_tts!=null && (prepared || !vercel))
             {
-                Action(panel,"ODTWÓRZ LEKTORA",ReplayCurrentNarration).style.minHeight=36;
+                var replay=Action(panel,"ODTWÓRZ LEKTORA",ReplayCurrentNarration);
+                replay.style.minHeight=44;
+                replay.SetEnabled(voiceActive);
                 Action(panel,voiceActive?"TYLKO NAPISY":"WŁĄCZ LEKTORA",()=>{
                     _settings.subtitlesOnly=!_settings.subtitlesOnly;
                     if(_settings.subtitlesOnly)_tts.Stop();

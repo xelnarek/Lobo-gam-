@@ -219,14 +219,14 @@ namespace Lobo.UnityRuntime
         {
             Text(parent,"Aktualny obraz: "+Screen.width+" × "+Screen.height+" px",14,true,_paper);
             #if UNITY_WEBGL && !UNITY_EDITOR
-            int current=Mathf.Clamp(LoboWebResolutionMode(),0,2);
-            var resolutions=new List<string>{"Auto HD","Wydajność","Ostrość HD+"};
+            int current=Mathf.Clamp(LoboWebResolutionMode(),0,3);
+            var resolutions=new List<string>{"Auto HD","Wydajność","Ostrość HD+","Ultra 4K (PC)"};
             var quality=new DropdownField("Rozdzielczość WebGL",resolutions,current);
             parent.Add(quality);
-            var note=Text(parent,"HD+ zwiększa liczbę renderowanych pikseli; wydajność ogranicza obciążenie GPU.",13,false,_muted);
+            var note=Text(parent,"HD+ zwiększa ostrość. Ultra 4K udostępnia na dużym ekranie do 8,29 mln pikseli; na telefonie pozostaje limit HD+. Zmiana zapisuje sprawę przed przeładowaniem.",13,false,_muted);
             var apply=Action(parent,"ZASTOSUJ I PRZEŁADUJ GRĘ",()=>{
                 if(quality.index<0||quality.index==current)return;
-                if(LoboSaveWebResolutionMode(quality.index)==1)LoboRestartWebPlayer();
+                if(LoboSaveWebResolutionMode(quality.index)==1){ SaveCurrentProgress(); LoboRestartWebPlayer(); }
                 else note.text="Przeglądarka zablokowała zapis ustawień rozdzielczości.";
             },true);
             apply.SetEnabled(false);

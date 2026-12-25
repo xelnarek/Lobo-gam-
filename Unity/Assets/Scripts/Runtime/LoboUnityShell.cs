@@ -146,6 +146,7 @@ namespace Lobo.UnityRuntime
             }
 
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
+            _settings.speechRate = Mathf.Clamp(PlayerPrefs.GetFloat("lobo.narration_rate",1f),.75f,1.35f);
             _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             _sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
@@ -838,6 +839,7 @@ namespace Lobo.UnityRuntime
                 modeButton.style.paddingLeft = modeButton.style.paddingRight = 5;
                 modeButton.style.fontSize = 15;
             }
+            Text(modeCard,LoboDirector.Brief(_mode),13,false,_muted);
             modeGrid.RegisterCallback<GeometryChangedEvent>(evt =>
             {
                 float width = evt.newRect.width;
@@ -930,12 +932,18 @@ namespace Lobo.UnityRuntime
             voiceVolume.value = _narrationVolume;
             voiceVolume.RegisterValueChangedCallback(evt => {
                 _narrationVolume=evt.newValue;
+                _tts?.ApplyPlaybackSettings(_narrationVolume,_settings.speechRate);
                 PlayerPrefs.SetFloat("lobo.narration_vol",_narrationVolume);
                 PlayerPrefs.Save();
             });
             settingsCard.Add(voiceVolume);
             var speechRate = new Slider("Tempo lektora", .75f, 1.35f) { value = _settings.speechRate };
-            speechRate.RegisterValueChangedCallback(evt => _settings.speechRate = evt.newValue);
+            speechRate.RegisterValueChangedCallback(evt => {
+                _settings.speechRate = evt.newValue;
+                _tts?.ApplyPlaybackSettings(_narrationVolume,_settings.speechRate);
+                PlayerPrefs.SetFloat("lobo.narration_rate",_settings.speechRate);
+                PlayerPrefs.Save();
+            });
             settingsCard.Add(speechRate);
 
             settingsCard=Surface(body,"Dostępność");
@@ -1276,6 +1284,7 @@ namespace Lobo.UnityRuntime
             }
             if (!_busy) DrawGameNavigation();
             DrawCaseSignal(body);
+            DrawMissionShortcut(body);
             DrawNarrationControls(body);
             // Fixed-round modes get their actual challenge before the lengthy case file.
             if (!_busy && (!_hardcoreFailed || _mode == "pass_play") && _fileTab == 0) {
@@ -2310,7 +2319,8 @@ namespace Lobo.UnityRuntime
 
         private void ReplayCurrentNarration()
         {
-            if(_tts==null || string.IsNullOrWhiteSpace(_narrationText))return;
+            if(_tts==null || string.IsNullOrWhiteSpace(_narrationText) || !NarrationAllowed()
+                || _caseData==null || _narrationCase!=_caseData.gameId)return;
             if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
             if(UsesVercelNarration() || _api==null)return;
             _tts.Stop();
@@ -2331,15 +2341,15 @@ namespace Lobo.UnityRuntime
 
         private void SpeakNarration(string text,string cue="")
         {
-            if (_tts==null || _api==null || _showSecret || _ballotOpen || string.IsNullOrWhiteSpace(text))return;
+            if (_tts==null || _showSecret || _ballotOpen || string.IsNullOrWhiteSpace(text))return;
             _narrationCase=_caseData?.gameId??"";
             _narrationIsCommon=false;
             _narrationText=text.Trim();
             _narrationResource=LoboClientRules.NarrationCue(_caseData?.caseId??"",cue);
             _tts.Stop();
-            if(!_settings.audioEnabled || _settings.subtitlesOnly || (_mode=="solo_interrogate" && _interrogationDeadline>=0))return;
+            if(!NarrationAllowed())return;
             if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
-            // Vercel intentionally has no paid TTS API. Missing audio remains readable.
+            // Free archive hosts intentionally have no paid TTS API. Missing audio stays readable.
             if(UsesVercelNarration()) {
                 if(cue=="intro")TryCommonCue("desk-open");
                 else if(cue=="witness-cracked")TryCommonCue("witness-cracked");
@@ -2347,6 +2357,7 @@ namespace Lobo.UnityRuntime
                 else if(!cue.StartsWith("finale",StringComparison.Ordinal))TryCommonCue("case-update");
                 return;
             }
+            if(_api==null)return;
             StartCoroutine(_tts.Speak(_api.ApiBaseUrl,text,_narrator,_settings.speechRate,_narrationVolume,
                 error => Debug.LogWarning("Narration unavailable, text remains visible.")));
         }

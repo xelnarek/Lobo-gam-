@@ -14,6 +14,7 @@ namespace Lobo.UnityRuntime
         private int _fieldPage;
         private string _fieldSelectedId = "";
         private GameObject _fieldRoot;
+        private Light _fieldInspectionLight;
         private Texture2D _fieldPhoto;
         private readonly List<Material> _fieldMaterials = new List<Material>();
         private readonly Dictionary<string, Renderer> _fieldMarkers = new Dictionary<string, Renderer>();
@@ -67,6 +68,7 @@ namespace Lobo.UnityRuntime
         {
             if (_fieldRoot != null) { _fieldRoot.SetActive(false); Destroy(_fieldRoot); }
             _fieldRoot = null;
+            _fieldInspectionLight=null;
             _fieldMarkers.Clear();
             foreach (var m in _fieldMaterials) if (m != null) Destroy(m);
             _fieldMaterials.Clear();
@@ -123,6 +125,47 @@ namespace Lobo.UnityRuntime
             return o;
         }
 
+        // Imported CC0 scenery is local, static and non-interactive. Evidence markers
+        // remain the only actionable targets; a prop never fabricates a clue.
+        private GameObject ImportFieldProp(string asset,Vector3 position,float maxSize,float yaw)
+        {
+            var prefab=Resources.Load<GameObject>("Art/Field/"+asset);
+            var texture=Resources.Load<Texture2D>("Art/Field/"+asset+"_diffuse");
+            if(prefab==null || texture==null || _fieldRoot==null)return null;
+            var instance=Instantiate(prefab,_fieldRoot.transform);
+            instance.name="LOBO Field CC0 "+asset;
+            instance.transform.localPosition=Vector3.zero;
+            instance.transform.localRotation=Quaternion.Euler(0,yaw,0);
+            var renderers=instance.GetComponentsInChildren<Renderer>(true);
+            if(renderers.Length==0){Destroy(instance);return null;}
+            var mat=FieldMaterial(new Color(.83f,.85f,.88f),Color.black);
+            mat.mainTexture=texture;
+            mat.SetFloat("_Glossiness",.27f);
+            foreach(var renderer in renderers)
+            {
+                var mf=renderer.GetComponent<MeshFilter>();
+                int count=mf!=null&&mf.sharedMesh!=null?mf.sharedMesh.subMeshCount:Mathf.Max(1,renderer.sharedMaterials.Length);
+                var slots=new Material[Mathf.Max(1,count)];
+                for(int i=0;i<slots.Length;i++)slots[i]=mat;
+                renderer.sharedMaterials=slots;
+            }
+            foreach(var c in instance.GetComponentsInChildren<Collider>(true)){c.enabled=false;Destroy(c);}
+            foreach(var a in instance.GetComponentsInChildren<Animator>(true))a.enabled=false;
+            Bounds BoundsForProp(){
+                Bounds b=renderers[0].bounds;
+                for(int j=1;j<renderers.Length;j++)b.Encapsulate(renderers[j].bounds);
+                return b;
+            }
+            var bounds=BoundsForProp();
+            float size=Mathf.Max(bounds.size.x,Mathf.Max(bounds.size.y,bounds.size.z));
+            if(size<.001f || float.IsNaN(size) || float.IsInfinity(size)){Destroy(instance);return null;}
+            instance.transform.localScale*=maxSize/size;
+            bounds=BoundsForProp();
+            instance.transform.position += _fieldRoot.transform.TransformPoint(position)-
+                new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+            return instance;
+        }
+
         private void FieldCamera(out Vector3 eye, out Vector3 focus)
         {
             float shift = 0f;
@@ -154,6 +197,19 @@ namespace Lobo.UnityRuntime
                 FieldPart("Perimeter marker", PrimitiveType.Cube, new Vector3(-3.9f,.04f,.3f+i*2.15f), new Vector3(.10f,.045f,1.4f), tape);
                 FieldPart("Perimeter marker", PrimitiveType.Cube, new Vector3(3.9f,.04f,.3f+i*2.15f), new Vector3(.10f,.045f,1.4f), tape);
             }
+            // Real CC0 camera and lamp make the reconstruction feel like a working facility.
+            // These are scenery, not photo or video evidence from the fictional case.
+            ImportFieldProp("field_camera",new Vector3(-2.95f,1.8f,6.1f),.80f,20);
+            ImportFieldProp("field_lamp",new Vector3(3.1f,.02f,3.8f),1.25f,40);
+            var lightObject=new GameObject("LOBO Field Inspection Light");
+            lightObject.transform.SetParent(_fieldRoot.transform,false);
+            _fieldInspectionLight=lightObject.AddComponent<Light>();
+            _fieldInspectionLight.type=LightType.Point;
+            _fieldInspectionLight.shadows=LightShadows.None;
+            _fieldInspectionLight.range=2.8f;
+            _fieldInspectionLight.intensity=.85f;
+            _fieldInspectionLight.color=new Color(.68f,.84f,1f);
+            _fieldInspectionLight.enabled=false;
             var entries = FieldEvidence();
             _fieldPage = LoboFieldRules.ClampPage(_fieldPage, entries.Length);
             var page = entries.Skip(_fieldPage * LoboFieldRules.PageSize).Take(LoboFieldRules.PageSize).ToArray();
@@ -198,6 +254,12 @@ namespace Lobo.UnityRuntime
                 marker.sharedMaterial=e.id==_fieldSelectedId?_fieldSelected:
                     state==LoboFieldEvidenceState.Collected?_fieldCollected:
                     state==LoboFieldEvidenceState.Ready?_fieldReady:_fieldLocked;
+            }
+            if (_fieldInspectionLight!=null)
+            {
+                bool focused=_fieldMarkers.TryGetValue(_fieldSelectedId,out var mark)&&mark!=null;
+                _fieldInspectionLight.enabled=focused;
+                if(focused) _fieldInspectionLight.transform.position=mark.bounds.center+new Vector3(.35f,1.05f,-.5f);
             }
         }
 

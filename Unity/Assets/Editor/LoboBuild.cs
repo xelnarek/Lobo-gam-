@@ -30,6 +30,24 @@ namespace Lobo.UnityEditor
             Debug.Log("LOBO Office assets imported; combined mesh vertices: " + vertices);
         }
 
+        private static void ValidateFieldAssets()
+        {
+            const string root="Assets/Resources/Art/Field/";
+            int vertices=0;
+            foreach(string model in new[]{"field_camera","field_lamp"})
+            {
+                var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(root+model+".fbx");
+                var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(root+model+"_diffuse.jpg");
+                if(prefab==null || texture==null || texture.width>1024 || texture.height>1024)
+                    throw new BuildFailedException("Missing or oversized field asset: "+model);
+                var meshes=prefab.GetComponentsInChildren<MeshFilter>(true);
+                if(meshes.Length==0) throw new BuildFailedException("Missing field renderable mesh: "+model);
+                foreach(var f in meshes) if(f.sharedMesh!=null)vertices+=f.sharedMesh.vertexCount;
+            }
+            if(vertices<1 || vertices>50000)throw new BuildFailedException("Field mesh vertex budget exceeded or empty");
+            Debug.Log("LOBO Field CC0 assets imported; combined mesh vertices: "+vertices);
+        }
+
         [MenuItem("LOBO/Build/WebGL")]
         public static void BuildWebGl()
         {
@@ -60,6 +78,7 @@ namespace Lobo.UnityEditor
             }
             AssetDatabase.SaveAssets();
             ValidateOfficeAssets();
+            ValidateFieldAssets();
 
             // Netlify serves static player files. Development builds
             // are uncompressed; keep release builds on the same safe MIME path
