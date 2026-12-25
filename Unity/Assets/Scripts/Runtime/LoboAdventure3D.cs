@@ -266,13 +266,13 @@ namespace Lobo.UnityRuntime
             optionsPanel.style.paddingTop=8;optionsPanel.style.paddingBottom=8;
             optionsPanel.style.backgroundColor=new Color(.025f,.045f,.06f,.96f);
             optionsPanel.style.borderLeftWidth=2;optionsPanel.style.borderLeftColor=Ice;
-            parent.Add(optionsPanel);
             var options=AdventureAction(parent,"USTAWIENIA GRY  +",()=>{
                 bool show=optionsPanel.style.display.value!=DisplayStyle.Flex;
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
                 options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
             });
             options.style.minHeight=44;
+            parent.Add(optionsPanel);
 
             OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Telefon automatycznie ogranicza najwyższe ustawienia.");
             OptionChoices(optionsPanel,"Jakość grafiki",new[]{"Niska","Średnia","Wysoka","Ultra"},
@@ -407,6 +407,8 @@ namespace Lobo.UnityRuntime
             _adventureCameraSmooth=PlayerPrefs.GetInt("lobo.adventure.camera_smooth",1)==1;
             _adventureInvertLookY=PlayerPrefs.GetInt("lobo.adventure.invert_y",0)==1;
             _adventureClueHints=PlayerPrefs.GetInt("lobo.adventure.dog_hints",1)==1;
+            _adventureCameraRigVelocity=Vector3.zero;_adventureCameraPositionVelocity=Vector3.zero;
+            _adventureCameraPitchVelocity=0f;
             _estateFrames=0;_estateWindow=_estateSlow=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
