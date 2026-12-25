@@ -1138,6 +1138,10 @@ namespace Lobo.UnityRuntime
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=!modal&&_adventureTouchMode?DisplayStyle.Flex:DisplayStyle.None;
             if(modal){
                 if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.None;
+                // One-shot gestures must settle into idle while the dialogue is open.
+                _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
+                if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var speakingActor))
+                    speakingActor.motion?.Locomotion("idle");
                 ResetAdventureTouch();return;
             }
 
@@ -1350,7 +1354,7 @@ namespace Lobo.UnityRuntime
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
                     "estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
-                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ",_=>"ZBADAJ"};
+                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             }
         }

@@ -17,6 +17,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
         private readonly List<Transform> _estateSigns=new List<Transform>();
         private GameObject _estateGate;
+        private GameObject _breadLeadBag;
 
         private void EstateSign(string title,Vector3 position,float size=.22f,float facing=0)
         {
@@ -167,6 +168,60 @@ namespace Lobo.UnityRuntime
                 new Vector3(.08f,1.9f,1.05f),wood,false);
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
             BuildDistributedEstateProps();
+            BuildBreadLeadProp();
+        }
+
+        // A small physical scene with reused materials and no new collision on the walkway.
+        private void BuildBreadLeadProp()
+        {
+            Color kraft=new Color(.68f,.47f,.25f),receipt=new Color(.91f,.86f,.69f),ink=new Color(.20f,.22f,.19f);
+            Vector3 position=new Vector3(5.15f,.24f,-30.05f);
+            _breadLeadBag=AdventureTarget("Torba Piotra / reklamacja","estate-bread-bag",
+                "Pokaż torbę Klusce i sprawdź kwit.",position,new Vector3(.42f,.48f,.27f),kraft);
+            void Detail(string name,Vector3 offset,Vector3 size,Color color)
+            {
+                var detail=_adventureCreateBlock(name,position+offset,size,color,false);
+                var collider=detail.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
+                detail.transform.SetParent(_breadLeadBag.transform,true);
+            }
+            Detail("Torba / zagięcie",new Vector3(0,.23f,0),new Vector3(.43f,.04f,.28f),ink);
+            Detail("Torba / uchwyt lewy",new Vector3(-.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
+            Detail("Torba / uchwyt prawy",new Vector3(.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
+            Detail("Torba / uchwyt góra",new Vector3(0,.35f,0),new Vector3(.27f,.035f,.03f),kraft);
+            Detail("Kwit reklamacji",new Vector3(.03f,.06f,-.145f),new Vector3(.19f,.24f,.012f),receipt);
+            for(int i=0;i<4;i++)Detail("Kwit / linia druku",new Vector3(.03f,.13f-i*.042f,-.154f),new Vector3(.13f,.010f,.008f),ink);
+            _adventureClueTargets.Add(_breadLeadBag.GetComponent<LoboAdventureInteractable>());
+            _breadLeadBag.SetActive(_adventureProgress.breadLeadStage==1);
+        }
+
+        private bool TryBreadLeadBag()
+        {
+            bool dogNear=_adventureKluska!=null && _breadLeadBag!=null &&
+                Vector3.Distance(_adventureKluska.transform.position,_breadLeadBag.transform.position)<2.6f;
+            if(!LoboAdventureRules.FindBreadLead(_adventureProgress,dogNear))
+            {
+                SetAdventureStatus("Poczekaj na Kluskę. Torba pachnie zakupami i podejrzanie długą reklamacją.");return true;
+            }
+            _kluskaMotion?.OneShot("eat",1.3f);
+            _joannaMotion?.OneShot("wave",.9f);
+            _audio?.PlayPaperFlip();
+            // The camera switches to a closer shot during this optional in-engine interlude.
+            // No timer, no movement lock beyond the existing dismissible dialogue.
+            if(_adventurePlayer!=null&&_breadLeadBag!=null){
+                Vector3 toward=_breadLeadBag.transform.position-_adventurePlayer.transform.position;toward.y=0f;
+                if(toward.sqrMagnitude>.04f){
+                    _adventureYaw=Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg;
+                    _adventurePlayer.transform.localRotation=Quaternion.Euler(0,_adventureYaw,0);
+                }
+            }
+            _breadLeadBag.SetActive(false);
+            OpenEstateDialogue("Asia / Kluska — odnaleziony trop",LoboAdventureRules.BreadAsiaLine,
+                new[]{"Sprawdź kwit R-60 / 217"},choice=>{
+                    _kluskaMotion?.OneShot("wag-tail",1.1f);
+                    SetAdventureStatus("Kwit R-60. Stanowisko 217. Odbiór jednej godziny. Wiesiek powinien wiedzieć, co tu się odwaliło.");
+                    return true;
+                });
+            return true;
         }
 
         private bool TryEstateInteraction(string id)
@@ -180,6 +235,7 @@ namespace Lobo.UnityRuntime
                 }
                 return true;
             }
+            if(id=="estate-bread-bag")return TryBreadLeadBag();
             if(TryIkarInteraction(id))return true;
             if(TryParkInteraction(id))return true;
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
@@ -228,13 +284,27 @@ namespace Lobo.UnityRuntime
                             SetAdventureStatus("Spółdzielnia? Uchwała o ławce trwa od trzech kadencji. Ale pytaj o Piotra.");return false;});
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Chleb był na promocji. Pan Piotr kupił ostatni. Ludzie do dziś wspominają ten dramat.",
-                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?"},choice=>{
+                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateReceipt);SetAdventureStatus("Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.");return true;}
+                            if(choice==2){
+                                if(LoboAdventureRules.StartBreadLead(_adventureProgress)&&_breadLeadBag!=null)_breadLeadBag.SetActive(true);
+                                SetAdventureStatus(_adventureProgress.breadLeadStage<3?LoboAdventureRules.BreadShopLine:"Komisja Bułkowa zamknięta. Piotr ma do odbioru godzinę, nie bułkę.");
+                                return false;
+                            }
                             SetAdventureStatus("Ogórki w promocji zostały zarezerwowane przez komisję osiedlową.");return false;});
                 else
                     OpenEstateDialogue("Pan Wiesiek, dozorca","Kamera działa idealnie. Nie działa zegar, zasilacz i jedno gniazdo, ale sam monitoring działa idealnie.",
-                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?"},choice=>{
+                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateWatchman);SetAdventureStatus("Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.");return true;}
+                            if(choice>=2){
+                                if(_adventureProgress.breadLeadStage<2){SetAdventureStatus("Najpierw zapytaj sprzedawczynię i znajdź torbę z Kluską.");return false;}
+                                if(_adventureProgress.breadLeadStage==3){SetAdventureStatus("Kolejka 217 już potwierdzona. Dziennik czeka na dalsze tropy.");return false;}
+                                if(LoboAdventureRules.ResolveBreadLead(_adventureProgress,choice-2)){
+                                    _kluskaMotion?.OneShot("wag-tail",1.2f);_audio?.PlayStamp();
+                                    SetAdventureStatus(LoboAdventureRules.BreadWatchLine);return false;
+                                }
+                                SetAdventureStatus("217 zł za bułkę? Jeszcze nie. Przeczytaj kwit R-60.");return false;
+                            }
                             SetAdventureStatus("Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.");return false;});
                 return true;
             }
@@ -299,6 +369,8 @@ namespace Lobo.UnityRuntime
                             SaveAdventureProgress();
                         },true);
                 }
+                if(p.breadLeadStage==1)Item("Komisja Bułkowa","Podejdź z Kluską do papierowej torby przed kioskiem.");
+                if(p.breadLeadStage>=2)Item("Kwit reklamacyjny R-60 / 217",p.breadLeadStage==3?"Wiesiek potwierdził numer kolejki. Dalszy trop prowadzi przez stację do urzędu.":"Odbiór jednej godziny. Poproś Wieśka o wyjaśnienie numeru.");
                 if((p.estateClues&LoboAdventureRules.EstateReceipt)!=0)Item("Paragon z piekarni","19:04 • chleb, odbiór bocznym wyjściem.");
                 if((p.estateClues&LoboAdventureRules.EstateScent)!=0)Item("Szal Piotra","Pachnie ozonem. Kluska rozpoznała właściciela.");
                 if((p.ikarClues&LoboAdventureRules.IkarNotice)!=0)
@@ -442,8 +514,9 @@ namespace Lobo.UnityRuntime
             rig.rotation=Quaternion.Slerp(rig.rotation,Quaternion.Euler(0,_adventureYaw,0),
                 1f-Mathf.Exp(-turnRate*dt));
 
+            bool breadShot=_adventureRadioOpen && _adventureFocus!=null && _adventureFocus.Id=="estate-bread-bag" && !_motionReduced;
             bool talk=_adventureRadioOpen && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
-            var desired=talk?new Vector3(.53f,2.07f,-1.72f):
+            var desired=breadShot?new Vector3(.62f,1.90f,-2.35f):talk?new Vector3(.53f,2.07f,-1.72f):
                 new Vector3(.35f,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
             Vector3 playerPosition=_adventurePlayer.transform.position;
             float horizontalSpeed=0f;
@@ -455,7 +528,7 @@ namespace Lobo.UnityRuntime
             }
             _adventureCameraPreviousPlayerPosition=playerPosition;
             _adventureCameraHasPlayerSample=true;
-            float gait=(!_motionReduced&&!talk)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
+            float gait=(!_motionReduced&&!talk&&!breadShot)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
             _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,8f,gait);
             // Barely perceptible shoulder motion; most screen shake is removed for comfort.
             desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.004f*gait,

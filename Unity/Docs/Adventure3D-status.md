@@ -126,3 +126,11 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Lis patroluje park, reaguje na podejście i można go złapać. Pierwsze złapanie przyznaje dokładnie jeden z pięciu przedmiotów: monetę 2 zł, baterię, klucz do piwnicy, kulkę z automatu lub przysmak dla Kluski. Wynik zapisuje się i nie można go farmić po ponownym wejściu.
 - Ukryty krasnal Biletus i fontanna z numerem zgłoszenia dodają wrocławskie easter eggi. Dialogi są wielokrotnego użytku, a odkrycia trafiają do dziennika.
 - Testy domenowe sprawdzają blokady goblina, błędne i poprawne rozpoznanie, wszystkie pięć nagród, jednorazowość, easter eggi i zapis/odczyt. Wymagany rzeczywisty build WebGL oraz test przeglądarkowy mapy i interakcji przed scaleniem lub publikacją.
+
+
+### Komisja Bułkowa — dodatkowy trop Piotra (gałąź rozwojowa)
+- Opcjonalny łańcuch: porozmawiaj ze sprzedawczynią o reklamacji, podejdź z Kluską do fizycznej torby przed kioskiem, zbadaj kwit R-60 / 217, zapytaj Wieśka. Błędne rozpoznanie ceny bułki można poprawić. Dowód potwierdza wątek Urzędu Rzeczy Zaginionych bez blokowania głównych zagadek.
+- Torba z uchwytem, zagięciem i czytelnym geometrycznym kwitem; dekoracje nie blokują chodnika. Krótki przerywnik w silniku: reakcja Asi i Kluski, bliższy kadr z istniejącej kamery (wyłączony przy ograniczeniu ruchu) i dialog możliwy do pominięcia. Zapis addytywny w v1.
+- Trzy oryginalne kwestie wygenerowane w AI Voice Generator, lokalne monofoniczne Ogg Vorbis 24 kHz; przygotowane dokładne transkrypcje, istniejący lektor i ustawienia napisów, bez połączenia z generatorem w grze. Nagrania: Asia (clear), sprzedawczyni (fancy), Wiesiek (deep). To głosy syntetyczne, nie imitacje konkretnych osób.
+- Testy domenowe dodane. Do potwierdzenia: Unity Core, kompilacja WebGL, dźwięk i interakcje w fizycznej scenie na telefonie, budżet danych i brak regresji. Przed tym nie scalać, nie publikować.
+- Aktualizacja materiałów: trilinear i anizotropia atlasów istniejących rigów, przytłumiona specularność futra, UV teksturowanej skórzanej obroży Kluski. Po rozmowach animacje wracają do idle; zachowano oryginalne rigi, atlasy, skalę i pipeline Built-in.

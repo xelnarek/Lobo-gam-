@@ -57,6 +57,20 @@ var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");
 var diagonalTouch=LoboAdventureRules.TouchVector(100,-100,50);
 Check(Math.Abs(diagonalTouch.X*diagonalTouch.X+diagonalTouch.Y*diagonalTouch.Y-1)<.001f&&diagonalTouch.Y>0,"touch diagonal capped at one and screen up is forward");
+var bread=new LoboAdventureProgress();
+Check(!LoboAdventureRules.StartBreadLead(bread),"bread lead unavailable outside estate");
+LoboAdventureRules.InitializeEstate(bread,false);
+Check(LoboAdventureRules.StartBreadLead(bread)&&!LoboAdventureRules.StartBreadLead(bread),"bread lead starts once");
+Check(!LoboAdventureRules.ResolveBreadLead(bread,0)&&!LoboAdventureRules.FindBreadLead(bread,false),"bread lead requires physical clue and dog");
+Check(LoboAdventureRules.FindBreadLead(bread,true)&&!LoboAdventureRules.FindBreadLead(bread,true),"bread clue is collected once");
+Check(!LoboAdventureRules.ResolveBreadLead(bread,1)&&bread.breadLeadMistakes==1,"wrong interpretation can retry");
+Check(LoboAdventureRules.ResolveBreadLead(bread,0)&&!LoboAdventureRules.ResolveBreadLead(bread,0)&&!bread.estateSolved,"bread lead optional and resolves once");
+var breadOpts=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
+var breadSaved=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(bread,breadOpts),breadOpts)!;
+Check(breadSaved.breadLeadStage==3&&breadSaved.breadLeadMistakes==1&&LoboAdventureRules.JournalEntries(breadSaved).Any(x=>x.Contains("kolejkę 217")),"bread lead persists alongside v1");
+Check(LoboAdventureRules.AdventureNarrationResource(LoboAdventureRules.BreadAsiaLine)=="Narration/Adventure/bread_asia"&&
+      LoboAdventureRules.AdventureNarrationResource(LoboAdventureRules.BreadShopLine)=="Narration/Adventure/bread_shop"&&
+      LoboAdventureRules.AdventureNarrationResource(LoboAdventureRules.BreadWatchLine)=="Narration/Adventure/bread_watch","bread actors map to prepared voice assets");
 var estate=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(estate,false);
 Check(estate.playerZ < -30 && !estate.estateSolved,"new story starts at housing estate");
 Check(!LoboAdventureRules.SolveEstate(estate,0),"estate puzzle requires all clues");

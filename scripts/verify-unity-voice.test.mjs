@@ -26,3 +26,17 @@ test('new prepared case voices exactly match canonical archive narration',()=>{
     assert.equal(readFileSync(new URL(path+'.ogg',import.meta.url)).subarray(0,4).toString(),'OggS');
   }
 });
+
+
+test('Komisja Bułkowa: three exact prepared Polish clips',()=>{
+  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+  for(const [name,id] of [['BreadAsiaLine','bread_asia'],['BreadShopLine','bread_shop'],['BreadWatchLine','bread_watch']]){
+    const line=rules.match(new RegExp('const string '+name+'="([^"]*)"'))?.[1];
+    assert.ok(line,'missing canonical transcript '+name);
+    const path='../Unity/Assets/Resources/Narration/Adventure/'+id;
+    assert.equal(readFileSync(new URL(path+'_text.txt',import.meta.url),'utf8').trim(),line);
+    const data=readFileSync(new URL(path+'.ogg',import.meta.url));
+    assert.equal(data.subarray(0,4).toString(),'OggS');
+    assert.ok(data.length>1000&&data.length<100000,'small local speech clip');
+  }
+});
