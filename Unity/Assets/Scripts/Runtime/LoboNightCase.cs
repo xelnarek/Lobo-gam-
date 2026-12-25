@@ -7,6 +7,22 @@ namespace Lobo.UnityRuntime
     public sealed class LoboNightCase
     {
         public const int Tape=0, Kit=1, Torch=2, Clock=3;
+        public const string OpeningNarration="Tu centrala. Dobry wieczór, detektywie. Pola nadawała z zakładu pogrzebowego. Na antenie zostało tylko pukanie. Zbadaj nagranie i apteczkę w studiu. Korytarz prowadzi do chłodni.";
+        public const string AlarmNarration="Pola jest uwięziona. Ktoś usuwa dane z serwera. Mamy jeden patrol. Wybierz: ratunek albo zabezpieczenie dowodów.";
+        public const string StudioNarration="Pola zostawiła ostatnie nagranie w studiu. Sprawdź magnetofon, zanim zniknie kolejny ślad.";
+        public const string CorridorNarration="Jesteś w korytarzu. Drzwi chłodni są zamknięte. Na metalowej powierzchni zostały ślady.";
+        public static string[] SuspectRoles => new[]{"księgowa","technik","nocny portier"};
+        public static string NarrationResource(string line)
+        {
+            switch(line)
+            {
+                case OpeningNarration:return "Narration/Night/opening";
+                case AlarmNarration:return "Narration/Night/alarm";
+                case StudioNarration:return "Narration/Night/studio";
+                case CorridorNarration:return "Narration/Night/corridor";
+                default:return "";
+            }
+        }
         public int version=1, variant, photos, links, tests=3, pressure, order, errors;
         public int zone, prepared;
         public bool kitOpened, earlyReport;
@@ -48,9 +64,9 @@ namespace Lobo.UnityRuntime
         public string Initials => variant==0 ? "I.K." : "O.W.";
         public string Other => variant==0 ? "O.W." : "I.K.";
         public string[] Facts => new[]{
-            "02:14  /  Głos Poli na taśmie. „Oddaj faktury za fikcyjne kremacje!” Potem dwa sygnały zamka i odgłos agregatu.",
-            "02:06  /  W apteczce kopia faktur za kremacje żywych klientów. Przelewy na konto "+Initials+" Zlecenia podpisał dyrektor.",
-            "02:17  /  Latarka ujawniła odłożony wydruk z zamka. Chłodnia B, rygiel zewnętrzny. Karta "+Initials+" Posiadacz potwierdził odciskiem palca.",
+            "02:14  /  Pola na taśmie: „To nie są pomyłki księgowe. Oddaj kopię faktur!” Potem dwa krótkie impulsy i odgłos agregatu. Sprawdź, co mogło je wywołać.",
+            "02:06  /  W apteczce kopie faktur za kremacje osób, które nadal żyją. Beneficjent przelewów: "+Initials+". Sam przelew nie przesądza, kto zamknął Polę.",
+            "02:17  /  Latarka ujawniła wydruk logu chłodni B: rygiel zewnętrzny, karta "+Initials+". Zapis potwierdza zgodny odcisk palca. Zestaw to z beneficjentem przelewów.",
             "01:40  /  Budzik miał potwierdzić godzinę śmierci. Sprężyna pękła w marcu. Dziś jest listopad."
         };
 
@@ -109,7 +125,7 @@ namespace Lobo.UnityRuntime
             }
             pressure++;
             if(LostWitness) return Interview(-1);
-            return exhibit==-2 ? "„Grozisz mi? Jeszcze raz i kończymy.”" : "„To nie dowodzi użycia zamka. Zostało ci jedno pytanie.”";
+            return exhibit==-2 ? "„Grozisz mi? Jeszcze raz i kończymy.”" : exhibit==Tape ? "„Słyszy pan szum? U nas agregaty chodzą nawet po godzinach. To nie jest nazwisko.”" : exhibit==Kit ? "„Faktury to księgowość. Ja tylko sprawdzam, kto przychodzi i kto nie wychodzi.”" : "„Ten budzik nawet pogrzebu nie zdążyłby rozpocząć. Zostało ci jedno pytanie.”";
         }
 
         // Decimal digits encode the player's three ordered exhibits (one based).

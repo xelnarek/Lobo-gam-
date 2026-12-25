@@ -9,7 +9,7 @@ namespace Lobo.UnityRuntime
         private bool _networkPolishVoice;
         private int _controlPage;
         private Label _deviceVoiceStatus;
-        private Button _controlAudioTab,_controlDataTab,_controlBackButton;
+        private Button _controlAudioTab,_controlDataTab,_controlBackButton,_controlVoiceTest;
         private readonly string[] _controlTitles={"Rozgrywka","Dźwięk","Grafika","Dane gracza"};
         private readonly string[] _controlIcons={"adjustments-horizontal","volume","device-desktop","database"};
         private Color ControlFill => new Color(.063f,.11f,.16f,.96f);
@@ -112,7 +112,7 @@ namespace Lobo.UnityRuntime
 
         private void DrawControlCenter(VisualElement body)
         {
-            _deviceVoiceStatus=null;_controlAudioTab=null;_controlDataTab=null;_controlPage=Mathf.Clamp(_controlPage,0,3);
+            _deviceVoiceStatus=null;_controlAudioTab=null;_controlDataTab=null;_controlVoiceTest=null;_controlPage=Mathf.Clamp(_controlPage,0,3);
             var header=Surface(body);var titleRow=ControlRow(header);titleRow.Add(ControlIcon(_controlIcons[_controlPage],34));
             var heading=ControlText(titleRow,"  "+_controlTitles[_controlPage],23,Color.white,true);heading.style.flexGrow=1;
             ControlText(header,"CENTRUM STEROWANIA / LOBO",11,Ice,true);
@@ -149,6 +149,7 @@ namespace Lobo.UnityRuntime
         private string DeviceVoiceMessage()
         {
             if(!_settings.audioEnabled||_settings.subtitlesOnly)return "Narracja wyciszona. Napisy pozostają dostępne.";
+            if(_nightPreparedPlayback)return _tts!=null && _tts.PreparedPlaybackActive?"Odtwarzanie nagranego polskiego lektora.":"Nagranie zakończone.";
             switch(DeviceVoiceStatus()){
                 case 1:return "Ładowanie głosu / oczekiwanie na rozpoczęcie.";
                 case 2:return "Polski głos lokalny dostępny.";
@@ -157,17 +158,18 @@ namespace Lobo.UnityRuntime
                 case 6:return "Odtwarzanie zakończone.";
                 case 7:return "Przeglądarka nie rozpoczęła mowy. Spróbuj testu lub sprawdź polski głos w urządzeniu.";
                 case 8:return "Polski głos sieciowy urządzenia dostępny.";
-                default:return "Brak dostępnego polskiego głosu. Dodaj polski pakiet mowy w ustawieniach urządzenia; napisy działają zawsze.";
+                default:return _tts!=null && _tts.PreparedNarrationAvailable?"Nagrania polskiego lektora gotowe. Dodatkowe kwestie: napisy, jeśli urządzenie nie ma polskiego głosu.":"Brak dostępnego polskiego głosu. Dodaj polski pakiet mowy w ustawieniach urządzenia; napisy działają zawsze.";
             }
         }
         private void DrawControlAudio(VisualElement panel)
         {
+            var test=OptionBlock(panel,"Test lektora");_deviceVoiceStatus=ControlText(test,DeviceVoiceMessage(),13,Ice);
+            var statusLabel=_deviceVoiceStatus;statusLabel.schedule.Execute(()=>{if(statusLabel.panel!=null)statusLabel.text=DeviceVoiceMessage();}).Every(350);
+            _controlVoiceTest=ControlButton(test,"ODTWÓRZ PRÓBKĘ",()=>{if(!NarrationAllowed()){statusLabel.text="Włącz narrację i wyłącz tryb tylko napisów.";return;}NightVoice(LoboNightCase.OpeningNarration);statusLabel.text=DeviceVoiceMessage();},true,"microphone");
+            ControlButton(test,"Nagrania: AI Doc Maker / aidocmaker.com",()=>Application.OpenURL("https://www.aidocmaker.com"));
             OptionSwitch(panel,"Polski lektor",_settings.audioEnabled,on=>{_settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();if(!on){_tts?.Stop();NightVoice();}});
             OptionSwitch(panel,"Tylko napisy",_settings.subtitlesOnly,on=>{_settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();if(on){_tts?.Stop();NightVoice();}});
             OptionSwitch(panel,"Sieciowy głos urządzenia",_networkPolishVoice,on=>{NightVoice();_networkPolishVoice=on;PlayerPrefs.SetInt("lobo.voice_network",on?1:0);PlayerPrefs.Save();},"Opcjonalny głos polski przeglądarki. Może korzystać z internetu; nie używa płatnego API gry.");
-            var test=OptionBlock(panel,"Test lektora");_deviceVoiceStatus=ControlText(test,DeviceVoiceMessage(),13,Ice);
-            var statusLabel=_deviceVoiceStatus;statusLabel.schedule.Execute(()=>{if(statusLabel.panel!=null)statusLabel.text=DeviceVoiceMessage();}).Every(350);
-            ControlButton(test,"ODTWÓRZ PRÓBKĘ",()=>{if(!NarrationAllowed()){statusLabel.text="Włącz narrację i wyłącz tryb tylko napisów.";return;}NightVoice("Tu centrala. Dobry wieczór, detektywie. Polska narracja LOBO jest gotowa do pracy.");statusLabel.text=DeviceVoiceMessage();},true,"microphone");
             OptionStepper(panel,"Głośność lektora",_narrationVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_narrationVolume=v;_tts?.ApplyPlaybackSettings(v,_settings.speechRate);if(v<=0)NightVoice();PlayerPrefs.SetFloat("lobo.narration_vol",v);PlayerPrefs.Save();});
             OptionStepper(panel,"Tempo lektora",_settings.speechRate,.75f,1.35f,.05f,v=>v.ToString("0.00")+"×",v=>{_settings.speechRate=v;_tts?.ApplyPlaybackSettings(_narrationVolume,v);PlayerPrefs.SetFloat("lobo.narration_rate",v);PlayerPrefs.Save();});
             OptionSwitch(panel,"Efekty dźwiękowe",_sfxEnabled,on=>{_sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();UpdateAudioConfig();if(on)_audio?.PlayPin();});
@@ -227,12 +229,14 @@ namespace Lobo.UnityRuntime
             body.schedule.Execute(()=>{
                 if(body.panel==null||_screen!="menu"||_menuSection!=5||_controlPage!=page)return;
                 Vector2 audio=ControlTarget(_controlAudioTab),data=ControlTarget(_controlDataTab),back=ControlTarget(_controlBackButton);
-                if(audio.x>0&&data.x>0&&back.x>0)LoboWebControlCenterReady(page,audio.x,audio.y,data.x,data.y,back.x,back.y,NW/Mathf.Max(1,NH));
+                var voice=ControlTarget(_controlVoiceTest);
+                int playing=_nightPreparedPlayback && _tts!=null && _tts.PreparedPlaybackActive?1:0;
+                if(audio.x>0&&data.x>0&&back.x>0)LoboWebControlCenterReady(page,audio.x,audio.y,data.x,data.y,back.x,back.y,voice.x,voice.y,playing,NW/Mathf.Max(1,NH));
             }).Every(300);
             #endif
         }
         #if UNITY_WEBGL && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebControlCenterReady(int page,float ax,float ay,float dx,float dy,float bx,float by,float aspect);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebControlCenterReady(int page,float ax,float ay,float dx,float dy,float bx,float by,float vx,float vy,int playing,float aspect);
         #endif
     }
 }

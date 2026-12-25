@@ -36,10 +36,21 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebSettingsTarget(float x,float y,float aspect);
         #endif
 
+        private bool _nightPreparedPlayback;
         private void NightVoice(string line="")
         {
+            // Cancel both engines first: never overlap a recorded clip and device TTS.
+            _nightPreparedPlayback=false;
+            _tts?.Stop();
             #if UNITY_WEBGL && !UNITY_EDITOR
-            LoboDeviceVoice(NarrationAllowed()?line:"",_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
+            LoboDeviceVoice("",_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
+            #endif
+            if(!NarrationAllowed() || string.IsNullOrWhiteSpace(line))return;
+            string resource=LoboNightCase.NarrationResource(line);
+            if(_tts!=null && _tts.TryPlayPreparedClip(resource,line,_narrationVolume,_settings.speechRate))
+            { _nightPreparedPlayback=true;return; }
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            LoboDeviceVoice(line,_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
             #endif
         }
 
@@ -84,8 +95,8 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<4;i++){ if(_nightPrints[i]!=null) Destroy(_nightPrints[i]); _nightPrints[i]=null; }
         }
 
-        private const string Opening="Pola nadawała z zakładu pogrzebowego. Na antenie zostało tylko pukanie. Zbadaj nagranie i apteczkę w studiu. Korytarz prowadzi do chłodni.";
-        private const string Alarm="Pukanie z chłodni. Ktoś kasuje też serwer. Jeden patrol. Dokąd go wysyłasz?";
+        private const string Opening=LoboNightCase.OpeningNarration;
+        private const string Alarm=LoboNightCase.AlarmNarration;
         private void NightStart()
         {
             ClearPrints();
@@ -382,8 +393,8 @@ namespace Lobo.UnityRuntime
                     Kicker(_night.CanFileIncomplete?"RAPORT WSTĘPNY / RYZYKO":"RAPORT    /    01");
                     if(_night.CanFileIncomplete)Say("Brakuje kluczowego śladu z korytarza. Możesz jednak podpisać raport, biorąc odpowiedzialność za luki.");
                     if(!_night.asked || _night.links==0){Say("Potrzebujesz rozmowy z portierem i analizy pary zdjęć.");NightButton(panel,"Studio",Studio);break;}
-                    Say("Kto zamknął Polę w chłodni?");
-                    for(int i=0;i<3;i++){int id=i;NightButton(panel,People[i],()=>{_person=id;NightGo(NightPage.Reason);});}
+                    Say("Kto zamknął Polę w chłodni? Księgowa znała faktury, technik rygiel, portier logi. Połącz motyw z dowodem.");
+                    for(int i=0;i<3;i++){int id=i;NightButton(panel,People[i]+"  ·  "+LoboNightCase.SuspectRoles[i],()=>{_person=id;NightGo(NightPage.Reason);});}
                     break;
                 case NightPage.Reason:
                     Kicker("RAPORT    /    02");
@@ -401,7 +412,7 @@ namespace Lobo.UnityRuntime
                 case NightPage.End:
                     Kicker("KONIEC    /    "+new[]{"","BŁĘDNY AKT","LUKA W AKTACH","CENA DOWODU","POWRÓT NA ANTENĘ"}[_night.verdict]);
                     Say(new[]{"","Niewłaściwe oskarżenie. Zakład oferuje ci rabat rodzinny.","Trafna hipoteza. Brak spójnej dokumentacji, potwierdzenia lub wiarygodnej chronologii. Sąd oddala sprawę.","Kopia ocalała. Zapadł wyrok. Pola wróciła do zdrowia po miesiącu.","Pola nadaje wyrok na żywo. Portier prosi o zmianę głosu. Na bardziej uczciwy."}[_night.verdict]);
-                    Say(People[_night.variant]+" zamyka Polę, by ukryć wyłudzenia. Ten sam podpis na przelewach i ryglu. Taśma podważa alibi.");
+                    Say(People[_night.variant]+" zamyka Polę, by ukryć wyłudzenia. Konto beneficjenta i karta z logu wskazują tę samą osobę. Taśma łączy spór o faktury z użyciem zamka.");
                     if(_night.earlyReport)Say("Raport złożony przed oględzinami korytarza. Niezabezpieczony ślad nie mógł zostać wykorzystany przez sąd.");
                     if(_night.verdict<3)Say(_night.rescued?"Pola ocalała. Serwer skasowano.":"Kopia ocalała. Pola trafiła na intensywną terapię.");
                     NightButton(panel,"Menu główne",NightHome,true);
@@ -456,7 +467,7 @@ namespace Lobo.UnityRuntime
 
         private void MoveNight(int zone)
         {
-            if(_night.MoveTo(zone))NightGo(NightPage.Desk,zone==0?"Studio B. Pola zostawiła ostatnie nagranie.":"Korytarz. Drzwi chłodni zamknięte, na metalu ślady dyżuru.");
+            if(_night.MoveTo(zone))NightGo(NightPage.Desk,zone==0?LoboNightCase.StudioNarration:LoboNightCase.CorridorNarration);
         }
 
         private void DrawNightTool(VisualElement panel)

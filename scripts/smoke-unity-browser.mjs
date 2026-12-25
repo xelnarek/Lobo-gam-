@@ -56,6 +56,9 @@ try {
   const settingsPage=async n=>page.waitForFunction(value=>document.documentElement.dataset.loboScene==='night-settings'&&document.documentElement.dataset.loboControlPage===String(value),n,{timeout:90000});
   await clickVisible('loboSettings');await settingsPage(0);
   await clickVisible('loboAudio');await settingsPage(1);
+  await clickVisible('loboVoiceTest');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboPreparedVoice==='playing',{},{timeout:30000});
+  console.log('Prepared Polish Unity AudioClip actively playing after a real click');
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>Number(document.documentElement.dataset.loboControlAspect)<.8,{},{timeout:90000});
   await page.screenshot({path:'/tmp/lobo-settings-portrait.png',timeout:60000});
