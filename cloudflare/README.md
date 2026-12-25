@@ -26,9 +26,10 @@ This directory contains isolated Cloudflare migration assets. It is not the prod
 ## Unity asset caching
 
 - Unity entry HTML and the build manifest remain no-store, so a new release is discovered on the next visit.
+- Unity WebAssembly and data payloads that exceed the 25 MiB per-file static asset limit are stored as Brotli sidecars (`.wasm.br` / `.data.br`). The Worker preserves Unity's original URLs and returns `Content-Encoding: br` with the correct MIME type; the smoke test decompresses both and verifies their original manifest SHA-256 values.
 - Assets under /unity/Build/ are cacheable for one year with public, max-age=31536000, immutable only when their ?v= value matches the commit in the live manifest.
 - Missing version parameters retain no-store; stale or mixed-version requests receive HTTP 409 with no-store. This preserves the release-mixing guard while allowing browsers and edge caches to reuse verified, SHA-pinned player files.
-- Brotli WASM responses use the same immutable policy only after the version check; unversioned WASM remains no-store, no-transform.
+- Brotli WASM and DATA responses use the same immutable policy only after the version check; unversioned payloads remain no-store, no-transform.
 
 ## Validation
 

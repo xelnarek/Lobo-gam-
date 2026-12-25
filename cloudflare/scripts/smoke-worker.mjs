@@ -81,15 +81,18 @@ try{
   assert.equal(missing.status,404);
   assert.match(missing.headers.get('cache-control'),/no-store/,'missing assets must not be cached as immutable');
   const stale=await req('/unity/Build/unity.wasm?v='+'0'.repeat(40));assert.equal(stale.status,409);assert.match(stale.headers.get('cache-control'),/no-store/);
-  const wasm=await req('/unity/Build/unity.wasm?v='+expected,{headers:{'accept-encoding':'br'}});assert.equal(wasm.status,200);
-  assert.equal(wasm.headers.get('content-type'),'application/wasm');assert.equal(wasm.headers.get('cache-control'),immutable);
-  const encoding=wasm.headers.get('content-encoding');
-  let payload=Buffer.from(await wasm.arrayBuffer());
-  console.log('WASM response:',encoding||'decoded by runtime',payload.length,payload.subarray(0,4).toString('hex'));
-  assert.ok(encoding==='br'||payload.subarray(0,4).equals(Buffer.from([0,97,115,109])), 'A compressed response must advertise Brotli');
-  if(!payload.subarray(0,4).equals(Buffer.from([0,97,115,109])))payload=brotliDecompressSync(payload);
-  assert.ok(payload.subarray(0,4).equals(Buffer.from([0,97,115,109])));
-  assert.equal(crypto.createHash('sha256').update(payload).digest('hex'),manifest.sha256['Build/unity.wasm']);
+  for(const name of ['unity.data','unity.wasm']){
+    const response=await req('/unity/Build/'+name+'?v='+expected,{headers:{'accept-encoding':'br'}});
+    assert.equal(response.status,200,name+' must be served from its compressed asset');
+    assert.equal(response.headers.get('content-type'),name.endsWith('.wasm')?'application/wasm':'application/octet-stream');
+    assert.equal(response.headers.get('cache-control'),immutable);
+    const encoded=Buffer.from(await response.arrayBuffer());
+    let decoded;
+    try{decoded=brotliDecompressSync(encoded);}catch{decoded=encoded;}
+    assert.equal(crypto.createHash('sha256').update(decoded).digest('hex'),manifest.sha256['Build/'+name],name+' must decode to the exact manifest bytes');
+    assert.ok(response.headers.get('content-encoding')==='br'||crypto.createHash('sha256').update(encoded).digest('hex')===manifest.sha256['Build/'+name],name+' must be transparently Brotli-encoded or runtime-decoded');
+    if(name==='unity.wasm')assert.ok(decoded.subarray(0,4).equals(Buffer.from([0,97,115,109])),'decoded WebAssembly magic must be valid');
+  }
   const health=await req('/api/health');assert.equal(health.status,200);
   const h=await health.json();assert.equal(h.engine,'cloudflare-archive');assert.equal(h.aiGeneration,false);assert.equal(h.archiveReady,true);
   const catalog=await req('/api/gm/catalog');assert.equal(catalog.status,200);
