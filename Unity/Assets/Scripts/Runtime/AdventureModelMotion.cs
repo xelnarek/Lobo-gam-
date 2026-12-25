@@ -79,10 +79,14 @@ namespace Lobo.UnityRuntime
             var shader=Shader.Find("Standard");
             if(texture==null || shader==null)return;
             var material=new Material(shader){name="LOBO / "+resource};
+            // Preserve the artist's rig and UV atlas; use mip filtering on oblique
+            // surfaces and restrained specularity instead of shiny plastic skin/fur.
+            texture.filterMode=FilterMode.Trilinear;
+            texture.anisoLevel=4;
             material.mainTexture=texture;
             material.color=Color.white;
             material.SetFloat("_Metallic",0f);
-            material.SetFloat("_Glossiness",.12f);
+            material.SetFloat("_Glossiness",resource.EndsWith("Kluska-albedo",StringComparison.Ordinal) ? .09f : .16f);
             _ownedMaterials.Add(material);
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
                 var slots=renderer.sharedMaterials;
@@ -312,7 +316,15 @@ namespace Lobo.UnityRuntime
             var leather = new Material(Shader.Find("Standard"));
             leather.name = "Kluska / red leather collar";
             leather.color = new Color(.31f, .045f, .035f, 1f);
-            leather.SetFloat("_Glossiness", .38f);
+            leather.SetFloat("_Glossiness", .30f);
+            // Reuse the project's imported leather texture; torus UVs below
+            // follow the collar bend instead of sampling one flat pixel.
+            var leatherTexture=Resources.Load<Texture2D>("Art/Office/leather");
+            if(leatherTexture!=null){
+                leather.mainTexture=leatherTexture;
+                leather.mainTextureScale=new Vector2(4f,1f);
+                leather.color=new Color(.58f,.19f,.13f,1f);
+            }
             _ownedMaterials.Add(leather);
 
             var brass = new Material(Shader.Find("Standard"));
@@ -329,31 +341,34 @@ namespace Lobo.UnityRuntime
             float unit = Mathf.Max(.001f, neck.lossyScale.x);
             float majorRadius = .069f / unit;
             float tubeRadius = .006f / unit;
-            var vertices = new Vector3[majorSegments * minorSegments];
+            // Duplicate the seam vertices so the textured ring does not smear.
+            var vertices = new Vector3[(majorSegments+1)*(minorSegments+1)];
+            var uvs = new Vector2[vertices.Length];
             var triangles = new int[majorSegments * minorSegments * 6];
-            for (int major = 0; major < majorSegments; major++)
+            for (int major = 0; major <= majorSegments; major++)
             {
                 float a = Mathf.PI * 2f * major / majorSegments;
-                for (int minor = 0; minor < minorSegments; minor++)
+                for (int minor = 0; minor <= minorSegments; minor++)
                 {
                     float b = Mathf.PI * 2f * minor / minorSegments;
                     float radius = majorRadius + tubeRadius * Mathf.Cos(b);
-                    int index = major * minorSegments + minor;
+                    int index = major * (minorSegments+1) + minor;
                     vertices[index] = new Vector3(radius * Mathf.Cos(a), radius * Mathf.Sin(a),
                         tubeRadius * Mathf.Sin(b));
+                    uvs[index]=new Vector2((float)major/majorSegments,(float)minor/minorSegments);
                 }
             }
             int triangle = 0;
             for (int major = 0; major < majorSegments; major++)
             {
-                int nextMajor = (major + 1) % majorSegments;
+                int nextMajor = major + 1;
                 for (int minor = 0; minor < minorSegments; minor++)
                 {
-                    int nextMinor = (minor + 1) % minorSegments;
-                    int a = major * minorSegments + minor;
-                    int b = nextMajor * minorSegments + minor;
-                    int d = major * minorSegments + nextMinor;
-                    int e = nextMajor * minorSegments + nextMinor;
+                    int nextMinor = minor + 1;
+                    int a = major * (minorSegments+1) + minor;
+                    int b = nextMajor * (minorSegments+1) + minor;
+                    int d = major * (minorSegments+1) + nextMinor;
+                    int e = nextMajor * (minorSegments+1) + nextMinor;
                     triangles[triangle++] = a; triangles[triangle++] = b; triangles[triangle++] = e;
                     triangles[triangle++] = a; triangles[triangle++] = e; triangles[triangle++] = d;
                 }
@@ -361,6 +376,7 @@ namespace Lobo.UnityRuntime
             var mesh = new Mesh { name = "LOBO / Kluska collar ring" };
             mesh.vertices = vertices;
             mesh.triangles = triangles;
+            mesh.uv = uvs;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             _ownedMeshes.Add(mesh);

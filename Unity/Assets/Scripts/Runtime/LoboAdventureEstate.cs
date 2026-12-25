@@ -17,6 +17,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
         private readonly List<Transform> _estateSigns=new List<Transform>();
         private GameObject _estateGate;
+        private GameObject _breadLeadBag;
 
         private void EstateSign(string title,Vector3 position,float size=.22f,float facing=0)
         {
@@ -167,6 +168,60 @@ namespace Lobo.UnityRuntime
                 new Vector3(.08f,1.9f,1.05f),wood,false);
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
             BuildDistributedEstateProps();
+            BuildBreadLeadProp();
+        }
+
+        // A small physical scene with reused materials and no new collision on the walkway.
+        private void BuildBreadLeadProp()
+        {
+            Color kraft=new Color(.68f,.47f,.25f),receipt=new Color(.91f,.86f,.69f),ink=new Color(.20f,.22f,.19f);
+            Vector3 position=new Vector3(5.15f,.24f,-30.05f);
+            _breadLeadBag=AdventureTarget("Torba Piotra / reklamacja","estate-bread-bag",
+                "Pokaż torbę Klusce i sprawdź kwit.",position,new Vector3(.42f,.48f,.27f),kraft);
+            void Detail(string name,Vector3 offset,Vector3 size,Color color)
+            {
+                var detail=_adventureCreateBlock(name,position+offset,size,color,false);
+                var collider=detail.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
+                detail.transform.SetParent(_breadLeadBag.transform,true);
+            }
+            Detail("Torba / zagięcie",new Vector3(0,.23f,0),new Vector3(.43f,.04f,.28f),ink);
+            Detail("Torba / uchwyt lewy",new Vector3(-.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
+            Detail("Torba / uchwyt prawy",new Vector3(.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
+            Detail("Torba / uchwyt góra",new Vector3(0,.35f,0),new Vector3(.27f,.035f,.03f),kraft);
+            Detail("Kwit reklamacji",new Vector3(.03f,.06f,-.145f),new Vector3(.19f,.24f,.012f),receipt);
+            for(int i=0;i<4;i++)Detail("Kwit / linia druku",new Vector3(.03f,.13f-i*.042f,-.154f),new Vector3(.13f,.010f,.008f),ink);
+            _adventureClueTargets.Add(_breadLeadBag.GetComponent<LoboAdventureInteractable>());
+            _breadLeadBag.SetActive(_adventureProgress.breadLeadStage==1);
+        }
+
+        private bool TryBreadLeadBag()
+        {
+            bool dogNear=_adventureKluska!=null && _breadLeadBag!=null &&
+                Vector3.Distance(_adventureKluska.transform.position,_breadLeadBag.transform.position)<2.6f;
+            if(!LoboAdventureRules.FindBreadLead(_adventureProgress,dogNear))
+            {
+                SetAdventureStatus("Poczekaj na Kluskę. Torba pachnie zakupami i podejrzanie długą reklamacją.");return true;
+            }
+            _kluskaMotion?.OneShot("eat",1.3f);
+            _joannaMotion?.OneShot("wave",.9f);
+            _audio?.PlayPaperFlip();
+            // The camera switches to a closer shot during this optional in-engine interlude.
+            // No timer, no movement lock beyond the existing dismissible dialogue.
+            if(_adventurePlayer!=null&&_breadLeadBag!=null){
+                Vector3 toward=_breadLeadBag.transform.position-_adventurePlayer.transform.position;toward.y=0f;
+                if(toward.sqrMagnitude>.04f){
+                    _adventureYaw=Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg;
+                    _adventurePlayer.transform.localRotation=Quaternion.Euler(0,_adventureYaw,0);
+                }
+            }
+            _breadLeadBag.SetActive(false);
+            OpenEstateDialogue("Asia / Kluska — odnaleziony trop",LoboAdventureRules.BreadAsiaLine,
+                new[]{"Sprawdź kwit R-60 / 217"},choice=>{
+                    _kluskaMotion?.OneShot("wag-tail",1.1f);
+                    SetAdventureStatus("Kwit R-60. Stanowisko 217. Odbiór jednej godziny. Wiesiek powinien wiedzieć, co tu się odwaliło.");
+                    return true;
+                });
+            return true;
         }
 
         private bool TryEstateInteraction(string id)
@@ -180,6 +235,7 @@ namespace Lobo.UnityRuntime
                 }
                 return true;
             }
+            if(id=="estate-bread-bag")return TryBreadLeadBag();
             if(TryIkarInteraction(id))return true;
             if(TryParkInteraction(id))return true;
             if(TryNeighborhoodInteraction(id)||TryEstateDetailInteraction(id))return true;
@@ -223,18 +279,32 @@ namespace Lobo.UnityRuntime
                 // Witnesses may be questioned in any order; the board still requires all five clues.
                 if(id=="estate-halina")
                     OpenEstateDialogue("Pani Halina","Ja nie plotkuję, kochanieńka. Prowadzę osiedlowy monitoring analogowy. Od szóstej rano przy oknie.",
-                        new[]{"Widziała pani Piotra?","A jak tam spółdzielnia?"},choice=>{
+                        new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
-                            SetAdventureStatus("Spółdzielnia? Uchwała o ławce trwa od trzech kadencji. Ale pytaj o Piotra.");return false;});
+                            SetAdventureStatus("Na klatce każdy wie lepiej. Jeden mówi, że Piotr wyjechał do Norwegii, drugi że po parówki. Ale pytaj o Piotra.");return false;});
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Chleb był na promocji. Pan Piotr kupił ostatni. Ludzie do dziś wspominają ten dramat.",
-                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?"},choice=>{
+                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateReceipt);SetAdventureStatus("Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.");return true;}
+                            if(choice==2){
+                                if(LoboAdventureRules.StartBreadLead(_adventureProgress)&&_breadLeadBag!=null)_breadLeadBag.SetActive(true);
+                                SetAdventureStatus(_adventureProgress.breadLeadStage<3?LoboAdventureRules.BreadShopLine:"Komisja Bułkowa zamknięta. Piotr ma do odbioru godzinę, nie bułkę.");
+                                return false;
+                            }
                             SetAdventureStatus("Ogórki w promocji zostały zarezerwowane przez komisję osiedlową.");return false;});
                 else
                     OpenEstateDialogue("Pan Wiesiek, dozorca","Kamera działa idealnie. Nie działa zegar, zasilacz i jedno gniazdo, ale sam monitoring działa idealnie.",
-                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?"},choice=>{
+                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateWatchman);SetAdventureStatus("Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.");return true;}
+                            if(choice>=2){
+                                if(_adventureProgress.breadLeadStage<2){SetAdventureStatus("Najpierw zapytaj sprzedawczynię i znajdź torbę z Kluską.");return false;}
+                                if(_adventureProgress.breadLeadStage==3){SetAdventureStatus("Kolejka 217 już potwierdzona. Dziennik czeka na dalsze tropy.");return false;}
+                                if(LoboAdventureRules.ResolveBreadLead(_adventureProgress,choice-2)){
+                                    _kluskaMotion?.OneShot("wag-tail",1.2f);_audio?.PlayStamp();
+                                    SetAdventureStatus(LoboAdventureRules.BreadWatchLine);return false;
+                                }
+                                SetAdventureStatus("217 zł za bułkę? Jeszcze nie. Przeczytaj kwit R-60.");return false;
+                            }
                             SetAdventureStatus("Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.");return false;});
                 return true;
             }
@@ -246,40 +316,68 @@ namespace Lobo.UnityRuntime
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:4);panel.style.right=Length.Percent(NW>NH?22:4);
-            panel.style.top=5;panel.style.bottom=5;
-            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=8;
-            panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:3);panel.style.right=Length.Percent(NW>NH?22:3);
+            // A content-sized bottom sheet, not a full-height blackout of the scene.
+            panel.style.bottom=8;panel.style.maxHeight=Length.Percent(86);panel.style.flexShrink=0;
+            panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
+            StyleAdventurePanel(panel,new Color(.035f,.06f,.078f,.98f),Gold);
             _adventureHud.Add(panel);
-            var heading=AdventureLabel(panel,"JOANNA  /  AKTA W TERENIE",13,Ice,true);
-            heading.style.marginBottom=6;
+            var headingRow=new VisualElement();headingRow.style.flexDirection=FlexDirection.Row;headingRow.style.alignItems=Align.Center;headingRow.style.flexShrink=0;panel.Add(headingRow);
+            var heading=AdventureLabel(headingRow,"TORBA JOANNY",16,Gold,true);heading.style.flexGrow=1;heading.style.marginBottom=0;
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.style.marginTop=8;panel.Add(scroll);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
+            void FitJournal(){
+                // Natural card height, limited to a scrollable portion of the phone viewport.
+                scroll.schedule.Execute(()=>{
+                    if(scroll.panel==null)return;
+                    float h=scroll.contentContainer.resolvedStyle.height;
+                    if(!float.IsNaN(h)&&h>0)scroll.style.height=Mathf.Clamp(h,82,Mathf.Max(82,NH*.54f));
+                    panel.style.left=panel.style.right=Length.Percent(NW>NH?22:3);
+                }).ExecuteLater(45);
+            }
+            scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_=>FitJournal());
+            Label moralText=null;
+            var moral=FieldMenuButton(headingRow,"MORAŁ",()=>{
+                if(moralText!=null&&moralText.parent!=null){
+                    moralText.RemoveFromHierarchy();NightVoice();
+                }else{
+                    moralText=Text(scroll,LoboAdventureRules.FieldMoralLine,13,false,Ice);
+                    moralText.RemoveFromHierarchy();scroll.contentContainer.Insert(0,moralText);
+                    scroll.scrollOffset=Vector2.zero;
+                    NightVoice(NarrationAllowed()?LoboAdventureRules.FieldMoralLine:"");
+                }
+                FitJournal();
+            },false,"microphone");
+            moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;
+            moral.style.width=108;moral.style.minWidth=108;moral.style.flexShrink=0;moral.style.whiteSpace=WhiteSpace.NoWrap;
             Button bag=null,notes=null;
             void SelectTab(bool items){
-                if(bag!=null)bag.style.backgroundColor=items?Gold:new Color(.063f,.11f,.16f,.94f);
-                if(notes!=null)notes.style.backgroundColor=items?new Color(.063f,.11f,.16f,.94f):Gold;
-                if(bag!=null)bag.style.color=items?Ink:Color.white;
-                if(notes!=null)notes.style.color=items?Color.white:Ink;
+                SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
+                heading.text=items?"TORBA JOANNY":"TROPY / "+LoboAdventureRules.JournalEntries(_adventureProgress).Length.ToString("00");
             }
             void Close(){
-                panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+                NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+            }
+            void Card(string title,string body,string icon="folder"){
+                var item=new VisualElement();item.style.flexDirection=FlexDirection.Row;item.style.alignItems=Align.Center;
+                item.style.paddingLeft=item.style.paddingRight=8;item.style.paddingTop=item.style.paddingBottom=7;item.style.marginBottom=5;
+                StyleAdventurePanel(item,new Color(.075f,.12f,.15f,.99f),new Color(.37f,.55f,.58f));scroll.Add(item);
+                var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
+                if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=34;thumb.style.height=34;thumb.style.flexShrink=0;thumb.style.marginRight=10;item.Add(thumb);}
+                var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
+                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,body,13,false,_paper);line.style.marginBottom=0;
             }
             void Journal(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
-                if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
-                for(int i=entries.Length-1;i>=0;i--)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
+                if(entries.Length==0)Card("Jeszcze nic","Kluska jest w terenie. Internetowy ekspert nie pomógł.","map");
+                for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
+                FitJournal();
             }
             void Items(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
                 var p=_adventureProgress;
-                void Item(string name,string use){
-                    var item=new VisualElement();item.style.paddingLeft=item.style.paddingRight=10;item.style.paddingTop=item.style.paddingBottom=7;
-                    item.style.marginBottom=6;item.style.backgroundColor=new Color(.055f,.095f,.12f,.92f);
-                    item.style.borderLeftWidth=2;item.style.borderLeftColor=Gold;scroll.Add(item);
-                    Text(item,name,14,true,Gold);Text(item,use,13,false,_paper);
-                }
+                void Item(string name,string use)=>Card(name,use,"folder");
                 if(p.courierStamped && (p.defeatedMask&1)==0){
                     Item("Zwrot godziny  /  0000","Potwierdzony przez kuriera dokument jest dowodem w sprawie.");
                     if(NearbyRecipient(0)!=null)Action(scroll,"ZWRÓĆ TECHNIKOWI GODZINĘ",()=>{Close();HandOverProof(0);},true);
@@ -299,6 +397,8 @@ namespace Lobo.UnityRuntime
                             SaveAdventureProgress();
                         },true);
                 }
+                if(p.breadLeadStage==1)Item("Komisja Bułkowa","Podejdź z Kluską do papierowej torby przed kioskiem.");
+                if(p.breadLeadStage>=2)Item("Kwit reklamacyjny R-60 / 217",p.breadLeadStage==3?"Wiesiek potwierdził numer kolejki. Dalszy trop prowadzi przez stację do urzędu.":"Odbiór jednej godziny. Poproś Wieśka o wyjaśnienie numeru.");
                 if((p.estateClues&LoboAdventureRules.EstateReceipt)!=0)Item("Paragon z piekarni","19:04 • chleb, odbiór bocznym wyjściem.");
                 if((p.estateClues&LoboAdventureRules.EstateScent)!=0)Item("Szal Piotra","Pachnie ozonem. Kluska rozpoznała właściciela.");
                 if((p.ikarClues&LoboAdventureRules.IkarNotice)!=0)
@@ -315,7 +415,7 @@ namespace Lobo.UnityRuntime
                 if((p.ikarClues&LoboAdventureRules.IkarRepair)!=0)
                     Item("Wyjaśnienie Michała","Koperta służyła jako klin pod krótszą nogę ławki.");
                 if(p.ikarSolved)
-                    Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka ustabilizowana. Spółdzielnia ma nowy problem: brak formularza naprawy.");
+                    Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka stabilna. Michał mówi, że u szwagra zrobiłby to bez papierów.");
                 if(p.depositQuestStarted)
                     Item("Butelkomat / kaucja 0,50 zł","Pan Roman walczy z automatem. Sprawdź ekran, a Kluska znajdzie zagiętą etykietę.");
                 if(LoboAdventureRules.CanTrackDeposit(p))
@@ -352,10 +452,10 @@ namespace Lobo.UnityRuntime
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
                 if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
-            bag=AdventureAction(row,"TORBA",Items,true);bag.style.flexGrow=1;
-            notes=AdventureAction(row,"TROPY",Journal);notes.style.flexGrow=1;
-            var close=AdventureAction(row,"WRÓĆ",Close);close.style.flexGrow=1;
-            Items();_audio?.PlayPaperFlip();
+            bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=4;
+            notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=4;
+            var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
+            Items();FitJournal();_audio?.PlayPaperFlip();
         }
 
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
@@ -442,8 +542,9 @@ namespace Lobo.UnityRuntime
             rig.rotation=Quaternion.Slerp(rig.rotation,Quaternion.Euler(0,_adventureYaw,0),
                 1f-Mathf.Exp(-turnRate*dt));
 
+            bool breadShot=_adventureRadioOpen && _adventureFocus!=null && _adventureFocus.Id=="estate-bread-bag" && !_motionReduced;
             bool talk=_adventureRadioOpen && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
-            var desired=talk?new Vector3(.53f,2.07f,-1.72f):
+            var desired=breadShot?new Vector3(.62f,1.90f,-2.35f):talk?new Vector3(.53f,2.07f,-1.72f):
                 new Vector3(.35f,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
             Vector3 playerPosition=_adventurePlayer.transform.position;
             float horizontalSpeed=0f;
@@ -455,7 +556,7 @@ namespace Lobo.UnityRuntime
             }
             _adventureCameraPreviousPlayerPosition=playerPosition;
             _adventureCameraHasPlayerSample=true;
-            float gait=(!_motionReduced&&!talk)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
+            float gait=(!_motionReduced&&!talk&&!breadShot)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
             _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,8f,gait);
             // Barely perceptible shoulder motion; most screen shake is removed for comfort.
             desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.004f*gait,

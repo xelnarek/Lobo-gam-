@@ -126,3 +126,24 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Lis patroluje park, reaguje na podejście i można go złapać. Pierwsze złapanie przyznaje dokładnie jeden z pięciu przedmiotów: monetę 2 zł, baterię, klucz do piwnicy, kulkę z automatu lub przysmak dla Kluski. Wynik zapisuje się i nie można go farmić po ponownym wejściu.
 - Ukryty krasnal Biletus i fontanna z numerem zgłoszenia dodają wrocławskie easter eggi. Dialogi są wielokrotnego użytku, a odkrycia trafiają do dziennika.
 - Testy domenowe sprawdzają blokady goblina, błędne i poprawne rozpoznanie, wszystkie pięć nagród, jednorazowość, easter eggi i zapis/odczyt. Wymagany rzeczywisty build WebGL oraz test przeglądarkowy mapy i interakcji przed scaleniem lub publikacją.
+
+
+### Komisja Bułkowa — dodatkowy trop Piotra (gałąź rozwojowa)
+- Opcjonalny łańcuch: porozmawiaj ze sprzedawczynią o reklamacji, podejdź z Kluską do fizycznej torby przed kioskiem, zbadaj kwit R-60 / 217, zapytaj Wieśka. Błędne rozpoznanie ceny bułki można poprawić. Dowód potwierdza wątek Urzędu Rzeczy Zaginionych bez blokowania głównych zagadek.
+- Torba z uchwytem, zagięciem i czytelnym geometrycznym kwitem; dekoracje nie blokują chodnika. Krótki przerywnik w silniku: reakcja Asi i Kluski, bliższy kadr z istniejącej kamery (wyłączony przy ograniczeniu ruchu) i dialog możliwy do pominięcia. Zapis addytywny w v1.
+- Trzy oryginalne kwestie wygenerowane w AI Voice Generator, lokalne monofoniczne Ogg Vorbis 24 kHz; przygotowane dokładne transkrypcje, istniejący lektor i ustawienia napisów, bez połączenia z generatorem w grze. Nagrania: Asia (clear), sprzedawczyni (fancy), Wiesiek (deep). To głosy syntetyczne, nie imitacje konkretnych osób.
+- Testy domenowe dodane. Do potwierdzenia: Unity Core, kompilacja WebGL, dźwięk i interakcje w fizycznej scenie na telefonie, budżet danych i brak regresji. Przed tym nie scalać, nie publikować.
+- Aktualizacja materiałów: trilinear i anizotropia atlasów istniejących rigów, przytłumiona specularność futra, UV teksturowanej skórzanej obroży Kluski. Po rozmowach animacje wracają do idle; zachowano oryginalne rigi, atlasy, skalę i pipeline Built-in.
+
+## Nowe menu i dziennik terenowy
+- Usunięto ekran ogłoszeń i administracyjny nagłówek. Zastąpiono je okładką autorskiej ilustracji, krótkim wprowadzeniem do zniknięcia Piotra, animowanym znacznikiem czasu, wyraźnym wznowieniem/nową przygodą i zwijanymi opcjami. Układ zmienia kolumnę na dwie kolumny w szerokim widoku. Ilustracja to oryginalna grafika proceduralna, bez fotografii prywatnych.
+- Torba i tropy: dolny panel dopasowany do treści, ograniczony wysokością ekranu, karty z ikonami oraz czytelne stany zaznaczenia. Dotychczasowe akcje i zapis pozostają bez zmian.
+- Dwa krótkie polskie nagrania z AI Voice Generator (zapowiedź, morał) jako lokalne OGG i dokładne transkrypcje, aktywowane kliknięciem; bez kosztownego API w grze. Humor o zakupach, ekspertach internetowych i codziennych absurdach zamiast powtarzanych tekstów o spółdzielni.
+- Weryfikacja rzeczywistej kompilacji, układu pion/poziom, torby i zachowania nagrań wymagana przed uznaniem publikacji za ukończoną.
+
+- Pierwszy build nowego menu przekroczył budżet 30 MiB (31 782 420 B). Zmniejszono limit importu atlasów dwóch niewielkich rekwizytów (apteczki i lampy) do 512 px, pozostawiając tekstury źródłowe, postacie, grafikę menu, nowe głosy i limit WebGL bez zmian. Ponowny build ma potwierdzić realny rozmiar.
+
+- CI wykazało, że dotychczasowe proste metadane importu 512 px nie zmieniły faktycznego rozmiaru tekstur. Dlatego dwa małe atlasy rekwizytów przeskalowano fizycznie z 1024² do 512² (oryginały w historii Git). Zachowano budżet 30 MiB, okładkę, postacie i wszystkie nagrania.
+- Zapowiedź oraz morał otwierają tekst tylko na życzenie; przy wyłączonym lektorze pozostają dostępne do czytania, po włączeniu głosu odtwarzają nagranie przy kolejnym kliknięciu bez ponownego wejścia w menu. Dźwięk jest przerywany po schowaniu tekstu.
+
+- CI i faktyczne WebGL dla e952280 przeszły. Na ekranach telefonu i w poziomie nowa okładka, rozwijana zapowiedź i opcje wyświetlają się poprawnie. W widoku torby wykryto zbyt wąski przycisk MORAŁ; wymuszono czytelną minimalną szerokość i brak zawijania. Konieczna weryfikacja ostatniego commitu przed publikacją.

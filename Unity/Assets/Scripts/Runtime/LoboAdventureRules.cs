@@ -25,6 +25,9 @@ namespace Lobo.UnityRuntime
         public bool estateClockSeen;
         public bool estateSecretFound;
         public int neighborhoodDiscoveries;
+        // Optional corroborating lead; additive fields preserve v1 saves.
+        public int breadLeadStage;
+        public int breadLeadMistakes;
         // Optional Bulwar Ikara side-investigation. New fields deserialize safely in v1 saves.
         public int ikarClues;
         public bool ikarSolved;
@@ -123,7 +126,36 @@ namespace Lobo.UnityRuntime
         }
 
         public const string EstateMotherLine="Asia? Piotruś wyszedł tylko po chleb. Jak on mówi „zaraz”, to trzeba doliczyć korektę kalendarzową.";
-        public static string AdventureNarrationResource(string line)=>line==EstateMotherLine?"Narration/Adventure/tesciowa":"";
+        public const string BreadAsiaLine="Piotr poszedł po bułki. Dwie godziny temu. Kluska, prowadzisz śledztwo. Ja prowadzę budżet.";
+        public const string BreadShopLine="Piotr nie zniknął. Został skierowany do kolejki reklamacyjnej. W administracji to prawie to samo.";
+        public const string BreadWatchLine="Kolejka numer dwieście siedemnaście. System działa, tylko człowieka nie ma. Proszę nie zadawać trudnych pytań.";
+        public const string FieldMenuLine="W Polsce po bułki wychodzi się na chwilę, wraca się po dwóch godzinach, a GPS mówi, że człowiek dojechał. Piotr zniknął. Joanna rusza z Kluską. Morał? Nie ufaj słowu „zaraz”, zwłaszcza gdy mówi je człowiek z siatką na zakupy.";
+        public const string FieldMoralLine="W narodzie, w którym każdy zna się na wszystkim, najwięcej pracy ma ten, kto naprawdę sprawdza fakty. Kluska nie czyta komentarzy. Węszy. I jako jedyna nie twierdzi, że jej szwagier zrobiłby to taniej.";
+        public static string AdventureNarrationResource(string line)=>line switch {
+            FieldMenuLine=>"Narration/Adventure/field_menu",
+            FieldMoralLine=>"Narration/Adventure/field_moral",
+            EstateMotherLine=>"Narration/Adventure/tesciowa",
+            BreadAsiaLine=>"Narration/Adventure/bread_asia",
+            BreadShopLine=>"Narration/Adventure/bread_shop",
+            BreadWatchLine=>"Narration/Adventure/bread_watch",
+            _=>""
+        };
+        public static bool StartBreadLead(LoboAdventureProgress p)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.breadLeadStage!=0)return false;
+            p.breadLeadStage=1;return true;
+        }
+        public static bool FindBreadLead(LoboAdventureProgress p,bool dogNear)
+        {
+            if(p==null||p.breadLeadStage!=1||p.finaleStarted||!dogNear)return false;
+            p.breadLeadStage=2;return true;
+        }
+        public static bool ResolveBreadLead(LoboAdventureProgress p,int choice)
+        {
+            if(p==null||p.breadLeadStage!=2||p.finaleStarted)return false;
+            if(choice!=0){if(choice==1 && p.breadLeadMistakes<int.MaxValue)p.breadLeadMistakes++;return false;}
+            p.breadLeadStage=3;return true;
+        }
         public static bool DiscoverEstateSecret(LoboAdventureProgress progress){
             if(progress==null||progress.estateSecretFound)return false;
             progress.estateSecretFound=true;return true;
@@ -405,6 +437,9 @@ namespace Lobo.UnityRuntime
             if(progress.parkFountainReported)entries.Add("Fontanna w parku: zgłoszenie przyjęte. Numer sprawy 000/bezterminowo.");
             if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał zgubiony pistolet. Kluska zamknęła trop przy ławce.");
             else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił pistolet. Kluska może wywęszyć go przy ławce.");
+            if(progress.breadLeadStage>=1)entries.Add("Komisja Bułkowa: sprzedawczyni widziała skierowanie do kolejki reklamacyjnej. Zbadaj torbę przed kioskiem z Kluską.");
+            if(progress.breadLeadStage>=2)entries.Add("Kluska rozpoznała torbę Piotra. Na kwicie: R-60, stanowisko 217, odbiór godziny. Zapytaj Wieśka, co znaczy numer.");
+            if(progress.breadLeadStage>=3)entries.Add("Komisja Bułkowa: Wiesiek potwierdził kolejkę 217. Piotr nie uciekł z zakupami — trop prowadzi przez stację do urzędu.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

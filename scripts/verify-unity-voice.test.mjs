@@ -26,3 +26,28 @@ test('new prepared case voices exactly match canonical archive narration',()=>{
     assert.equal(readFileSync(new URL(path+'.ogg',import.meta.url)).subarray(0,4).toString(),'OggS');
   }
 });
+
+
+test('Adventure: five exact prepared Polish clips',()=>{
+  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+  for(const [name,id] of [['BreadAsiaLine','bread_asia'],['BreadShopLine','bread_shop'],['BreadWatchLine','bread_watch'],['FieldMenuLine','field_menu'],['FieldMoralLine','field_moral']]){
+    const line=rules.match(new RegExp('const string '+name+'="([^"]*)"'))?.[1];
+    assert.ok(line,'missing canonical transcript '+name);
+    const path='../Unity/Assets/Resources/Narration/Adventure/'+id;
+    assert.equal(readFileSync(new URL(path+'_text.txt',import.meta.url),'utf8').trim(),line);
+    const data=readFileSync(new URL(path+'.ogg',import.meta.url));
+    assert.equal(data.subarray(0,4).toString(),'OggS');
+    assert.ok(data.length>1000&&data.length<100000,'small local speech clip');
+  }
+});
+
+test('Adventure: previews remain manually readable when Polish audio is disabled',()=>{
+  const entry=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+  const journal=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs',import.meta.url),'utf8');
+  assert.match(entry,/trailerText\.style\.display=DisplayStyle\.None/);
+  assert.match(entry,/NightVoice\(show&&NarrationAllowed\(\)\?LoboAdventureRules\.FieldMenuLine:""\)/);
+  assert.doesNotMatch(entry,/trailer\.SetEnabled\(NarrationAllowed\(\)\)/);
+  assert.match(journal,/scroll\.contentContainer\.Insert\(0,moralText\)/);
+  assert.match(journal,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMoralLine:""\)/);
+  assert.doesNotMatch(journal,/moral\.SetEnabled\(NarrationAllowed\(\)\)/);
+});
