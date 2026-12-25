@@ -310,7 +310,7 @@ namespace Lobo.UnityRuntime
 
         private void BuildAdventureWorld()
         {
-            _adventureRoot = new GameObject("LOBO 3D / MARTWA ANTENA");
+            _adventureRoot = new GameObject("LOBO 3D / WROCŁAW → MARTWA ANTENA");
             _adventureRoot.transform.position = new Vector3(AdventureWorldX, 0f, 0f);
             _adventureClueTargets.Clear();
             _adventureDogSniffing = false;
@@ -504,6 +504,12 @@ namespace Lobo.UnityRuntime
                 if (target == null) continue;
                 switch (target.Id)
                 {
+                    case "estate-list":
+                        target.gameObject.SetActive((_adventureProgress.estateClues & LoboAdventureRules.EstateList) == 0);
+                        break;
+                    case "estate-scent":
+                        target.gameObject.SetActive((_adventureProgress.estateClues & LoboAdventureRules.EstateScent) == 0);
+                        break;
                     case "entry-door":
                         target.gameObject.SetActive(!_adventureProgress.entryOpened);
                         break;
