@@ -94,7 +94,8 @@ namespace Lobo.UnityRuntime
             var brand=Text(nav,"LOBO   /   PRZYGODA 3D",13,true,Ice);
             brand.style.flexGrow=1;brand.style.marginBottom=0;
             var back=AdventureAction(nav,"← WRÓĆ",ShowProductionLauncher);
-            back.style.minHeight=40;back.style.flexShrink=0;
+            back.style.height=44;back.style.minHeight=44;back.style.minWidth=90;back.style.flexShrink=0;
+            back.style.whiteSpace=WhiteSpace.NoWrap;
             DrawAdventureEntry(content);
             PublishProductionSelection(content,"adventure-menu",back,null);
         }

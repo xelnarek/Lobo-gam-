@@ -58,7 +58,6 @@ namespace Lobo.UnityRuntime
             BuildBiedronkaFront();
             // Boundaries are actual collisions, with a single release gate.
             _adventureCreateBlock("Klatka nr 4 / granica",new Vector3(0,1.35f,-37.4f),new Vector3(18,2.7f,.28f),concrete);
-            EstateSign("WROCŁAW  •  OSIEDLE 02:17",new Vector3(0,2.45f,-37.2f),.19f,180);
             // The previous transverse bench blocked the natural walk-up to Halina
             // and its backrest occluded the interaction ray. Move a real bench
             // beside, not across, the pedestrian approach.
@@ -103,6 +102,12 @@ namespace Lobo.UnityRuntime
             AdventureTarget("Tablica osiedlowa","estate-board","Połącz godziny z zeznań, wybierz następny trop.",
                 new Vector3(0,1.45f,-20.5f),new Vector3(1.7f,.9f,.12f),wood);
             EstateSign("TABLICA OGŁOSZEŃ",new Vector3(0,1.65f,-20.59f),.12f);
+            // Small paper notices sit on the front surface without colliders.
+            for(int i=0;i<5;i++){
+                float x=-.55f+i*.27f;
+                var note=_adventureCreateBlock("Tablica / ogłoszenie",new Vector3(x,1.29f+(i%2)*.08f,-20.575f),new Vector3(.20f,.22f,.012f),i==2?new Color(.78f,.72f,.55f):new Color(.87f,.84f,.72f),false);
+                note.transform.localRotation=Quaternion.Euler(0,0,(i-2)*3f);
+            }
             _estateGate=_adventureCreateBlock("Brama do stacji",new Vector3(0,1.0f,-19.8f),new Vector3(19,2,.22f),new Color(.23f,.27f,.29f));
             _estateGate.SetActive(!_adventureProgress.estateSolved);
             AddAdventureLight(new Vector3(0,3.8f,-30),new Color(1f,.82f,.62f),1.8f,16);
