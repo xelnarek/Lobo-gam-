@@ -90,7 +90,7 @@ namespace Lobo.UnityRuntime
                 vertices[offset + 3] = new Vector3(-x, y, -z);
             }
 
-            var triangles = new int[48];
+            var triangles = new int[60];
             int t = 0;
             for (int ring = 0; ring < 2; ring++)
             {
@@ -187,7 +187,10 @@ namespace Lobo.UnityRuntime
             sleeve.transform.SetParent(bone, false);
             sleeve.transform.localPosition = direction * .5f;
             sleeve.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction.normalized);
-            float diameter = Mathf.Clamp(length * .39f, .052f, .112f);
+            float unitScale = Mathf.Max(.001f, bone.lossyScale.x);
+            float worldLength = length * unitScale;
+            float worldDiameter = Mathf.Clamp(worldLength * .39f, .045f, .095f);
+            float diameter = worldDiameter / unitScale;
             sleeve.transform.localScale = new Vector3(diameter,
                 Mathf.Max(.012f, (length - diameter) * .5f), diameter);
             sleeve.GetComponent<Renderer>().sharedMaterial = material;
