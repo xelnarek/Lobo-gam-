@@ -896,7 +896,6 @@ namespace Lobo.UnityRuntime
                 case "breaker":
                     if (LoboAdventureRules.RestorePower(_adventureProgress))
                     {
-                        _adventurePowerOn = true;
                         if (_adventureFlashlight != null) _adventureFlashlight.intensity = 2.4f;
                         SetAdventureStatus("Zasilanie przywrócone. Coś obudziło się w ciemności. Kluska warczy!");
                     }
