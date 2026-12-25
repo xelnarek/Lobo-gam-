@@ -23,6 +23,7 @@ namespace Lobo.UnityRuntime
         public int estateMistakes;
         public bool estateMotherSeen;
         public bool estateClockSeen;
+        public bool estateSecretFound;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -40,6 +41,17 @@ namespace Lobo.UnityRuntime
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
 
+        // A radial deadzone removes tiny unintended motion and caps diagonals.
+        public static (float X,float Y) TouchVector(float x,float y,float radius)
+        {
+            if(radius<=0 || float.IsNaN(x)||float.IsNaN(y)||float.IsInfinity(x)||float.IsInfinity(y))return (0,0);
+            x/=radius;y/=radius;
+            float length=(float)Math.Sqrt(x*x+y*y);
+            if(length<=.12f)return (0,0);
+            float strength=Math.Min(1f,(length-.12f)/.88f);
+            return (x/length*strength,-y/length*strength);
+        }
+
         public static bool WantsDirectAdventure(string url)
         {
             if(!Uri.TryCreate(url,UriKind.Absolute,out var uri))return false;
@@ -50,6 +62,13 @@ namespace Lobo.UnityRuntime
                     string.Equals(part[1],"adventure",StringComparison.OrdinalIgnoreCase))return true;
             }
             return false;
+        }
+
+        public const string EstateMotherLine="Asia? Piotruś wyszedł tylko po chleb. Jak on mówi „zaraz”, to trzeba doliczyć korektę kalendarzową.";
+        public static string AdventureNarrationResource(string line)=>line==EstateMotherLine?"Narration/Adventure/tesciowa":"";
+        public static bool DiscoverEstateSecret(LoboAdventureProgress progress){
+            if(progress==null||progress.estateSecretFound)return false;
+            progress.estateSecretFound=true;return true;
         }
 
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
@@ -92,6 +111,7 @@ namespace Lobo.UnityRuntime
             if((progress.estateClues&EstateScent)!=0)entries.Add("Kluska rozpoznała szal Piotra; trop prowadzi do bramy stacji.");
             if(progress.estateMotherSeen)entries.Add("Teściowa: Piotruś pojawił się przy placu ok. 19:10.");
             if(progress.estateClockSeen)entries.Add("Zegar przy huśtawce: 19:10. Niezależne potwierdzenie godziny.");
+            if(progress.estateSecretFound)entries.Add("Sekret osiedla: Paragon 0000 — zakup: 1 godzina czasu. Wydano: 0 minut. Odbiór w administracji.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

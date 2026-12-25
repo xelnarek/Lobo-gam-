@@ -129,7 +129,38 @@ try {
     await touch.touchscreen.tap(p.x,p.y);
   };
   await waitTouch('adventure-menu'); // direct link must open only the independent product
-  await tap();await waitTouch('production-selector');
+  await tap('loboAdventureStart');await waitTouch('adventure-intro');
+  await tap();await waitTouch('adventure-active');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTouch==='1'&&Number(document.documentElement.dataset.loboAdventureMoveRadius)>0,{},{timeout:20000});
+  const cdp=await touch.context().newCDPSession(touch);
+  const stick=async kind=>touch.evaluate(k=>{
+    const d=document.documentElement.dataset,r=document.querySelector('#unity-canvas').getBoundingClientRect();
+    return {x:r.left+r.width*Number(d['loboAdventure'+k+'X']),y:r.top+r.height*Number(d['loboAdventure'+k+'Y']),radius:r.width*Number(d['loboAdventure'+k+'Radius'])};
+  },kind);
+  const movePad=await stick('Move');
+  const before=Number(await touch.locator('html').getAttribute('data-lobo-adventure-player-z'));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:movePad.x,y:movePad.y}]});
+  try {
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:movePad.x,y:movePad.y-movePad.radius*.85}]});
+    await touch.waitForFunction(z=>Number(document.documentElement.dataset.loboAdventurePlayerZ)>z+.25,before,{timeout:15000});
+  } finally {await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  await touch.waitForTimeout(600);
+  const stationary=Number(await touch.locator('html').getAttribute('data-lobo-adventure-player-z'));
+  await touch.waitForTimeout(500);
+  assert.ok(Math.abs(Number(await touch.locator('html').getAttribute('data-lobo-adventure-player-z'))-stationary)<.12,'released joystick must stop movement');
+  const lookPad=await stick('Look'),yaw=Number(await touch.locator('html').getAttribute('data-lobo-adventure-yaw'));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:lookPad.x,y:lookPad.y}]});
+  try{
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:lookPad.x+lookPad.radius*.8,y:lookPad.y}]});
+    await touch.waitForFunction(v=>Math.abs(Number(document.documentElement.dataset.loboAdventureYaw)-v)>3,yaw,{timeout:15000});
+  }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  await touch.screenshot({path:'/tmp/lobo-adventure-mobile-portrait.png',timeout:60000});
+  await touch.setViewportSize({width:844,height:390});
+  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();const d=document.documentElement.dataset;return r.width>r.height&&Number(d.loboAdventureMoveY)>.5&&Number(d.loboAdventureMoveY)<1;},{},{timeout:30000});
+  await touch.screenshot({path:'/tmp/lobo-adventure-mobile-landscape.png',timeout:60000});
+  await touch.setViewportSize({width:390,height:844});
+  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();return r.height>r.width;},{},{timeout:20000});
+  await tap('loboAdventureExit');await waitTouch('production-selector');
   await tap();await waitTouch('night-home');
   await tap('loboHomeToggle');await waitTouch('night-home-collapsed');
   assert.equal(await touch.locator('html').getAttribute('data-lobo-mascot-visible'),'0');

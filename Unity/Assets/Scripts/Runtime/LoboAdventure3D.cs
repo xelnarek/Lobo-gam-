@@ -684,9 +684,11 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.paddingLeft = 12; _adventurePrompt.style.paddingRight = 12;
             _adventurePrompt.style.paddingTop = 8; _adventurePrompt.style.paddingBottom = 8;
             var actions=new VisualElement();actions.style.flexDirection=FlexDirection.Row;actions.style.flexWrap=Wrap.Wrap;promptPanel.Add(actions);
-            Action(actions, "ZBADAJ / E", TryAdventureInteract, true);
-            Action(actions, "UDERZ / Q", TryAdventureStrike);
-            Action(actions, "UNIK / SPACJA", TryAdventureDodge);
+            actions.style.justifyContent=Justify.Center;
+            Action(actions, "ZBADAJ", TryAdventureInteract, true);
+            Action(actions, "UDERZ", TryAdventureStrike);
+            Action(actions, "UNIK", TryAdventureDodge);
+            Action(actions, "LATARKA", ToggleAdventureFlashlight);
 
             var statusPanel = _adventureStatusPanel = new VisualElement();
             statusPanel.pickingMode = PickingMode.Ignore;
@@ -700,99 +702,114 @@ namespace Lobo.UnityRuntime
             _adventureStatus = Text(statusPanel, "", 12, true, Gold);
 
             BuildAdventureMobileControls();
+            mission.RegisterCallback<GeometryChangedEvent>(evt=>{
+                if(IsCompactDevice&&NW<=NH*1.16f&&_adventureStatusPanel!=null)_adventureStatusPanel.style.top=evt.newRect.height+7;
+            });
             LayoutAdventureViewport();
+        }
+
+        private VisualElement _adventureMoveStick,_adventureLookStick;
+        private readonly List<System.Action> _adventureStickResets=new List<System.Action>();
+        private bool _adventureTouchMode;
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int LoboWebTouchCapable();
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureTouch(float mx,float my,float mr,float lx,float ly,float lr,float yaw,int touch);
+        #endif
+
+        private bool AdventureTouchDevice()
+        {
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            return LoboWebTouchCapable()!=0;
+            #else
+            return Application.isMobilePlatform || Input.touchSupported;
+            #endif
         }
 
         private void BuildAdventureMobileControls()
         {
+            _adventureStickResets.Clear();
+            _adventureTouchMode=AdventureTouchDevice();
             var controls = _adventureMobileControls = new VisualElement();
-            controls.pickingMode = PickingMode.Position;
-            controls.style.position = Position.Absolute;
-            controls.style.left = 4; controls.style.right = 4; controls.style.bottom = 0;
-            controls.style.flexDirection = FlexDirection.Row;
-            controls.style.justifyContent = Justify.SpaceBetween;
-            controls.style.alignItems = Align.FlexEnd;
+            controls.pickingMode=PickingMode.Ignore;
+            controls.style.position=Position.Absolute;
+            controls.style.left=4;controls.style.right=4;controls.style.bottom=0;
+            controls.style.flexDirection=FlexDirection.Row;
+            controls.style.justifyContent=Justify.SpaceBetween;controls.style.alignItems=Align.FlexEnd;
             _adventureHud.Add(controls);
+            _adventureMoveStick=CreateAdventureStick("RUCH",false);
+            _adventureLookStick=CreateAdventureStick("KAMERA",true);
+            controls.Add(_adventureMoveStick);controls.Add(_adventureLookStick);
+        }
 
-            var move = new VisualElement();
-            move.style.flexDirection = FlexDirection.Column;
-            move.style.width = 148; move.style.maxWidth = 148;
-            move.style.alignItems = Align.Center;
-            controls.Add(move);
-            VisualElement Row(){
-                var row=new VisualElement();
-                row.style.flexDirection=FlexDirection.Row;
-                row.style.justifyContent=Justify.Center;
-                row.style.flexWrap=Wrap.NoWrap;
-                move.Add(row);return row;
+        private VisualElement CreateAdventureStick(string label,bool look)
+        {
+            var zone=new VisualElement();
+            zone.pickingMode=PickingMode.Position;
+            zone.style.width=zone.style.height=116;
+            zone.style.flexShrink=0;
+            zone.style.backgroundColor=new Color(.025f,.055f,.075f,.70f);
+            zone.style.borderTopWidth=zone.style.borderBottomWidth=zone.style.borderLeftWidth=zone.style.borderRightWidth=2;
+            zone.style.borderTopColor=zone.style.borderBottomColor=zone.style.borderLeftColor=zone.style.borderRightColor=Ice;
+            zone.style.borderTopLeftRadius=zone.style.borderTopRightRadius=zone.style.borderBottomLeftRadius=zone.style.borderBottomRightRadius=80;
+            var thumb=new VisualElement{pickingMode=PickingMode.Ignore};thumb.style.position=Position.Absolute;
+            thumb.style.width=thumb.style.height=38;thumb.style.backgroundColor=new Color(.4f,.72f,.80f,.85f);
+            thumb.style.borderTopLeftRadius=thumb.style.borderTopRightRadius=thumb.style.borderBottomLeftRadius=thumb.style.borderBottomRightRadius=24;
+            zone.Add(thumb);
+            var legend=new Label(label){pickingMode=PickingMode.Ignore};
+            legend.style.position=Position.Absolute;legend.style.left=legend.style.right=0;legend.style.bottom=4;
+            legend.style.fontSize=11;legend.style.color=Color.white;legend.style.unityTextAlign=TextAnchor.MiddleCenter;zone.Add(legend);
+            int held=-1;
+            void SetValue(Vector2 value){
+                if(look)_adventureMobileLook=value;else _adventureMobileMove=value;
+                float size=zone.resolvedStyle.width,height=zone.resolvedStyle.height;
+                if(float.IsNaN(size)||size<40)size=116;if(float.IsNaN(height)||height<40)height=116;
+                float r=Mathf.Max(1f,(Mathf.Min(size,height)-38f)*.5f);
+                thumb.style.left=(size-38f)*.5f+value.x*r;
+                thumb.style.top=(height-38f)*.5f-value.y*r;
             }
-            AddAdventureHoldButton(Row(), "W", Vector2.up, false);
-            var middle=Row();
-            AddAdventureHoldButton(middle, "A", Vector2.left, false);
-            AddAdventureTouchSpacer(middle);
-            AddAdventureHoldButton(middle, "D", Vector2.right, false);
-            AddAdventureHoldButton(Row(), "S", Vector2.down, false);
-
-            var look = new VisualElement();
-            look.style.flexDirection = FlexDirection.Column;
-            look.style.width = 108; look.style.alignItems = Align.Stretch;
-            controls.Add(look);
-            AddAdventureHoldButton(look, "OBRÓT L", Vector2.left, true);
-            AddAdventureHoldButton(look, "OBRÓT P", Vector2.right, true);
-            Action(look, "LATARKA", ToggleAdventureFlashlight);
-        }
-
-        private void AddAdventureTouchSpacer(VisualElement parent)
-        {
-            var spacer = new VisualElement();
-            spacer.pickingMode = PickingMode.Ignore;
-            spacer.style.width = 46;
-            spacer.style.height = 38;
-            spacer.style.marginRight = 3;
-            spacer.style.marginBottom = 3;
-            parent.Add(spacer);
-        }
-
-        private void AddAdventureHoldButton(VisualElement parent, string label, Vector2 axis, bool look)
-        {
-            var button = new Button();
-            button.text = label;
-            button.style.minHeight = 38;
-            button.style.minWidth = 46;
-            button.style.width = look ? 104 : 46;
-            button.style.flexShrink=0;
-            button.style.flexGrow=0;
-            button.style.marginLeft=0;
-            button.style.marginRight = 3; button.style.marginBottom = 3;
-            button.style.backgroundColor = new Color(.05f, .10f, .13f, .92f);
-            button.style.color = Color.white;
-            button.RegisterCallback<PointerDownEvent>(evt =>
-            {
-                button.CapturePointer(evt.pointerId);
-                var pointers = look ? _adventureLookPointers : _adventureMovePointers;
-                pointers[evt.pointerId] = axis;
-                RebuildAdventureTouchVector(look);
-                evt.StopPropagation();
+            void Drive(Vector2 world){
+                Vector2 local=zone.WorldToLocal(world);
+                Vector2 center=new Vector2(zone.resolvedStyle.width,zone.resolvedStyle.height)*.5f;
+                Vector2 delta=local-center;float radius=Mathf.Max(12f,Mathf.Min(center.x,center.y)*.80f);
+                var axis=LoboAdventureRules.TouchVector(delta.x,delta.y,radius);
+                SetValue(new Vector2(axis.X,axis.Y));
+            }
+            void Release(){
+                int id=held;held=-1;SetValue(Vector2.zero);
+                if(id>=0 && zone.HasPointerCapture(id))zone.ReleasePointer(id);
+            }
+            zone.RegisterCallback<PointerDownEvent>(evt=>{
+                if(held>=0||!_adventureActive||_adventureRadioOpen||_adventureEnding)return;
+                held=evt.pointerId;zone.CapturePointer(held);Drive((Vector2)evt.position);evt.StopPropagation();
             });
-            Action<int> release = pointerId =>
-            {
-                var pointers = look ? _adventureLookPointers : _adventureMovePointers;
-                pointers.Remove(pointerId);
-                RebuildAdventureTouchVector(look);
-            };
-            button.RegisterCallback<PointerUpEvent>(evt => release(evt.pointerId));
-            button.RegisterCallback<PointerCancelEvent>(evt => release(evt.pointerId));
-            parent.Add(button);
+            zone.RegisterCallback<PointerMoveEvent>(evt=>{if(held==evt.pointerId){Drive((Vector2)evt.position);evt.StopPropagation();}});
+            zone.RegisterCallback<PointerUpEvent>(evt=>{if(held==evt.pointerId)Release();});
+            zone.RegisterCallback<PointerCancelEvent>(evt=>{if(held==evt.pointerId)Release();});
+            zone.RegisterCallback<PointerCaptureOutEvent>(evt=>{if(held==evt.pointerId)Release();});
+            zone.RegisterCallback<DetachFromPanelEvent>(evt=>Release());
+            zone.RegisterCallback<GeometryChangedEvent>(evt=>{if(held<0)SetValue(Vector2.zero);});
+            _adventureStickResets.Add(Release);
+            return zone;
         }
 
-        private void RebuildAdventureTouchVector(bool look)
+        private void ResetAdventureTouch()
         {
-            var pointers = look ? _adventureLookPointers : _adventureMovePointers;
-            Vector2 value = Vector2.zero;
-            foreach (var direction in pointers.Values) value += direction;
-            value = Vector2.ClampMagnitude(value, 1f);
-            if (look) _adventureMobileLook = value;
-            else _adventureMobileMove = value;
+            _adventureMovePointers.Clear();_adventureLookPointers.Clear();
+            foreach(var reset in _adventureStickResets)reset();
+            _adventureMobileMove=_adventureMobileLook=Vector2.zero;
+        }
+        private void OnApplicationFocus(bool focused){if(!focused&&_adventureActive)ResetAdventureTouch();}
+
+        private void PublishAdventureTouch()
+        {
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            if(_adventureMoveStick==null||_adventureLookStick==null)return;
+            var m=_adventureMoveStick.worldBound;var l=_adventureLookStick.worldBound;
+            LoboWebAdventureTouch(m.center.x/Mathf.Max(1,NW),m.center.y/Mathf.Max(1,NH),m.width*.4f/Mathf.Max(1,NW),
+                l.center.x/Mathf.Max(1,NW),l.center.y/Mathf.Max(1,NH),l.width*.4f/Mathf.Max(1,NW),_adventureYaw,_adventureTouchMode?1:0);
+            #endif
         }
 
         private void UpdateAdventureHud()
@@ -836,7 +853,7 @@ namespace Lobo.UnityRuntime
             }
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
-            if (_adventureEnding || _adventureRadioOpen) return;
+            if (_adventureEnding || _adventureRadioOpen) {ResetAdventureTouch();return;}
             if (Input.GetKeyDown(KeyCode.Q)) TryAdventureStrike();
             if (Input.GetKeyDown(KeyCode.Space)) TryAdventureDodge();
             UpdateAdventureCombat();
@@ -845,15 +862,16 @@ namespace Lobo.UnityRuntime
             Vector2 move = _adventureMobileMove.sqrMagnitude > .01f ? _adventureMobileMove : keyboard;
             move = Vector2.ClampMagnitude(move, 1f);
 
-            if (!IsCompactDevice && Input.GetMouseButton(1))
+            if (Input.GetMouseButton(1))
             {
                 _adventureYaw += Input.GetAxis("Mouse X") * 2.1f;
                 _adventurePitch = Mathf.Clamp(_adventurePitch - Input.GetAxis("Mouse Y") * 1.5f, 4f, 34f);
                 if (Input.GetKeyDown(KeyCode.Mouse1)) Cursor.visible = false;
             }
-            else if (!IsCompactDevice) Cursor.visible = true;
+            else Cursor.visible = true;
 
-            _adventureYaw += _adventureMobileLook.x * 95f * Time.unscaledDeltaTime;
+            _adventureYaw += _adventureMobileLook.x * 110f * Time.unscaledDeltaTime;
+            _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*Time.unscaledDeltaTime,4f,34f);
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0f, _adventureYaw, 0f);
             if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
@@ -866,13 +884,14 @@ namespace Lobo.UnityRuntime
             }
             else if (move.sqrMagnitude > .001f)
             {
-                float speed = Input.GetKey(KeyCode.LeftShift) ? 5.1f : 2.8f;
+                bool sprint=Input.GetKey(KeyCode.LeftShift)||(_adventureTouchMode&&_adventureMobileMove.magnitude>.90f);
+                float speed=sprint?5.1f:2.8f;
                 Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
                 Vector3 direction = heading * new Vector3(move.x, 0, move.y);
                 direction = Vector3.ClampMagnitude(direction, 1f);
                 _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
                 _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
-                _joannaMotion?.Locomotion(Input.GetKey(KeyCode.LeftShift) ? "run" : "walk");
+                _joannaMotion?.Locomotion(sprint ? "run" : "walk");
             }
             else
             {
@@ -1214,6 +1233,7 @@ namespace Lobo.UnityRuntime
                 _office.farClipPlane = _adventureCameraOldFar;
             }
 
+            ResetAdventureTouch();
             ClearAdventureCombat();
             _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();
             if (_adventureRoot != null) Destroy(_adventureRoot);

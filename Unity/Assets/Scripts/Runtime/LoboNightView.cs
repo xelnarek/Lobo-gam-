@@ -50,6 +50,7 @@ namespace Lobo.UnityRuntime
             #endif
             if(!NarrationAllowed() || string.IsNullOrWhiteSpace(line))return;
             string resource=LoboNightCase.NarrationResource(line);
+            if(string.IsNullOrEmpty(resource))resource=LoboAdventureRules.AdventureNarrationResource(line);
             if(_tts!=null && _tts.TryPlayPreparedClip(resource,line,_narrationVolume,_settings.speechRate))
             { _nightPreparedPlayback=true;return; }
             #if UNITY_WEBGL && !UNITY_EDITOR

@@ -260,6 +260,6 @@ for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-norm
 assert.ok(motionArt.includes('ApplyHeroTexture') && motionArt.includes('AdventureMaterials/Joanna-albedo') && motionArt.includes('AdventureMaterials/Kluska-albedo'), 'Textured main characters require explicit WebGL materials');
 assert.ok(estateArt.includes('LookRotation(-toCamera,Vector3.up)'), 'Estate TextMesh faces must be readable from the camera');
 const adventureHudArt=read('Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs');
-for(const label of ['"W"','"A"','"D"','"S"'])assert.ok(adventureHudArt.includes('AddAdventureHoldButton(')&&adventureHudArt.includes(label),'Readable mobile directional label '+label);
+assert.ok(adventureHudArt.includes('CreateAdventureStick')&&adventureHudArt.includes('PointerCaptureOutEvent')&&adventureHudArt.includes('ResetAdventureTouch'),'Touch joystick must release on cancellation and rotate');
 assert.ok(adventureHudArt.includes('AmbientMode.Trilight') && adventureHudArt.includes('_adventureOldAmbientSky') && adventureHudArt.includes('OpenAdventureJournal'),'Adventure must restore lighting and offer the evidence journal');
 assert.ok(estateArt.includes('LoboAdventureRules.JournalEntries') && estateArt.includes('NightVoice(response)'),'Evidence journal and NPC response playback must be connected');
