@@ -71,7 +71,7 @@ namespace Lobo.UnityRuntime
         public string[] revealedEvidence = Array.Empty<string>();
         public string[] burnedEvidence = Array.Empty<string>();
         public string sideChoice = "", sideResolution = "";
-        public bool protectedSource, sideHint, unlimitedRound, backupUsed, extraTimeUsed;
+        public bool courierCalled, protectedSource, sideHint, unlimitedRound, backupUsed, extraTimeUsed;
         public string[] actionNotes = Array.Empty<string>();
         public string[] previousQuestions = Array.Empty<string>();
         public string[] testedEvidencePairs = Array.Empty<string>();
@@ -147,6 +147,7 @@ namespace Lobo.UnityRuntime
             Append(payload, state.elapsedSeconds.ToString());
             Append(payload, state.interrogationRemainingSeconds.ToString());
             Append(payload, state.hardcoreFailed.ToString());
+            if(state.courierCalled)Append(payload,"courier-v1");
             // Omit empty extension so old checksums remain valid.
             if (!string.IsNullOrEmpty(state.sideChoice) || !string.IsNullOrEmpty(state.sideResolution) ||
                 state.protectedSource || state.sideHint || state.unlimitedRound || state.backupUsed || state.extraTimeUsed)

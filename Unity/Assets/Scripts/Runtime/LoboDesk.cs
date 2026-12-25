@@ -903,6 +903,8 @@ namespace Lobo.UnityRuntime
                         ShowGame();
                     }
                     Action(card,"UJAWNIJ TROP   +10 pkt / +8 podejrzeń",()=>Resolve(true),true);
+                    if(_mode=="solo_noir" && LoboCampaignStore.Arcs.Any(a=>Array.IndexOf(a.Missions,_caseData.caseId) is 0 or 1))
+                        Text(card,"Po wygranej chronione źródło pomoże w kolejnym akcie kampanii.",13,false,Ice);
                     Action(card,"CHROŃ ŹRÓDŁO   −5 podejrzeń",()=>Resolve(false));
                 }
                 if (!string.IsNullOrEmpty(_nightFileResolution)) Text(card, _nightFileResolution, 13, true, _amber);
@@ -919,6 +921,11 @@ namespace Lobo.UnityRuntime
             CinematicReveal(card,"briefing|"+_caseData.gameId);
             Text(card,_caseData.title,IsCompactDevice?22:30,true,_paper);
             Text(card,_caseData.spark,17,true,Ice);
+            int actor=_theme=="fantasy" || _theme=="occult" || _theme=="horror"?2:
+                _theme=="cyber" || _theme=="spy" || _theme=="scifi"?1:0;
+            DispatchPortrait(card,actor,actor==2?"Zmarli są świetnymi świadkami. Rzadko zmieniają zeznania.":
+                actor==1?"Nadaję na otwartym kanale. Prywatność zapewnia nam fatalny zasięg.":
+                "Mam polecony do rąk własnych. Adresatowi zostało już tylko alibi.");
             string objective=_mode=="solo_action"?"Utrzymaj podejrzenia poniżej 95%. Masz jedno wezwanie osłony.":
                 _mode=="solo_interrogate"?"Zaznacz sprzeczne zeznanie i skonfrontuj je z dowodem.":
                 "Znajdź pierwszy ślad w terenie i zestaw go z zeznaniem.";
@@ -1141,6 +1148,7 @@ namespace Lobo.UnityRuntime
             {
                 bool active = _presetId == entry.id;
                 var row = Surface(card);
+                CaseFrame(row,entry.theme,entry.id.ToUpperInvariant());
                 Text(row, entry.title, 15, true, active ? _amber : _paper);
                 Text(row, entry.settingLabel, 11, false, _muted);
                 Text(row, entry.spark, 12, false, _paper);
@@ -1503,6 +1511,13 @@ namespace Lobo.UnityRuntime
                         if (witness != null) Text(sharedPage, witness.name + " — " + witness.alibi, 14, false, _paper);
 
                     bool isActiveMember = _remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator);
+                    if(roundPhase && _remoteRoundPage==0)
+                    {
+                        DispatchPortrait(sharedPage,1,_remoteRoom.Tension>=65?
+                            "W eterze panika. Mówcie pojedynczo, bo protokolant już pisze testament.":
+                            "Dwa zgodne zeznania to poszlaka. Trzy identyczne to próba generalna.");
+                        if(isActiveMember)DrawSharedHypothesis(sharedPage,dossier);
+                    }
                     var evidenceBoard = Surface(sharedPage, "Wspólne dowody");
                     foreach (var clue in dossier.evidence ?? Array.Empty<LoboEvidence>())
                     {
@@ -2247,6 +2262,56 @@ namespace Lobo.UnityRuntime
             }, RemoteInvestigationFailed));
         }
 
+        private void DrawSharedHypothesis(VisualElement parent,LoboIntroResponse file)
+        {
+            var room=_remoteRoom;
+            var clues=(file.evidence??Array.Empty<LoboEvidence>()).Where(e=>e!=null && !e.burned &&
+                e.isRevealed && e.unlockRound<=room.Round && !string.IsNullOrEmpty(e.id)).GroupBy(e=>e.id).Select(g=>g.First()).ToArray();
+            if(clues.Length<2)return;
+            var fold=new Foldout{text="Zestaw dwa tropy • narada"};
+            parent.Add(fold);
+            var prompt=Text(fold,"Wybierz dwa jawne dowody. Hipotezę zobaczy cały pokój.",14,false,Ice);
+            var actions=new VisualElement();
+            int first=-1, second=-1;
+            var picks=new Button[clues.Length];
+            for(int i=0;i<clues.Length;i++)
+            {
+                int n=i;
+                picks[i]=ControlButton(fold,clues[n].title,()=>{
+                    if(first==n){first=second;second=-1;}
+                    else if(second==n)second=-1;
+                    else if(first<0)first=n;
+                    else second=n;
+                    for(int j=0;j<picks.Length;j++)PaintControl(picks[j],j==first||j==second);
+                    actions.style.display=second<0?DisplayStyle.None:DisplayStyle.Flex;
+                    prompt.text=first<0?"Wybierz pierwszy dowód.":second<0?"Dobierz drugi dowód.":
+                        clues[first].foundAt+"  ×  "+clues[second].foundAt+" • Jak to interpretujesz?";
+                });
+            }
+            fold.Add(actions);actions.style.display=DisplayStyle.None;
+            void Publish(string relation)
+            {
+                if(first<0 || second<0 || _remoteBusy || _remoteRoom==null || _remoteRoom.Code!=room.Code ||
+                   _remoteRoom.Round!=room.Round || _remoteRoom.Phase!="round" || _remoteIdentity==null ||
+                   !_remoteRoom.Players.Any(p=>p.Uid==_remoteIdentity.Uid && !p.IsSpectator))return;
+                PostRemoteNoteFlow("item_shown","Hipoteza: "+relation+" • "+(clues[first].title??"").SubstringSafe(62)+" / "+(clues[second].title??"").SubstringSafe(62));
+            }
+            Action(actions,"ZGŁOŚ ZWIĄZEK",()=>Publish("wspólny ślad"),true);
+            Action(actions,"ZGŁOŚ SPRZECZNOŚĆ",()=>Publish("sprzeczność"));
+        }
+
+        private string TableAssignment(LoboTableRoleKind role)
+        {
+            switch(role)
+            {
+                case LoboTableRoleKind.Mole:return "Podsuń wiarygodne alibi bez podawania godziny. Jeśli ktoś spyta o czas, zmień temat.";
+                case LoboTableRoleKind.Archivist:return "Poproś o drugie źródło dla pierwszego oskarżenia. Sprawdź, czy obie wersje się zgadzają.";
+                case LoboTableRoleKind.Courier:return "Przekaż wskazówkę bez nazwisk. Sprawdź, kogo grupa rozpozna po samym opisie.";
+                case LoboTableRoleKind.Shadow:return "Zapamiętaj pierwszą wersję alibi. Tuż przed głosowaniem poproś o powtórzenie.";
+                default:return "Poproś dwie osoby o niezależną kolejność zdarzeń. Kto pomija niewygodny moment?";
+            }
+        }
+
         private void PostRemoteNoteFlow(string kind, string text)
         {
             if (_remoteBusy || _remoteRoom == null || _remoteIdentity == null || string.IsNullOrWhiteSpace(text)) return;
@@ -2535,7 +2600,7 @@ namespace Lobo.UnityRuntime
                     fileTab = _fileTab,
                     revealedEvidence = _revealedEvidence.ToArray(),
                     burnedEvidence = _burnedEvidence.ToArray(),
-                    protectedSource=_protectedSource, sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
+                    courierCalled=_nightCourierCalled, protectedSource=_protectedSource, sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
                     actionNotes = _actionNotes.ToArray(),
                     previousQuestions = _previousQuestions.ToArray(),
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
@@ -2649,6 +2714,7 @@ namespace Lobo.UnityRuntime
             _fileTab = s.schemaVersion == 2 && s.fileTab >= 3 ? s.fileTab + 1 : s.fileTab;
             _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
             _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
+            _nightCourierCalled=s.courierCalled;
             _protectedSource=s.protectedSource;
             _nightFileHintUsed=s.sideHint;
             _nightFileChoice=s.sideChoice??"";

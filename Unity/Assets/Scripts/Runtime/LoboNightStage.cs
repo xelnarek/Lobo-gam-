@@ -45,6 +45,8 @@ namespace Lobo.UnityRuntime
             }
             if(_nightPerf!=null)_nightPerf.text=fps+" FPS";
         }
+        private bool _titleShown;
+        private float _titleStart=-20;
         private float _spin, _pitch, _cut, _lastX, _lastY;
         private int _grab=-1;
         private Label _angleHint;
@@ -298,17 +300,23 @@ namespace Lobo.UnityRuntime
             }
             if(inspect)distance*=_inspectZoom;
             float drift=Mathf.Sin(t*.31f);
-            var rot=Quaternion.Euler(tilt+drift*.7f,home?-19+drift*4:drift*1.6f,0);
+            float sweep=home && !_motionReduced?1-Mathf.SmoothStep(0,1,(t-_titleStart)/9f):0;
+            float dolly=home?sweep*1.55f:0;
+            distance+=dolly;
+            float yaw=home?-19+drift*4+32*sweep:drift*1.6f;
+            var rot=Quaternion.Euler(tilt+drift*.7f-14*sweep,yaw,0);
+            if(home)center+=new Vector3(-.6f*sweep,.25f*sweep,1.05f*sweep);
             var eye=origin+center-rot*Vector3.forward*distance;
             if(_motionReduced || home || elapsed<.15f || Vector3.Distance(_office.transform.position,eye)>25) _office.transform.SetPositionAndRotation(eye,rot);
             else _office.transform.SetPositionAndRotation(Vector3.Lerp(_office.transform.position,eye,blend),Quaternion.Slerp(_office.transform.rotation,rot,blend));
-            var lens=Matrix4x4.Perspective(44,aspect,.12f,Mathf.Max(18,distance+10));
+            var lens=Matrix4x4.Perspective(44-4*sweep,aspect,.12f,Mathf.Max(18,distance+10));
             lens.m02=bureau?0:home && WideNight?-.32f:!field && !home && !inspect && !replay && WideNight?.32f:0;
             lens.m12=bureau?-.29f:home?(WideNight?0:-.49f):field?-.11f:inspect||replay?-.20f:WideNight?0:-.40f;
             _office.projectionMatrix=lens;
             if(_nightLight!=null)
             {
                 _nightLight.transform.localPosition=new Vector3(NightZoneX(zone)-1.6f+drift*.5f,3,-1);
+                if(home)_nightLight.transform.localPosition+=new Vector3(3*sweep,0,1.5f*sweep);
                 _nightLight.intensity=_page==NightPage.Radio && !_motionReduced?3.5f+Mathf.Sin(t*4):3.5f;
             }
             for(int i=0;i<4;i++)

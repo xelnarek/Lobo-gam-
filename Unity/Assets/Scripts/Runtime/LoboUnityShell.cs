@@ -907,6 +907,7 @@ namespace Lobo.UnityRuntime
             _round = 1;
             _actionsRemaining = LoboClientRules.StartingActionBudget;
             _actionsSpent = 0;
+            _nightCourierCalled=false;
             _backupUsed=_extraTimeUsed=false;
             _markedStatement=-1;
             _extraOpen=_protectedSource=false;
@@ -1005,6 +1006,7 @@ namespace Lobo.UnityRuntime
                 Action(curtain, skill.Label + " / " + skill.AbilityTitle, ApplyTableRoleAbility)
                     .SetEnabled(!current.AbilityUsed && !_hardcoreFailed);
                 Text(curtain,skill.AbilitySummary,14,false,Ice);
+                DispatchPortrait(curtain,2,TableAssignment(current.TableRole));
                 if(CanUsePrivateSabotage())
                 {
                     Text(curtain,"Twój cel poboczny • utrudnij naradę. Wybierz jeden sabotaż albo zachowaj go na później.",14,true,Gold);
@@ -1037,6 +1039,7 @@ namespace Lobo.UnityRuntime
             bool challenge=_fileTab==0 && (_mode=="solo_interrogate" || _mode=="solo_action" || _mode=="pass_play");
             if(!challenge)
             {
+                DrawEmergencyCall(body);
                 DrawCaseSignal(body);
                 DrawMissionShortcut(body);
                 DrawNarrationControls(body);
@@ -1667,6 +1670,7 @@ namespace Lobo.UnityRuntime
             DrawBackup(card,index);
             LoboActionScene scene = _caseData.actionScenes[index];
             Text(card, "SCENA " + (index + 1) + " / " + _caseData.actionScenes.Length + "  •  " + scene.title, 15, true, _amber);
+            CaseFrame(card,_theme,"AKCJA    /    "+(index+1));
             Text(card, scene.narration, 15,false,Color.white);
             Text(card,"Cel: przejdź wszystkie sceny bez spalenia przykrywki (95% podejrzeń). Ostrożna decyzja chroni nerwy; ryzykowna może dać więcej punktów.",13,false,Ice);
             if (scene.choices != null)
@@ -1715,6 +1719,8 @@ namespace Lobo.UnityRuntime
             if (_interrogationDeadline < 0)
             {
                 if (index > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
+                DispatchPortrait(card,0,index==0?"Powiem prawdę. Tylko proszę przypomnieć, którą wersję mamy dziś w aktach.":
+                    index%2==0?"Mój adwokat radzi mi milczeć. Wystawia faktury od słowa.":"Wczoraj pamiętałem mniej. Dziś przeczytałem gazetę.");
                 Text(card,NoRoundClock?"Bez limitu czasu. Wskaż sprzeczność i potwierdź wybór.":"W każdej rundzie wskaż jedno zeznanie sprzeczne z dowodem. Po rozpoczęciu masz " + LoboClientRules.InterrogationSeconds(_settings.intensity) + " s. Zegar nie zatrzymuje się po zmianie zakładki.",15,false,_paper);
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
@@ -2195,6 +2201,38 @@ namespace Lobo.UnityRuntime
         }
 
         private bool CanFinalizeCurrentMode() => LoboClientRules.CanFinalizeSolo(_mode,_actionSceneIndex,_caseData?.actionScenes?.Length??0,_suspicion,_interrogationChoices.Count,InterrogationTotal,_hardcoreFailed);
+        private bool _nightCourierCalled;
+        private void DrawEmergencyCall(VisualElement body)
+        {
+            if(_mode!="solo_noir" || _busy || _hardcoreFailed || _nightCourierCalled || _actionsSpent<2 || _fileTab==5)return;
+            var dispatch=Surface(body,"PILNE   /   KOPIA AKT");
+            CinematicReveal(dispatch,"call|"+_caseData.gameId);
+            DispatchPortrait(dispatch,0,"Mam kopię akt i dwóch panów na ogonie. Jeden pyta o adres, drugi już mierzy mnie do trumny.");
+            void Decide(bool redirect)
+            {
+                if(_busy || _screen!="game" || _nightCourierCalled || _mode!="solo_noir")return;
+                _nightCourierCalled=true;
+                if(redirect)
+                {
+                    _heat=Mathf.Max(0,_heat-14);
+                    _timePenaltySeconds=Mathf.Min(7200,_timePenaltySeconds+15);
+                    _status="Witek gubi ogon w kolejce do urzędu. Napięcie spada, tracisz 15 sekund.";
+                }
+                else
+                {
+                    _actionsRemaining=Mathf.Min(LoboClientRules.StartingActionBudget,_actionsRemaining+1);
+                    _suspicion=Mathf.Min(100,_suspicion+12);
+                    _status="Kopia trafia do ciebie. Pod drzwiami zostaje człowiek z miarką.";
+                }
+                _actionNotes.Add(_status);
+                _audio?.PlayPaperFlip();
+                SaveCurrentProgress();ShowGame();
+            }
+            Action(dispatch,"ODBIERZ KOPIĘ   +1 czynność / +12 podejrzeń",()=>Decide(false),true)
+                .SetEnabled(_actionsRemaining<LoboClientRules.StartingActionBudget);
+            Action(dispatch,"ZMIEŃ TRASĘ   −14 napięcia / +15 s kary",()=>Decide(true));
+        }
+
         private bool SpendInvestigationAction(string label)
         {
             if (!LoboClientRules.CanSpendActions(_actionsRemaining, 1))

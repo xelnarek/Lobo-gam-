@@ -214,7 +214,11 @@ namespace Lobo.UnityRuntime
             schedule=element.schedule.Execute(()=>{
                 float t=LoboClientRules.PresentationProgress(Time.unscaledTime-started,.34f,_motionReduced);
                 if(rail)element.style.width=Length.Percent(100*t);
-                else element.style.opacity=.78f+.22f*t;
+                else
+                {
+                    element.style.opacity=.78f+.22f*t;
+                    element.style.translate=new Translate(0,12*(1-t),0);
+                }
                 if(t>=1f)schedule?.Pause();
             }).Every(25);
         }

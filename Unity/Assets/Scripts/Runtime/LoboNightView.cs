@@ -78,6 +78,8 @@ namespace Lobo.UnityRuntime
                     if(_night!=null && !_night.Valid)_night=null;
                 }
             }
+            if(!_titleShown && !_motionReduced && PlayerPrefs.GetInt("lobo.skipIntro",0)==0)_titleStart=Time.unscaledTime;
+            _titleShown=true;
             NightGo(NightPage.Home);
         }
 
@@ -208,7 +210,9 @@ namespace Lobo.UnityRuntime
             col.style.bottom=ShortNight?5:WideNight?NH*.075f:14;
             col.style.paddingLeft=col.style.paddingRight=14;
             col.style.paddingTop=col.style.paddingBottom=ShortNight?6:16;
-            col.style.backgroundColor=new Color(.012f,.032f,.065f,.87f);
+            col.style.backgroundColor=new Color(.012f,.032f,.065f,.78f);
+            col.style.borderTopWidth=1;
+            col.style.borderTopColor=new Color(.42f,.76f,.85f,.48f);
             col.style.borderLeftWidth=2;
             col.style.borderLeftColor=Gold;
             _root.Add(col);
@@ -224,13 +228,35 @@ namespace Lobo.UnityRuntime
                 if(_homeMenuCollapsed)return;
             }
             var titleRow=NightRow(col);
+            if(!_motionReduced && _page==NightPage.Home && !ShortNight)
+            {
+                var signal=NightRow(col);
+                signal.style.height=15;signal.style.justifyContent=Justify.SpaceBetween;
+                var bands=new VisualElement[32];
+                for(int i=0;i<bands.Length;i++)
+                {
+                    var mark=new VisualElement{pickingMode=PickingMode.Ignore};
+                    mark.style.width=3;mark.style.height=12;
+                    mark.style.backgroundColor=i==19?Gold:Ice;
+                    mark.style.opacity=i==19?1:.54f;
+                    bands[i]=mark;signal.Add(mark);
+                }
+                signal.schedule.Execute(()=>{
+                    float t=Time.unscaledTime;
+                    for(int i=0;i<bands.Length;i++)
+                    {
+                        float h=.13f+.84f*Mathf.Abs(Mathf.Cos(t*2+i*.45f)*Mathf.Sin(t*3+i*1.3f));
+                        bands[i].style.scale=new Scale(new Vector3(1,i==19?1:h,1));
+                    }
+                }).Every(100);
+            }
             float cardWidth=WideNight?Mathf.Min(NW*.41f,440):NW-36;
             float titleSize=ShortNight?40:Mathf.Min(84,NH*.092f);
             if(_showMascot&&_page==NightPage.Home)titleSize=Mathf.Min(titleSize,Mathf.Max(29,(cardWidth-112)/3.5f));
             var word=NightText(titleRow,"LOBO",titleSize,Color.white,true);
             word.style.letterSpacing=5;word.style.flexGrow=1;word.style.flexShrink=1;word.style.minWidth=0;
             DrawMascotBadge(titleRow,col);
-            NightText(col,"01     MARTWA ANTENA     /     SOLO 3D",ShortNight?12:14,Gold,true);
+            if(!ShortNight)NightText(col,"WYDZIAŁ SPRAW NIEWYJAŚNIONYCH",12,Gold,true);
             if(_page==NightPage.Reset)
             {
                 NightText(col,"Zastąpić zapis tej sprawy? Pozostałe akta zostaną zachowane.",16,Color.white);
@@ -247,6 +273,9 @@ namespace Lobo.UnityRuntime
             _nightStartControl=NightButton(col,"GRAJ    /    Martwa Antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
+            _nightStartControl.style.unityTextAlign=TextAnchor.MiddleLeft;
+            _nightStartControl.style.paddingLeft=16;
+            _nightStartControl.style.letterSpacing=1;
             var archive=NightRow(col);
             NightButton(archive,"Tryby gry",()=>NightExit(0));
             NightButton(archive,"Scenariusze",()=>NightExit(1));
