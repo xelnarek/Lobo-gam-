@@ -11,3 +11,12 @@ Textures recompressed to 1K JPG quality 84. Meshes verified in Blender (4,756 an
 The models are fictional reconstruction props, not actual case evidence or an external surveillance feed.
 
 Security camera rig baked to static mesh with original UVs using Blender 4.3.2 to avoid skinning overhead.
+
+Martwa antena • evidence bench • Poly Haven CC0 https://polyhaven.com/license
+Mateusz Sadek — https://polyhaven.com/a/portable_cassette_player
+Ulan Cabanilla — https://polyhaven.com/a/medical_box
+Omar M. El-Safy — https://polyhaven.com/a/vintage_flashlight
+James Ray Cock (model, textures), Yann Kervran (rig) — https://polyhaven.com/a/alarm_clock_01
+Original FBX and 1K JPG checked against Poly Haven API. Static FBX exported from
+Blender 4.3.2, joined per prop, glass faces removed to avoid opaque glass and
+sorting issues. Original diffuse textures, UVs and modeled clock hands retained.

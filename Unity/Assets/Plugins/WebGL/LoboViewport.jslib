@@ -1,4 +1,18 @@
 mergeInto(LibraryManager.library, {
+  LoboDeviceVoice: function (ptr, volume, speed) {
+    try {
+      var voice = window.speechSynthesis;
+      if (!voice) return;
+      voice.cancel();
+      var text = UTF8ToString(ptr);
+      if (!text || !volume) return;
+      var polish = voice.getVoices().find(function(v){ return v.localService && /^pl(-|$)/i.test(v.lang); });
+      if (!polish) return;
+      var line = new SpeechSynthesisUtterance(text);
+      line.voice = polish; line.lang = "pl-PL"; line.volume = volume; line.rate = speed;
+      voice.speak(line);
+    } catch (_) {}
+  },
   LoboWebRenderScale: function () {
     return window.loboRenderScale || 1;
   },

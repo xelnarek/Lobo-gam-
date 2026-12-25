@@ -11,3 +11,7 @@ coverage/
 
 # Verified Unity player is pulled from immutable release for hosting.
 public/unity/
+
+# .NET integration checks
+Unity/Tools/**/bin/
+Unity/Tools/**/obj/

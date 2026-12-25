@@ -317,9 +317,10 @@ namespace Lobo.UnityRuntime
         }
 
         // A small actual Unity camera image, session-only. No upload or generated evidence.
-        private void CaptureFieldPhoto()
+        private void CaptureFieldPhoto(bool closeUp=false)
         {
-            if(_office==null || !_fieldMarkers.TryGetValue(_fieldSelectedId,out var marker) || marker==null)return;
+            Renderer marker=null;
+            if(_office==null || (!closeUp && (!_fieldMarkers.TryGetValue(_fieldSelectedId,out marker) || marker==null)))return;
             RenderTexture previousActive=RenderTexture.active;
             var rt=RenderTexture.GetTemporary(320,180,16,RenderTextureFormat.ARGB32);
             GameObject cameraObject=null;
@@ -329,8 +330,9 @@ namespace Lobo.UnityRuntime
                 var camera=cameraObject.AddComponent<Camera>();
                 camera.CopyFrom(_office);
                 camera.enabled=false;
-                camera.transform.position=marker.bounds.center+new Vector3(1.25f,1.45f,-2.45f);
-                camera.transform.LookAt(marker.bounds.center);
+                var subject=closeUp?_nightProps[_item].position:marker.bounds.center;
+                camera.transform.position=subject+(closeUp?-_office.transform.forward*3.4f:new Vector3(1.25f,1.45f,-2.45f));
+                camera.transform.LookAt(subject);
                 camera.fieldOfView=39f;
                 camera.ResetProjectionMatrix();
                 camera.targetTexture=rt;

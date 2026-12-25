@@ -72,7 +72,7 @@ namespace Lobo.UnityRuntime
         private LoboFinaleResponse _finale;
 
         private string _mode = "solo_noir";
-        private string _theme = "prl";
+        private string _theme = "classic";
         private string _narrator = "noir";
         private string _selectedSuspectId = "";
         private string _selectedEvidenceId = "";
@@ -145,6 +145,7 @@ namespace Lobo.UnityRuntime
                 _firebase.Configure(JsonUtility.FromJson<LoboFirebasePublicConfig>(firebaseConfig.text));
             }
 
+            _settings.audioEnabled = PlayerPrefs.GetInt("lobo.voice",1)==1;
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
             _settings.speechRate = Mathf.Clamp(PlayerPrefs.GetFloat("lobo.narration_rate",1f),.75f,1.35f);
             _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
@@ -158,10 +159,11 @@ namespace Lobo.UnityRuntime
             BuildDocument();
             _remoteRoomCodeInput = LoboClientRules.RoomCodeFromInvite(Application.absoluteURL);
             if (!string.IsNullOrEmpty(_remoteRoomCodeInput)) { _menuSection = 3; _remotePanelOpen = true; }
-            ShowMenu();
             // The interface remains usable if optional scene art fails on a device.
             try { BuildNoirEnvironment(); ApplyThemePalette(_theme); }
             catch (Exception error) { Debug.LogException(error); }
+            if (_menuSection == 3 || _office == null) ShowMenu();
+            else NightHome();
         }
 
         private bool IsCompactDevice
@@ -434,7 +436,8 @@ namespace Lobo.UnityRuntime
             }
 
             var brandWrap = new VisualElement();
-            var brand = new Label("LOBO  /  WYDZIAŁ ŚLEDCZY");
+            if (_screen=="menu" && !_busy) NightButton(top,"Menu",NightHome).style.flexGrow=0;
+            var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  WYDZIAŁ ŚLEDCZY");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _screen=="menu"?MenuAccent:_amber;
             brand.style.fontSize = IsCompactDevice ? 15f : 18f;
@@ -458,7 +461,7 @@ namespace Lobo.UnityRuntime
             if (Screen.width / Mathf.Max(.1f, _panelSettings.scale) >= 680) top.Add(status);
 
             _root.Add(top);
-            if (_screen == "menu" && !_busy) DrawMenuNavigation(_root);
+
             DrawActiveRoomBanner(_root);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
@@ -595,7 +598,7 @@ namespace Lobo.UnityRuntime
             "Wybierz tryb, klimat i otwórz akta. Możesz wznowić zapisaną sprawę.",
             "Otwórz gotową sprawę z katalogu lub wylosuj scenariusz.",
             "Odkrywaj kolejne akty, awansuj i zdobywaj osiągnięcia.",
-            "Dołącz po kodzie lub utwórz pokój. Tryby specjalistyczne dostępne także w kliencie webowym.",
+            "Dołącz po kodzie lub utwórz pokój. Zagraj od dwóch osób w Unity.",
             "Twoja historia, ranga i najlepsze wyniki w centrali.",
             "Dostosuj lektora, efekty, grafikę i ułatwienia dostępu."
         };
@@ -611,133 +614,6 @@ namespace Lobo.UnityRuntime
                 return;
             }
             ShowMenu();
-        }
-
-        private void DrawMenuNavigation(VisualElement parent)
-        {
-            // Command rail: six persistent destinations, styled as physical case-file tabs.
-            var bar = new VisualElement();
-            _menuNav = bar;
-            bar.style.flexDirection = FlexDirection.Row;
-            bar.style.flexWrap = Wrap.Wrap;
-            bar.style.justifyContent = Justify.Center;
-            bar.style.width = Length.Percent(100);
-            bar.style.maxWidth = 1120;
-            bar.style.alignSelf = Align.Center;
-            bar.style.flexShrink = 0;
-            bar.style.marginBottom = 8;
-            bar.style.paddingLeft = bar.style.paddingRight = IsCompactDevice ? 5 : 9;
-            bar.style.paddingTop = bar.style.paddingBottom = 7;
-            bar.style.backgroundColor = new Color(.018f, .025f, .033f, .97f);
-            bar.style.borderTopWidth = 1;
-            bar.style.borderTopColor = new Color(.78f, .57f, .31f, .42f);
-            bar.style.borderBottomWidth = 1;
-            bar.style.borderBottomColor = new Color(1f, 1f, 1f, .08f);
-            LeatherPanel(bar, .34f);
-            parent.Add(bar);
-
-            string[] navIcons = { "koperta", "notatka", "badge", "telefon", "zdjecie", "dysk" };
-            string[] navHints = { "ROZPOCZNIJ", "WYBIERZ AKTA", "POSTĘP", "WSPÓŁPRACA", "STATYSTYKI", "KONFIGURACJA" };
-            var buttons = new Button[_menuTabs.Length];
-            for (int i = 0; i < _menuTabs.Length; i++)
-            {
-                int index = i;
-                bool selected = index == _menuSection;
-                string title = _menuTabs[i] + (index == 3 && _remoteRoom != null ? "  •" : "");
-                var button = new Button(() =>
-                {
-                    _audio?.UnlockOnUserGesture();
-                    SelectMenuSection(index);
-                }) { text = "", tooltip = _menuTabs[i] + " — " + _menuTitles[i] };
-                buttons[i] = button;
-                button.SetEnabled(!_busy);
-                button.style.flexDirection = FlexDirection.Row;
-                button.style.alignItems = Align.Center;
-                button.style.justifyContent = Justify.FlexStart;
-                button.style.minHeight = IsCompactDevice ? 48 : 58;
-                button.style.paddingLeft = IsCompactDevice ? 6 : 10;
-                button.style.paddingRight = IsCompactDevice ? 5 : 10;
-                button.style.paddingTop = 5;
-                button.style.paddingBottom = 5;
-                button.style.marginLeft = 0;
-                button.style.marginTop = 0;
-                button.style.marginBottom = 4;
-                button.style.marginRight = 5;
-                button.style.flexShrink = 0;
-                button.style.backgroundColor = selected
-                    ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
-                    : new Color(.055f, .071f, .082f, .94f);
-                button.style.borderTopWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 1;
-                button.style.borderBottomWidth = selected ? 3 : 1;
-                Color edge = selected ? MenuAccent : new Color(.27f, .31f, .33f, .72f);
-                button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
-                button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
-                button.style.borderTopLeftRadius = button.style.borderTopRightRadius = 5;
-                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 5;
-
-                var icon = new Image
-                {
-                    image = LoboIcons.GetCategoryIcon(navIcons[i]),
-                    scaleMode = ScaleMode.ScaleToFit,
-                    pickingMode = PickingMode.Ignore
-                };
-                icon.style.width = icon.style.height = IsCompactDevice ? 19 : 23;
-                icon.style.marginRight = IsCompactDevice ? 5 : 9;
-                icon.style.flexShrink = 0;
-                button.Add(icon);
-
-                var copy = new VisualElement { pickingMode = PickingMode.Ignore };
-                copy.style.flexDirection = FlexDirection.Column;
-                copy.style.flexGrow = 1;
-                copy.style.minWidth = 0;
-                var heading = new Label(title) { pickingMode = PickingMode.Ignore };
-                heading.style.color = selected ? MenuAccent : _paper;
-                heading.style.fontSize = IsCompactDevice ? 10 : 12;
-                heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-                heading.style.whiteSpace = WhiteSpace.NoWrap;
-                copy.Add(heading);
-                var hint = new Label(navHints[i]) { pickingMode = PickingMode.Ignore };
-                hint.style.color = _muted;
-                hint.style.fontSize = IsCompactDevice ? 8 : 9;
-                hint.style.whiteSpace = WhiteSpace.NoWrap;
-                hint.style.marginTop = 2;
-                copy.Add(hint);
-                button.Add(copy);
-
-                button.RegisterCallback<PointerEnterEvent>(_ =>
-                {
-                    if (!selected) button.style.backgroundColor = new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .13f);
-                });
-                button.RegisterCallback<PointerLeaveEvent>(_ =>
-                {
-                    button.style.backgroundColor = selected
-                        ? new Color(MenuAccent.r, MenuAccent.g, MenuAccent.b, .20f)
-                        : new Color(.055f, .071f, .082f, .94f);
-                });
-                button.RegisterCallback<FocusInEvent>(_ =>
-                {
-                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = button.style.borderBottomColor = Color.white;
-                });
-                button.RegisterCallback<FocusOutEvent>(_ =>
-                {
-                    button.style.borderTopColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
-                    button.style.borderBottomColor = selected ? MenuAccent : new Color(1f, 1f, 1f, .08f);
-                });
-                bar.Add(button);
-            }
-
-            bar.RegisterCallback<GeometryChangedEvent>(evt =>
-            {
-                float width = evt.newRect.width - (IsCompactDevice ? 10f : 18f);
-                int columns = IsCompactDevice ? 3 : (width >= 900f ? 6 : width >= 580f ? 3 : 2);
-                float gap = 5f;
-                float itemWidth = Mathf.Floor((width - gap * (columns - 1)) / columns);
-                for (int i = 0; i < buttons.Length; i++)
-                {
-                    buttons[i].style.width = Mathf.Max(0, itemWidth);
-                    buttons[i].style.marginRight = i % columns == columns - 1 ? 0 : gap;
-                }
-            });
         }
 
         private void DrawThemePicker(VisualElement parent)
@@ -757,13 +633,20 @@ namespace Lobo.UnityRuntime
 
         private void ShowMenu()
         {
+            NightVoice();
             ReleaseFieldScene();
             _screen = "menu";
             SyncBoard3DIfDirty();
             VisualElement body = NewRoot();
+            if (!_busy && _menuSection==0)
+            {
+                var shortcuts=NightRow(body);
+                NightButton(shortcuts,"Scenariusze",()=>SelectMenuSection(1));
+                NightButton(shortcuts,"Profil",()=>SelectMenuSection(4));
+            }
             var marquee = Surface(body);
-            if(_menuSection==0) DrawMenuIllustration(marquee);
-            Text(marquee, "WYDZIAŁ SPRAW NIEWYJAŚNIONYCH  /  02:17", 12, true, MenuAccent);
+
+
             Text(marquee,_menuTitles[_menuSection], 27, true);
             Text(marquee,_menuCaptions[_menuSection], 14);
             CinematicReveal(marquee,"menu|"+_menuSection+"|"+_theme);
@@ -897,7 +780,7 @@ namespace Lobo.UnityRuntime
             settingsCard.Add(narrator);
             if(UsesVercelNarration()) {
                 narrator.SetEnabled(false);
-                Text(settingsCard,"Nagrania Sound mają własny styl głosu. Narrator AI nie jest uruchamiany na Vercelu.",13,false,_muted);
+                Text(settingsCard,"Gra wybiera nagranie lub lokalny polski głos urządzenia.",13,false,_muted);
             }
 
             var intensity = new Slider("Intensywność", 1f, 4f);
@@ -910,13 +793,13 @@ namespace Lobo.UnityRuntime
             settingsCard=Surface(body,"Dźwięk i napisy");
 
             bool recorded=UsesVercelNarration();
-            var audioToggle = new Toggle(recorded?"Lektor — nagrania po polsku":"Lektor AI — narracja po polsku");
+            var audioToggle = new Toggle(recorded?"Lektor po polsku":"Lektor AI — narracja po polsku");
             audioToggle.value = _settings.audioEnabled;
-            audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; if (!evt.newValue) _tts.Stop(); });
+            audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; PlayerPrefs.SetInt("lobo.voice",evt.newValue?1:0); PlayerPrefs.Save(); if (!evt.newValue) { _tts.Stop(); NightVoice(); } });
             settingsCard.Add(audioToggle);
             if(recorded) Text(settingsCard,_tts!=null && _tts.PreparedNarrationAvailable
                 ?"Nagrania dostępne w wybranych aktach. Inne teksty pozostają w napisach."
-                :"Brak nagrań lektora w tej wersji; wszystkie teksty pozostają dostępne. Gra nie wysyła żądań płatnego TTS.",13,false,_muted);
+                :"Bez lokalnego polskiego głosu pozostają napisy. Gra nie wysyła tekstu do płatnej usługi.",13,false,_muted);
 
             var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
             subtitleToggle.value = _settings.subtitlesOnly;
@@ -1283,15 +1166,20 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if (!_busy) DrawGameNavigation();
-            DrawCaseSignal(body);
-            DrawMissionShortcut(body);
-            DrawNarrationControls(body);
+            bool challenge=_fileTab==0 && (_mode=="solo_interrogate" || _mode=="solo_action" || _mode=="pass_play");
+            if(!challenge)
+            {
+                DrawCaseSignal(body);
+                DrawMissionShortcut(body);
+                DrawNarrationControls(body);
+            }
             // Fixed-round modes get their actual challenge before the lengthy case file.
             if (!_busy && (!_hardcoreFailed || _mode == "pass_play") && _fileTab == 0) {
                 if (_mode == "solo_action") DrawActionScene(body);
                 else if (_mode == "solo_interrogate") DrawInterrogationRound(body);
                 else if (_mode == "pass_play") DrawPassAndPlay(body);
             }
+            if(challenge && !_busy)DrawNarrationControls(body);
             var hero = Surface(body);
             if (_fileTab != 0 && IsCompactDevice) { hero.style.paddingTop = hero.style.paddingBottom = 6; }
             if (_fileTab == 0 && _mode == "solo_noir") DrawMenuIllustration(hero);
@@ -1837,7 +1725,7 @@ namespace Lobo.UnityRuntime
         private void DrawActionScene(VisualElement parent)
         {
             var card = Surface(parent, "Scena decyzyjna");
-            DrawMenuIllustration(card);
+            if(!IsCompactDevice)DrawMenuIllustration(card);
             if (_actionSceneIndex > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
             if (_caseData.actionScenes == null || _caseData.actionScenes.Length == 0)
             {
@@ -1906,6 +1794,7 @@ namespace Lobo.UnityRuntime
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
                     _tts?.Stop();
+                    NightVoice();
                     _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
                     SaveCurrentProgress();
                     ShowGame();
@@ -2322,7 +2211,8 @@ namespace Lobo.UnityRuntime
             if(_tts==null || string.IsNullOrWhiteSpace(_narrationText) || !NarrationAllowed()
                 || _caseData==null || _narrationCase!=_caseData.gameId)return;
             if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
-            if(UsesVercelNarration() || _api==null)return;
+            if(UsesVercelNarration()){NightVoice(_narrationText);return;}
+            if(_api==null)return;
             _tts.Stop();
             StartCoroutine(_tts.Speak(_api.ApiBaseUrl,_narrationText,_narrator,_settings.speechRate,_narrationVolume,
                 error => Debug.LogWarning("Narration unavailable, text remains visible.")));
@@ -2355,6 +2245,7 @@ namespace Lobo.UnityRuntime
                 else if(cue=="witness-cracked")TryCommonCue("witness-cracked");
                 else if(cue.StartsWith("dispatch",StringComparison.Ordinal))TryCommonCue("dispatch-0217");
                 else if(!cue.StartsWith("finale",StringComparison.Ordinal))TryCommonCue("case-update");
+                if(!_narrationIsCommon && _mode!="pass_play")NightVoice(_narrationText);
                 return;
             }
             if(_api==null)return;

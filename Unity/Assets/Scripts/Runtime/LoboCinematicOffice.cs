@@ -68,7 +68,7 @@ namespace Lobo.UnityRuntime
             panel.style.backgroundColor=new Color(.025f,.045f,.055f,.9f);
             parent.Add(panel);
             bool voiceActive=NarrationAllowed();
-            Text(panel,prepared?(_narrationIsCommon?"KOMUNIKAT CENTRALI · PL":"NAGRANA NARRACJA · PL"):(vercel?"NARRACJA TEKSTOWA · PL":(voiceActive?"LEKTOR POLSKI · PL":"LEKTOR WYCISZONY · PL")),11,true,_muted);
+            Text(panel,prepared?(_narrationIsCommon?"KOMUNIKAT CENTRALI · PL":"NAGRANA NARRACJA · PL"):(vercel?"NAPISY  /  GŁOS URZĄDZENIA · PL":(voiceActive?"LEKTOR POLSKI · PL":"LEKTOR WYCISZONY · PL")),11,true,_muted);
             if((prepared && _narrationIsCommon) || (!vercel && !string.IsNullOrWhiteSpace(_narrationText)))
             {
                 string preview=_narrationText.Length>130?_narrationText.Substring(0,127)+"...":_narrationText;
@@ -81,14 +81,14 @@ namespace Lobo.UnityRuntime
                 Text(transcript,_narrationText,13,false,_paper);
                 panel.Add(transcript);
             }
-            if(_tts!=null && (prepared || !vercel))
+            if(_tts!=null && (prepared || !vercel || (_mode!="pass_play" && !string.IsNullOrWhiteSpace(_narrationText) && _caseData.gameId==_narrationCase)))
             {
                 var replay=Action(panel,"ODTWÓRZ LEKTORA",ReplayCurrentNarration);
                 replay.style.minHeight=44;
                 replay.SetEnabled(voiceActive);
                 Action(panel,voiceActive?"TYLKO NAPISY":"WŁĄCZ LEKTORA",()=>{
                     _settings.subtitlesOnly=!_settings.subtitlesOnly;
-                    if(_settings.subtitlesOnly)_tts.Stop();
+                    if(_settings.subtitlesOnly){_tts.Stop();NightVoice();}
                     PlayerPrefs.SetInt("lobo.captions",_settings.subtitlesOnly?1:0);
                     PlayerPrefs.Save();
                     if(!_settings.subtitlesOnly)ReplayCurrentNarration();

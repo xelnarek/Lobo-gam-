@@ -357,3 +357,25 @@ Check(!LoboNarrationPolicy.CanPlay(true,false,true,false,false),"private role bl
 Check(!LoboNarrationPolicy.CanPlay(true,false,false,true,false),"private ballot blocks replay");
 Check(!LoboNarrationPolicy.CanPlay(true,false,false,false,true),"timed interrogation blocks replay");
 Check(LoboNarrationPolicy.CanPlay(true,false,false,false,false),"public narration can replay");
+
+foreach(int variant in new[]{0,1})
+foreach(bool save in new[]{false,true})
+foreach(bool anger in new[]{false,true})
+foreach(int suspect in new[]{0,1,2})
+foreach(int reason in new[]{0,1,2})
+{
+    var night=new LoboNightCase { variant=variant };
+    if(night.Submit(0,1) || night.Photograph(0,90) || night.Photograph(3,float.NaN)) throw new Exception("Premature action");
+    if(!night.Photograph(1,0) || night.Photograph(1,0) || !night.Photograph(0,12) || !night.Pending ||
+       night.Photograph(2,0) || !night.Respond(save) || night.Respond(!save)) throw new Exception("Dispatch");
+    night.Photograph(2,-32);
+    night.Compare(1,2); night.Compare(2,1); night.Compare(2,0);
+    night.Interview(-1);
+    if(anger){night.Interview(-2);night.Interview(0);}
+    night.Interview(2);
+    if(night.statement==anger || night.tests!=1 || !night.Valid)throw new Exception("Consequences");
+    night.Place(1);night.Place(0);night.Place(2);
+    int expected=suspect!=variant || reason!=1 ? 1 : save ? (anger ? 2 : 4) : 3;
+    if(!night.Submit(suspect,reason) || night.verdict!=expected || night.Submit(variant,1))throw new Exception("Finality");
+}
+Check(true,"Night shift: 72 combinations of identity, rescue, witness and accusation");
