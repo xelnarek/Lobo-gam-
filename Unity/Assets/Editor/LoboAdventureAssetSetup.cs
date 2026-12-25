@@ -104,7 +104,22 @@ namespace Lobo.UnityEditor
                 return;
             }
 
-            PrefabUtility.SaveAsPrefabAsset(joanna, JoannaPrefab);
+            GameObject joannaInstance = PrefabUtility.InstantiatePrefab(joanna) as GameObject;
+            if (joannaInstance == null) joannaInstance = UnityEngine.Object.Instantiate(joanna);
+            joannaInstance.name = "Joanna / detektywka";
+            Bounds joannaBounds = CombinedBounds(joannaInstance);
+            if (joannaBounds.size.y < .01f)
+            {
+                UnityEngine.Object.DestroyImmediate(joannaInstance);
+                Debug.LogError("[LOBO Adventure] Model Joanny nie ma poprawnych wymiarów.");
+                return;
+            }
+            joannaInstance.transform.localScale *= 1.68f / joannaBounds.size.y;
+            joannaBounds = CombinedBounds(joannaInstance);
+            joannaInstance.transform.position += new Vector3(
+                -joannaBounds.center.x, -joannaBounds.min.y, -joannaBounds.center.z);
+            PrefabUtility.SaveAsPrefabAsset(joannaInstance, JoannaPrefab);
+            UnityEngine.Object.DestroyImmediate(joannaInstance);
             bool dogReady = PrepareKluskaPrefab();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -214,10 +229,12 @@ namespace Lobo.UnityEditor
             AnimationClip idle = FindClip("idle", "breathing") ?? (clips.Length > 0 ? clips[0] : null);
             AnimationClip walk = FindClip("walk", "walking", "move") ?? idle;
             AnimationClip run = FindClip("run", "running", "trot") ?? walk;
+            AnimationClip sniff = FindClip("sniff", "sniffing", "smell", "eat");
             if (File.Exists(KluskaController)) AssetDatabase.DeleteAsset(KluskaController);
 
             var controller = AnimatorController.CreateAnimatorControllerAtPath(KluskaController);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            if (sniff != null) controller.AddParameter("Sniff", AnimatorControllerParameterType.Trigger);
             var machine = controller.layers[0].stateMachine;
             var idleState = machine.AddState("Idle");
             idleState.motion = idle;
@@ -249,6 +266,20 @@ namespace Lobo.UnityEditor
                     fromRun.duration = .16f;
                     fromRun.AddCondition(AnimatorConditionMode.Less, 2.45f, "Speed");
                 }
+            }
+
+            if (sniff != null)
+            {
+                var sniffState = machine.AddState("Sniff");
+                sniffState.motion = sniff;
+                var enterSniff = machine.AddAnyStateTransition(sniffState);
+                enterSniff.hasExitTime = false;
+                enterSniff.duration = .12f;
+                enterSniff.AddCondition(AnimatorConditionMode.If, 0, "Sniff");
+                var exitSniff = sniffState.AddTransition(idleState);
+                exitSniff.hasExitTime = true;
+                exitSniff.exitTime = .92f;
+                exitSniff.duration = .16f;
             }
 
             return controller;
