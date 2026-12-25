@@ -529,7 +529,7 @@ namespace Lobo.UnityRuntime
                 Vector3 direction=delta.normalized;
                 _parkFox.transform.localPosition=Vector3.MoveTowards(current,destination,speed*dt);
                 _parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,
-                    Quaternion.LookRotation(direction,Vector3.up),Mathf.Clamp01(7f*dt));
+                    Quaternion.LookRotation(-direction,Vector3.up),Mathf.Clamp01(7f*dt));
             }
             if(_parkFoxTail!=null)
                 _parkFoxTail.localRotation=Quaternion.Euler(90f,0f,Mathf.Sin(Time.unscaledTime*5.2f)*13f);
