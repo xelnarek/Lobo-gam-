@@ -44,7 +44,7 @@ namespace Lobo.UnityRuntime
             int minimum = LoboClientRules.OnlineMinimumPlayers(mode);
             bool duo = (mode ?? "").StartsWith("duo_", StringComparison.Ordinal);
             int maximum = duo ? 2 : 12;
-            var roster = (players ?? Enumerable.Empty<LoboRemotePlayer>())
+            var roster = (players ?? Enumerable.Empty<LoboRoomPlayer>())
                 .Where(p => p != null && !string.IsNullOrWhiteSpace(p.Uid))
                 .GroupBy(p => p.Uid, StringComparer.Ordinal)
                 .Select(g => g.First()).ToList();
