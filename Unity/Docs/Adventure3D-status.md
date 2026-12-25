@@ -147,3 +147,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Zapowiedź oraz morał otwierają tekst tylko na życzenie; przy wyłączonym lektorze pozostają dostępne do czytania, po włączeniu głosu odtwarzają nagranie przy kolejnym kliknięciu bez ponownego wejścia w menu. Dźwięk jest przerywany po schowaniu tekstu.
 
 - CI i faktyczne WebGL dla e952280 przeszły. Na ekranach telefonu i w poziomie nowa okładka, rozwijana zapowiedź i opcje wyświetlają się poprawnie. W widoku torby wykryto zbyt wąski przycisk MORAŁ; wymuszono czytelną minimalną szerokość i brak zawijania. Konieczna weryfikacja ostatniego commitu przed publikacją.
+
+### Kluska, gwizd i list Burka
+- Pies bierze pod uwagę wskazany zapach również poza dawnym zasięgiem 17 m. Omija kolizje, czeka na Joannę i wskazuje kierunek. Wskazówki respektują ustawienie gracza. Chód i bieg reagują na rzeczywiste przemieszczenie.
+- Obok stolika z listą pojawia się gwiżdżący grzyb z autorskim modelem i dźwiękiem. Zjedzenie uruchamia jednorazową, pomijalną scenę. W torbie pojawia się ślad atramentu. Kluska prowadzi do skrzynki na drugim podwórzu. Sposób przekazania listu Halinie wpływa na finał.
+- Bombel wyjaśnia 0,5, szyfr pozostaje zgodny z zapisem. Kamera przetrwa przejście do urzędu. Dodano spotkanie z Piotrem, animacje i torbę z piekarni. Użyto dostępnych rigów, polskiego TTS i napisów.
+- Lokalnie 472 kontrole domenowe (w tym objazd, blokada, przełączanie tropu, zapis i obie decyzje) i weryfikacja struktury Unity przeszły. Test fizycznego telefonu i pełnego przejścia fabuły pozostają osobne od testów CI.

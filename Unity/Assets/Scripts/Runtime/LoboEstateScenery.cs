@@ -364,17 +364,17 @@ namespace Lobo.UnityRuntime
             }
             if(id=="estate-bombel"){
                 _estateActors[id].motion?.OneShot("wave",.8f);
-                OpenEstateDialogue("Bombel","05 Górka, mistrz maratonów towarzyskich. Piotr miał wpaść na pięć minut. Tu pięć minut to jednostka administracyjna.",
-                    new[]{"Gdzie poszedł Piotr?","Co to za jednostka?","Pokaż mi konkretny trop."},choice=>{
-                    if(choice==1){SetAdventureStatus("Bombel: pięć minut razy dwa krzesła i jedna historia z podstawówki.");return false;}
+                OpenEstateDialogue("Bombel","Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
+                    new[]{"Gdzie poszedł Piotr?","Zero pięć to numer bloku?","Pokaż mi konkretny trop."},choice=>{
+                    if(choice==1){SetAdventureStatus("Pół litra czystej, Asiu. Numer bloku pamiętam tylko na trzeźwo, więc nie będę strzelał.");return false;}
                     if(choice==0){SetAdventureStatus("Bombel: widziałem go przy garażu Michała. Nie wiem, co znalazł.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodBombel);
-                    SetAdventureStatus("Bombel: zapamiętaj 05, jak nasza górka. Pierwsze dwie cyfry od skrzynki Michała.");return true;});
+                    SetAdventureStatus("Pół litra czystej. Zero przecinek pięć. Michał ma zamek bez przecinka, więc zacznij od 05.");return true;});
                 return true;
             }
             if(id=="estate-neighbor"){
                 _estateActors[id].motion?.OneShot("wave",.8f);
-                OpenEstateDialogue("Sąsiad z góry","Dzień dobry! Niczego nie widziałem, ale na wszelki wypadek zapisałem wszystko. Z dźwiękiem i komentarzem.",
+                OpenEstateDialogue("Sąsiad z góry","Ciszej, pani Asiu, właśnie usypiam wiertarkę. Jak się obudzi, to do szóstej będziemy wiercić.",
                     new[]{"Co zapisałeś przy garażu?","Czy wiesz, że jest noc?"},choice=>{
                     if(choice==1){SetAdventureStatus("Sąsiad: noc to pojęcie umowne. Mój remont jest poza czasem.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodNeighbor);
@@ -385,9 +385,9 @@ namespace Lobo.UnityRuntime
                 _estateActors[id].motion?.OneShot("clapping",.6f);
                 OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
                     new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?"},choice=>{
-                    if(choice==1){SetAdventureStatus("Michał: próbowaliśmy naprawić radio. Ono chyba zaczęło naprawiać nas.");return false;}
+                    if(choice==1){SetAdventureStatus("Radio zaczęło czytać nasze myśli. Piotr wyjął baterie, a ono powiedziało „też o tym pomyślałem”.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodMichal);
-                    SetAdventureStatus("Michał: cztery cyfry. Najpierw numer górki, potem minuty z zegara. Popytaj pozostałych.");return true;});
+                    SetAdventureStatus("Michał: cztery cyfry. Najpierw pojemność Bombla bez przecinka, potem minuty z zegara. Popytaj pozostałych.");return true;});
                 return true;
             }
             if(id=="estate-carbon"){
@@ -404,7 +404,7 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.garageUnlocked){SetAdventureStatus("Brama jest otwarta. Wejdź do środka i sprawdź stół.");return true;}
             if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll){
                 SetAdventureStatus("Brak tropów do szyfru. Odwiedź Bombla, sąsiada z góry i Michała.");return true;}
-            OpenEstateDialogue("Skrzynka Michała","Cztery cyfry. Pierwsza para: górka. Druga: minuty z zegara.",
+            OpenEstateDialogue("Skrzynka Michała","Najpierw pojemność z opowieści Bombla bez przecinka. Potem minuty z zegara.",
                 new[]{"0517","1705","0521"},choice=>{
                 if(!LoboAdventureRules.UnlockGarage(_adventureProgress,choice)){
                     SetAdventureStatus("Zamek nie puścił. Sprawdź kolejność w notatniku.");return false;}

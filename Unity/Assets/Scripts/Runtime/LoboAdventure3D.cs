@@ -935,6 +935,8 @@ namespace Lobo.UnityRuntime
             _adventureTaskToggle.style.width=60;_adventureTaskToggle.style.flexShrink=0;
             _adventureClues=AdventureLabel(missionRow,"",11,Ice);
             _adventureClues.style.flexGrow=1;_adventureClues.style.flexShrink=1;_adventureClues.style.minWidth=0;
+            _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
+            _trail.Reset();_trailRetry=_nextHint=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
             _adventureObjective=AdventureLabel(_adventureTaskBody,"",12,Color.white,true);
             _combatVitals=AdventureLabel(_adventureTaskBody,"",11,Gold,true);_combatVitals.style.display=DisplayStyle.None;
@@ -1159,6 +1161,7 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
             RefreshAdventureViewport();
+            if(_shot!=Interlude.None){TickInterlude();return;}
             MoveShutter();UpdateEstateBudget();
             if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil)_adventureStatusPanel.style.display=DisplayStyle.None;
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -1175,6 +1178,7 @@ namespace Lobo.UnityRuntime
             }
             if (Input.GetKeyDown(KeyCode.I)) OpenAdventureJournal();
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
+            if(_shot!=Interlude.None)return;
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
             bool modal=_adventureEnding||_adventureRadioOpen;
             if(_adventureMissionPanel!=null)_adventureMissionPanel.style.display=modal?DisplayStyle.None:DisplayStyle.Flex;
@@ -1210,12 +1214,8 @@ namespace Lobo.UnityRuntime
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * step);
 
-            if (Time.unscaledTime < _dodgeMoveUntil)
-            {
-                _adventureController.Move((_dodgeDirection * 5.2f + Vector3.up * _adventureVerticalVelocity) * step);
-                _joannaMotion?.Locomotion("run");
-            }
-            else if (move.sqrMagnitude > .001f)
+            Vector3 beforeMove=_adventurePlayer.transform.position;
+            if (move.sqrMagnitude > .001f)
             {
                 bool sprint=Input.GetKey(KeyCode.LeftShift)||(_adventureTouchMode&&_adventureMobileMove.magnitude>.90f);
                 float speed=sprint?5.1f:2.8f;
@@ -1224,15 +1224,21 @@ namespace Lobo.UnityRuntime
                 direction = Vector3.ClampMagnitude(direction, 1f);
                 _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * step);
                 _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
-                _joannaMotion?.Locomotion(sprint ? "run" : "walk");
+
             }
             else
             {
                 _adventureController.Move(Vector3.up * _adventureVerticalVelocity * step);
-                _joannaMotion?.Locomotion("idle");
             }
+            var displacement=_adventurePlayer.transform.position-beforeMove;displacement.y=0;
+            _joannaMotion?.MoveAt(displacement.magnitude/Mathf.Max(.001f,step),false);
 
+            if(move.sqrMagnitude>.001f){
+                var localHeading=Quaternion.LookRotation(new Vector3(move.x,0,move.y));
+                _adventureJoanna.transform.localRotation=Quaternion.Slerp(_adventureJoanna.transform.localRotation,localHeading,1-Mathf.Exp(-13*step));
+            }
             RecoverAdventureGroundIfNeeded();
+            TickWhistler();TickLetters();
             UpdateKluskaFollow();
             UpdateKluskaSense();
             UpdateAdventureFocus();
@@ -1242,64 +1248,311 @@ namespace Lobo.UnityRuntime
 
         private void LateUpdate()
         {
+            if(_shot!=Interlude.None){FrameInterlude();return;}
             if(_adventureActive&&!_adventureEnding)UpdateAdventureCamera();
+        }
+
+        private readonly LoboAdventureRules.ScentPath _trail=new LoboAdventureRules.ScentPath();
+        private Vector3 _trailStart,_trailGoal;
+        private float _trailRetry,_nextHint;
+        private string _scentId="";
+        private Label _trailHint;
+        private readonly RaycastHit[] _trailHits=new RaycastHit[12];
+        private Vector3 TrailPoint(int x,int z)=>_trailStart+new Vector3(.65f*x,0,.65f*z);
+
+        private bool DogClear(Vector3 a,Vector3 b){
+            var v=b-a;v.y=0;
+            if(v.sqrMagnitude<.0001f)return true;
+            int n=Physics.SphereCastNonAlloc(a+Vector3.up*.39f,.20f,v.normalized,_trailHits,v.magnitude,~0,QueryTriggerInteraction.Ignore);
+            if(n==_trailHits.Length)return false;
+            for(int i=0;i<n;i++){
+                var hit=_trailHits[i].collider;
+                if(hit!=null&&!hit.transform.IsChildOf(_adventurePlayer.transform)&&!hit.transform.IsChildOf(_adventureKluska.transform))return false;
+            }
+            return true;
+        }
+        private bool TrailEdge(int x,int z,int u,int v){
+            var end=TrailPoint(u,v);
+            return DogClear(TrailPoint(x,z),end) &&
+                Physics.Raycast(end+Vector3.up*.28f,Vector3.down,.64f,~0,QueryTriggerInteraction.Ignore);
+        }
+        private Vector3 DogWaypoint(Vector3 from,Vector3 goal){
+            if(DogClear(from,goal)){
+                if(_trail.Searching||_trail.Steps.Count>0)_trail.Reset();
+                _trailRetry=0;return goal;
+            }
+            if((_trailGoal-goal).sqrMagnitude>2.25f){_trail.Reset();_trailRetry=0;}
+            if(!_trail.Searching&&_trail.Steps.Count==0&&Time.unscaledTime>=_trailRetry){
+                _trailStart=from;_trailGoal=goal;
+                _trail.Begin(Mathf.RoundToInt((goal.x-from.x)/.65f),Mathf.RoundToInt((goal.z-from.z)/.65f));
+            }
+            if(_trail.Searching){
+                _trail.Advance(TrailEdge,20);
+                if(!_trail.Searching && _trail.Steps.Count==0)_trailRetry=Time.unscaledTime+1.25f;
+            }
+            while(_trail.Steps.Count>0){
+                var p=_trail.Steps.Peek();var next=TrailPoint(p.x,p.z);
+                if((next-from).sqrMagnitude<.025f){_trail.Steps.Pop();continue;}
+                if(DogClear(from,next))return next;
+                _trail.Reset();_trailRetry=Time.unscaledTime+.15f;break;
+            }
+            return from;
         }
 
         private void UpdateKluskaFollow()
         {
             if (_adventureKluska == null || _adventurePlayer == null) return;
-            Vector3 target = _adventurePlayer.transform.position -
-                _adventurePlayer.transform.forward * .90f -
-                _adventurePlayer.transform.right * .78f;
-            // Follow an unobstructed scent only when Joanna is near the same trail.
-            bool tracking=_adventureProgress.trackingList && LoboAdventureRules.CanTrackList(_adventureProgress);
-            bool trackingIkar=_adventureProgress.trackingIkar && LoboAdventureRules.CanTrackIkar(_adventureProgress);
-            bool trackingDeposit=_adventureProgress.trackingDeposit && LoboAdventureRules.CanTrackDeposit(_adventureProgress);
-            bool trackingHoliday=_adventureProgress.trackingHoliday && LoboAdventureRules.CanTrackHoliday(_adventureProgress);
-            bool trackingAny=tracking||trackingIkar||trackingDeposit||trackingHoliday;
-            float scentDistance=trackingAny?17f:4.8f;
-            bool following=false;
-            foreach(var clue in _adventureClueTargets)
-            {
-                if(clue==null || !clue.gameObject.activeInHierarchy)continue;
-                if(trackingAny && !((tracking&&clue.Id=="estate-scent")||
-                    (trackingIkar&&clue.Id=="estate-ikar-scent")||
-                    (trackingDeposit&&clue.Id=="estate-deposit-label")||
-                    (trackingHoliday&&clue.Id=="estate-holiday-cord")))continue;
-                Vector3 p=clue.transform.position;
-                float d=Vector3.Distance(p,_adventurePlayer.transform.position);
-                if(d>=scentDistance)continue;
-                Vector3 from=_adventureKluska.transform.position;
-                Vector3 flat=new Vector3(p.x,from.y,p.z);
-                if(Physics.Linecast(from+Vector3.up*.39f,flat+Vector3.up*.39f,out var wall)
-                    && wall.collider.GetComponentInParent<LoboAdventureInteractable>()!=clue)continue;
-                target=flat+(from-flat).normalized*.65f;
-                if(trackingAny){
-                    Vector3 lead=target-_adventurePlayer.transform.position;lead.y=0;
-                    if(lead.sqrMagnitude>12.25f)target=_adventurePlayer.transform.position+lead.normalized*3.5f;
+            var dog=_adventureKluska.transform;var owner=_adventurePlayer.transform;
+            var from=dog.position;
+            string command=LoboAdventureRules.ActiveScent(_adventureProgress);
+            if(command!=_scentId){
+                _scentId=command;_trail.Reset();_nextHint=_trailRetry=0;_adventureLastDogAlert="";
+                _trailHint.style.display=DisplayStyle.None;
+            }
+            LoboAdventureInteractable found=null;
+            float radius=command!=""?float.PositiveInfinity:4.8f;
+            foreach(var clue in _adventureClueTargets){
+                if(clue==null||!clue.gameObject.activeInHierarchy||(command!=""&&clue.Id!=command))continue;
+                if(command==""&&clue.Id=="estate-letter")continue;
+                float d=Vector3.Distance(clue.transform.position,owner.position);
+                if(d>=radius)continue;
+                if(command==""&&!DogClear(from,clue.transform.position))continue;
+                found=clue;radius=d;
+            }
+            var goal=found!=null?found.transform.position:owner.position-owner.forward*.68f-owner.right*.85f;
+            goal.y=from.y;
+            float separation=Vector3.Distance(from,owner.position);
+            bool guiding=command!=""&&found!=null;
+            bool waiting=guiding&&separation>4.1f&&Vector3.Dot(goal-from,owner.position-from)<0;
+            if(!guiding&&separation>6f){goal=owner.position;goal.y=from.y;}
+            var next=DogWaypoint(from,goal);
+            Vector3 delta=next-from;delta.y=0;
+            float distance=delta.magnitude;
+            bool arrived=(goal-from).sqrMagnitude<(found!=null?.74f:.30f);
+            float speed=arrived||waiting||distance<.015f?0:separation>4.8f?5.8f:guiding?3.5f:Mathf.Lerp(1.55f,4.2f,separation/4f);
+            float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
+            var direction=waiting?owner.position-from:arrived&&found!=null?goal-from:delta;
+            direction.y=0;
+            if(speed>0){
+                var dir=delta.normalized;
+                var away=from-owner.position;away.y=0;
+                if(away.sqrMagnitude<.86f && Vector3.Dot(dir,away)<0){
+                    var tangent=Vector3.Cross(Vector3.up,dir);
+                    if(Vector3.Dot(tangent,away)<0)tangent=-tangent;
+                    var side=(dir*.28f+tangent).normalized;
+                    if(DogClear(from,from+side*.4f)){dir=side;direction=side;}
                 }
-                following=true;scentDistance=d;
+                dog.position+=dir*Mathf.Min(distance,speed*dt);
             }
-            Vector3 delta = target - _adventureKluska.transform.position;
-            delta.y = 0;
-            float distance = delta.magnitude;
-            float speed = distance > (following?.15f:.65f) ? Mathf.Lerp(1.45f, 3.25f, Mathf.InverseLerp(1.7f, 5f, distance)) : 0f;
-
-            if (speed > 0 && distance > .05f)
-            {
-                Vector3 direction = delta.normalized;
-                if (Physics.SphereCast(_adventureKluska.transform.position + Vector3.up * .25f,
-                    .22f, direction, out RaycastHit hit, Mathf.Min(.9f, distance)))
-                    direction = Vector3.ProjectOnPlane(direction + hit.normal * 1.1f, Vector3.up).normalized;
-                if(direction.sqrMagnitude<.01f){_kluskaMotion?.Locomotion("idle");return;}
-                _adventureKluska.transform.position += direction * Mathf.Min(distance,speed * Time.deltaTime);
-                _adventureKluska.transform.rotation = Quaternion.Slerp(_adventureKluska.transform.rotation,
-                    Quaternion.LookRotation(direction), Time.deltaTime * 6f);
-            }
-
-            _kluskaMotion?.Locomotion(speed > 2.4f ? "run" : speed > .1f ? "walk" : "idle");
+            if(direction.sqrMagnitude>.0001f)
+                dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-10f*dt));
+            _kluskaMotion?.MoveAt(Vector3.Distance(dog.position,from)/Mathf.Max(.001f,dt),true);
+            if(!_adventureClueHints||!guiding){_trailHint.style.display=DisplayStyle.None;return;}
+            if(Time.unscaledTime<_nextHint)return;
+            _nextHint=Time.unscaledTime+.35f;
+            var bearing=owner.InverseTransformDirection(separation>1f?dog.position-owner.position:goal-owner.position);
+            string way=bearing.z<-.6f?"za tobą":Mathf.Abs(bearing.x)<.65f?"prosto":bearing.x<0?"w lewo":"w prawo";
+            _trailHint.text=radius<2.6f&&arrived?"Kluska • zbadaj ślad obok niej":_trail.Searching?"Kluska • szuka przejścia":(waiting?"Kluska czeka • ":"Kluska • ")+way+" · "+Mathf.CeilToInt(radius)+" m";
+            _trailHint.style.display=DisplayStyle.Flex;
         }
 
+        private GameObject _whistler;
+        private Transform _cap;
+        private Light _sporeLight;
+        private float _nextWhistle;
+        private AudioSource _whistleSource;
+
+        private void BuildWhistler()
+        {
+            if(_adventureProgress.whistlerEaten)return;
+            _whistler=new GameObject("Gwizdek leśny");
+            _whistler.transform.SetParent(_adventureRoot.transform,false);
+            _whistler.transform.localPosition=new Vector3(2.4f,.02f,-30.45f);
+            var hit=_whistler.AddComponent<CapsuleCollider>();
+            hit.radius=.33f;hit.height=.76f;hit.center=Vector3.up*.38f;
+            var target=_whistler.AddComponent<LoboAdventureInteractable>();
+            target.Id="estate-whistler";target.Prompt="Gwiżdżący grzyb";
+            // Individual rings describe the curved stem, gills, rim and asymmetric bell.
+            Transform Grow(string title,Color color,params Vector2[] rings){
+                const int segments=36;
+                var vertices=new Vector3[rings.Length*segments];
+                var triangles=new int[(rings.Length-1)*segments*6];
+                int t=0;
+                for(int r=0;r<rings.Length;r++)for(int j=0;j<segments;j++){
+                    int k=r*segments+j;
+                    float a=2*Mathf.PI*j/segments,y=rings[r].y;
+                    float radius=rings[r].x*(1+.035f*Mathf.Sin(5*a));
+                    vertices[k]=new Vector3(Mathf.Cos(a)*radius+.048f*Mathf.Sin(6*y),
+                        y+radius*.07f*Mathf.Cos(3*a),Mathf.Sin(a)*radius*.95f);
+                    if(r==0)continue;
+                    int m=r*segments+(j+1)%segments;
+                    triangles[t++]=k-segments;triangles[t++]=k;triangles[t++]=m;
+                    triangles[t++]=k-segments;triangles[t++]=m;triangles[t++]=m-segments;
+                }
+                var mesh=new Mesh{name=title,vertices=vertices,triangles=triangles};
+                mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+                var part=new GameObject(title);part.transform.SetParent(_whistler.transform,false);
+                part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                part.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(color);
+                return part.transform;
+            }
+            Grow("Trzon",new Color(.84f,.72f,.55f),new Vector2(.12f,0),new Vector2(.13f,.08f),
+                new Vector2(.074f,.23f),new Vector2(.062f,.36f),new Vector2(.09f,.48f));
+            var glow=new Color(.14f,.79f,.69f);
+            var gills=Grow("Blaszki",glow,new Vector2(.05f,.4f),new Vector2(.24f,.43f),new Vector2(.32f,.425f));
+            _cap=Grow("Kapelusz",new Color(.61f,.11f,.27f),new Vector2(.31f,.42f),new Vector2(.33f,.45f),
+                new Vector2(.30f,.50f),new Vector2(.21f,.60f),new Vector2(.12f,.644f),new Vector2(.001f,.66f));
+            gills.SetParent(_cap,false);
+            var luminous=EstateMaterial(glow);luminous.EnableKeyword("_EMISSION");luminous.SetColor("_EmissionColor",glow*1.35f);
+            for(int i=0;i<11;i++){
+                float a=i*2.4f,r=i%2==0?.24f:.148f;
+                var fleck=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                fleck.GetComponent<Collider>().enabled=false;Destroy(fleck.GetComponent<Collider>());
+                fleck.transform.SetParent(_cap,false);
+                fleck.transform.localPosition=new Vector3(Mathf.Cos(a)*r-.017f,r>.2f?.566f:.628f,Mathf.Sin(a)*r*.95f);
+                fleck.transform.localScale=Vector3.one*(i%2==0?.047f:.033f);
+                fleck.GetComponent<Renderer>().sharedMaterial=luminous;
+            }
+            _sporeLight=new GameObject("Poświata").AddComponent<Light>();
+            _sporeLight.transform.SetParent(_whistler.transform,false);_sporeLight.transform.localPosition=Vector3.up*.33f;
+            _sporeLight.range=2.5f;_sporeLight.color=glow;_sporeLight.shadows=LightShadows.None;
+            _whistleSource=_whistler.AddComponent<AudioSource>();_whistleSource.playOnAwake=false;
+            _whistleSource.spatialBlend=.86f;_whistleSource.rolloffMode=AudioRolloffMode.Linear;
+            _whistleSource.minDistance=2;_whistleSource.maxDistance=13;_whistleSource.dopplerLevel=0;
+            _nextWhistle=Time.unscaledTime+2;
+        }
+        private void TickWhistler()
+        {
+            if(_whistler==null||!_whistler.activeSelf)return;
+            float t=Time.unscaledTime;
+            float distance=Vector3.Distance(_whistler.transform.position,_adventurePlayer.transform.position);
+            _sporeLight.enabled=distance<14;
+            if(distance>14)return;
+            float breath=_motionReduced?0:Mathf.Sin(t*3);
+            _cap.localRotation=Quaternion.Euler(0,0,breath*3);
+            _sporeLight.intensity=1.35f+.42f*breath;
+            if(distance<11&&t>=_nextWhistle){
+                _nextWhistle=t+6.5f;
+                if(_sfxEnabled)_audio?.WhistleAt(_whistleSource,_settings.sfxVolume);
+            }
+        }
+
+        private enum Interlude { None, Whistler, Reunion }
+        private Interlude _shot;
+        private VisualElement _film,_wash;
+        private Label _speaker,_subtitle;
+        private float _filmTime,_oldLens;
+        private int _spoken;
+        private Vector3 _oldEye;
+        private Quaternion _oldView;
+        private Transform _subject;
+        private static readonly string[] Philosophy={
+            "Joanno. Odłóż ten grzyb. Próbuję ci to powiedzieć od trzech lat.",
+            "Jestem Kluska z rodu Klusek. Filozofka z dziada pradziada.",
+            "Pradziad gonił własny ogon. Dopadł go i odkrył, że ból jest obustronny.",
+            "Wy, ludzie, rzucacie nam patyk, a potem pytacie, po co wracamy.",
+            "Wracamy po was. A cała prawda o tym świecie jest taka, że…"
+        };
+        private static readonly string[] Reunion={
+            "Asia? Przez dwie godziny układałem, co ci powiem.",
+            "I wymyśliłeś?",
+            "Że się bałem. A potem usłyszałem, jak jej blaszka obija się o obrożę."
+        };
+        private void StartInterlude(Interlude kind,Transform subject)
+        {
+            if(_shot!=Interlude.None||subject==null)return;
+            _shot=kind;_subject=subject;_spoken=-1;_filmTime=0;
+            _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
+            if(_socialBubble!=null)_socialBubble.SetActive(false);
+            _socialReplyLine=null;_socialNextAt=Time.unscaledTime+30;
+            var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
+            if(facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
+                filmActor.caption.gameObject.SetActive(false);
+            if(_office!=null){
+                _oldEye=_office.transform.localPosition;_oldView=_office.transform.localRotation;_oldLens=_office.fieldOfView;
+            }
+            _adventureHeader.style.display=DisplayStyle.None;_adventureHud.style.display=DisplayStyle.None;
+            _film=new VisualElement();_film.style.position=Position.Absolute;
+            _film.style.left=_film.style.right=_film.style.top=_film.style.bottom=0;
+            _root.Add(_film);
+            _wash=new VisualElement{pickingMode=PickingMode.Ignore};_wash.style.flexGrow=1;_film.Add(_wash);
+            var skip=AdventureAction(_wash,"POMIŃ",EndInterlude);
+            skip.style.alignSelf=Align.FlexEnd;skip.style.marginTop=16;skip.style.marginRight=16;
+            var band=new VisualElement();band.style.backgroundColor=new Color(.018f,.035f,.055f,.94f);
+            band.style.paddingLeft=band.style.paddingRight=18;band.style.paddingTop=10;band.style.paddingBottom=19;
+            _film.Add(band);_speaker=AdventureLabel(band,"",12,Gold,true);_subtitle=AdventureLabel(band,"",16,Color.white);
+            _subtitle.style.unityTextAlign=_speaker.style.unityTextAlign=TextAnchor.MiddleCenter;
+            _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
+            if(kind==Interlude.Whistler)_whistleSource?.Stop();
+            _audio?.PlayPin();
+        }
+        private void TickInterlude()
+        {
+            if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
+            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime);
+            bool dog=_shot==Interlude.Whistler;
+            var lines=dog?Philosophy:Reunion;
+            int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
+                (_filmTime<4.2f?0:_filmTime<6.2f?1:2);
+            if(_filmTime>=(dog?25.6f:12f)){EndInterlude();return;}
+            Vector3 face=_adventurePlayer.transform.position-_subject.position;face.y=0;
+            if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
+            if(beat!=_spoken){
+                _spoken=beat;_speaker.text=dog?"KLUSKA":beat==1?"JOANNA":"PIOTR";
+                _subtitle.text=lines[beat];NightVoice(lines[beat]);
+                if(dog){_kluskaMotion?.SpeakFor(4f);_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);}
+                else if(beat==1){_joannaMotion?.SpeakFor(1.2f);_joannaMotion?.OneShot("wave",.8f);}
+                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){piotr.motion?.SpeakFor(4f);piotr.motion?.OneShot("wave",1f);}
+            }
+            _kluskaMotion?.Locomotion("idle");
+            if(dog&&!_motionReduced)
+                _wash.style.backgroundColor=Color.Lerp(new Color(.54f,.06f,.82f,.16f),new Color(.02f,.88f,.7f,.13f),.5f+.5f*Mathf.Sin(_filmTime*1.7f));
+        }
+
+        private void FrameInterlude(){
+            if(_office==null||_subject==null)return;
+            bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
+            var actor=reverse?_adventureJoanna.transform:_subject;
+            var look=actor.position+Vector3.up*(dream?.34f:reverse?1.38f:1.55f);
+            var toward=reverse?_subject.position-actor.position:_adventurePlayer.transform.position-actor.position;
+            toward.y=0;if(toward.sqrMagnitude<.01f)toward=actor.forward;
+            float t=_motionReduced?0:_filmTime;
+            float pan=dream?22*Mathf.Sin(t*.46f):Mathf.Lerp(-22,25,t/12f);
+            var ray=Quaternion.Euler(0,pan+(reverse?-34:32),0)*toward.normalized;
+            ray=(ray+Vector3.up*(dream?.19f:.095f)).normalized;
+            float dist=dream?1.35f+.15f*Mathf.Sin(t*.9f):1.72f;
+            int count=Physics.SphereCastNonAlloc(look,.10f,ray,_adventureRayHits,dist,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++){
+                var h=_adventureRayHits[i];
+                if(h.collider.transform.IsChildOf(actor)||h.collider.transform.IsChildOf(_adventurePlayer.transform))continue;
+                dist=Mathf.Min(dist,Mathf.Max(.3f,h.distance-.04f));
+            }
+            var eye=look+ray*dist;
+            float wave=dream?Mathf.Sin(t*2.1f):0;
+            _office.fieldOfView=(dream?44f:40f)+wave*5f;
+            _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye)*Quaternion.Euler(0,0,wave*4));
+        }
+
+        private void EndInterlude(){
+            if(_shot==Interlude.None)return;
+            bool dream=_shot==Interlude.Whistler;
+            _shot=Interlude.None;_film.RemoveFromHierarchy();_subject=null;
+            _adventureJoanna.transform.localRotation=Quaternion.identity;
+            _socialNextAt=Time.unscaledTime+12;
+            _adventureHeader.style.display=_adventureHud.style.display=DisplayStyle.Flex;
+            _adventureRadioOpen=false;NightVoice();
+            if(_office!=null){
+                _office.fieldOfView=_oldLens;_office.transform.localPosition=_oldEye;_office.transform.localRotation=_oldView;
+            }
+            _kluskaMotion?.SpeakFor(0);
+            if(dream){
+                _audio?.PlayStamp();_kluskaMotion?.OneShot("wag-tail",1.2f);
+                EnsureKluskaBark();
+                if(_sfxEnabled&&_kluskaBarkClip!=null&&_kluskaBarkSource!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.64f*_settings.sfxVolume);
+                SetAdventureStatus("Hau. Koniec wykładu. W torbie został skrawek kapelusza. Daj go powąchać Klusce.");
+            }else OpenPiotrChoice();
+        }
         private void UpdateKluskaSense()
         {
             if (_adventureKluska == null || _kluskaMotion == null || _adventurePlayer == null)
@@ -1311,6 +1564,8 @@ namespace Lobo.UnityRuntime
             foreach (var clue in _adventureClueTargets)
             {
                 if (clue == null || !clue.gameObject.activeInHierarchy) continue;
+                if(_scentId!=""&&clue.Id!=_scentId)continue;
+                if(_scentId==""&&clue.Id=="estate-letter")continue;
                 float distance = Vector3.Distance(origin, clue.transform.position);
                 if (distance >= bestDistance) continue;
 
@@ -1348,7 +1603,12 @@ namespace Lobo.UnityRuntime
                 _adventureDogSniffing = true;
                 _adventureLastDogAlert = best.Id;
                 _adventureLastDogAlertAt = Time.unscaledTime;
-                SetAdventureStatus("Kluska wyczuła trop: " + best.name + ". Podejdź i zbadaj wskazówkę.");
+                if(_sfxEnabled){
+                    EnsureKluskaBark();
+                    if(_kluskaBarkClip!=null&&_kluskaBarkSource!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.6f*_settings.sfxVolume);
+                    _kluskaBarkNextAt=Time.unscaledTime+32;
+                }
+                if(_adventureClueHints)SetAdventureStatus("Kluska wyczuła trop: " + best.name + ". Podejdź i zbadaj wskazówkę.");
             }
         }
 
@@ -1396,7 +1656,7 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
-                    "estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
                     "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;

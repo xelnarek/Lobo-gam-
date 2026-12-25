@@ -231,6 +231,27 @@ Check(parkReload.parkGoblinRevealed&&parkReload.parkKrasnalFound&&parkReload.par
 Check(LoboAdventureRules.EstateWorldMinZ < -110f&&LoboAdventureRules.AdventureSaveXLimit(-90,false)==18f,
     "player save bounds cover the continuous new park district");
 
+var phil=new LoboAdventureProgress();
+LoboAdventureRules.InitializeEstate(phil,false);
+LoboAdventureRules.ToggleLetter(phil);
+Check(!phil.trackingLetter&&!LoboAdventureRules.FindLetter(phil,true),"mail trail cannot be guessed before the interlude");
+Check(LoboAdventureRules.EatWhistler(phil)&&!LoboAdventureRules.EatWhistler(phil),"one whistler event per save");
+phil.trackingList=true;
+LoboAdventureRules.ToggleLetter(phil);
+Check(!phil.trackingList&&LoboAdventureRules.ActiveScent(phil)=="estate-letter","dog switches to ink without conflicting commands");
+Check(!LoboAdventureRules.FindLetter(phil,false)&&!LoboAdventureRules.DeliverLetter(phil,true),"mailbox requires the dog");
+Check(LoboAdventureRules.FindLetter(phil,true)&&!LoboAdventureRules.FindLetter(phil,true),"Kluska opens mailbox once");
+foreach(bool aloud in new[]{true,false}){
+    var copy=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(phil,optsBag),optsBag)!;
+    Check(LoboAdventureRules.DeliverLetter(copy,aloud)&&!LoboAdventureRules.DeliverLetter(copy,!aloud)&&copy.letterStage==(aloud?2:3)&&!copy.estateSolved,"reply is permanent, optional and reloadable");
+}
+var pathDog=new LoboAdventureRules.ScentPath();
+pathDog.Begin(95,0);
+bool PassDog(int x,int z,int u,int v)=>Math.Abs(v)<12&&u>=0&&u<100&&!(u==9&&v!=6);
+for(int stepDog=0;stepDog<100&&pathDog.Searching;stepDog++)pathDog.Advance(PassDog,20);
+Check(!pathDog.Searching&&pathDog.Steps.Contains((9,6))&&pathDog.Steps.Last().x>=94,"dog follows long scent through a gap around a wall");
+pathDog.Begin(20,0);pathDog.Advance((x,z,u,v)=>false,20);
+Check(!pathDog.Searching&&pathDog.Steps.Count==0,"blocked trail terminates without crossing walls or retaining old waypoints");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

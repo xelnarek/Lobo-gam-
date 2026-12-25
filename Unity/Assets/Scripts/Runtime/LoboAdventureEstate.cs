@@ -169,6 +169,7 @@ namespace Lobo.UnityRuntime
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
             BuildDistributedEstateProps();
             BuildBreadLeadProp();
+            BuildWhistler();BuildLetters();
         }
 
         // A small physical scene with reused materials and no new collision on the walkway.
@@ -224,9 +225,76 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        private Transform _mailDoor;
+        private GameObject _hiddenLetter;
+        private void BuildLetters(){
+            var pos=new Vector3(-3.1f,0,-46.8f);
+            var teal=new Color(.095f,.28f,.29f);
+            var brass=new Color(.77f,.52f,.19f);
+            var ink=new Color(.022f,.05f,.06f);
+            var post=AdventureTarget("Poczta dla psów","estate-letter","Stary automat listowy",pos+Vector3.up*.71f,new Vector3(.84f,1.42f,.51f),teal);
+            EstateMaterial(teal).SetFloat("_Metallic",.47f);
+            EstateMaterial(teal).SetFloat("_Glossiness",.54f);
+            void Part(string title,Vector3 offset,Vector3 size,Color color,Transform pivot=null){
+                var p=_adventureCreateBlock(title,pos+offset,size,color,false);
+                if(pivot!=null)p.transform.SetParent(pivot,true);
+            }
+            Part("Daszek",new Vector3(0,1.435f,0),new Vector3(.94f,.065f,.64f),brass);
+            Part("Otwór na listy",new Vector3(0,1.18f,.264f),new Vector3(.57f,.085f,.028f),ink);
+            Part("Klapka",new Vector3(0,1.236f,.299f),new Vector3(.62f,.034f,.12f),brass);
+            Part("Skrytka",new Vector3(0,.67f,.263f),new Vector3(.61f,.52f,.02f),ink);
+            _mailDoor=new GameObject("Zawias").transform;
+            _mailDoor.SetParent(_adventureRoot.transform,false);_mailDoor.localPosition=pos+new Vector3(-.315f,.67f,.29f);
+            Part("Drzwiczki",new Vector3(0,.67f,.29f),new Vector3(.63f,.55f,.036f),new Color(.14f,.37f,.37f),_mailDoor);
+            Part("Rygiel",new Vector3(.22f,.67f,.33f),new Vector3(.05f,.11f,.05f),brass,_mailDoor);
+            _hiddenLetter=_adventureCreateBlock("Koperta dla Haliny",pos+new Vector3(0,.62f,.28f),new Vector3(.41f,.25f,.01f),new Color(.88f,.76f,.58f),false);
+            EstateSign("PSOCZTA",pos+new Vector3(0,1.01f,.293f),.071f,180);
+            if(_adventureProgress.letterStage>0){
+                _mailDoor.localRotation=Quaternion.Euler(0,-108,0);_hiddenLetter.SetActive(false);
+            }
+            _adventureClueTargets.Add(post.GetComponent<LoboAdventureInteractable>());
+        }
+
+        private void TickLetters(){
+            if(_mailDoor==null||_adventureProgress.letterStage==0||!_hiddenLetter.activeSelf)return;
+            _mailDoor.localRotation=Quaternion.RotateTowards(_mailDoor.localRotation,Quaternion.Euler(0,-108,0),Time.deltaTime*130);
+            if(Quaternion.Angle(_mailDoor.localRotation,Quaternion.Euler(0,-108,0))<1)_hiddenLetter.SetActive(false);
+        }
+
+        private bool TryWhistler(string id){
+            var p=_adventureProgress;
+            if(id=="estate-whistler"){
+                if(LoboAdventureRules.EatWhistler(p)){
+                    _whistler.SetActive(false);
+                    StartInterlude(Interlude.Whistler,_adventureKluska.transform);
+                }
+                return true;
+            }
+            if(id=="estate-letter"){
+                if(p.letterStage!=0){SetAdventureStatus("Skrzynka pusta. W środku ktoś wydrapał „Nie gryźć listonosza. Umowa zlecenie”.");return true;}
+                if(!p.whistlerEaten){SetAdventureStatus("Na klapce jest odcisk łapy. Z otworu dobiega gwizd, taki jak przy stoliku z listą zakupów.");return true;}
+                if(!p.trackingLetter){SetAdventureStatus("Daj Klusce powąchać ślad atramentu z torby.");return true;}
+                if(!LoboAdventureRules.FindLetter(p,Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)<2.45f)){
+                    SetAdventureStatus("Zaczekaj tutaj na Kluskę. Tylko jej nos pasuje do zamka.");return true;
+                }
+                _kluskaMotion?.OneShot("eat",1.3f);_audio?.PlayPaperFlip();
+                SetAdventureStatus("Kluska trąca rygiel. List dla Haliny, nadawca „Burek, dawniej spod czwórki”. Zanieś go Halinie.");return true;
+            }
+            if((id=="estate-halina"||id=="estate-ikar-halina")&&p.letterStage==1){
+                OpenEstateDialogue("Halina","Znam te ślady zębów. Czternaście lat nosił mi gazetę, nawet w niedzielę. Sąsiadowi musiałam potem oddawać.",
+                    new[]{"Przeczytamy go razem?","Zostawię panią z listem."},choice=>{
+                        if(!LoboAdventureRules.DeliverLetter(p,choice==0))return false;
+                        _kluskaMotion?.OneShot("wag-tail",1.2f);
+                        SetAdventureStatus(choice==0?"„Pani Halinko, tu też jest park. Jak już pani przyjdzie, proszę gwizdnąć. Ja poznam”.":"Halina składa kopertę na pół. Zanim odchodzisz, słyszysz, jak cicho gwiżdże.");return true;
+                    });return true;
+            }
+            return false;
+        }
+
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryWhistler(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
                 if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
@@ -278,12 +346,12 @@ namespace Lobo.UnityRuntime
                 actor.motion?.OneShot("wave",.9f);
                 // Witnesses may be questioned in any order; the board still requires all five clues.
                 if(id=="estate-halina")
-                    OpenEstateDialogue("Pani Halina","Ja nie plotkuję, kochanieńka. Prowadzę osiedlowy monitoring analogowy. Od szóstej rano przy oknie.",
+                    OpenEstateDialogue("Pani Halina","Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
                         new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
-                            SetAdventureStatus("Na klatce każdy wie lepiej. Jeden mówi, że Piotr wyjechał do Norwegii, drugi że po parówki. Ale pytaj o Piotra.");return false;});
+                            SetAdventureStatus("Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.");return false;});
                 else if(id=="estate-shop")
-                    OpenEstateDialogue("Pani Bułeczka","Chleb był na promocji. Pan Piotr kupił ostatni. Ludzie do dziś wspominają ten dramat.",
+                    OpenEstateDialogue("Pani Bułeczka","Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
                         new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateReceipt);SetAdventureStatus("Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.");return true;}
                             if(choice==2){
@@ -291,9 +359,9 @@ namespace Lobo.UnityRuntime
                                 SetAdventureStatus(_adventureProgress.breadLeadStage<3?LoboAdventureRules.BreadShopLine:"Komisja Bułkowa zamknięta. Piotr ma do odbioru godzinę, nie bułkę.");
                                 return false;
                             }
-                            SetAdventureStatus("Ogórki w promocji zostały zarezerwowane przez komisję osiedlową.");return false;});
+                            SetAdventureStatus("Została jedna kiszona sztuka. Ma pani może drobne? Bo zalewę liczymy na metry sześcienne.");return false;});
                 else
-                    OpenEstateDialogue("Pan Wiesiek, dozorca","Kamera działa idealnie. Nie działa zegar, zasilacz i jedno gniazdo, ale sam monitoring działa idealnie.",
+                    OpenEstateDialogue("Pan Wiesiek, dozorca","Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
                         new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateWatchman);SetAdventureStatus("Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.");return true;}
                             if(choice>=2){
@@ -378,6 +446,17 @@ namespace Lobo.UnityRuntime
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
+                if(p.whistlerEaten&&!p.finaleStarted){
+                    if(p.letterStage==0){
+                        Item("Skrawek kapelusza","Od spodu pachnie atramentem. Kluska patrzy w stronę przejścia za klatką.");
+                        Action(scroll,p.trackingLetter?"PRZYWOŁAJ KLUSKĘ":"TROP ATRAMENT",()=>{
+                            LoboAdventureRules.ToggleLetter(p);Close();SaveAdventureProgress();
+                            _kluskaMotion?.OneShot("eat",.85f);
+                            SetAdventureStatus(p.trackingLetter?"Za Kluską! Przejdź do drugiego podwórza przez przerwę w murze.":"Kluska wraca do nogi.");
+                        },true);
+                    }
+                    else if(p.letterStage==1)Item("Koperta ze śladem zębów","Zanieś ją Halinie. Spotkasz ją przy ławce lub na Bulwarze Ikara.");
+                }
                 if(p.courierStamped && (p.defeatedMask&1)==0){
                     Item("Zwrot godziny  /  0000","Potwierdzony przez kuriera dokument jest dowodem w sprawie.");
                     if(NearbyRecipient(0)!=null)Action(scroll,"ZWRÓĆ TECHNIKOWI GODZINĘ",()=>{Close();HandOverProof(0);},true);
@@ -463,6 +542,7 @@ namespace Lobo.UnityRuntime
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
             if(_adventureFocus!=null&&_estateActors.ContainsKey(_adventureFocus.Id)&&_adventurePlayer!=null){
                 // Face the real witness instead of showing an unrelated wall while talking.
+                _adventureJoanna.transform.localRotation=Quaternion.identity;
                 Vector3 toward=_adventureFocus.transform.position-_adventurePlayer.transform.position;toward.y=0;
                 if(toward.sqrMagnitude>.04f){
                     _adventureYaw=Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg;
@@ -478,6 +558,8 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(panel);AdventureLabel(panel,speaker,16,Gold,true);
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
             AdventureLabel(content,line,13,Color.white);
+            if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
+                narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
             NightVoice(line);
             var reply=AdventureLabel(content,"",13,Ice,true);
             reply.style.display=DisplayStyle.None;
