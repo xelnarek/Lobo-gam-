@@ -425,7 +425,64 @@ namespace Lobo.UnityRuntime
 
             AddAdventureLight(new Vector3(-6.5f, 2.7f, 3.2f), new Color(.65f, .78f, 1f), .45f, 8f);
             AddAdventureLight(new Vector3(6.4f, 2.7f, 4.2f), new Color(.97f, .65f, .34f), .6f, 8f);
+
+            // The chapter uses a compact, locally generated surface set: textured
+            // concrete, real plaster and timber. No external runtime requests.
+            ApplyAdventureSurface(floor, LoboTextures.CreateConcrete(192), new Vector2(4, 4),
+                new Color(.88f, .91f, .94f), .10f, 0f);
+            Texture2D plaster = Resources.Load<Texture2D>("Art/Office/plaster");
+            ApplyAdventureSurface(wall, plaster != null ? plaster : LoboTextures.CreateConcrete(192),
+                new Vector2(3, 2), new Color(.57f, .58f, .56f), .20f, 0f);
+            ApplyAdventureSurface(darkWall, plaster != null ? plaster : LoboTextures.CreateConcrete(192),
+                new Vector2(2, 2), new Color(.30f, .34f, .36f), .16f, 0f);
+            Texture2D timber = Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
+            ApplyAdventureSurface(wood, timber != null ? timber : LoboTextures.CreateWood(192),
+                new Vector2(2, 1), new Color(.72f, .58f, .42f), .24f, .02f);
+            ApplyAdventureSurface(concrete, LoboTextures.CreateConcrete(192), new Vector2(7, 4),
+                new Color(.72f, .76f, .78f), .12f, 0f);
+            ApplyAdventureSurface(paper, LoboTextures.CreatePaper(128), new Vector2(1, 1),
+                Color.white, .18f, 0f);
+
             DressAdventureWorld();
+            BuildAdventureDetails();
+        }
+
+        private void ApplyAdventureSurface(Color key, Texture texture, Vector2 tiling,
+            Color tint, float smoothness, float metallic)
+        {
+            if (texture == null || !_adventureMaterials.TryGetValue(key, out Material material) || material == null)
+                return;
+            material.mainTexture = texture;
+            material.mainTextureScale = tiling;
+            material.color = tint;
+            material.SetFloat("_Glossiness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+        }
+
+        private void BuildAdventureDetails()
+        {
+            Color warning = new Color(.88f, .57f, .13f);
+            Color darkSteel = new Color(.075f, .09f, .10f);
+            Color indicator = new Color(.20f, .62f, .43f);
+            // Cable trays, floor guides and service markings give the station scale.
+            _adventureCreateBlock("Korytko kablowe / zachód", new Vector3(-8.95f, 2.75f, 1.1f),
+                new Vector3(.10f, .14f, 13.5f), darkSteel, false);
+            _adventureCreateBlock("Korytko kablowe / wschód", new Vector3(8.95f, 2.75f, -1.0f),
+                new Vector3(.10f, .14f, 13.5f), darkSteel, false);
+            _adventureCreateBlock("Linia techniczna / północ", new Vector3(0, .012f, 8.35f),
+                new Vector3(17.2f, .018f, .055f), warning, false);
+            _adventureCreateBlock("Linia techniczna / centrum", new Vector3(0, .012f, -1.5f),
+                new Vector3(.055f, .018f, 13.4f), warning, false);
+            _adventureCreateBlock("Oznaczenie rozdzielni", new Vector3(6.6f, 2.73f, -4.58f),
+                new Vector3(.72f, .035f, .035f), warning, false);
+            _adventureCreateBlock("Kontrolka zasilania", new Vector3(6.6f, 1.97f, -4.58f),
+                new Vector3(.12f, .10f, .035f), indicator, false);
+            _adventureCreateBlock("Skrzynka serwisowa", new Vector3(8.0f, .48f, 4.5f),
+                new Vector3(.72f, .92f, .65f), darkSteel, false);
+            _adventureCreateBlock("Pokrywa skrzynki", new Vector3(8.0f, .96f, 4.5f),
+                new Vector3(.76f, .06f, .69f), warning, false);
+            _adventureCreateBlock("Podest pod radio", new Vector3(6.4f, .07f, 5.93f),
+                new Vector3(3.1f, .14f, 1.0f), darkSteel, false);
         }
 
         private void ApplyAdventureProgressToWorld()
