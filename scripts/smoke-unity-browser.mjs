@@ -68,6 +68,7 @@ try {
   await page.waitForFunction(()=>{const d=document.documentElement.dataset;return Number(d.loboAdventureMissionBottom)<.24&&Number(d.loboAdventurePromptTop)>.65&&d.loboAdventureCombat==='0';},{},{timeout:20000});
   await page.screenshot({path:'/tmp/lobo-adventure-estate.png',timeout:60000});
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
+  assert.ok(Number.isFinite(startZ)&&Math.abs(startZ+12)<2,'new adventure must start near the shopping list, not the sky dome boundary');
   await page.keyboard.down('w');
   try {
     await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000});
