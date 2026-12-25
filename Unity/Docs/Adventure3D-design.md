@@ -24,3 +24,13 @@
 - Start desktop i telefon, dwa wybory i powrót; wejście po zaproszeniu do pokoju nie zmienia zachowania.
 - Wykonanie rozdziału w WebGL w dwóch pełnych przejściach: nowa gra, zapis/odświeżenie, wznowienie, zakończenie, powrót do Tajnych Akt. Zapis głównej gry bez zmian.
 - Przed scaleniem do main zweryfikować, że obydwie postacie rzeczywiście są spakowane i animowane. Bez modeli, nie publikować przygody jako dostępnej.
+
+## Fabuła docelowa: „Dwie godziny po bułkach” (pomysł właściciela, 25.12)
+- Wrocław, fikcyjne osiedle z wielkiej płyty, współczesny wieczór. Piotr miał wrócić z zakupów dwie godziny temu. Telefon wyłączony. Asia (Joanna) zakłada płaszcz detektywa, zabiera Kluskę, wyrusza po męża. Nie pokazujemy dokumentów ani prywatnych adresów.
+- **Prolog: mieszkanie i klatka.** Lista zakupów, pozostawiony paragon i sąsiadka gadająca za trzech. Gracz poznaje ruch, oglądanie przedmiotu, rozmowę i węszenie. Kluska wyłapuje zapach torby.
+- **Akt I: osiedle.** Sklep, parking, ławka, śmietnik, punkt monitoringu. Trzy osoby z częściowo sprzecznymi relacjami: sprzedawczyni, dozorca i sąsiad z przesadnym zamiłowaniem do teorii spiskowych. Paragon i znaczniki godzin tworzą uczciwą zagadkę kolejności wydarzeń. Przykład żartu: „Promocja na jogurt trwała siedem minut. Pan Piotr walczył o nią jak o wolność narodu.”
+- **Akt II: Martwa Antena.** Nagranie z osiedlowego monitoringu prowadzi do dawnej stacji radiowej. Dotychczasowy rozdział zostaje wykorzystany jako kolejna lokacja, nie przypadkowy start; Cienie pojawiają się z powodu sygnału, nie losowo. Wybór: szukać śladów w ciemności czy przywrócić prąd i zwiększyć ryzyko.
+- **Akt III: odbiór Piotra.** Trop do zaplecza marketu. Absurdalna tajemnica zaginięcia, ale prawdziwe stawki. Ostatnie decyzje wpływają na finał, Kluska wnosi rozpoznawalny trop, nie walczy z ludźmi.
+- **Mechaniki jakościowe:** kompas/dziennik z jednym aktywnym celem, przechodnie z krótkimi dialogami i animacjami gestów, konfrontacja sprzecznych zeznań, odtwarzanie monitoringu, sekwencje zapachu z pracą psa, proste zagadki przedmiotowe, starcia tylko w określonych kulminacjach. Rozgrywka ma zmieniać stan świata zamiast otwierać panele.
+- **Płynność:** podzielić lokacje na sceny/streaming, pamięć i liczba draw call pod kontrolą, animator z bezszwowym blendingiem, kamera z kolizją i ograniczeniem drgań, mobilny joystick, wyraźne wskaźniki celów i 30 FPS na słabszym urządzeniu jako cel, nie obietnica.
+- **Kryterium:** pierwsze pięć minut: przejść z mieszkania do sklepu, zdobyć trzy różne tropy poprzez ruch/rozmowę/węszenie, ustalić pierwszą sprzeczność i mieć powód do dalszej gry. Dopiero potem nowe rozdziały.
