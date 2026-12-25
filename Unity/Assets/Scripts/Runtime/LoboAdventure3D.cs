@@ -631,7 +631,7 @@ namespace Lobo.UnityRuntime
             _root.style.backgroundColor = new Color(.012f, .018f, .025f, 0f);
             _root.style.color = Color.white;
 
-            var top = new VisualElement();
+            var top = _adventureHeader = new VisualElement();
             top.style.position = Position.Absolute;
             top.style.left = 10; top.style.right = 10; top.style.top = 8;
             top.style.flexDirection = FlexDirection.Row;
@@ -643,13 +643,15 @@ namespace Lobo.UnityRuntime
             top.style.borderBottomWidth = 2; top.style.borderBottomColor = Gold;
             _root.Add(top);
 
-            var title = new Label("LOBO  /  DWIE GODZINY PO BUŁKACH");
-            title.style.color = Gold; title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.fontSize = IsCompactDevice ? 12 : 16;
-            title.style.flexGrow = 1; title.style.whiteSpace = WhiteSpace.Normal;
+            var title = _adventureHeaderTitle = new Label("LOBO / 3D");
+            title.style.color=Gold;title.style.unityFontStyleAndWeight=FontStyle.Bold;
+            title.style.flexGrow=1;title.style.flexShrink=1;title.style.flexBasis=0;
+            title.style.minWidth=0;title.style.whiteSpace=WhiteSpace.NoWrap;
+            title.style.overflow=Overflow.Hidden;title.style.textOverflow=TextOverflow.Ellipsis;
             top.Add(title);
-            Action(top,"TROPY",OpenAdventureJournal);
-            var exitControl=Action(top, "WYJDŹ", ExitAdventure);
+            _adventureJournalControl=Action(top,"TROPY",OpenAdventureJournal);
+            var exitControl=_adventureExitControl=Action(top,"WYJDŹ",ExitAdventure);
+            LayoutAdventureHeader();
             PublishAdventureFrame(top,exitControl);
 
             _adventureHud = new VisualElement();
@@ -708,6 +710,31 @@ namespace Lobo.UnityRuntime
             LayoutAdventureViewport();
         }
 
+        private VisualElement _adventureHeader;
+        private Label _adventureHeaderTitle;
+        private Button _adventureJournalControl,_adventureExitControl;
+
+        private void LayoutAdventureHeader()
+        {
+            if(_adventureHeader==null||_adventureHeaderTitle==null)return;
+            bool narrow=NW<540;
+            _adventureHeader.style.flexWrap=Wrap.NoWrap;
+            _adventureHeader.style.paddingLeft=_adventureHeader.style.paddingRight=narrow?6:12;
+            _adventureHeaderTitle.text=narrow?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
+            _adventureHeaderTitle.style.minWidth=0;
+            _adventureHeaderTitle.style.flexBasis=0;
+            _adventureHeaderTitle.style.fontSize=narrow?14:16;
+            foreach(var button in new[]{_adventureJournalControl,_adventureExitControl}){
+                if(button==null)continue;
+                button.style.width=narrow?78:94;
+                button.style.minWidth=narrow?72:88;
+                button.style.flexShrink=0;button.style.flexGrow=0;
+                button.style.paddingLeft=button.style.paddingRight=6;
+                button.style.marginRight=4;button.style.marginLeft=0;button.style.marginBottom=0;
+                button.style.whiteSpace=WhiteSpace.NoWrap;
+            }
+        }
+
         private VisualElement _adventureMoveStick,_adventureLookStick;
         private readonly List<System.Action> _adventureStickResets=new List<System.Action>();
         private bool _adventureTouchMode;
@@ -715,7 +742,7 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern int LoboWebTouchCapable();
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboWebAdventureTouch(float mx,float my,float mr,float lx,float ly,float lr,float yaw,int touch);
+        private static extern void LoboWebAdventureTouch(float mx,float my,float mr,float lx,float ly,float lr,float yaw,int touch,float aspect);
         #endif
 
         private bool AdventureTouchDevice()
@@ -808,7 +835,7 @@ namespace Lobo.UnityRuntime
             if(_adventureMoveStick==null||_adventureLookStick==null)return;
             var m=_adventureMoveStick.worldBound;var l=_adventureLookStick.worldBound;
             LoboWebAdventureTouch(m.center.x/Mathf.Max(1,NW),m.center.y/Mathf.Max(1,NH),m.width*.4f/Mathf.Max(1,NW),
-                l.center.x/Mathf.Max(1,NW),l.center.y/Mathf.Max(1,NH),l.width*.4f/Mathf.Max(1,NW),_adventureYaw,_adventureTouchMode?1:0);
+                l.center.x/Mathf.Max(1,NW),l.center.y/Mathf.Max(1,NH),l.width*.4f/Mathf.Max(1,NW),_adventureYaw,_adventureTouchMode?1:0,NW/Mathf.Max(1,NH));
             #endif
         }
 

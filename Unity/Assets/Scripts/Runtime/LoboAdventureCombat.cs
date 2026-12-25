@@ -48,7 +48,8 @@ namespace Lobo.UnityRuntime
             panel.schedule.Execute(()=>{
                 if(panel.panel==null || !_adventureActive || _adventurePlayer==null)return;
                 var point=ControlTarget(exit);
-                if(point.x<=0)return;
+                // Publish the real scene even while the layout settles. The
+                // smoke test still independently requires a visible exit.
                 var pos=_adventurePlayer.transform.localPosition;
                 int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
                     (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);

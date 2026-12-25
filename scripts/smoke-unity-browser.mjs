@@ -131,6 +131,7 @@ try {
   await waitTouch('adventure-menu'); // direct link must open only the independent product
   await tap('loboAdventureStart');await waitTouch('adventure-intro');
   await tap();await waitTouch('adventure-active');
+  await touch.waitForFunction(()=>{const d=document.documentElement.dataset;return Number(d.loboAdventureExitX)>0&&Number(d.loboAdventureExitX)<1&&Number(d.loboAdventureExitY)>0&&Number(d.loboAdventureExitY)<1;},{},{timeout:20000});
   await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTouch==='1'&&Number(document.documentElement.dataset.loboAdventureMoveRadius)>0,{},{timeout:20000});
   const cdp=await touch.context().newCDPSession(touch);
   const stick=async kind=>touch.evaluate(k=>{
@@ -156,10 +157,10 @@ try {
   }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
   await touch.screenshot({path:'/tmp/lobo-adventure-mobile-portrait.png',timeout:60000});
   await touch.setViewportSize({width:844,height:390});
-  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();const d=document.documentElement.dataset;return r.width>r.height&&Number(d.loboAdventureMoveY)>.5&&Number(d.loboAdventureMoveY)<1;},{},{timeout:30000});
+  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();const d=document.documentElement.dataset;return r.width>r.height&&Number(d.loboAdventureTouchAspect)>1.5&&Number(d.loboAdventureMoveY)>.5&&Number(d.loboAdventureMoveY)<1;},{},{timeout:30000});
   await touch.screenshot({path:'/tmp/lobo-adventure-mobile-landscape.png',timeout:60000});
   await touch.setViewportSize({width:390,height:844});
-  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();return r.height>r.width;},{},{timeout:20000});
+  await touch.waitForFunction(()=>{const r=document.querySelector('#unity-canvas').getBoundingClientRect();return r.height>r.width&&Number(document.documentElement.dataset.loboAdventureTouchAspect)<.8;},{},{timeout:20000});
   await tap('loboAdventureExit');await waitTouch('production-selector');
   await tap();await waitTouch('night-home');
   await tap('loboHomeToggle');await waitTouch('night-home-collapsed');

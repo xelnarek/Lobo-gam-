@@ -140,6 +140,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload diagnostic player if browser test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOBO-WebGL-Diagnostics-Not-For-Release
+          path: public/unity
+          if-no-files-found: ignore
+          retention-days: 2
+
       - name: Upload Unity WebGL build artifact
         uses: actions/upload-artifact@v4
         with:

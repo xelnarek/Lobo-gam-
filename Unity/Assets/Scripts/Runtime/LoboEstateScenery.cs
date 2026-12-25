@@ -198,6 +198,7 @@ namespace Lobo.UnityRuntime
 
         private void LayoutAdventureViewport()
         {
+            LayoutAdventureHeader();
             bool compact=IsCompactDevice;
             bool touch=AdventureTouchDevice();
             bool landscape=NW>NH*1.16f;
@@ -236,6 +237,7 @@ namespace Lobo.UnityRuntime
             _estateMeshes.Clear();_estateBatch.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
+            _adventureHeader=null;_adventureHeaderTitle=null;_adventureJournalControl=_adventureExitControl=null;
         }
     }
 }

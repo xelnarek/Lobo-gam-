@@ -263,3 +263,4 @@ const adventureHudArt=read('Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs');
 assert.ok(adventureHudArt.includes('CreateAdventureStick')&&adventureHudArt.includes('PointerCaptureOutEvent')&&adventureHudArt.includes('ResetAdventureTouch'),'Touch joystick must release on cancellation and rotate');
 assert.ok(adventureHudArt.includes('AmbientMode.Trilight') && adventureHudArt.includes('_adventureOldAmbientSky') && adventureHudArt.includes('OpenAdventureJournal'),'Adventure must restore lighting and offer the evidence journal');
 assert.ok(estateArt.includes('LoboAdventureRules.JournalEntries') && estateArt.includes('NightVoice(response)'),'Evidence journal and NPC response playback must be connected');
+assert.ok(adventureHudArt.includes('LayoutAdventureHeader')&&adventureHudArt.includes('_adventureHeaderTitle.style.minWidth=0'),'Adventure header must shrink and keep the exit visible on portrait');
