@@ -114,6 +114,24 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // 2x2 worn terrazzo squares per repeat. Mips and anisotropic sampling
+        // stop the small floor pattern shimmering when seen at a shallow angle.
+        public static Texture2D CreateOfficeTiles(int size=256)
+        {
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true,false);
+            tex.name="LOBO Urząd / lastryko";tex.wrapMode=TextureWrapMode.Repeat;
+            tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;
+            var px=new Color32[size*size];int tile=size/2;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                int dx=x%tile,dy=y%tile;bool grout=dx<2||dy<2||dx>=tile-2||dy>=tile-2;
+                float noise=(Hash2(x,y)-.5f)*.10f;
+                float pebble=Hash2(x/2,y/2) > .78f ? .08f : 0f;
+                float luminance=grout ? .25f : ((x/tile+y/tile)%2==0 ? .58f : .49f)+noise+pebble;
+                px[y*size+x]=new Color32(ToByte(luminance*.99f),ToByte(luminance*.98f),ToByte(luminance*.92f),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
         public static Texture2D CreateRainStreaks(int width = 128, int height = 256)
         {
             var tex = NewTex("LOBO Rain", width, height, TextureWrapMode.Repeat);

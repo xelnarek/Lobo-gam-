@@ -28,8 +28,10 @@ namespace Lobo.UnityRuntime
                 _adventureCreateBlock("Urząd / ściana poczekalni P",new Vector3(4.05f,1.65f,39),new Vector3(5.7f,3.3f,.25f),steel);
                 _adventureCreateBlock("Urząd / nadproże",new Vector3(0,3.07f,39),new Vector3(2.4f,.55f,.25f),steel);
                 _finaleGate=_adventureCreateBlock("Bramka / poczekalnia",new Vector3(0,1.4f,39),new Vector3(2.4f,2.7f,.24f),glass);
-                EstateSign("URZĄD RZECZY ZAGINIONYCH",new Vector3(0,2.78f,38.82f),.15f);
-                EstateSign("POCZEKALNIA • CZAS NIEOBOWIĄZUJĄCY",new Vector3(0,2.6f,45.30f),.13f);
+                // Wall-mounted signs off the camera's central path, rather than a
+                // giant floating title above the doorway.
+                OfficePlaque("URZĄD RZECZY ZAGINIONYCH",new Vector3(-3.85f,2.53f,38.81f),3.7f,.080f);
+                OfficePlaque("POCZEKALNIA • CZAS NIEOBOWIĄZUJĄCY",new Vector3(0,2.58f,45.30f),4.6f,.078f);
                 _adventureCreateBlock("Stanowisko obsługi",new Vector3(-3.65f,.55f,33.8f),new Vector3(3.0f,1.1f,1.2f),wood);
                 _finaleReceipt=AdventureTarget("Kwit Piotra","office-receipt","Kwit z numerem kolejki. Odczytaj.",new Vector3(-3.2f,1.13f,33.35f),new Vector3(.40f,.045f,.32f),paper);
                 _adventureCreateBlock("Szafa akt / korpus",new Vector3(5.5f,1.0f,36.1f),new Vector3(1.2f,2.0f,1.55f),wood);
@@ -43,7 +45,7 @@ namespace Lobo.UnityRuntime
                 // recessed behind its own solid base blocked the approach ray.
                 AdventureTarget("Terminal zwalniania kolejki","office-terminal","Połącz numer i właściwy formularz.",new Vector3(-1.6f,.6f,37.6f),new Vector3(.78f,1.2f,.65f),steel);
                 _adventureCreateBlock("Terminal / panel",new Vector3(-1.6f,1.30f,37.15f),new Vector3(.72f,.28f,.20f),amber,false);
-                EstateSign("TERMINAL 01",new Vector3(-1.6f,1.62f,37.45f),.09f);
+                EstateSign("TERMINAL 01",new Vector3(-1.6f,1.43f,37.025f),.047f);
                 EstateActorAt("Tesciowa","office-clerk","Pani z dziekanatu czasu",new Vector3(-1.7f,0,34.8f),1.69f);
                 EstateActorAt("Piotr","office-piotr","Piotr",new Vector3(0,0,43.3f),1.85f);
                 var benchPrefab=LoadAdventureCharacter("ParkBench");
@@ -53,14 +55,88 @@ namespace Lobo.UnityRuntime
                     bench.transform.localPosition=new Vector3(side*4.8f,0,42);
                     bench.transform.localRotation=Quaternion.Euler(0,side*90,0);
                 }
-                AddAdventureLight(new Vector3(0,3.2f,32),new Color(.81f,.88f,1),2.1f,12);
-                AddAdventureLight(new Vector3(0,3.2f,42),new Color(1,.82f,.62f),1.8f,10);
+                DressFinaleOffice();
+                AddAdventureLight(new Vector3(-2.2f,3.25f,32),new Color(.87f,.95f,1),1.65f,10);
+                AddAdventureLight(new Vector3(2.2f,3.25f,42),new Color(1,.85f,.65f),1.8f,10);
                 var plaster=Resources.Load<Texture2D>("Art/Office/plaster");
                 ApplyAdventureSurface(wall,plaster,new Vector2(4,3),new Color(.76f,.76f,.70f),.14f,0);
-                ApplyAdventureSurface(floor,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),new Vector2(5,6),Color.white,.20f,0);
+                ApplyAdventureSurface(floor,CreateAdventureTexture(LoboTextures.CreateOfficeTiles(256)),new Vector2(14,18.5f),Color.white,.32f,0);
                 ApplyAdventureSurface(wood,Resources.Load<Texture2D>("Art/polyhaven_wood_planks"),new Vector2(2,2),new Color(.72f,.58f,.44f),.15f,0);
                 ApplyFinaleWorldState();
             }finally{_adventureRoot=world;}
+        }
+
+        // A modest public-office palette: weathered ivory, petrol-green
+        // enamel, slate, timber and amber details. All geometry is decorative
+        // and stays outside the proven route; no new interactable or collider.
+        private void OfficePlaque(string title,Vector3 position,float width,float size)
+        {
+            var enamel=new Color(.095f,.19f,.20f);
+            _adventureCreateBlock("Urząd / tabliczka emaliowana",position+new Vector3(0,0,.035f),new Vector3(width,.29f,.055f),enamel,false);
+            EstateSign(title,position+new Vector3(0,0,-.015f),size);
+        }
+
+        private void DressFinaleOffice()
+        {
+            Color enamel=new Color(.17f,.29f,.29f),trim=new Color(.11f,.17f,.16f),
+                pale=new Color(.65f,.65f,.56f),brass=new Color(.58f,.42f,.22f),paper=new Color(.88f,.84f,.72f);
+            // Low wainscoting and trim follow the existing side walls.
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=side*6.70f;
+                _adventureCreateBlock("Urząd / lamperia boczna",new Vector3(x,.52f,36.4f),new Vector3(.055f,1.04f,17.9f),enamel,false);
+                _adventureCreateBlock("Urząd / listwa lamperii",new Vector3(side*6.65f,1.07f,36.4f),new Vector3(.09f,.055f,17.9f),trim,false);
+                _adventureCreateBlock("Urząd / cokół",new Vector3(side*6.63f,.08f,36.4f),new Vector3(.12f,.16f,17.9f),trim,false);
+                // Corridor structural details stay on the wall, not in the gate.
+                for(int i=0;i<4;i++)
+                    _adventureCreateBlock("Urząd / pilaster",new Vector3(side*6.59f,2.29f,29.3f+i*4.4f),new Vector3(.19f,2.18f,.15f),pale,false);
+            }
+            _adventureCreateBlock("Urząd / lamperia tylna",new Vector3(0,.52f,45.32f),new Vector3(13.45f,1.04f,.05f),enamel,false);
+            _adventureCreateBlock("Urząd / listwa tylna",new Vector3(0,1.07f,45.27f),new Vector3(13.45f,.055f,.09f),trim,false);
+            // Frame, not a blocking ceiling: leave third-person camera clear.
+            for(int side=-1;side<=1;side+=2)
+            {
+                _adventureCreateBlock("Bramka / ościeżnica",new Vector3(side*1.24f,1.4f,38.80f),new Vector3(.09f,2.8f,.14f),brass,false);
+                _adventureCreateBlock("Bramka / próg",new Vector3(side*.62f,.010f,38.85f),new Vector3(1.24f,.018f,.30f),brass,false);
+            }
+            _adventureCreateBlock("Bramka / poprzeczka",new Vector3(0,2.83f,38.79f),new Vector3(2.56f,.08f,.13f),brass,false);
+            for(int i=0;i<3;i++)
+            {
+                float z=30.6f+i*5.7f;
+                _adventureCreateBlock("Urząd / oprawa świetlówki",new Vector3(0,3.35f,z),new Vector3(1.5f,.13f,.34f),trim,false);
+                _adventureCreateBlock("Urząd / klosz świetlówki",new Vector3(0,3.25f,z),new Vector3(1.38f,.085f,.26f),paper,false);
+            }
+            // Reuse already bundled CC0 scans, not new heavy duplicate models.
+            OfficeScannedProp("Krzesło urzędniczki","chair",new Vector3(-4.75f,0,35.05f),.95f,180,new Color(.72f,.73f,.67f));
+            OfficeScannedProp("Monitor numerków CRT","television",new Vector3(-4.55f,1.1f,34.02f),.63f,0,new Color(.82f,.78f,.69f));
+            OfficeScannedProp("Archiwum poczekalni","cabinet",new Vector3(-5.65f,0,44.30f),1.26f,0,new Color(.74f,.66f,.55f));
+            // The receipt stays on the clear side of the counter.
+            for(int i=0;i<5;i++)
+                _adventureCreateBlock("Urząd / stos formularzy",new Vector3(-3.84f,1.12f+.022f*i,33.97f),new Vector3(.43f,.022f,.33f),i%2==0?paper:pale,false)
+                    .transform.localRotation=Quaternion.Euler(0,3*i-7,0);
+            _adventureCreateBlock("Urząd / tablica godzin",new Vector3(3.85f,1.75f,38.80f),new Vector3(2.65f,.52f,.06f),trim,false);
+            EstateSign("Godziny przyjęć: 08–16",new Vector3(3.85f,1.82f,38.75f),.062f);
+            EstateSign("Czas wolny wyłącznie na wniosek",new Vector3(3.85f,1.63f,38.75f),.047f);
+        }
+
+        private void OfficeScannedProp(string title,string asset,Vector3 position,float height,float yaw,Color tint)
+        {
+            var prefab=Resources.Load<GameObject>("Art/Office/"+asset);
+            var albedo=Resources.Load<Texture2D>("Art/Office/"+asset+"_diffuse");
+            if(prefab==null||albedo==null)return;
+            var prop=SpawnAdventureModel(prefab,_adventureRoot.transform,title,height);
+            prop.transform.localPosition=position;prop.transform.localRotation=Quaternion.Euler(0,yaw,0);
+            if(!_adventureMaterials.TryGetValue(tint,out Material material)){
+                material=new Material(Shader.Find("Standard"));material.color=tint;
+                material.mainTexture=albedo;material.SetFloat("_Glossiness",.28f);
+                _adventureMaterials[tint]=material;
+            }
+            foreach(var renderer in prop.GetComponentsInChildren<Renderer>(true)){
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)slots[i]=material;
+                renderer.sharedMaterials=slots;
+            }
+            foreach(var animator in prop.GetComponentsInChildren<Animator>(true))animator.enabled=false;
         }
 
         private void ApplyFinaleWorldState()

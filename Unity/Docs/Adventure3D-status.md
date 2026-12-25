@@ -1,12 +1,13 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
-Aktualizacja: 25.12.2026, 15:30 CET.
+Aktualizacja: 25.12.2026, 16:53 CET.
 
 ## Wersja publiczna (potwierdzona)
-- Commit `872cec7f576c4eda43294fdacfaf4b677d44ae51`, Cloudflare: [Przygoda 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
-- WebGL, core, quality i Cloudflare workflow: sukces. Chromium rzeczywiście załadował grę, sprawdził intro, obie riggowane postacie, ruch, powrót do selektora oraz Android touch i obrót. Nie jest to pomiar wydajności na fizycznych urządzeniach.
-- Zweryfikowano publiczne siedem zasobów SHA-256, health API, ZIP (CRC i manifest). [ZIP](https://github.com/xelnarek/Lobo-gam-/releases/download/unity-webgl-872cec7f576c4eda43294fdacfaf4b677d44ae51/LOBO-Unity-WebGL.zip).
-- Publiczne elementy: intro wideo, osiedle z wielkiej płyty, Biedronka, plac zabaw, tropy, teściowa, Kurier Zenek, dual joystick, poprawiony mobilny nagłówek, niezależne zapisy. Pierwszy rozdział nie jest jeszcze pełną kampanią.
+- Commit `e6608740fa530094256961cd8e349c6e00ccb76b`, Cloudflare: [Przygoda 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
+- Main WebGL, core i quality zakończyły się poprawnie. Worker wdrożył pliki, ale natychmiastowa kontrola loadera zwróciła 409 w trakcie propagacji. Publiczny manifest, cztery przypięte URL, wszystkie siedem sum SHA-256, health API, katalog 37 spraw, ZIP CRC i siedem hashy niezależnie potwierdzone; stary pin zwraca oczekiwane 409.
+- Rzeczywista rozgrywka PR61 na emulowanym Androidzie 390×844: izolowany test wznowienia starego zapisu ukończonej stacji, trzy poszlaki, rozmowa, terminal, przejście przez bramkę, Piotr i finał „Czas dla wszystkich”. Nie jest to pełne przejście od prologu ani test na fizycznym telefonie.
+- [ZIP](https://github.com/xelnarek/Lobo-gam-/releases/download/unity-webgl-e6608740fa530094256961cd8e349c6e00ccb76b/LOBO-Unity-WebGL.zip), SHA-256 `c7f61939ca5a60a2ff60c209022c54cb3eabe7d597b40dace47e14cfe9452834`.
+- Publiczne: odrębna przygoda 3D z osiedlem, garażem, stacją, finałem Urzędu Rzeczy Zaginionych, dwoma zakończeniami, torbą, pokojową drogą na stacji, czterema profilami jakości i mobilnym sterowaniem. Grafikę lokacji i płynność nadal rozwijamy.
 
 ## Etap 1 — żyjące osiedle (weryfikacja)
 - Kod i trzy zoptymalizowane, riggowane modele CC0 (Bombel, Sąsiad, Michał), patrol, dialogi i opcjonalna zagadka garażu: commit `5d39afe07d10d37b19dbb3610faf31c334184cbe`.
@@ -62,3 +63,10 @@ PR61: CS0619 (GetInstanceID API wycofane) i CS0136 (powtórzona nazwa zmiennej d
 
 ### Rzeczywisty test finału 78663e1 (16:30)
 W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syntetyczny stary zapis ukończonej stacji (format odczytany z prawdziwego zapisu testowego; nie dotykano konta użytkownika). Rzeczywiste dojście, tap kwitu, rozmowa urzędniczki, odpowiedź, trop Kluski i 3/3 poszlaki potwierdzone. Test zatrzymał się na terminalu: panel cofnięty za podstawę blokował raycast. Zmieniono całą bryłę podstawy na interaktywny terminal i wysunięto dekoracyjny panel, bez zmiany zagadki. Po reintegracji przetestować przejście przez bramkę i wybór finału.
+
+## Etap 3 — korekta wyglądu Urzędu i publikacji (w osobnej gałęzi)
+- Obserwacja z realnego finału: tekst nad bramą był ogromny z bliska, poczekalnia pusta, posadzka szumiąca. Wymaga dopracowania, nie zmiany działających zagadek.
+- Styl: realistyczno-stylizowany polski urząd; przetarte lastryko, ciemna petrolowa lamperia, drewniane wyposażenie, tabliczki emaliowane, mosiądz i ciepłe/zimne światło fluorescencyjne. Zgodne z noir i istniejącą paletą Built-in. Bez zmiany render pipeline, prywatnych zdjęć ani nowych paczek.
+- Kod: tabliczki odsunięte z osi przejścia, mniejszy napis terminala, lamperia i listwy, oprawy, obramowanie bramki, lastryko z trilinear/mipmaps, trzy już zaimportowane skanowane modele CC0 (krzesło, CRT, archiwum) z istniejącymi teksturami. Elementy ozdobne poza trasą, bez dodatkowych colliderów; stan zagadki bez zmian.
+- Cloudflare: cały zestaw warunków manifest/index/loader/cache/409 w jednym ograniczonym polling retry. Nie osłabiono żadnej asercji. Przejściowy 409 loadera nie wymusza natychmiastowego powtórnego deployu.
+- Do potwierdzenia na realnym WebGL: znana trasa urzędu, wszystkie interakcje, czytelność tabliczek, wydajność i budżet pliku. Zmiany nie są jeszcze publiczne.
