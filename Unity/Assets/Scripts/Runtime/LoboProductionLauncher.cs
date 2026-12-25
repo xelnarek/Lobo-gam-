@@ -74,7 +74,7 @@ namespace Lobo.UnityRuntime
 
             Text(adventure,"02  /  PRZYGODA TPP",12,true,Ice);
             Text(adventure,"LOBO — Przygoda 3D",22,true,Color.white);
-            Text(adventure,"Joanna i Kluska. Eksploracja stacji, tropienie śladów i zagadki rozwiązywane w przestrzeni.",14,false,_paper);
+            Text(adventure,"Joanna i Kluska. Wrocławskie blokowisko, rozmowy ze świadkami, tropienie zapachu i stara stacja radiowa.",14,false,_paper);
             var side=Action(adventure,"OTWÓRZ PRZYGODĘ 3D",ShowAdventureMenu,true);
             side.style.minHeight=52;
             PublishProductionSelection(content,"production-selector",main,side);
