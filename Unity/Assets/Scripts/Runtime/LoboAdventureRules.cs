@@ -43,6 +43,14 @@ namespace Lobo.UnityRuntime
         public bool trackingHoliday;
         public bool santaFound;
         public bool santaGiftClaimed;
+        // New walkable park district: additive fields preserve every existing v1 save.
+        public bool parkGoblinFootprintsFound;
+        public bool parkGoblinRevealed;
+        public int parkGoblinMistakes;
+        public bool parkFoxCaught;
+        public int parkFoxRewardIndex = -1;
+        public bool parkKrasnalFound;
+        public bool parkFountainReported;
         public bool tomaszQuestStarted;
         public bool tomaszQuestDone;
         public bool courierStamped;
@@ -72,6 +80,7 @@ namespace Lobo.UnityRuntime
     public static class LoboAdventureRules
     {
         public const string SaveKey = "lobo.adventure.v1";
+        public const float EstateWorldMinZ = -111.5f;
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
 
@@ -255,6 +264,38 @@ namespace Lobo.UnityRuntime
             p.santaFound=true;p.santaGiftClaimed=true;return true;
         }
 
+        public static readonly string[] ParkFoxRewards = {
+            "Moneta 2 zł", "Bateria do latarki", "Klucz do piwnicy 7B",
+            "Kulka z automatu", "Przysmak dla Kluski"
+        };
+        public static bool RecordParkGoblinFootprints(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.parkGoblinRevealed || p.parkGoblinFootprintsFound)return false;
+            p.parkGoblinFootprintsFound=true;return true;
+        }
+        public static bool RevealParkGoblin(LoboAdventureProgress p,int choice)
+        {
+            if(p==null || p.parkGoblinRevealed || !p.parkGoblinFootprintsFound)return false;
+            if(choice!=0){p.parkGoblinMistakes=Math.Min(99,p.parkGoblinMistakes+1);return false;}
+            p.parkGoblinRevealed=true;return true;
+        }
+        public static bool CatchParkFox(LoboAdventureProgress p,int rewardIndex)
+        {
+            if(p==null || !p.estateInitialized || p.parkFoxCaught ||
+               rewardIndex<0 || rewardIndex>=ParkFoxRewards.Length)return false;
+            p.parkFoxCaught=true;p.parkFoxRewardIndex=rewardIndex;return true;
+        }
+        public static bool FindParkKrasnal(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.parkKrasnalFound)return false;
+            p.parkKrasnalFound=true;return true;
+        }
+        public static bool ReportParkFountain(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.parkFountainReported)return false;
+            p.parkFountainReported=true;return true;
+        }
+
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
         public const int NeighborhoodBombel=1,NeighborhoodNeighbor=2,NeighborhoodMichal=4;
         public const int NeighborhoodAll=7;
@@ -343,6 +384,12 @@ namespace Lobo.UnityRuntime
             if(progress.holidayCordFound)entries.Add("Choinka wspólnoty: Kluska znalazła przedłużacz przy paletach.");
             if(progress.holidayLightsFixed)entries.Add("Choinka świeci. Komisja zatwierdziła światło, ale wniosek o prąd nadal czeka.");
             if(progress.santaFound)entries.Add("Sekret Bulwaru Ikara: za paletami ukrywał się Święty Mikołaj. Kluska dostała prezent.");
+            if(progress.parkGoblinFootprintsFound)entries.Add("Park osiedlowy: za zjeżdżalnią znaleziono ślady z trzema palcami. Nie należą do zwykłego dziecka.");
+            if(progress.parkGoblinRevealed)entries.Add("Plac zabaw: mały pasażer zjeżdżalni to goblin. Twierdzi, że pilnuje piaskownicy od 300 lat.");
+            if(progress.parkFoxCaught && progress.parkFoxRewardIndex>=0 && progress.parkFoxRewardIndex<ParkFoxRewards.Length)
+                entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
+            if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
+            if(progress.parkFountainReported)entries.Add("Fontanna w parku: zgłoszenie przyjęte. Numer sprawy 000/bezterminowo.");
             if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
             else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
