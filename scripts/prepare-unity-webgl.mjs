@@ -6,6 +6,9 @@ import { dirname, join, resolve } from 'node:path';
 const files = ['index.html', 'Build/unity.loader.js', 'Build/unity.framework.js', 'Build/unity.data', 'Build/unity.wasm'];
 const root = resolve('public/unity');
 const manifestName = 'unity-build.json';
+const buildNames = files.slice(1).map(file=>file.slice('Build'.length));
+// An isolated preview can inspect the historical baseline, but main never bypasses pinned URLs.
+const legacyPreview = process.argv.includes('--check') && /^refs\/heads\/cloudflare-preview/.test(process.env.GITHUB_REF || '') && process.env.LOBO_LEGACY_PREVIEW==='1';
 const commit = (process.env.COMMIT_REF || process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'})).trim().toLowerCase();
 if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('A full Git commit SHA is required for a Unity deployment');
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -22,6 +25,7 @@ function inspect(directory) {
   const html = readFileSync(join(directory,'index.html'),'utf8');
   const wasm = readFileSync(join(directory,'Build/unity.wasm'));
   if (!html.includes('<base href="/unity/">') || !html.includes('createUnityInstance')) throw Error('Invalid Unity WebGL entry page');
+  for(const name of buildNames) if(!legacyPreview && !html.includes(`"${name}?v=${commit}"`)) throw Error('Unpinned Unity URL: '+name);
   if (!wasm.subarray(0,4).equals(Buffer.from([0,97,115,109]))) throw Error('Invalid WebAssembly header');
   return result;
 }
@@ -63,6 +67,23 @@ async function fetchBounded(url,max) {
   throw Error('Unity release download exhausted its retry budget');
 }
 if (process.argv.includes('--stamp')) {
+  const entry=join(root,'index.html');
+  // Each HTML release must request a unique URL for the loader, data, framework
+  // and WASM, including Unity's own IndexedDB cache key. Never restamp old bytes.
+  let html=readFileSync(entry,'utf8');
+  if(!html.includes('<base href="/unity/">') || !html.includes('createUnityInstance')) throw Error('Invalid Unity WebGL entry page');
+  const rawWasm=readFileSync(join(root,'Build/unity.wasm'));
+  if(!rawWasm.subarray(0,4).equals(Buffer.from([0,97,115,109]))) throw Error('Invalid WebAssembly header');
+  if(existsSync(join(root,manifestName))) {
+    verify(root);
+  } else {
+    for(const name of buildNames) {
+      const original=`"${name}"`;
+      if(!html.includes(original)) throw Error('Missing unstamped Unity URL: '+name);
+      html=html.replace(original,`"${name}?v=${commit}"`);
+    }
+    writeFileSync(entry,html);
+  }
   writeFileSync(join(root,manifestName),JSON.stringify({commit,sha256:inspect(root)},null,2)+'\n');
   verify(root);
 } else if (process.argv.includes('--check') || existsSync(root)) {

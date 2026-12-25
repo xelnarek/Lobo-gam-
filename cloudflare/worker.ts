@@ -17,6 +17,18 @@ export default {
     // Unity WebGL is a static payload. Because the Worker runs first for
     // /unity/*, explicitly hand these requests to the Workers Static Assets binding.
     if (url.pathname === "/unity" || url.pathname.startsWith("/unity/")) {
+      // A stale tab must never quietly receive a different player release.
+      // Versioned URLs isolate browser/Unity caches; legacy stable URLs are no-store.
+      if (url.pathname.startsWith("/unity/Build/") && url.searchParams.has("v")) {
+        const stampUrl = new URL("/unity/unity-build.json", url);
+        const stamp = await env.ASSETS.fetch(new Request(stampUrl));
+        const version = stamp.ok ? await stamp.json() as { commit?: string } : {};
+        if (url.searchParams.get("v") !== version.commit) {
+          return new Response("Wersja gry zmieniła się. Odśwież stronę.", {
+            status: 409, headers: { "Cache-Control": "no-store" },
+          });
+        }
+      }
       // The Unity WASM file exceeds the 25 MiB per-file static asset limit.
       // CI stores it as Brotli; preserve Unity's original URL and serve the
       // compressed payload with browser-transparent decoding.
@@ -30,7 +42,7 @@ export default {
         headers.set("Content-Encoding", "br");
         headers.set("Content-Type", "application/wasm");
         headers.delete("Content-Length");
-        headers.set("Cache-Control", "public, max-age=3600, no-transform");
+        headers.set("Cache-Control", "no-store, no-transform");
         headers.set("Vary","Accept-Encoding");
         // The asset is already Brotli-compressed. Do not have the Worker
         // interpret compressed bytes as an unencoded response body.
@@ -41,7 +53,10 @@ export default {
           encodeBody: "manual",
         } as ResponseInit & { encodeBody: "manual" });
       }
-      return env.ASSETS.fetch(request);
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("Cache-Control", "no-store");
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
     if (url.pathname === "/api/archive") {
       return handleArchiveRequest(request, {

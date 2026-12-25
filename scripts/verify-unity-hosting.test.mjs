@@ -8,11 +8,12 @@ import { test } from 'node:test';
 
 const script = fileURLToPath(new URL('./prepare-unity-webgl.mjs', import.meta.url));
 const commit = 'a'.repeat(40);
+const entry = '<base href="/unity/"><script>var loaderUrl = buildUrl + "/unity.loader.js"; var config={ dataUrl: buildUrl + "/unity.data", frameworkUrl: buildUrl + "/unity.framework.js", codeUrl: buildUrl + "/unity.wasm" }; createUnityInstance()</script>';
 function fixture(fn) {
   const dir=mkdtempSync(join(tmpdir(),'lobo-hosting-test-'));
   try {
     const root=join(dir,'public','unity'); mkdirSync(join(root,'Build'),{recursive:true});
-    writeFileSync(join(root,'index.html'),'<base href="/unity/"><script>createUnityInstance()</script>');
+    writeFileSync(join(root,'index.html'),entry);
     for (const name of ['unity.loader.js','unity.framework.js','unity.data']) writeFileSync(join(root,'Build',name),'fixture');
     writeFileSync(join(root,'Build','unity.wasm'),Buffer.from([0,97,115,109,1,0,0,0]));
     const run=(arg,sha=commit)=>spawnSync(process.execPath,[script,arg],{cwd:dir,env:{...process.env,COMMIT_REF:sha},encoding:'utf8'});
@@ -21,6 +22,15 @@ function fixture(fn) {
 }
 test('stamp and verify matching Unity output',()=>fixture((_,run)=>{
   assert.equal(run('--stamp').status,0); assert.equal(run('--check').status,0);
+}));
+test('all four WebGL URLs are pinned to the same immutable source version',()=>fixture((root,run)=>{
+  assert.equal(run('--stamp').status,0);
+  const html=readFileSync(join(root,'index.html'),'utf8');
+  for(const name of ['unity.loader.js','unity.framework.js','unity.data','unity.wasm'])
+    assert.ok(html.includes('/'+name+'?v='+commit));
+  assert.equal(run('--stamp').status,0, 'stamping is idempotent');
+  assert.equal(run('--check').status,0);
+  assert.notEqual(run('--stamp','b'.repeat(40)).status,0,'never restamp a different release');
 }));
 test('reject a stale or wrong commit',()=>fixture((_,run)=>{
   assert.equal(run('--stamp').status,0); assert.notEqual(run('--check','b'.repeat(40)).status,0);
