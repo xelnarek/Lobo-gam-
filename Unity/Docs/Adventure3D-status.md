@@ -140,3 +140,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Torba i tropy: dolny panel dopasowany do treści, ograniczony wysokością ekranu, karty z ikonami oraz czytelne stany zaznaczenia. Dotychczasowe akcje i zapis pozostają bez zmian.
 - Dwa krótkie polskie nagrania z AI Voice Generator (zapowiedź, morał) jako lokalne OGG i dokładne transkrypcje, aktywowane kliknięciem; bez kosztownego API w grze. Humor o zakupach, ekspertach internetowych i codziennych absurdach zamiast powtarzanych tekstów o spółdzielni.
 - Weryfikacja rzeczywistej kompilacji, układu pion/poziom, torby i zachowania nagrań wymagana przed uznaniem publikacji za ukończoną.
+
+- Pierwszy build nowego menu przekroczył budżet 30 MiB (31 782 420 B). Zmniejszono limit importu atlasów dwóch niewielkich rekwizytów (apteczki i lampy) do 512 px, pozostawiając tekstury źródłowe, postacie, grafikę menu, nowe głosy i limit WebGL bez zmian. Ponowny build ma potwierdzić realny rozmiar.
