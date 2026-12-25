@@ -14,6 +14,8 @@ namespace Lobo.UnityRuntime
         private AudioClip _pinClip;
         private AudioClip _gavelClip;
         private AudioClip _alertClip;
+        private AudioClip _knocking;
+        private AudioSource _location;
 
         private bool _sfxEnabled = true;
         private float _sfxVolume = 0.72f;
@@ -42,6 +44,15 @@ namespace Lobo.UnityRuntime
                 _pinClip = BuildPinClip();
                 _gavelClip = BuildGavelClip();
                 _alertClip = BuildAlertClip();
+                var source=new GameObject("LOBO / Studio B / wall");
+                source.transform.SetParent(transform,false);
+                _location=source.AddComponent<AudioSource>();
+                _location.playOnAwake=false;
+                _location.spatialBlend=.85f;
+                _location.dopplerLevel=0;
+                _location.minDistance=5;
+                _location.maxDistance=20;
+                _knocking=KnockSequence();
             }
             catch (Exception error)
             {
@@ -80,6 +91,7 @@ namespace Lobo.UnityRuntime
         public void StopAll()
         {
             if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
+            if(_location!=null)_location.Stop();
         }
 
         private void OnDisable()
@@ -98,6 +110,33 @@ namespace Lobo.UnityRuntime
         {
             if (!_audioUnlocked || !_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
+        }
+
+        public void Knock(Vector3 position)
+        {
+            if(!_audioUnlocked || !_sfxEnabled || _location==null || _knocking==null)return;
+            _location.transform.position=position;
+            _location.PlayOneShot(_knocking,_sfxVolume);
+        }
+
+        private static AudioClip KnockSequence()
+        {
+            var samples=new float[SampleRate*2];
+            var noise=new System.Random(271);
+            foreach(float onset in new[]{.08f,.37f,1.12f})
+            {
+                int first=(int)(onset*SampleRate);
+                for(int n=0;n<SampleRate/3;n++)
+                {
+                    float t=n/(float)SampleRate;
+                    float impact=(float)(noise.NextDouble()-.5)*Mathf.Exp(-t*150);
+                    float plate=Mathf.Sin(874*t)*.58f+Mathf.Sin(2630*t)*.18f;
+                    samples[first+n]+=impact*.42f+plate*Mathf.Exp(-t*21);
+                }
+            }
+            var clip=AudioClip.Create("LOBO / Chłodnia B",samples.Length,1,SampleRate,false);
+            clip.SetData(samples,0);
+            return clip;
         }
 
         private static AudioClip BuildHeartbeatClip()

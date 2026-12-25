@@ -197,10 +197,27 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private void StyleGraphicsField(DropdownField field)
+        {
+            field.style.flexDirection=FlexDirection.Column;
+            field.style.alignItems=Align.Stretch;
+            field.style.marginBottom=9;
+            field.labelElement.style.marginBottom=4;
+            field.labelElement.style.minWidth=0;
+            var input=field.Q<VisualElement>(className:"unity-base-field__input");
+            if(input==null)return;
+            input.style.minHeight=42;
+            input.style.backgroundColor=Ink;
+            input.style.color=Ice;
+            var text=input.Q<TextElement>();
+            if(text!=null){text.style.color=Color.white;text.style.fontSize=15;}
+        }
+
         private void DrawGraphicsSettings(VisualElement parent)
         {
             var labels = new List<string> { "Automatyczny", "Wydajność (mobilny)", "Kinowy (deszcz i cienie)" };
             var dropdown = new DropdownField("Profil grafiki", labels, Mathf.Clamp(_qualityProfile, 0, 2));
+            StyleGraphicsField(dropdown);
             dropdown.RegisterValueChangedCallback(evt =>
             {
                 int idx = labels.IndexOf(evt.newValue);
@@ -223,6 +240,7 @@ namespace Lobo.UnityRuntime
             int current=Mathf.Clamp(LoboWebResolutionMode(),0,3);
             var resolutions=new List<string>{"Auto HD","Wydajność","Ostrość HD+","Ultra 4K (PC)"};
             var quality=new DropdownField("Rozdzielczość WebGL",resolutions,current);
+            StyleGraphicsField(quality);
             parent.Add(quality);
             var note=Text(parent,"HD+ zwiększa ostrość. Ultra 4K udostępnia na dużym ekranie do 8,29 mln pikseli; na telefonie pozostaje limit HD+. Zmiana zapisuje sprawę przed przeładowaniem.",13,false,_muted);
             var apply=Action(parent,"ZASTOSUJ I PRZEŁADUJ GRĘ",()=>{
@@ -955,12 +973,12 @@ namespace Lobo.UnityRuntime
                 _audio?.PlayPaperFlip();
                 if (_introStep < 2) _introStep++;
                 else _introActive = false;
-                ShowGame();
+                if(CanEnterField())OpenFieldScene();else ShowGame();
             }, true);
             Action(row, "POMIŃ WSTĘP", () =>
             {
                 _introActive = false;
-                ShowGame();
+                if(CanEnterField())OpenFieldScene();else ShowGame();
             });
         }
 
@@ -1391,7 +1409,7 @@ namespace Lobo.UnityRuntime
         private void DrawRemoteRoomsPanel(VisualElement parent)
         {
             var card = Surface(parent, "Pokoje online");
-            Text(card, "Poczekalnia Unity · zaproś znajomych kodem lub linkiem. Pełne tryby i finały online są dostępne w kliencie web.", 13, false, _muted);
+            Text(card, "Zaproś osoby kodem lub linkiem. Zostań w Unity aż do finału.", 13, false, _muted);
             AddStamp(card, _firebase.HasProjectId && _firebase.IsConfigured ? "FIREBASE · GOTOWY DO POŁĄCZENIA" : "FIREBASE · BRAK KONFIGURACJI", "teal");
             if (!string.IsNullOrEmpty(_remoteStatus)) Text(card, _remoteStatus, 14, true, _amber);
             var nickField = new TextField("Twój pseudonim") { maxLength = 40, value = _remoteNickInput };
@@ -1659,7 +1677,7 @@ namespace Lobo.UnityRuntime
                     bool isActiveVoter = _remoteIdentity != null && _remoteRoom.Players.Any(p => p.Uid == _remoteIdentity.Uid && !p.IsSpectator);
                     if (isActiveVoter && activeTargets.Count > 0)
                     {
-                        var targetLabels = activeTargets.Select(p => p.Nick).ToList();
+                        var targetLabels = activeTargets.Select((p,i) => (i+1)+"  /  "+p.Nick).ToList();
                         var voteField = new DropdownField("Twój głos zdalny", targetLabels, 0);
                         ballotCard.Add(voteField);
                         var voteRow = new VisualElement();
@@ -1668,8 +1686,8 @@ namespace Lobo.UnityRuntime
                         ballotCard.Add(voteRow);
                         Action(voteRow, "WYŚLIJ TAJNY GŁOS", () =>
                         {
-                            int idx = targetLabels.IndexOf(voteField.value);
-                            if (idx >= 0) SubmitRemoteVoteFlow(activeTargets[idx].Uid);
+                            int idx = voteField.index;
+                            if (idx >= 0 && idx < activeTargets.Count) SubmitRemoteVoteFlow(activeTargets[idx].Uid);
                         }, true).SetEnabled(!_remoteBusy);
                         Action(voteRow, "ODDAJ PUSTĄ KARTĘ", () => SubmitRemoteVoteFlow("")).SetEnabled(!_remoteBusy);
                         if (!string.IsNullOrEmpty(_remoteVoteTarget))
@@ -1740,7 +1758,7 @@ namespace Lobo.UnityRuntime
                 Action(actionRow, "OPUŚĆ POKÓJ", () => { _remoteRoom = null; _onlineRole = null; _onlineLeaks.Clear(); _onlineFetchedGameId = ""; _onlineEnvelopeOpen = false; _onlineActionText = ""; _onlineActionTargetUid = ""; _remoteVoteTarget = ""; _remoteNoteInput = ""; _remoteStatus = ""; ShowMenu(); }).SetEnabled(!_remoteBusy);
             }
 
-            Action(card, "OTWÓRZ PEŁNY KLIENT WEB (9 TRYBÓW)", () => Application.OpenURL(_api.ApiBaseUrl + "?client=web"));
+
         }
 
         private string RemoteInviteUrl(string code)

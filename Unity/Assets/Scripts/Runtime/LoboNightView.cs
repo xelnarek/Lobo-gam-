@@ -37,6 +37,7 @@ namespace Lobo.UnityRuntime
         private void NightHome()
         {
             _tts?.Stop();
+            _audio?.StopAll();
             _tour=false;
             _remotePanelOpen=false;
             _cloudArchiveOpen=false;
@@ -62,6 +63,7 @@ namespace Lobo.UnityRuntime
             NightVoice();
             ClearPrints();
             ReleaseFieldScene();
+            ApplyGraphics();
             _screen="menu";
             _menuSection=0;
             if(resume) ResumeSavedCase();
@@ -80,6 +82,7 @@ namespace Lobo.UnityRuntime
             ClearPrints();
             _night=new LoboNightCase{variant=UnityEngine.Random.Range(0,2)};
             NightGo(NightPage.Desk);
+            _audio?.Knock(_fieldRoot.transform.position+new Vector3(-3,1,0));
             NightVoice(Opening);
         }
 
@@ -98,7 +101,7 @@ namespace Lobo.UnityRuntime
                     PlayerPrefs.Save();
                 }
             }
-            if(page==NightPage.Radio){_audio?.PlayAlert();line=Alarm;}
+            if(page==NightPage.Radio){_audio?.Knock(_fieldRoot.transform.position+new Vector3(-3,1,0));line=Alarm;}
             NightVoice(line);
             DrawNight();
         }
@@ -184,7 +187,7 @@ namespace Lobo.UnityRuntime
             col.style.borderLeftWidth=2;
             col.style.borderLeftColor=Gold;
             _root.Add(col);
-            if(!ShortNight)NightText(col,"RADIO   /   98.4 FM      +      02:19",13,Ice,true);
+            if(!ShortNight && NH>525)NightText(col,"RADIO   /   98.4 FM      +      02:19",13,Ice,true);
             var word=NightText(col,"LOBO",ShortNight?40:Mathf.Min(84,NH*.092f),Color.white,true);
             word.style.letterSpacing=8;
             NightText(col,"01     MARTWA ANTENA     /     SOLO 3D",ShortNight?12:14,Gold,true);
@@ -222,6 +225,7 @@ namespace Lobo.UnityRuntime
             _grab=-1;
             _angleHint=null;
             _cameraTrigger=null;
+            _nightPerf=null;
             _root.style.paddingLeft=_root.style.paddingRight=_root.style.paddingTop=_root.style.paddingBottom=0;
             LayoutNight();
             if(_page==NightPage.Home || _page==NightPage.Reset){NightTitle();return;}
@@ -237,7 +241,7 @@ namespace Lobo.UnityRuntime
             var head=NightRow(_root);
             head.style.paddingLeft=head.style.paddingRight=8;
             head.style.backgroundColor=Ink;
-            var back=NightButton(head,field||_page==NightPage.End?"‹  Menu":"‹  Studio",()=>{
+            var back=NightButton(head,field||_page==NightPage.End?"Menu":"Studio",()=>{
                 if(field||_page==NightPage.End)NightHome();else NightGo(NightPage.Desk);
             });
             back.style.flexGrow=0;
@@ -245,6 +249,8 @@ namespace Lobo.UnityRuntime
             var title=NightText(head,detail?Props[_item].ToUpperInvariant():"MARTWA ANTENA",14,Gold,true);
             title.style.marginLeft=10;
             title.style.flexGrow=1;
+            _nightPerf=NightText(head,"",11,Ice);
+            _nightPerf.style.marginRight=6;
             if(!ShortNight && NW>=510)NightText(head,"STUDIO   B     /     02:19",13,Ice,true);
             if(field)
             {
@@ -293,7 +299,7 @@ namespace Lobo.UnityRuntime
                     else
                     {
                         _angleHint=NightText(panel,"Obróć na spód",14,Ice,true);
-                        Say("Przeciągnij przedmiot albo obracaj go krokami. Złap ostrość i zrób zdjęcie.");
+                        Say("Przeciągnij w bok lub obróć krokami. Złap ostrość i zrób zdjęcie.");
                         var row=NightRow(panel);
                         NightButton(row,"Obróć 45°",()=>{_spin+=45;_pitch=0;});
                         _cameraTrigger=NightButton(row,"Zrób zdjęcie",NightPhoto,true);
@@ -331,7 +337,7 @@ namespace Lobo.UnityRuntime
                     break;
                 case NightPage.Witness:
                     Kicker("PORTIER    /    "+(_night.statement?"ZEZNANIE":_night.LostWitness?"ROZŁĄCZONO":"NAPIĘCIE   "+_night.pressure+" / 2"));
-                    Say(_reply!=""?_reply:_night.asked?_night.Interview(-1):"„Zakład Ostatnie Słowo. W czym możemy nieodwracalnie pomóc?”");
+                    Say(_reply!=""?_reply:_night.asked?_night.Interview(-1):"«Zakład Ostatnie Słowo. W czym możemy nieodwracalnie pomóc?»");
                     void Ask(int id)=>NightGo(NightPage.Witness,_night.Interview(id));
                     if(!_night.asked)NightButton(panel,"Kto wchodził po drugiej?",()=>Ask(-1),true);
                     else if(!_night.statement && !_night.LostWitness)

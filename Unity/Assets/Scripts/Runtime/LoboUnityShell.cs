@@ -145,6 +145,7 @@ namespace Lobo.UnityRuntime
                 _firebase.Configure(JsonUtility.FromJson<LoboFirebasePublicConfig>(firebaseConfig.text));
             }
 
+            _settings.audioEnabled = PlayerPrefs.GetInt("lobo.voice",1)==1;
             _settings.subtitlesOnly = PlayerPrefs.GetInt("lobo.captions",0) == 1;
             _settings.speechRate = Mathf.Clamp(PlayerPrefs.GetFloat("lobo.narration_rate",1f),.75f,1.35f);
             _narrationVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.narration_vol",.9f));
@@ -435,7 +436,7 @@ namespace Lobo.UnityRuntime
             }
 
             var brandWrap = new VisualElement();
-            if (_screen=="menu" && !_busy) NightButton(top,"‹  Menu",NightHome);
+            if (_screen=="menu" && !_busy) NightButton(top,"Menu",NightHome).style.flexGrow=0;
             var brand = new Label(_screen=="menu" ? _menuTabs[_menuSection] : "LOBO  /  WYDZIAŁ ŚLEDCZY");
             brand.style.whiteSpace = WhiteSpace.Normal;
             brand.style.color = _screen=="menu"?MenuAccent:_amber;
@@ -597,7 +598,7 @@ namespace Lobo.UnityRuntime
             "Wybierz tryb, klimat i otwórz akta. Możesz wznowić zapisaną sprawę.",
             "Otwórz gotową sprawę z katalogu lub wylosuj scenariusz.",
             "Odkrywaj kolejne akty, awansuj i zdobywaj osiągnięcia.",
-            "Dołącz po kodzie lub utwórz pokój. Tryby specjalistyczne dostępne także w kliencie webowym.",
+            "Dołącz po kodzie lub utwórz pokój. Zagraj od dwóch osób w Unity.",
             "Twoja historia, ranga i najlepsze wyniki w centrali.",
             "Dostosuj lektora, efekty, grafikę i ułatwienia dostępu."
         };
@@ -632,6 +633,7 @@ namespace Lobo.UnityRuntime
 
         private void ShowMenu()
         {
+            NightVoice();
             ReleaseFieldScene();
             _screen = "menu";
             SyncBoard3DIfDirty();
@@ -778,7 +780,7 @@ namespace Lobo.UnityRuntime
             settingsCard.Add(narrator);
             if(UsesVercelNarration()) {
                 narrator.SetEnabled(false);
-                Text(settingsCard,"Nagrania Sound mają własny styl głosu. Narrator AI nie jest uruchamiany na Vercelu.",13,false,_muted);
+                Text(settingsCard,"Gra wybiera nagranie lub lokalny polski głos urządzenia.",13,false,_muted);
             }
 
             var intensity = new Slider("Intensywność", 1f, 4f);
@@ -791,13 +793,13 @@ namespace Lobo.UnityRuntime
             settingsCard=Surface(body,"Dźwięk i napisy");
 
             bool recorded=UsesVercelNarration();
-            var audioToggle = new Toggle(recorded?"Lektor — nagrania po polsku":"Lektor AI — narracja po polsku");
+            var audioToggle = new Toggle(recorded?"Lektor po polsku":"Lektor AI — narracja po polsku");
             audioToggle.value = _settings.audioEnabled;
-            audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; if (!evt.newValue) _tts.Stop(); });
+            audioToggle.RegisterValueChangedCallback(evt => { _settings.audioEnabled = evt.newValue; PlayerPrefs.SetInt("lobo.voice",evt.newValue?1:0); PlayerPrefs.Save(); if (!evt.newValue) { _tts.Stop(); NightVoice(); } });
             settingsCard.Add(audioToggle);
             if(recorded) Text(settingsCard,_tts!=null && _tts.PreparedNarrationAvailable
                 ?"Nagrania dostępne w wybranych aktach. Inne teksty pozostają w napisach."
-                :"Brak nagrań lektora w tej wersji; wszystkie teksty pozostają dostępne. Gra nie wysyła żądań płatnego TTS.",13,false,_muted);
+                :"Bez lokalnego polskiego głosu pozostają napisy. Gra nie wysyła tekstu do płatnej usługi.",13,false,_muted);
 
             var subtitleToggle = new Toggle("Tylko napisy — wycisz lektora");
             subtitleToggle.value = _settings.subtitlesOnly;
@@ -1164,15 +1166,20 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if (!_busy) DrawGameNavigation();
-            DrawCaseSignal(body);
-            DrawMissionShortcut(body);
-            DrawNarrationControls(body);
+            bool challenge=_fileTab==0 && (_mode=="solo_interrogate" || _mode=="solo_action" || _mode=="pass_play");
+            if(!challenge)
+            {
+                DrawCaseSignal(body);
+                DrawMissionShortcut(body);
+                DrawNarrationControls(body);
+            }
             // Fixed-round modes get their actual challenge before the lengthy case file.
             if (!_busy && (!_hardcoreFailed || _mode == "pass_play") && _fileTab == 0) {
                 if (_mode == "solo_action") DrawActionScene(body);
                 else if (_mode == "solo_interrogate") DrawInterrogationRound(body);
                 else if (_mode == "pass_play") DrawPassAndPlay(body);
             }
+            if(challenge && !_busy)DrawNarrationControls(body);
             var hero = Surface(body);
             if (_fileTab != 0 && IsCompactDevice) { hero.style.paddingTop = hero.style.paddingBottom = 6; }
             if (_fileTab == 0 && _mode == "solo_noir") DrawMenuIllustration(hero);
@@ -1718,7 +1725,7 @@ namespace Lobo.UnityRuntime
         private void DrawActionScene(VisualElement parent)
         {
             var card = Surface(parent, "Scena decyzyjna");
-            DrawMenuIllustration(card);
+            if(!IsCompactDevice)DrawMenuIllustration(card);
             if (_actionSceneIndex > 0 && !string.IsNullOrEmpty(_status)) Text(card,_status,15,true,_paper);
             if (_caseData.actionScenes == null || _caseData.actionScenes.Length == 0)
             {
@@ -1787,6 +1794,7 @@ namespace Lobo.UnityRuntime
                 Action(card,"ROZPOCZNIJ RUNDĘ",()=>{
                     if (_screen != "game" || _mode != "solo_interrogate" || _busy || index != _interrogationRoundIndex || _interrogationDeadline >= 0) return;
                     _tts?.Stop();
+                    NightVoice();
                     _interrogationDeadline = Time.realtimeSinceStartup + LoboClientRules.InterrogationSeconds(_settings.intensity);
                     SaveCurrentProgress();
                     ShowGame();
@@ -2203,7 +2211,8 @@ namespace Lobo.UnityRuntime
             if(_tts==null || string.IsNullOrWhiteSpace(_narrationText) || !NarrationAllowed()
                 || _caseData==null || _narrationCase!=_caseData.gameId)return;
             if(_tts.TryPlayPreparedClip(_narrationResource,_narrationText,_narrationVolume,_settings.speechRate))return;
-            if(UsesVercelNarration() || _api==null)return;
+            if(UsesVercelNarration()){NightVoice(_narrationText);return;}
+            if(_api==null)return;
             _tts.Stop();
             StartCoroutine(_tts.Speak(_api.ApiBaseUrl,_narrationText,_narrator,_settings.speechRate,_narrationVolume,
                 error => Debug.LogWarning("Narration unavailable, text remains visible.")));
@@ -2236,6 +2245,7 @@ namespace Lobo.UnityRuntime
                 else if(cue=="witness-cracked")TryCommonCue("witness-cracked");
                 else if(cue.StartsWith("dispatch",StringComparison.Ordinal))TryCommonCue("dispatch-0217");
                 else if(!cue.StartsWith("finale",StringComparison.Ordinal))TryCommonCue("case-update");
+                if(!_narrationIsCommon && _mode!="pass_play")NightVoice(_narrationText);
                 return;
             }
             if(_api==null)return;
