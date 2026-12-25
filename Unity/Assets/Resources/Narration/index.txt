@@ -3,3 +3,8 @@ Narration/Night/opening
 Narration/Night/alarm
 Narration/Night/studio
 Narration/Night/corridor
+Narration/Mode/noir
+Narration/Mode/action
+Narration/Mode/interrogate
+Narration/Mode/table
+Narration/Mode/online

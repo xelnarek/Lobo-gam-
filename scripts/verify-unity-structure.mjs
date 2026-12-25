@@ -229,3 +229,12 @@ for(const [id,constant] of [['opening','Opening'],['alarm','Alarm'],['studio','S
   assert.ok(audio.length>10000 && audio.subarray(0,4).toString()==='OggS' && existsSync(path+'.ogg.meta'),'real Unity AudioClip asset missing: '+id);
 }
 assert.ok(controls.includes('aidocmaker.com')&&controls.includes('LoboNightCase.OpeningNarration'),'visible attribution and real prepared test clip required');
+
+const modeRules=read('Unity/Assets/Scripts/Runtime/LoboClientRules.cs');
+for(const [id,mode] of [['noir','solo_noir'],['action','solo_action'],['interrogate','solo_interrogate'],['table','pass_play'],['online','online']]){
+  const path='Unity/Assets/Resources/Narration/Mode/'+id;
+  const expected=modeRules.match(new RegExp('case "'+mode+'":return "([^"\\r\\n]+)";'))?.[1];
+  assert.ok(expected&&read(path+'_text.txt').trim()===expected,'exact mode guide caption required: '+id);
+  assert.ok(readFileSync(path+'.ogg').subarray(0,4).toString()==='OggS'&&existsSync(path+'.ogg.meta'),'real prepared mode narration required: '+id);
+}
+assert.ok(desk.includes('RemoteCompletedBallots')&&desk.includes('duelAnswers')&&desk.includes('LoboRoomRules.IsCooperative'),'native multiplayer must use mode-specific private ballots and complete finale');

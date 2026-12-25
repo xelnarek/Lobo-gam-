@@ -14,9 +14,9 @@ namespace Lobo.UnityRuntime
 
         private void SwitchGameTab(int index)
         {
-            if (_busy || _showSecret || _ballotOpen) return;
+            if (_busy || _showSecret || _ballotOpen || !LoboClientRules.ModeTabs(_mode).Contains(index)) return;
             _fileTab = Mathf.Clamp(index, 0, 5);
-            _tts?.Stop();
+            NightVoice();
             if(_fileTab==2)TryCommonCue("interview-ready");
             if(_fileTab==5)TryCommonCue("report-ready");
             SaveCurrentProgress();
@@ -25,48 +25,24 @@ namespace Lobo.UnityRuntime
 
         private void DrawGameNavigation()
         {
-            var bar = new VisualElement();
-            _gameNav = bar;
-            bar.style.flexDirection = FlexDirection.Row;
-            bar.style.flexWrap = Wrap.Wrap;
-            bar.style.flexShrink = 0;
-            bar.style.alignSelf = Align.Center;
-            bar.style.width = Length.Percent(100);
-            bar.style.maxWidth = 1080;
-            bar.style.backgroundColor = new Color(.028f,.039f,.05f,.97f);
-            LeatherPanel(bar,.28f);
-            bar.style.marginBottom = 5;
-            string[] labels = { "AKTA", "DOWODY", "ŚWIADKOWIE", "LAB", "NOTATKI", "WERDYKT" };
-            string[] glyphs={"koperta","klucz","badge","butelka","notatka","dysk"};
-            var buttons = new Button[labels.Length];
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int current = i;
-                buttons[i] = Action(bar, labels[i], () => SwitchGameTab(current), i == _fileTab);
-                buttons[i].style.minHeight = 44;
-                buttons[i].style.marginLeft = 0;
-                buttons[i].style.marginTop = 0;
-                buttons[i].style.marginRight = 0;
-
-                buttons[i].style.marginBottom = 4;
-                buttons[i].style.paddingLeft = buttons[i].style.paddingRight = 2;
-                buttons[i].style.fontSize = 13;
-                buttons[i].style.flexGrow = 0;
-                buttons[i].style.flexShrink = 0;
-                DecorateNavigationButton(buttons[i],labels[i],glyphs[i],i==_fileTab?new Color(.095f,.07f,.04f):_paper);
-                if (i == _fileTab) { buttons[i].style.borderBottomWidth = 3; buttons[i].style.borderBottomColor = _paper; }
+            var bar=new VisualElement();_gameNav=bar;
+            bar.style.flexDirection=FlexDirection.Row;bar.style.flexWrap=Wrap.Wrap;bar.style.flexShrink=0;
+            bar.style.alignSelf=Align.Center;bar.style.width=Length.Percent(100);bar.style.maxWidth=1040;
+            bar.style.backgroundColor=Ink;bar.style.marginBottom=5;bar.style.paddingLeft=2;bar.style.paddingRight=2;
+            string[] labels={_mode=="solo_action"?"Akcja":_mode=="solo_interrogate"?"Runda":_mode=="pass_play"?"Drużyna":"Akta","Dowody","Świadkowie","Lab","Notatki","Raport"};
+            string[] icons={"folder","map","user","adjustments-horizontal","database","settings"};
+            int[] tabs=LoboClientRules.ModeTabs(_mode);var buttons=new Button[tabs.Length];
+            for(int i=0;i<tabs.Length;i++){
+                int current=tabs[i];var button=ControlButton(bar,labels[current],()=>SwitchGameTab(current),current==_fileTab,icons[current]);
+                button.style.minHeight=48;button.style.flexGrow=0;button.style.flexShrink=0;button.style.marginLeft=0;button.style.marginTop=1;button.style.marginBottom=1;
+                buttons[i]=button;
             }
-            bar.RegisterCallback<GeometryChangedEvent>(evt => {
-                int columns = LoboClientRules.MenuNavigationColumns(evt.newRect.width);
-                float width = LoboClientRules.NavigationCellWidth(evt.newRect.width, columns, 4f);
-                for (int i = 0; i < buttons.Length; i++) {
-                    buttons[i].style.width = width;
-                    buttons[i].style.minWidth = 0;
-                    buttons[i].style.marginRight = i % columns == columns - 1 ? 0f : 4f;
-                }
+            bar.RegisterCallback<GeometryChangedEvent>(evt=>{
+                int columns=Math.Min(tabs.Length,LoboClientRules.MenuNavigationColumns(evt.newRect.width));
+                float width=LoboClientRules.NavigationCellWidth(evt.newRect.width-4,columns,4);
+                for(int i=0;i<buttons.Length;i++){buttons[i].style.width=width;buttons[i].style.marginRight=i%columns==columns-1?0:4;}
             });
-            _root.Insert(_root.IndexOf(_body), bar);
-            FrameOffice();
+            _root.Insert(_root.IndexOf(_body), bar); FrameOffice();
         }
 
         private VisualElement AddProgress(VisualElement parent, string label, int complete, int total, Color color)
@@ -137,9 +113,21 @@ namespace Lobo.UnityRuntime
             Text(mode,title,15,true,accent);
             AddProgress(mode, done + " / " + total + (_mode == "solo_noir" ? " dowodów" : " ukończone"),done,total,accent);
             if (_fileTab == 0 || _fileTab == 5) Text(mode,instruction,13,false,_paper);
+            if(_fileTab==0&&!_busy)DrawModeVoice(mode,_mode);
             Text(mode,LoboDirector.Dispatch(step),11,false,_muted);
             if (_fileTab != target && !_busy && !_hardcoreFailed)
                 Action(mode,"→ " + next,()=>{ if(_mode=="solo_noir") NavigateMissionStep(step); else SwitchGameTab(target); },true);
+        }
+
+        private void DrawModeVoice(VisualElement parent,string mode)
+        {
+            string line=LoboClientRules.ModeGuideText(mode),path=LoboClientRules.ModeGuideResource(mode);
+            if(_tts==null||string.IsNullOrEmpty(line)||!_tts.HasPreparedClip(path,line))return;
+            ControlButton(parent,"ODSŁUCHAJ ZASADY / PL",()=>{
+                if(!NarrationAllowed()||(mode=="online"&&_onlineEnvelopeOpen))return;
+                NightVoice();_tts.TryPlayPreparedClip(path,line,_narrationVolume,_settings.speechRate);
+            },false,"microphone").SetEnabled(NarrationAllowed()&&(mode!="online"||!_onlineEnvelopeOpen));
+            var captions=new Foldout{text="Zasady / tekst nagrania",value=false};Text(captions,line,13,false,_paper);parent.Add(captions);
         }
 
         private LoboMissionStep CurrentMissionStep() => LoboDirector.Next(_mode,CanFinalizeCurrentMode(),

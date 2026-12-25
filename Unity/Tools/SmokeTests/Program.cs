@@ -105,6 +105,25 @@ Check(LoboClientRules.StartingActionBudget == 12, "investigation starts with twe
 Check(LoboClientRules.CanSpendActions(1, 1) && !LoboClientRules.CanSpendActions(0, 1), "action budget blocks free repeated actions");
 Check(LoboClientRules.SpendActions(12, 1) == 11 && LoboClientRules.SpendActions(0, 1) == 0, "action spending cannot become negative");
 Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions(3, -1), "zero or negative costs are rejected");
+Check(!LoboClientRules.OfficeSplit(900,400)&&LoboClientRules.OfficeSplit(1280,720),"landscape phone remains full width while desktop uses the 3D split");
+Check(LoboClientRules.ActionRisk(3,5,0)=="NISKIE"&&LoboClientRules.ActionRisk(20,5,10)=="WYSOKIE","risk label describes pressure rather than exposing answer key");
+Check(!LoboClientRules.TableEvidenceReady(3,3,0,0,0,false)&&LoboClientRules.TableEvidenceReady(3,3,1,0,0,false),"table mode investigates before first vote");
+Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&LoboRoomRules.CanOpenBallot(2,4,1),"online players investigate before voting");
+Check(LoboClientRules.ModeGuideResource("solo_action")=="Narration/Mode/action"&&LoboClientRules.ModeGuideResource("secret text")=="","prepared rules narration has a fixed public mapping");
+Check(LoboClientRules.UiScale(1366,768)<=1.2f && LoboClientRules.UiScale(1920,1080)<=1.35f,"desktop auto-scale leaves real room for the investigation");
+Check(LoboClientRules.ModeTabs("solo_action").SequenceEqual(new[]{0,4,5}) && LoboClientRules.ModeTabs("solo_interrogate").SequenceEqual(new[]{0,4,5}),"fixed challenges keep only the relevant tabs");
+Check(LoboClientRules.ModeTabs("solo_noir").Length==6 && LoboClientRules.ModeTabs("pass_play").Length==6,"investigation and table mode retain evidence and lab");
+var npcIds=new[]{"npc-a","npc-b","npc-c","npc-d"};var activeIds=new[]{"u1","u2"};
+Check(LoboRoomRules.BallotTargets("duo_coop",activeIds,npcIds,null).SequenceEqual(npcIds),"coop ballots target public suspects, never players");
+Check(LoboRoomRules.BallotTargets("party_saboteur",activeIds,npcIds,null).SequenceEqual(activeIds),"social deduction ballots target players");
+Check(LoboRoomRules.DecodeVote("duo_coop","",new Dictionary<string,int>{{"npc",2}},npcIds)=="npc-c","cooperative ballot uses supported Firestore integer answer field");
+Check(LoboRoomRules.DecodeVote("duo_coop","u1",null,npcIds)=="","wrong player-target vote is rejected in coop");
+var submitted=new Dictionary<string,string>{{"u1","npc-a"},{"observer","npc-b"}};
+Check(LoboRoomRules.CompletedBallots("duo_coop",activeIds,npcIds,Array.Empty<string>(),submitted,null)==1,"observer cannot satisfy missing active ballot");
+var quiz=new Dictionary<string,Dictionary<string,int>>{{"u1",new Dictionary<string,int>{{"q1",0},{"q2",3}}},{"u2",new Dictionary<string,int>{{"q1",1}}}};
+Check(LoboRoomRules.CompletedBallots("duo_duel",activeIds,Array.Empty<string>(),new[]{"q1","q2"},submitted,quiz)==1,"duel finale waits for every answer from each player");
+quiz["u2"]["q2"]=2;Check(LoboRoomRules.CompletedBallots("duo_blackmail",activeIds,Array.Empty<string>(),new[]{"q1","q2"},submitted,quiz)==2,"complete quiz ballots permit final score");
+
 Check(LoboClientRules.UiScale(844, 390) >= .8f, "landscape phone retains touch-sized controls");
 Check(!LoboClientRules.TwoColumns(390, LoboClientRules.UiScale(390, 844)), "portrait phone uses one column");
 Check(LoboClientRules.TwoColumns(1920, LoboClientRules.UiScale(1920, 1080)), "desktop uses two columns");

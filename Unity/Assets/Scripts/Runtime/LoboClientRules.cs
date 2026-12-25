@@ -363,9 +363,37 @@ namespace Lobo.UnityRuntime
             // Landscape phones must not turn into a tiny desktop UI. Pixel scale
             // is bounded for touch, with logical layout reacting independently.
             float w = Math.Max(1, width), h = Math.Max(1, height);
-            float desired = h < w ? Math.Min(w / 860f, h / 420f) : Math.Min(w / 390f, h / 700f);
-            return Math.Max(.8f, Math.Min(1.65f, desired));
+            float desired = h < w
+                ? (w>=1000f?Math.Min(w/1200f,h/720f):Math.Min(w/860f,h/420f))
+                : Math.Min(w/390f,h/700f);
+            return Math.Max(.85f, Math.Min(1.35f, desired));
         }
+
+        public static string ModeGuideText(string mode)
+        {
+            switch(mode){
+                case "solo_noir":return "Masz określoną liczbę czynności. Zabezpiecz dowody, porównaj zeznania i dopiero wtedy złóż raport. Nie każda poszlaka prowadzi do sprawcy.";
+                case "solo_action":return "Utrzymaj przykrywkę. Każda decyzja zmienia nerwy, podejrzenia i wynik. Wybierz sposób działania, a później sprawdź jego skutek.";
+                case "solo_interrogate":return "Przeczytaj dowód. W każdej rundzie wskaż wypowiedź, która mu przeczy. Zegar ruszy dopiero wtedy, gdy rozpoczniesz rundę.";
+                case "pass_play":return "Najpierw otwórzcie role, każdy osobno. Potem omówcie wspólne dowody. Głosujcie kolejno, nie pokazując innym swojej karty.";
+                case "online":return "Otwórz swoją prywatną kopertę. Porównuj wspólne dowody i zgłaszaj wnioski. Głosowanie rozpoczyna gospodarz.";
+                default:return "";
+            }
+        }
+        public static string ModeGuideResource(string mode)
+        {
+            switch(mode){case "solo_noir":return "Narration/Mode/noir";case "solo_action":return "Narration/Mode/action";case "solo_interrogate":return "Narration/Mode/interrogate";case "pass_play":return "Narration/Mode/table";case "online":return "Narration/Mode/online";default:return "";}
+        }
+        public static int[] ModeTabs(string mode) => mode=="solo_action"||mode=="solo_interrogate"?new[]{0,4,5}:new[]{0,1,2,3,4,5};
+        public static string ActionRisk(int suspicionDelta,int nervesDelta,int tensionDelta)
+        {
+            int pressure=Math.Max(0,suspicionDelta)+Math.Max(0,nervesDelta)+Math.Max(0,tensionDelta);
+            return pressure>=25?"WYSOKIE":pressure>=10?"ŚREDNIE":"NISKIE";
+        }
+        public static bool TableEvidenceReady(int roles,int total,int evidence,int actionsSpent,int voted,bool runoff)
+            => CanStartPrivateVoting(total,roles)&&(evidence>0||actionsSpent>0||voted>0||runoff);
+
+        public static bool OfficeSplit(float logicalWidth,float logicalHeight)=>logicalWidth>=1120f&&logicalHeight>=510f;
 
         public static bool TwoColumns(int width, float scale) => width / Math.Max(.1f, scale) >= 800f;
 
