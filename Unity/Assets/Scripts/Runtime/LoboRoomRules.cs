@@ -4,6 +4,12 @@ using System.Linq;
 
 namespace Lobo.UnityRuntime
 {
+    public sealed class LoboRoomPlayer
+    {
+        public string Uid { get; set; } = "";
+        public bool IsSpectator { get; set; }
+    }
+
     public sealed class LoboRoomReadiness
     {
         public int ActivePlayers { get; set; }
@@ -18,6 +24,7 @@ namespace Lobo.UnityRuntime
     /// <summary>Deterministic lobby validation shared by the Unity room UI and smoke tests.</summary>
     public static class LoboRoomRules
     {
+        private const string RoomAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
         public static string NormalizeNickname(string nickname)
         {
             string value = new string((nickname ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
@@ -30,7 +37,7 @@ namespace Lobo.UnityRuntime
 
         public static LoboRoomReadiness Evaluate(
             string mode,
-            IEnumerable<LoboRemotePlayer> players,
+            IEnumerable<LoboRoomPlayer> players,
             string localUid,
             string hostUid)
         {
@@ -66,6 +73,11 @@ namespace Lobo.UnityRuntime
         }
 
         public static bool CanJoin(string roomCode, string nickname)
-            => LoboFirebaseClient.IsValidRoomCode(roomCode) && IsValidNickname(nickname);
+        {
+            if (string.IsNullOrWhiteSpace(roomCode)) return false;
+            string code = roomCode.Trim().ToUpperInvariant();
+            if (code.Length != 5 || code.Any(ch => RoomAlphabet.IndexOf(ch) < 0)) return false;
+            return IsValidNickname(nickname);
+        }
     }
 }
