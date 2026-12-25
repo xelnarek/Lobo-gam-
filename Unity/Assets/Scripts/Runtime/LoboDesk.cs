@@ -92,8 +92,8 @@ namespace Lobo.UnityRuntime
             _width = Screen.width;
             _height = Screen.height;
             float resolutionScale=WebViewportScale();_lastRenderScale=resolutionScale;
-            _panelSettings.scale = resolutionScale * LoboClientRules.UiScale(
-                Mathf.RoundToInt(_width / resolutionScale), Mathf.RoundToInt(_height / resolutionScale));
+            _panelSettings.scale = resolutionScale * LoboControlPolicy.InterfaceScale(
+                Mathf.RoundToInt(_width / resolutionScale), Mathf.RoundToInt(_height / resolutionScale),_interfacePreset);
         }
 
         private void UpdateRoom()

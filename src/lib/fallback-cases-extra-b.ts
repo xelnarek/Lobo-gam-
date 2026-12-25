@@ -528,7 +528,7 @@ export const FALLBACK_CASES_EXTRA_B: FallbackCaseBlueprint[] = [
     themeKey: 'scifi_chlodnia',
     settingLabel: 'Stacja orbitalna Prometeusz, sektor B, 14:20',
     spark: 'Temperatura w ładowni skoczyła o dziesięć stopni, a karta zapasowa zginęła ze śluzy technicznej.',
-    narration: 'Czerwone światła na grodziach pulsują równym rytmem. Ktoś przełączył zawory awaryjne na tryb ręczny i zrzucił winę na usterkę czujnika.',
+    narration: 'Alarm temperatury budzi załogę. W raporcie obwiniono czujnik, lecz ktoś przełączył chłodzenie na tryb ręczny. Centrala już drukuje formularz awarii. Porównaj zapis konsoli z alibi załogi.',
     plan: {
       culpritId: 'npc-lenny',
       culpritRef: 'npc-lenny',
@@ -550,7 +550,7 @@ export const FALLBACK_CASES_EXTRA_B: FallbackCaseBlueprint[] = [
       redHerring: {
         suspectId: 'npc-vera',
         evidenceId: 'ev-sci2-3',
-        looksLike: 'Karta dostępu Very odbiła się w korytarzu B tuż po drugiej.',
+        looksLike: 'Klucz znaleziono w korytarzu B, gdzie wcześniej odnotowano kartę Very. Samo położenie narzędzia nie wskazuje jego użytkownika.',
         rebuttalEvidenceId: 'ev-sci2-4',
         rebuttal: 'Log skafandra potwierdza, że Vera naprawiała w tym czasie antenę na zewnątrz poszycia.',
       },

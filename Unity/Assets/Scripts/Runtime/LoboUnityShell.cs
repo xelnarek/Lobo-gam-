@@ -153,7 +153,7 @@ namespace Lobo.UnityRuntime
             _motionReduced = PlayerPrefs.GetInt("lobo.still", 0) == 1;
             _sfxEnabled = PlayerPrefs.GetInt("lobo.sfx", 1) == 1;
             _settings.sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("lobo.sfx_vol", 0.8f));
-            LoadCampaignState();
+            LoadCampaignState();LoadInterfaceOptions();
             _voteTimerPresetSeconds = PlayerPrefs.GetInt("lobo.vote_timer", 0);
             _activePalette = LoboThemePalettes.Get(_theme);
             TryLoadSavedSummary();
@@ -461,7 +461,10 @@ namespace Lobo.UnityRuntime
             _themeTagLabel.style.whiteSpace = WhiteSpace.Normal;
             if(_screen!="menu"&&!IsCompactDevice)brandWrap.Add(_themeTagLabel);
             top.Add(brandWrap);
-
+            if(!_busy&&!_showSecret&&!_ballotOpen&&(_screen=="menu"||(_screen=="game"&&!_introActive))){
+                bool folded=_screen=="menu"?_menuNavCollapsed:_gameNavCollapsed;
+                var toggle=NightButton(top,folded?"Pokaż":"Ukryj",ToggleSectionNavigation);toggle.tooltip=folded?"Rozwiń zakładki":"Zwiń zakładki";toggle.style.flexGrow=0;toggle.style.minWidth=62;toggle.style.fontSize=12;
+            }
             var status = new Label(_busy ? "ŁĄCZENIE Z CENTRALĄ…" : "NOCNA ZMIANA");
             status.style.color = _muted;
             status.style.fontSize = 10f;
@@ -611,7 +614,7 @@ namespace Lobo.UnityRuntime
 
         private void SelectMenuSection(int index)
         {
-            _menuSection = Mathf.Clamp(index, 0, _menuTabs.Length - 1);
+            _menuSection = Mathf.Clamp(index, 0, _menuTabs.Length - 1);if(_collapseOnSelect)_menuNavCollapsed=true;
             _remotePanelOpen = _menuSection == 3;
             _cloudArchiveOpen = _menuSection == 4;
             if (_cloudArchiveOpen && _cloudArchiveData == null && !_cloudArchiveLoading)
@@ -1010,7 +1013,10 @@ namespace Lobo.UnityRuntime
             _status = _caseData.fallbackUsed ? (string.IsNullOrWhiteSpace(_caseData.fallbackReason) ? "Sprawa z archiwum." : _caseData.fallbackReason) + " Zacznij od dowodów." : "Akta wygenerowane. Każda czynność zostawia ślad.";
             _audio?.PlayPaperFlip();
             SaveCurrentProgress();
-            SpeakNarration(_caseData.title + ". " + _caseData.spark + " " + _caseData.narration,"intro");
+            string introResource=LoboClientRules.NarrationCue(_caseData.caseId,"intro");
+            string introText=_tts!=null&&_tts.HasPreparedClip(introResource,_caseData.narration)
+                ?_caseData.narration:_caseData.title+". "+_caseData.spark+" "+_caseData.narration;
+            SpeakNarration(introText,"intro");
             ShowGame();
         }
 

@@ -17,7 +17,7 @@ namespace Lobo.UnityRuntime
         private int _item,_first=-1,_person,_reason;
         private int _nightToolChoice=-1;
         private readonly Button[] _nightToolTags=new Button[3];
-        private Button _nightStartControl,_nightSettingsControl;
+        private Button _nightStartControl,_nightSettingsControl,_nightHomeToggle;
         private string _nightPublishedState="";
         private float _nightPublishedAt;
         private string _reply="";
@@ -34,6 +34,7 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebSceneReady(string state,float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebSettingsTarget(float x,float y,float aspect);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboWebHomePanelState(int collapsed,float x,float y,int mascotVisible);
         #endif
 
         private bool _nightPreparedPlayback;
@@ -207,7 +208,17 @@ namespace Lobo.UnityRuntime
             col.style.borderLeftWidth=2;
             col.style.borderLeftColor=Gold;
             _root.Add(col);
-            if(!ShortNight && NH>525)NightText(col,"RADIO   /   98.4 FM      +      02:19",13,Ice,true);
+            if(_page==NightPage.Home)
+            {
+                var bar=NightRow(col);
+                var brand=NightText(bar,_homeMenuCollapsed?"LOBO / NOCNY DYŻUR":"RADIO / 98.4 FM  +  02:19",12,Ice,true);
+                brand.style.flexGrow=1;brand.style.flexShrink=1;brand.style.minWidth=0;
+                _nightHomeToggle=NightButton(bar,_homeMenuCollapsed?"Rozwiń":"Zwiń",()=>{
+                    _homeMenuCollapsed=!_homeMenuCollapsed;DrawNight();
+                });
+                _nightHomeToggle.style.flexGrow=0;_nightHomeToggle.style.minWidth=76;_nightHomeToggle.style.height=36;
+                if(_homeMenuCollapsed)return;
+            }
             var word=NightText(col,"LOBO",ShortNight?40:Mathf.Min(84,NH*.092f),Color.white,true);
             word.style.letterSpacing=8;
             NightText(col,"01     MARTWA ANTENA     /     SOLO 3D",ShortNight?12:14,Gold,true);
@@ -240,7 +251,7 @@ namespace Lobo.UnityRuntime
         private void DrawNight()
         {
             _root.Clear();
-            _nightStartControl=null;_nightSettingsControl=null;_nightPublishedState="";
+            _nightStartControl=null;_nightSettingsControl=null;_nightHomeToggle=null;_mascotCaption=null;_nightPublishedState="";
             #if UNITY_WEBGL && !UNITY_EDITOR
             LoboWebSceneReady("night-transition",-1,-1);
             #endif
@@ -253,7 +264,7 @@ namespace Lobo.UnityRuntime
             _nightPerf=null;
             _root.style.paddingLeft=_root.style.paddingRight=_root.style.paddingTop=_root.style.paddingBottom=0;
             LayoutNight();
-            if(_page==NightPage.Home || _page==NightPage.Reset){NightTitle();return;}
+            if(_page==NightPage.Home || _page==NightPage.Reset){NightTitle();if(_page==NightPage.Home)DrawMascotOverlay();return;}
             bool detail=_page==NightPage.Detail;
             bool field=_page==NightPage.Desk;
             if(detail)
@@ -427,12 +438,12 @@ namespace Lobo.UnityRuntime
         {
             #if UNITY_WEBGL && !UNITY_EDITOR
             if(Time.unscaledTime-_cut<.55f)return;
-            string state=_page==NightPage.Home?"night-home":_page==NightPage.Desk?"night-desk-"+CurrentNightZone:_page==NightPage.Detail?"night-detail-"+_item:"night-"+_page;
+            string state=_page==NightPage.Home?(_homeMenuCollapsed?"night-home-collapsed":"night-home"):_page==NightPage.Desk?"night-desk-"+CurrentNightZone:_page==NightPage.Detail?"night-detail-"+_item:"night-"+_page;
             // UI Toolkit applies absolute styles during layout, after this Update. A
             // slow WebGL frame can already exceed the cut delay on its first
             // Update; never advertise the default top-left, unlaid-out tag.
             if(_nightPublishedState==state && (Time.unscaledTime-_nightPublishedAt<.25f || (_page!=NightPage.Desk && _page!=NightPage.Home)))return;
-            Button target=_page==NightPage.Home?_nightStartControl:_page==NightPage.Desk?_nightTags[CurrentNightZone*2]:null;
+            Button target=_page==NightPage.Home?(_homeMenuCollapsed?_nightHomeToggle:_nightStartControl):_page==NightPage.Desk?_nightTags[CurrentNightZone*2]:null;
             float x=-1,y=-1;
             if(_page==NightPage.Home || _page==NightPage.Desk)
             {
@@ -455,7 +466,11 @@ namespace Lobo.UnityRuntime
                 // NaN fails every positive range test, unlike negative comparisons.
                 if(!(x>0 && x<1 && y>0 && y<1))return;
             }
-            if(_page==NightPage.Home){var settings=ControlTarget(_nightSettingsControl);if(settings.x<=0)return;LoboWebSettingsTarget(settings.x,settings.y,NW/Mathf.Max(1,NH));}
+            if(_page==NightPage.Home){
+                var toggle=ControlTarget(_nightHomeToggle);if(toggle.x<=0)return;
+                LoboWebHomePanelState(_homeMenuCollapsed?1:0,toggle.x,toggle.y,_nightMascot!=null&&_nightMascot.activeSelf?1:0);
+                if(!_homeMenuCollapsed){var settings=ControlTarget(_nightSettingsControl);if(settings.x<=0)return;LoboWebSettingsTarget(settings.x,settings.y,NW/Mathf.Max(1,NH));}
+            }
             _nightPublishedState=state;_nightPublishedAt=Time.unscaledTime;LoboWebSceneReady(state,x,y);
             #endif
         }
@@ -479,6 +494,12 @@ namespace Lobo.UnityRuntime
                 NightButton(panel,"Zapisz w aktach / zdjęcie",NightPhoto,true);
                 return;
             }
+            if(_contextHelp && _night.CanHint(_item)){
+                NightButton(panel,"Podpowiedź / "+(3-_night.hints)+" pozostało",()=>{
+                    string hint=_night.UseHint(_item);if(hint.Length>0)NightGo(NightPage.Detail,hint);
+                });
+            }
+            if(_reply.Length>0 && _item!=LoboNightCase.Tape)NightText(panel,_reply,13,Ice);
             switch(_item)
             {
                 case LoboNightCase.Tape:

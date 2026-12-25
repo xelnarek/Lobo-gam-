@@ -8,7 +8,7 @@ export const FALLBACK_CASES_A: FallbackCaseBlueprint[] = [
     themeKey: 'prl_zsyp',
     settingLabel: 'Blok numer 14, półpiętro przy zsypie, 1986',
     spark: 'Pod zgaszoną żarówką leży donos, klucz od zsypu i świeża plama krwi na lastryko.',
-    narration: 'Żarówka nad zsypem zgasła równo o dwudziestej. Na schodach został donos bez podpisu. Ktoś spuścił teczkę do szybu.',
+    narration: 'Światło zgasło o dwudziestej. Donos i klucz nie pasują do wersji portierni. Na tablicy wisi apel o uczciwość, oczywiście bez podpisu. Porównaj dokument, klucz i godziny dyżuru.',
     plan: {
       culpritId: 'npc-kowalska',
       culpritRef: 'npc-kowalska',
@@ -93,7 +93,7 @@ export const FALLBACK_CASES_A: FallbackCaseBlueprint[] = [
     themeKey: 'classic_oranzeria',
     settingLabel: 'Dwór „Lipowe”, oranżeria, 21:40',
     spark: 'Obok rozbitego pucharu leży ciało mecenasa i podarty testament.',
-    narration: 'Drzwi do ogrodu były zasunięte od środka. Na szkle został osad gorzkiego leku. Ktoś przyspieszył otwarcie spadku.',
+    narration: 'Rodzina pyta o testament, zanim spyta o mecenasa. Drzwi do ogrodu były zasunięte od środka. Porównaj ślady z aktami i ustal, kto miał powód, by zmienić spadek.',
     plan: {
       culpritId: 'npc-leon',
       culpritRef: 'npc-leon',

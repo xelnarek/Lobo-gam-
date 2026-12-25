@@ -1,0 +1,1 @@
+Alarm temperatury budzi załogę. W raporcie obwiniono czujnik, lecz ktoś przełączył chłodzenie na tryb ręczny. Centrala już drukuje formularz awarii. Porównaj zapis konsoli z alibi załogi.

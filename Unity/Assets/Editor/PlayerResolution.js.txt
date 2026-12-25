@@ -8,7 +8,8 @@ function loboComputeScale(width,height,dpr,mode) {
   const ultra=mode===3&&Math.max(w,h)>=1200&&Math.min(w,h)>=700;
   const high=mode===2||mode===3;
   const budget=mode===1?1800000:ultra?8294400:high?5200000:3600000;
-  const target=mode===1?Math.min(density,1.3):ultra?Math.min(3,Math.max(2,density)):high?Math.min(3,Math.max(1.45,density)):Math.min(density,2.25);
+  const desktop=w>=1100&&h>=600;
+  const target=mode===1?Math.min(density,1.3):ultra?Math.min(3,Math.max(2,density)):high?Math.min(3,Math.max(1.45,density)):Math.min(desktop?Math.max(1.15,density):density,2.25);
   return Math.min(target,Math.sqrt(budget/pixels));
 }
 if(typeof window!=='undefined'){

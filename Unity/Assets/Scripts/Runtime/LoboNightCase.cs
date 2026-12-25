@@ -24,7 +24,7 @@ namespace Lobo.UnityRuntime
             }
         }
         public int version=1, variant, photos, links, tests=3, pressure, order, errors;
-        public int zone, prepared;
+        public int zone, prepared, hints, hinted;
         public bool kitOpened, earlyReport;
         public bool asked, statement, alarm, rescued, protectedCopy, playback;
         public int verdict, accused=-1, motive=-1;
@@ -44,6 +44,13 @@ namespace Lobo.UnityRuntime
             zone=target; return true;
         }
         private bool CanInspect(int id) => !Closed && !Pending && InZone(id) && !Has(id) && !IsPrepared(id);
+        public bool CanHint(int id) => CanInspect(id) && hints<3 && (hinted&(1<<id))==0;
+        public string UseHint(int id)
+        {
+            if(!CanHint(id))return "";
+            hinted|=1<<id;hints++;
+            return new[]{"Szukaj różnicy między szumem a krótkimi impulsami.","Szukaj dokumentu, którego treść jest niemożliwa w rzeczywistości.","Sprawdź powierzchnię zamka, nie samą klamkę.","Sprawdź tył mechanizmu zamiast wskazówek."}[id];
+        }
         private bool MarkPrepared(int id)
         {
             if(!CanInspect(id))return false;
@@ -160,7 +167,7 @@ namespace Lobo.UnityRuntime
         public bool Valid => version==1 && variant>=0 && variant<=1 && photos>=0 && photos<16 &&
             tests>=0 && tests<=3 && pressure>=0 && pressure<=2 && verdict>=0 && verdict<=4 &&
             order>=0 && order<=213 && (!playback || order==213) &&
-            zone>=0 && zone<=1 && prepared>=0 && prepared<16 &&
+            zone>=0 && zone<=1 && prepared>=0 && prepared<16 && hints>=0 && hints<=3 && hinted>=0 && hinted<16 &&
             (!earlyReport || (Closed && verdict<=2 && alarm && asked && links!=0 && !Ready)) && (!Closed || playback || earlyReport);
     }
 }

@@ -8,3 +8,7 @@ Narration/Mode/action
 Narration/Mode/interrogate
 Narration/Mode/table
 Narration/Mode/online
+Narration/case-prl-01/intro
+Narration/case-classic-01/intro
+Narration/case-scifi-02/intro
+Narration/Mascot/greeting
