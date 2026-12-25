@@ -122,8 +122,9 @@ namespace Lobo.UnityRuntime
                     int b = ring * segments + next;
                     int d = (ring + 1) * segments + segment;
                     int e = (ring + 1) * segments + next;
-                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = e;
-                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = d;
+                    // Keep the outside of the coat front-facing for Unity's back-face culling.
+                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = e;
+                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = b;
                 }
             }
 
@@ -132,13 +133,13 @@ namespace Lobo.UnityRuntime
             {
                 int next = (segment + 1) % segments;
                 triangles[t++] = bottomCenter;
-                triangles[t++] = next;
                 triangles[t++] = segment;
+                triangles[t++] = next;
 
                 int top = (rings - 1) * segments;
                 triangles[t++] = topCenter;
-                triangles[t++] = top + segment;
                 triangles[t++] = top + next;
+                triangles[t++] = top + segment;
             }
 
             var bodyMesh = new Mesh { name = "LOBO / rounded tailored trench body" };
