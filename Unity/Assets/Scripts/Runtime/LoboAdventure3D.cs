@@ -102,6 +102,8 @@ namespace Lobo.UnityRuntime
         private float _adventureSaveAt;
         private float _adventureVerticalVelocity;
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
+        private readonly List<Texture2D> _adventureGeneratedTextures = new List<Texture2D>();
+        private readonly Vector3 _adventureCameraOffset = new Vector3(0, 2.22f, -4.25f);
         private Vector2 _adventureMobileMove;
         private Vector2 _adventureMobileLook;
 
@@ -428,23 +430,31 @@ namespace Lobo.UnityRuntime
 
             // The chapter uses a compact, locally generated surface set: textured
             // concrete, real plaster and timber. No external runtime requests.
-            ApplyAdventureSurface(floor, LoboTextures.CreateConcrete(192), new Vector2(4, 4),
+            ApplyAdventureSurface(floor, CreateAdventureTexture(LoboTextures.CreateConcrete(192)), new Vector2(4, 4),
                 new Color(.88f, .91f, .94f), .10f, 0f);
             Texture2D plaster = Resources.Load<Texture2D>("Art/Office/plaster");
-            ApplyAdventureSurface(wall, plaster != null ? plaster : LoboTextures.CreateConcrete(192),
-                new Vector2(3, 2), new Color(.57f, .58f, .56f), .20f, 0f);
-            ApplyAdventureSurface(darkWall, plaster != null ? plaster : LoboTextures.CreateConcrete(192),
-                new Vector2(2, 2), new Color(.30f, .34f, .36f), .16f, 0f);
+            if (plaster == null) plaster = CreateAdventureTexture(LoboTextures.CreateConcrete(192));
+            ApplyAdventureSurface(wall, plaster, new Vector2(3, 2),
+                new Color(.57f, .58f, .56f), .20f, 0f);
+            ApplyAdventureSurface(darkWall, plaster, new Vector2(2, 2),
+                new Color(.30f, .34f, .36f), .16f, 0f);
             Texture2D timber = Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
-            ApplyAdventureSurface(wood, timber != null ? timber : LoboTextures.CreateWood(192),
-                new Vector2(2, 1), new Color(.72f, .58f, .42f), .24f, .02f);
-            ApplyAdventureSurface(concrete, LoboTextures.CreateConcrete(192), new Vector2(7, 4),
+            if (timber == null) timber = CreateAdventureTexture(LoboTextures.CreateWood(192));
+            ApplyAdventureSurface(wood, timber, new Vector2(2, 1),
+                new Color(.72f, .58f, .42f), .24f, .02f);
+            ApplyAdventureSurface(concrete, CreateAdventureTexture(LoboTextures.CreateConcrete(192)), new Vector2(7, 4),
                 new Color(.72f, .76f, .78f), .12f, 0f);
-            ApplyAdventureSurface(paper, LoboTextures.CreatePaper(128), new Vector2(1, 1),
+            ApplyAdventureSurface(paper, CreateAdventureTexture(LoboTextures.CreatePaper(128)), new Vector2(1, 1),
                 Color.white, .18f, 0f);
 
             DressAdventureWorld();
             BuildAdventureDetails();
+        }
+
+        private Texture2D CreateAdventureTexture(Texture2D texture)
+        {
+            if (texture != null) _adventureGeneratedTextures.Add(texture);
+            return texture;
         }
 
         private void ApplyAdventureSurface(Color key, Texture texture, Vector2 tiling,
@@ -574,7 +584,7 @@ namespace Lobo.UnityRuntime
             if (_office != null)
             {
                 _office.transform.SetParent(_adventurePlayer.transform, false);
-                _office.transform.localPosition = new Vector3(0, 2.22f, -4.25f);
+                _office.transform.localPosition = _adventureCameraOffset;
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
                 _office.fieldOfView = 64f;
                 _office.nearClipPlane = .08f;
@@ -812,12 +822,37 @@ namespace Lobo.UnityRuntime
                 _joannaMotion?.Locomotion("idle");
             }
 
+            UpdateAdventureCameraCollision();
             UpdateKluskaFollow();
             UpdateKluskaSense();
             UpdateAdventureFocus();
             UpdateEstate();
             UpdateAdventureCamera();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
+        }
+
+        private void UpdateAdventureCameraCollision()
+        {
+            if (_office == null || _adventurePlayer == null) return;
+            _office.transform.localPosition = _adventureCameraOffset;
+            Vector3 focus = _adventurePlayer.transform.position + Vector3.up * 1.28f;
+            Vector3 desired = _office.transform.position;
+            Vector3 ray = desired - focus;
+            float distance = ray.magnitude;
+            if (distance < .1f) return;
+            Vector3 direction = ray / distance;
+            float nearest = distance;
+
+            foreach (var hit in Physics.SphereCastAll(focus, .16f, direction,
+                distance, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider == null || hit.collider.transform.IsChildOf(_adventurePlayer.transform))
+                    continue;
+                nearest = Mathf.Min(nearest, hit.distance);
+            }
+
+            if (nearest < distance)
+                _office.transform.position = focus + direction * Mathf.Max(.58f, nearest - .20f);
         }
 
         private void UpdateKluskaFollow()
@@ -1137,6 +1172,9 @@ namespace Lobo.UnityRuntime
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);
             _adventureMaterials.Clear();
+            foreach (var texture in _adventureGeneratedTextures)
+                if (texture != null) Destroy(texture);
+            _adventureGeneratedTextures.Clear();
             _adventureRoot = _adventurePlayer = _adventureJoanna = _adventureKluska = null;
             _adventureController = null;
             _adventureDogAnimator = null;
