@@ -75,6 +75,7 @@ namespace Lobo.UnityRuntime
             }
             EstateSign("DOMOFON  /  AWARIE: 7B",new Vector3(15.3f,2.05f,-51.8f),.085f,90);
 
+            BuildSeasonalSet();
             _ikarNeighborStop=1;_ikarCaretakerStop=1;
             _ikarNeighborWait=Time.unscaledTime+2.2f;
             _ikarCaretakerWait=Time.unscaledTime+4f;
@@ -82,6 +83,7 @@ namespace Lobo.UnityRuntime
 
         private bool TryIkarInteraction(string id)
         {
+            if(TrySeasonalInteraction(id))return true;
             switch(id)
             {
                 case "estate-ikar-board":
@@ -227,6 +229,7 @@ namespace Lobo.UnityRuntime
         {
             UpdateIkarWalker("estate-ikar-neighbor",IkarNeighborRoute,ref _ikarNeighborStop,ref _ikarNeighborWait,.9f);
             UpdateIkarWalker("estate-ikar-watch",IkarCaretakerRoute,ref _ikarCaretakerStop,ref _ikarCaretakerWait,.72f);
+            UpdateSeasonalEvent();
         }
 
         private void UpdateIkarWalker(string id,Vector3[] route,ref int stop,ref float wait,float speed)
