@@ -149,7 +149,11 @@ namespace Lobo.UnityRuntime
             Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
             bool report=_adventureProgress.finaleEnding==1;
             Text(_adventureModal,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14,false,Color.white);
-            if(_adventureProgress.garageProof)Text(_adventureModal,report?
+            if((_adventureProgress.releasedMask&3)==3)
+                Text(_adventureModal,report?"Na zebranie przyszły też dwa Cienie. Zamiast dowodów osobistych pokazały paski płac. Po raz pierwszy sala wstała dla nocnej zmiany.":"Na klatce ktoś zgasił światło. Dwa Cienie dostały wolne i poszły na ryby.",14,false,Ice);
+            else if((_adventureProgress.releasedMask&2)!=0)
+                Text(_adventureModal,"Strażnik odzyskał nadgodziny. Bez kalki reszta bloku wciąż czeka na wyrównanie.",14,false,Ice);
+            else if(_adventureProgress.garageProof)Text(_adventureModal,report?
                 "Kalka z garażu rozstrzyga spór. Cała klatka odzyskuje potrącone godziny. Halina swoją oddaje wnukowi.":"W domu Piotr chowa kalkę pod obrusem. Rano na wycieraczce leży kolejny rachunek za czas.",14,false,Ice);
             Text(_adventureModal,report?"FINAŁ: CZAS DLA WSZYSTKICH":"FINAŁ: WRACAMY DO DOMU",12,true,Ice);
             NightVoice(report?"Piotr odnaleziony. Raport trafił do mieszkańców.":"Piotr odnaleziony. Asia i Kluska wracają do domu.");

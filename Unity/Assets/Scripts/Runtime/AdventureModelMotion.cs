@@ -11,6 +11,11 @@ namespace Lobo.UnityRuntime
     public sealed class AdventureModelMotion : MonoBehaviour
     {
         private AnimationClip[] _clips;
+        private readonly Dictionary<string,AnimationClip> _clipCache=new Dictionary<string,AnimationClip>();
+        private Transform _head,_chest;
+        private Quaternion _headRest,_chestRest;
+        private bool _idlePose;
+        private float _gestureStart=-10f,_phase;
         private PlayableGraph _graph;
         private AnimationClipPlayable _play;
         private AnimationMixerPlayable _mixer;
@@ -34,6 +39,7 @@ namespace Lobo.UnityRuntime
         public static AdventureModelMotion Attach(GameObject wrapper,string resource)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
+            motion._phase=(wrapper.GetInstanceID()&255)*.07f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
@@ -41,9 +47,13 @@ namespace Lobo.UnityRuntime
             motion._legacy=model.GetComponentInChildren<Animation>();
             foreach(var bone in model.GetComponentsInChildren<Transform>(true))
             {
+                if(resource!="AdventureCC0/Kluska" && bone.name=="Head")motion._head=bone;
+                if(bone.name=="Spine02")motion._chest=bone;
                 if(bone.name.EndsWith("RightArm",StringComparison.OrdinalIgnoreCase))motion._rightArm=bone;
                 if(bone.name.EndsWith("RightForeArm",StringComparison.OrdinalIgnoreCase))motion._rightFore=bone;
             }
+            if(motion._head!=null)motion._headRest=motion._head.localRotation;
+            if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
             if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
             motion.Locomotion("idle");
@@ -444,13 +454,14 @@ namespace Lobo.UnityRuntime
 
         private AnimationClip Find(string id)
         {
+            if(_clipCache.TryGetValue(id,out var cached))return cached;
             if(_clips==null)return null;
             foreach(var clip in _clips)
             {
                 string n=clip.name.ToLowerInvariant();
-                if(n==id || n.EndsWith("|"+id) || n.StartsWith(id+"_") || n.EndsWith("_"+id))return clip;
+                if(n==id || n.EndsWith("|"+id) || n.StartsWith(id+"_") || n.EndsWith("_"+id))return _clipCache[id]=clip;
             }
-            return null;
+            return _clipCache[id]=null;
         }
         public void Locomotion(string id)
         {
@@ -460,6 +471,7 @@ namespace Lobo.UnityRuntime
         public void OneShot(string id,float seconds)
         {
             _oneShotUntil=Time.unscaledTime+seconds;
+            if(id=="wave" && Find(id)==null){_gestureStart=Time.unscaledTime;return;}
             if(id=="punch" && Find(id)==null)
             {
                 _swingStart=Time.unscaledTime;
@@ -477,12 +489,18 @@ namespace Lobo.UnityRuntime
                 // frame held still, rather than a looping walk while stationary.
                 if(id=="idle" && Find("walk") is AnimationClip walk)
                 {
+                    _idlePose=true;
                     if(_current==walk && !_loop)return;
-                    Select(walk,false);if(_graph.IsValid())_play.SetSpeed(0);
+                    Select(walk,false);
+                    if(_graph.IsValid())_play.SetSpeed(0);
+                    else if(_legacy!=null&&_legacy[walk.name]!=null){
+                        _legacy[walk.name].time=0;_legacy[walk.name].speed=0;_legacy.Sample();
+                    }
                 }
                 return;
             }
-            if(clip==_current && loop==_loop)return;
+            _idlePose=false;
+            if(clip==_current && loop && _loop)return;
             Select(clip,loop);
         }
         private void ClearOutgoing()
@@ -501,7 +519,11 @@ namespace Lobo.UnityRuntime
             {
                 if(_graph.IsValid())_graph.Destroy();
                 _play=default;_outgoing=default;_mixer=default;
-                if(_legacy!=null){_legacy.wrapMode=loop?WrapMode.Loop:WrapMode.Once;_legacy.Play(clip.name);}
+                if(_legacy!=null){
+                    _legacy.wrapMode=loop?WrapMode.Loop:WrapMode.Once;
+                    if(_legacy[clip.name]!=null){_legacy[clip.name].speed=1;_legacy[clip.name].time=0;}
+                    _legacy.Play(clip.name);
+                }
                 return;
             }
             if(!_graph.IsValid())
@@ -539,6 +561,14 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(_activeSlot,alpha);
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
+            }
+            if(_idlePose && _head!=null && _chest!=null){
+                float phase=Time.unscaledTime+_phase;
+                float breath=Mathf.Sin(phase*1.72f);
+                float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/1.1f);
+                float nod=Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*3f);
+                _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod,4.2f*Mathf.Sin(phase*.75f),0);
+                _chest.localRotation=_chestRest*Quaternion.Euler(.85f*breath+2*nod,0,0);
             }
             if(!_armOverride)return;
             float t=(Time.unscaledTime-_swingStart)/.4f;

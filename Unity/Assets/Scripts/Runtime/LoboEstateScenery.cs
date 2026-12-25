@@ -155,6 +155,8 @@ namespace Lobo.UnityRuntime
             var rust=new Color(.46f,.17f,.08f);
             var enamel=new Color(.88f,.76f,.39f);
             _adventureCreateBlock("Stół ślusarski",new Vector3(6.91f,.86f,-23),new Vector3(.9f,.12f,2.88f),oak);
+            ApplyAdventureSurface(oak,Resources.Load<Texture2D>("Art/polyhaven_wood_planks"),
+                new Vector2(.8f,2.4f),new Color(.83f,.63f,.44f),.31f,.01f);
             foreach(float z in new[]{-24.05f,-21.95f}){
                 _adventureCreateBlock("Szafka narzędziowa",new Vector3(6.94f,.4f,z),new Vector3(.78f,.8f,.68f),steel);
                 for(int n=0;n<3;n++){
@@ -175,6 +177,12 @@ namespace Lobo.UnityRuntime
             if(tools!=null){
                 var pipes=SpawnAdventureModel(tools,_adventureRoot.transform,"Rury warsztatowe",.58f);
                 pipes.transform.localPosition=new Vector3(6.94f,.92f,-24.03f);
+            }
+            if(_adventureMaterials.TryGetValue(steel,out var toolSteel)){
+                toolSteel.SetFloat("_Metallic",.73f);toolSteel.SetFloat("_Glossiness",.44f);
+            }
+            if(_adventureMaterials.TryGetValue(rust,out var enamelPaint)){
+                enamelPaint.SetFloat("_Metallic",.24f);enamelPaint.SetFloat("_Glossiness",.39f);
             }
             if(!_adventureProgress.garageProof){
                 var slip=AdventureTarget("Kalka spod klucza","estate-carbon","Kalka. Sprawdź, którego klucza brakuje.",new Vector3(6.63f,.945f,-22.82f),new Vector3(.29f,.04f,.4f),enamel);
@@ -303,7 +311,7 @@ namespace Lobo.UnityRuntime
                 {SetAdventureStatus("Kluska musi podejść do dziwnego papierka.");return true;}
                 if(LoboAdventureRules.DiscoverEstateSecret(_adventureProgress)){
                     _kluskaMotion?.OneShot("eat",1.1f);_audio?.PlayStamp();
-                    SetAdventureStatus("SEKRET: paragon 0000. Zakupiono godzinę czasu, wydano zero minut. Odbiór w administracji.");
+                    SetAdventureStatus("Paragon 0000. Zakupiono godzinę, wydano zero minut. Reklamacje przyjmuje kurier Zenek.");
                     _adventureFocus.gameObject.SetActive(false);
                 }
                 else SetAdventureStatus("Sekret już odkryty.");
@@ -311,6 +319,17 @@ namespace Lobo.UnityRuntime
             }
             if(id=="estate-courier"){
                 if(_estateActors.TryGetValue(id,out var courier))courier.motion?.OneShot("wave",.75f);
+                if(_adventureProgress.estateSecretFound&&!_adventureProgress.courierStamped&&(_adventureProgress.defeatedMask&1)==0){
+                    OpenEstateDialogue("Zenek • reklamacje","Paragon na godzinę? Technik ze stacji czeka na nią od osiemdziesiątego szóstego. Wtedy jeszcze rzucał własny cień.",
+                        new[]{"Podbij zwrot dla technika.","Kto ukradł mu godzinę?","Zostawię sobie paragon."},choice=>{
+                            if(choice==1){SetAdventureStatus("Zenek: Kadry. Z piątku wycięły godzinę, żeby starczyło na poniedziałek.");return false;}
+                            if(choice==2){SetAdventureStatus("Zenek: Jak się rozmyślisz, szukaj mnie między koszem a awizem.");return true;}
+                            if(!LoboAdventureRules.StampReceipt(_adventureProgress))return false;
+                            _audio?.PlayStamp();SetAdventureStatus("Zwrot podbity. Otwórz torbę przy Cieniu technika na stacji.");return true;});
+                    return true;
+                }
+                if(_adventureProgress.courierStamped){
+                    SetAdventureStatus((_adventureProgress.releasedMask&1)!=0?"Zenek: Technik wsiadł do tramwaju. Skasował bilet sprzed denominacji.":"Zenek: Paragon masz. Jeszcze tylko podpis Cienia technika i po sprawie.");return true;}
                 OpenEstateDialogue("Kurier Zenek","Mam dostawę do klatki 4, ale na domofonie jest tylko numer komisji śledczej i jedno tajemnicze „nie działa”.",
                     new[]{"Czy widziałeś Piotra?","Co jest w tej torbie?"},choice=>{
                     if(choice==0){SetAdventureStatus("Zenek: Piotra nie widziałem. Ale Kluska coś węszyła przy koszu obok placu.");return true;}
@@ -380,6 +399,16 @@ namespace Lobo.UnityRuntime
                 _adventurePromptPanel.style.left=inset;_adventurePromptPanel.style.right=inset;
                 _adventurePromptPanel.style.bottom=touch?(landscape?4f:stick+7):12;
                 if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(280,width-inset*2));
+            }
+            if(_adventureActionRow!=null){
+                float space=width-(touch&&landscape?(stick+9)*2:0);
+                bool tight=space<355;
+                foreach(var control in new[]{_adventureInteractControl,_adventureTorchControl,_adventureStrikeControl,_adventureDodgeControl}){
+                    if(control==null)continue;
+                    control.style.fontSize=tight?11:12;
+                    control.style.paddingLeft=control.style.paddingRight=tight?5:9;
+                    control.style.height=control.style.minHeight=touch?42:36;
+                }
             }
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=touch?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureMoveStick!=null)_adventureMoveStick.style.width=_adventureMoveStick.style.height=stick;

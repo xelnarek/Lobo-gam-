@@ -209,13 +209,57 @@ namespace Lobo.UnityRuntime
 
         private void DrawAdventureEntry(VisualElement parent)
         {
-            var card = Surface(parent, "NOWY ROZDZIAŁ  /  PRZYGODA 3D");
-            Text(card, "DWIE GODZINY PO BUŁKACH", 21, true, Gold);
+            var card=Surface(parent);
+            card.style.borderTopColor=Ice;
+            var skyline=new VisualElement{pickingMode=PickingMode.Ignore};
+            skyline.style.overflow=Overflow.Hidden;skyline.style.flexShrink=0;
+            skyline.style.backgroundColor=new Color(.067f,.137f,.196f);
+            skyline.style.marginBottom=8;
+            skyline.generateVisualContent+=ctx=>{
+                float w=skyline.contentRect.width,h=skyline.contentRect.height;
+                if(w<1 || h<1)return;
+                var pen=ctx.painter2D;
+                void RectFill(float x,float y,float a,float b,Color tint){
+                    pen.fillColor=tint;pen.BeginPath();pen.MoveTo(new Vector2(x,y));
+                    pen.LineTo(new Vector2(x+a,y));pen.LineTo(new Vector2(x+a,y+b));
+                    pen.LineTo(new Vector2(x,y+b));pen.ClosePath();pen.Fill();
+                }
+                var moon=new Vector2(w*.81f,h*.31f);
+                pen.fillColor=Gold;pen.BeginPath();pen.Arc(moon,h*.17f,0f,360f);pen.Fill();
+                var dark=new Color(.02f,.046f,.078f);
+                var dusk=new Color(.10f,.20f,.265f);
+                for(int i=0;i<10;i++){
+                    float y=h*(.34f+((i*7)%5)*.10f);
+                    RectFill(i*w*.1f,y,w*.1f+1,h-y,dusk);
+                }
+                for(int i=0;i<7;i++){
+                    float x=w*i/7f,span=w/7f;
+                    float y=h*(i==6?.29f:i==4?.47f:.62f+(i%3)*.10f);
+                    RectFill(x,y,span+1,h-y,dark);
+                    RectFill(x+span*.2f,y-4,span*.21f,4,dark);
+                    for(int j=0;j<5;j++)for(int k=0;k<8;k++){
+                        if(y+10+k*9>h || (i*3+j*13+k*7)%5>1)continue;
+                        RectFill(x+span*(.07f+.18f*j),y+6+k*9,span*.081f,3.8f,
+                            (k+i+j)%3==0?Gold:new Color(.24f,.52f,.59f));
+                    }
+                }
+                RectFill(w*.915f,h*.08f,1.5f,h*.23f,dark);
+                RectFill(w*.887f,h*.12f,w*.056f,1.5f,dark);
+            };
+            card.Add(skyline);
+            var stamp=Text(skyline,"WROCŁAW    /    21:15",13,true,Color.white);
+            stamp.style.position=Position.Absolute;stamp.style.left=10;stamp.style.top=7;
+            var title=Text(card,"Dwie godziny po bułkach",24,true,Gold);
+            parent.RegisterCallback<GeometryChangedEvent>(e=>{
+                float h=e.newRect.height;
+                skyline.style.height=h<365?56:h<510?86:146;
+                title.style.fontSize=e.newRect.width<425?21:30;
+            });
+            skyline.style.height=86;
             Text(card,
-                 "Piotr, mąż Asi, miał wrócić z zakupów dwie godziny temu. Telefon milczy. Asia i Kluska ruszają przez wrocławskie blokowisko. " +
-                "Rozmawiaj z mieszkańcami, łącz tropy i śledź zapach prowadzący do stacji nadawczej.",
+                "Piotr wyszedł po chleb. Dwie godziny później pod drzwiami leży lista zakupów. Jeszcze ciepła.",
                 14, false, _paper);
-            Text(card, "Joanna i Kluska • TPP • eksploracja • Cienie stacji • walka i uniki • osobny zapis",
+            Text(card, "TORBA  /  Tropienie, dowody i wyjścia bez walki",
                 12, true, Ice);
 
             bool ready = LoadAdventureCharacter("Joanna") != null &&
@@ -223,13 +267,14 @@ namespace Lobo.UnityRuntime
             LoboAdventureProgress saved = LoadAdventureProgress();
             if (ready)
             {
-                var start = Action(card, saved != null && !LoboAdventureRules.CampaignFinished(saved)
-                    ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", ShowAdventureIntro, true);
+                bool inProgress=saved!=null && !LoboAdventureRules.CampaignFinished(saved);
+                var start=Action(card,inProgress?"ZACZNIJ OD NOWA":"RUSZAJ Z KLUSKĄ",ShowAdventureIntro,!inProgress);
                 start.style.minHeight = 50;
                 PublishAdventureStart(card,start);
                 if (saved != null && !LoboAdventureRules.CampaignFinished(saved))
                 {
-                    var resumeButton=Action(card, saved.completed && !saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW PRZYGODĘ", () => EnterAdventure(true));
+                    var resumeButton=Action(card, saved.completed && !saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW PRZYGODĘ", () => EnterAdventure(true),true);
+                    resumeButton.PlaceBehind(start);
                     #if UNITY_WEBGL && !UNITY_EDITOR
                     resumeButton.schedule.Execute(()=>{
                         if(_screen!="adventure-menu")return;
@@ -239,7 +284,14 @@ namespace Lobo.UnityRuntime
                     #endif
                     Text(card, "Zapis: " + LoboAdventureRules.Objective(saved), 12, false, _muted);
                 }
-                var graphics=new Foldout{text="Oprawa 3D",value=false};
+                var graphics=new VisualElement();
+                var quality=AdventureAction(card,"GRAFIKA   +",()=>{
+                    bool show=graphics.style.display.value!=DisplayStyle.Flex;
+                    graphics.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
+                });
+                quality.style.marginTop=6;quality.style.minHeight=42;
+                graphics.style.display=DisplayStyle.None;
+                graphics.RegisterCallback<GeometryChangedEvent>(_=>quality.text=graphics.style.display.value==DisplayStyle.Flex?"GRAFIKA   −":"GRAFIKA   +");
                 card.Add(graphics);
                 OptionChoices(graphics,"Jakość przygody",new[]{"Niskie","Średnie","Wysokie","Ultra"},
                     Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3),
@@ -731,7 +783,7 @@ namespace Lobo.UnityRuntime
             var title=_adventureHeaderTitle=AdventureLabel(top,"LOBO / 3D",13,Gold,true);
             title.style.flexGrow=1;title.style.flexShrink=1;title.style.flexBasis=0;title.style.minWidth=0;
             title.style.whiteSpace=WhiteSpace.NoWrap;title.style.overflow=Overflow.Hidden;title.style.textOverflow=TextOverflow.Ellipsis;
-            _adventureJournalControl=AdventureAction(top,"TROPY",OpenAdventureJournal);
+            _adventureJournalControl=AdventureAction(top,"TORBA",OpenAdventureJournal);
             _adventureExitControl=AdventureAction(top,"WYJDŹ",ExitAdventure);
             LayoutAdventureHeader();PublishAdventureFrame(top,_adventureExitControl);
 
@@ -964,6 +1016,7 @@ namespace Lobo.UnityRuntime
                 else ExitAdventure();
                 return;
             }
+            if (Input.GetKeyDown(KeyCode.I)) OpenAdventureJournal();
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
             bool modal=_adventureEnding||_adventureRadioOpen;
@@ -1034,10 +1087,13 @@ namespace Lobo.UnityRuntime
                 _adventurePlayer.transform.forward * .90f -
                 _adventurePlayer.transform.right * .78f;
             // Follow an unobstructed scent only when Joanna is near the same trail.
-            float scentDistance=4.8f;
+            bool tracking=_adventureProgress.trackingList && LoboAdventureRules.CanTrackList(_adventureProgress);
+            float scentDistance=tracking?17f:4.8f;
+            bool following=false;
             foreach(var clue in _adventureClueTargets)
             {
                 if(clue==null || !clue.gameObject.activeInHierarchy)continue;
+                if(tracking&&clue.Id!="estate-scent")continue;
                 Vector3 p=clue.transform.position;
                 float d=Vector3.Distance(p,_adventurePlayer.transform.position);
                 if(d>=scentDistance)continue;
@@ -1046,12 +1102,16 @@ namespace Lobo.UnityRuntime
                 if(Physics.Linecast(from+Vector3.up*.39f,flat+Vector3.up*.39f,out var wall)
                     && wall.collider.GetComponentInParent<LoboAdventureInteractable>()!=clue)continue;
                 target=flat+(from-flat).normalized*.65f;
-                scentDistance=d;
+                if(tracking){
+                    Vector3 lead=target-_adventurePlayer.transform.position;lead.y=0;
+                    if(lead.sqrMagnitude>12.25f)target=_adventurePlayer.transform.position+lead.normalized*3.5f;
+                }
+                following=true;scentDistance=d;
             }
             Vector3 delta = target - _adventureKluska.transform.position;
             delta.y = 0;
             float distance = delta.magnitude;
-            float speed = distance > (scentDistance<4.8f?.15f:.65f) ? Mathf.Lerp(1.45f, 3.25f, Mathf.InverseLerp(1.7f, 5f, distance)) : 0f;
+            float speed = distance > (following?.15f:.65f) ? Mathf.Lerp(1.45f, 3.25f, Mathf.InverseLerp(1.7f, 5f, distance)) : 0f;
 
             if (speed > 0 && distance > .05f)
             {
@@ -1157,12 +1217,16 @@ namespace Lobo.UnityRuntime
                 float score=delta.magnitude+(1f-alignment)*1.5f;
                 if(score<bestScore){bestScore=score;best=target;}
             }
+            if(best==_adventureFocus&&best!=null&&_adventurePrompt.style.display.value==DisplayStyle.Flex)return;
             _adventureFocus=best;
             bool talk=best!=null&&_estateActors.ContainsKey(best.Id);
             _adventurePrompt.text=best!=null?(talk?best.Prompt:best.name)+(_adventureTouchMode?"":" [E]"):"";
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
-                _adventureInteractControl.text=talk?"ROZMAWIAJ":"ZBADAJ";
+                _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
+                    "estate-board"=>"POŁĄCZ TROPY","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
+                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             }
         }

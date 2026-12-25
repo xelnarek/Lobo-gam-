@@ -162,7 +162,7 @@ namespace Lobo.UnityRuntime
             {
                 bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateList);
                 if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
-                SetAdventureStatus(added?"Lista Piotra: chleb, mleko, ogórki. Ładowarka? Znowu nie. Szukaj świadków.":"Lista jest już zabezpieczona w notatniku.");
+                SetAdventureStatus(added?"Lista jest w torbie. Daj ją Klusce do powąchania albo porozmawiaj z Haliną.":"Lista jest już zabezpieczona w notatniku.");
                 return true;
             }
             if(id=="estate-scent")
@@ -171,7 +171,7 @@ namespace Lobo.UnityRuntime
                 {
                     bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateScent);
                     if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
-                    if(added){_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");}
+                    if(added){_adventureProgress.trackingList=false;_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");}
                     else SetAdventureStatus("Ten zapach jest już zapisany w notatniku.");
                 }
                 else SetAdventureStatus("Poczekaj, aż Kluska podejdzie do szala.");
@@ -220,18 +220,59 @@ namespace Lobo.UnityRuntime
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(7);panel.style.right=Length.Percent(7);
-            panel.style.top=Length.Percent(12);panel.style.bottom=Length.Percent(10);
-            panel.style.paddingLeft=panel.style.paddingRight=14;panel.style.paddingTop=panel.style.paddingBottom=12;
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(4);panel.style.right=Length.Percent(4);
+            panel.style.top=5;panel.style.bottom=5;
+            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=8;
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
-            _adventureHud.Add(panel);Text(panel,"NOTATNIK JOANNY",20,true,Gold);
-            Text(panel,"Zapisane obserwacje. Nie ma tu odpowiedzi, których jeszcze nie odkryłaś.",13,false,Ice);
+            _adventureHud.Add(panel);
+            var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;panel.Add(scroll);
-            var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
-            if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
-            for(int i=0;i<entries.Length;i++)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
-            Action(panel,"WRÓĆ DO ŚLEDZTWA",()=>{panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;},true);
-            _audio?.PlayPaperFlip();
+            void Close(){
+                panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+            }
+            void Journal(){
+                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
+                if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
+                for(int i=entries.Length-1;i>=0;i--)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
+            }
+            void Items(){
+                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                var p=_adventureProgress;
+                void Item(string name,string use){
+                    Text(scroll,name,14,true,Gold);Text(scroll,use,13,false,_paper);
+                }
+                if(p.courierStamped && (p.defeatedMask&1)==0){
+                    Item("Zwrot godziny  /  0000","Przekaż Cieniowi technika z odległości do 4 m. Musisz go widzieć.");
+                    if(NearbyRecipient(0)!=null)Action(scroll,"ZWRÓĆ TECHNIKOWI GODZINĘ",()=>{Close();HandOverProof(0);},true);
+                }else if(p.estateSecretFound && !p.courierStamped && (p.defeatedMask&1)==0)
+                    Item("Paragon 0000","Zanieś kurierowi przy placu zabaw. Kwit na jedną godzinę bez podpisu jest ważny przez zero minut.");
+                if(p.garageProof && (p.releasedMask&2)==0){
+                    bool canGive=(p.defeatedMask&2)==0;
+                    Item("Jedyna kalka  /  03",canGive?"Oddaj Strażnikowi z odległości do 4 m, żeby uniknąć walki. Mieszkańcy stracą dowód.":"Dowód dla mieszkańców bloku. Zachowaj go do finału.");
+                    if(NearbyRecipient(1)!=null)Action(scroll,"ODDAJ JEDYNĄ KALKĘ",()=>{Close();HandOverProof(1);},true);
+                }
+                if((p.estateClues&LoboAdventureRules.EstateList)!=0){
+                    Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Na odwrocie odcisk łapy. Kluska dopisała kiełbasę.");
+                    if(LoboAdventureRules.CanTrackList(p))
+                        Action(scroll,p.trackingList?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ",()=>{
+                            p.trackingList=!p.trackingList;Close();
+                            _kluskaMotion?.OneShot(p.trackingList?"eat":"wag-tail",.9f);
+                            SetAdventureStatus(p.trackingList?"Kluska szuka zapachu Piotra. Idź za nią w stronę bramy.":"Kluska wraca do nogi.");
+                            SaveAdventureProgress();
+                        },true);
+                }
+                if((p.estateClues&LoboAdventureRules.EstateReceipt)!=0)Item("Paragon z piekarni","19:04 • chleb, odbiór bocznym wyjściem.");
+                if((p.estateClues&LoboAdventureRules.EstateScent)!=0)Item("Szal Piotra","Pachnie ozonem. Kluska rozpoznała właściciela.");
+                if(p.fuseCollected&&!p.powerRestored)Item("Bezpiecznik 25 A","Zamontuj w rozdzielni stacji.");
+                if(p.cassetteCollected&&!p.radioTuned)Item("Kaseta","Odsłuchaj po ustawieniu częstotliwości nadajnika.");
+                if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
+                if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
+            }
+            var bag=AdventureAction(row,"TORBA",Items,true);bag.style.flexGrow=1;
+            var notes=AdventureAction(row,"TROPY",Journal);notes.style.flexGrow=1;
+            var close=AdventureAction(row,"WRÓĆ",Close);close.style.flexGrow=1;
+            Items();_audio?.PlayPaperFlip();
         }
 
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
@@ -249,7 +290,7 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
             panel.style.position=Position.Absolute;panel.style.left=Length.Percent(7);panel.style.right=Length.Percent(7);
-            panel.style.bottom=5;panel.style.maxHeight=Length.Percent(67);panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
+            panel.style.bottom=5;panel.style.maxHeight=Length.Percent(NH<440?88:67);panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
             _adventureHud.Add(panel);AdventureLabel(panel,speaker,16,Gold,true);
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
@@ -262,6 +303,8 @@ namespace Lobo.UnityRuntime
             {
                 int choice=i;var button=Action(content,choices[i],()=>{
                     int before=_adventureProgress.estateClues;
+                    if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
+                        witness.motion?.OneShot("wave",.75f);
                     bool finished=react(choice);
                     string response=_adventureStatus?.text??"";
                     if(!string.IsNullOrEmpty(response)){

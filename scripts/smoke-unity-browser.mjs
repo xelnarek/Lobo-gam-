@@ -75,6 +75,11 @@ try {
   await page.keyboard.press('e');
   await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-clue.png',timeout:60000});
+  await page.keyboard.press('i');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await page.screenshot({path:'/tmp/lobo-adventure-bag.png',timeout:60000});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
   await page.keyboard.down('a');
   try{await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventurePlayerX)<-3.85,{},{timeout:15000});}
   finally{await page.keyboard.up('a');}

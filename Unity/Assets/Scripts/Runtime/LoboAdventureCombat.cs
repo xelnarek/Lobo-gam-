@@ -208,6 +208,32 @@ namespace Lobo.UnityRuntime
             _dodgeDirection=move.sqrMagnitude>.01f?(_adventurePlayer.transform.rotation*new Vector3(move.x,0,move.y)).normalized:-_adventurePlayer.transform.forward;
             SetAdventureStatus("Unik!");
         }
+        private StationThreat NearbyRecipient(int index)
+        {
+            if(!LoboAdventureRules.CanRelease(_adventureProgress,index))return null;
+            foreach(var t in _threats)
+            {
+                if(t.index!=index || t.dead || t.root==null)continue;
+                var origin=_adventurePlayer.transform.position+Vector3.up;
+                var target=t.root.transform.position+Vector3.up;
+                if((target-origin).sqrMagnitude<=16f && ClearStrike(origin,target,t.root))return t;
+            }
+            return null;
+        }
+
+        private void HandOverProof(int index)
+        {
+            var t=NearbyRecipient(index);
+            if(t==null || !LoboAdventureRules.Release(_adventureProgress,index))return;
+            t.warning.SetActive(false);t.winding=false;t.controller.enabled=false;
+            t.dead=true;t.deathAt=Time.unscaledTime+2.3f;
+            t.motion?.Locomotion("walk");
+            _audio?.PlayStamp();
+            string line=index==0?"Technik: Odbiór godziny? To ja zdążę na ostatni tramwaj.":"Strażnik: Moje nadgodziny! Wiedziałem, że nie zmarłem na etacie.";
+            NightVoice(line);SetAdventureStatus(line);
+            UpdateAdventureHud();SaveAdventureProgress();
+        }
+
         private void UpdateAdventureCombat()
         {
             ActivateThreats();float now=Time.unscaledTime;
@@ -226,7 +252,21 @@ namespace Lobo.UnityRuntime
             foreach(var t in _threats)
             {
                 if(t.root==null)continue;
-                if(t.dead){if(now>=t.deathAt && t.root.activeSelf)t.root.SetActive(false);continue;}
+                if(t.dead){
+                    if(!t.root.activeSelf)continue;
+                    if(now>=t.deathAt)t.root.SetActive(false);
+                    else if((_adventureProgress.releasedMask&(1<<t.index))!=0){
+                        var dir=t.root.transform.position-_adventurePlayer.transform.position;dir.y=0;
+                        if(dir.sqrMagnitude>.001f){
+                            dir.Normalize();
+                            t.root.transform.rotation=Quaternion.Slerp(t.root.transform.rotation,Quaternion.LookRotation(dir),Time.deltaTime*6);
+                            if(!Physics.SphereCast(t.root.transform.position+Vector3.up,.32f,dir,out _,.45f))
+                                t.root.transform.position+=dir*Mathf.Min(Time.deltaTime,.10f);
+                            else t.motion?.Locomotion("idle");
+                        }
+                    }
+                    continue;
+                }
                 if(now<t.staggerUntil)continue;
                 var delta=_adventurePlayer.transform.position-t.root.transform.position;delta.y=0;
                 float dist=delta.magnitude;
