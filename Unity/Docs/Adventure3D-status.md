@@ -175,3 +175,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - 26.12: PR #76 (f567072) scalony wcześniej do Main. Zintegrowano oba zestawy zmian: nowe zadania, krasnale i grafikę #76 oraz sceny domowe i komedię #75; w UpdateEstate zachowano aktualizację obu systemów. Ponowny build i test zintegrowanej gałęzi wymagane przed publikacją.
 
 - #76: CI WebGL skompilował, lecz test ruchu po intro odnotował pozycję z=83.8856, y=2.298 zamiast okolic z=-12. Kopuła nieba ma środek z=-52 i promień 135 m (granica z=83). Collider pozostawał aktywny w klatce tworzenia CharacterController, bo Destroy jest odroczone. Wyłączono natychmiast kolizje kopuły i dekoracji przed skalowaniem; dodano asercję pozycji startowej w teście Chromium. Wymaga potwierdzenia na nowym buildzie.
+
+- Rzeczywisty build poprawki 044510b: start Asi x=0, y=0.045, z=-33.3, focus estate-list, Kluska na ziemi; kolizja nieba usunięta. Nowa asercja błędnie zakładała domyślną pozycję z=-12 sprzed inicjalizacji osiedla. Poprawiono na z=-33.3 zgodnie z InitializeEstate i faktycznym stanem.
