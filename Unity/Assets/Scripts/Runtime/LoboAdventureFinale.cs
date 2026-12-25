@@ -238,6 +238,7 @@ namespace Lobo.UnityRuntime
         private void ShowCampaignEnding()
         {
             if(!_adventureActive||!LoboAdventureRules.CampaignFinished(_adventureProgress))return;
+            if(!_adventureProgress.homeFinaleSeen&&StartHomeScene(true))return;
             _adventureModal?.RemoveFromHierarchy();_adventureRadioOpen=false;_adventureEnding=true;
             _adventureModal=new VisualElement();
             _adventureModal.style.position=Position.Absolute;_adventureModal.style.left=Length.Percent(7);_adventureModal.style.right=Length.Percent(7);

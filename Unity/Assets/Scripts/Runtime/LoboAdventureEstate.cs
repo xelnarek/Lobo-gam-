@@ -294,7 +294,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
-            if(TryWhistler(id))return true;
+            if(TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
                 if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
@@ -321,7 +321,7 @@ namespace Lobo.UnityRuntime
                 {
                     bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateScent);
                     if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
-                    if(added){_adventureProgress.trackingList=false;_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");}
+                    if(added){_adventureProgress.trackingList=false;_kluskaMotion?.OneShot("eat",1.2f);SetAdventureStatus("Kluska rozpoznaje szal Piotra i wskazuje bramę do starej stacji!");StartHomeScene(false);}
                     else SetAdventureStatus("Ten zapach jest już zapisany w notatniku.");
                 }
                 else SetAdventureStatus("Poczekaj, aż Kluska podejdzie do szala.");
@@ -536,6 +536,7 @@ namespace Lobo.UnityRuntime
 
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
         {
+            CancelAmbientConversation();
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
             if(_adventureFocus!=null&&_estateActors.ContainsKey(_adventureFocus.Id)&&_adventurePlayer!=null){
                 // Face the real witness instead of showing an unrelated wall while talking.
@@ -584,7 +585,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateAmbientSocialLife();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
