@@ -1420,7 +1420,7 @@ namespace Lobo.UnityRuntime
                 if (_remoteRoom.Phase == "lobby")
                 {
                     LoboRoomReadiness readiness = LoboRoomRules.Evaluate(
-                        _remoteRoom.Mode, _remoteRoom.Players,
+                        _remoteRoom.Mode, _remoteRoom.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }),
                         _remoteIdentity != null ? _remoteIdentity.Uid : "", _remoteRoom.HostUid);
                     var readyCard = Surface(card, "Gotowość lobby");
                     Text(readyCard,
@@ -1444,7 +1444,7 @@ namespace Lobo.UnityRuntime
                 if (isHost && _remoteRoom.Phase == "lobby")
                 {
                     LoboRoomReadiness readiness = LoboRoomRules.Evaluate(
-                        _remoteRoom.Mode, _remoteRoom.Players, _remoteIdentity.Uid, _remoteRoom.HostUid);
+                        _remoteRoom.Mode, _remoteRoom.Players.Select(p => new LoboRoomPlayer { Uid = p.Uid, IsSpectator = p.IsSpectator }), _remoteIdentity.Uid, _remoteRoom.HostUid);
                     Action(actionRow, "OTWÓRZ WSPÓLNE AKTA", StartRemoteInvestigation, true)
                         .SetEnabled(!_remoteBusy && readiness.CanStart && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
                 }
