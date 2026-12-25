@@ -933,8 +933,8 @@ namespace Lobo.UnityRuntime
             _selectedMethod = "";
             _selectedMotive = "";
             _hardcoreFailed = false;
-            _introStep = 0;
-            _introActive = _mode != "pass_play";
+            _introActive = _mode != "pass_play" && PlayerPrefs.GetInt("lobo.skipIntro",0)==0;
+            _briefingStarted=Time.unscaledTime;
             _dispatchAct = 1;
             ResetLab();
             var roles = LoboClientRules.AssignTableRoles(_seats.Count, UnityEngine.Random.Range(0, 100000));
@@ -1608,9 +1608,6 @@ namespace Lobo.UnityRuntime
         private bool _backupUsed, _extraTimeUsed;
         private int _markedStatement=-1;
         private bool NoRoundClock => _interrogationDeadline>=0 ? float.IsPositiveInfinity(_interrogationDeadline) : PlayerPrefs.GetInt("lobo.noTimer",0)==1;
-        #if UNITY_WEBGL && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void LoboPulse();
-        #endif
         private void PulseDevice()
         {
             #if UNITY_WEBGL && !UNITY_EDITOR

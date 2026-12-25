@@ -247,7 +247,9 @@ namespace Lobo.UnityRuntime
             _nightStartControl=NightButton(col,"GRAJ    /    Martwa Antena",()=>{
                 if(saved && !_night.Closed)NightGo(NightPage.Reset);else NightStart();
             },!saved||_night.Closed);
-            NightButton(col,"Tryby i scenariusze",()=>NightExit(0));
+            var archive=NightRow(col);
+            NightButton(archive,"Tryby gry",()=>NightExit(0));
+            NightButton(archive,"Scenariusze",()=>NightExit(1));
             var team=NightRow(col);
             NightButton(team,"Kampania",()=>NightExit(2));
             NightButton(team,"Multiplayer",()=>NightExit(3));

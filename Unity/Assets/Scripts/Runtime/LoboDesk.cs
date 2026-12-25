@@ -22,7 +22,6 @@ namespace Lobo.UnityRuntime
         private int _width, _height, _fileTab, _nerves;
         private int _qualityProfile;
         private int _catalogPage;
-        private int _introStep;
         private int _voteTimerPresetSeconds;
         private int _runoffRound;
         private int _sabotageUsed;
@@ -32,6 +31,7 @@ namespace Lobo.UnityRuntime
 
         private bool _ballotOpen, _nightFileHintUsed;
         private bool _introActive;
+        private float _briefingStarted;
         private bool _catalogLoaded, _catalogLoading;
         private bool _sfxEnabled = true;
         private bool _cloudArchiveOpen, _cloudArchiveLoading;
@@ -149,6 +149,21 @@ namespace Lobo.UnityRuntime
         {
             if (_fieldActive) { FieldCamera(out eye, out focus); return; }
             if (_tour) { TourCamera(out eye, out focus); return; }
+            if (_screen=="game" && _introActive && !_motionReduced)
+            {
+                float t=Time.unscaledTime-_briefingStarted;
+                float phone=Mathf.SmoothStep(0,1,t/3f);
+                float desk=Mathf.SmoothStep(0,1,(t-3)/3f);
+                float board=Mathf.SmoothStep(0,1,(t-6)/3f);
+                eye=Vector3.Lerp(new Vector3(-1.8f,3.62f,-5.1f),new Vector3(-2.44f,2.1f,-1.62f),phone);
+                focus=Vector3.Lerp(new Vector3(.18f,1.93f,.65f),new Vector3(-1.5f,1.22f,.4f),phone);
+                eye=Vector3.Lerp(eye,new Vector3(.35f,3.8f,-1.1f),desk);
+                focus=Vector3.Lerp(focus,new Vector3(0,.92f,.1f),desk);
+                eye=Vector3.Lerp(eye,new Vector3(.4f,3.25f,-2.05f),board);
+                focus=Vector3.Lerp(focus,new Vector3(0,3.35f,2.8f),board);
+                if(_office.aspect<1)eye=focus+(eye-focus)*Mathf.Min(1.7f,1/_office.aspect);
+                return;
+            }
             if (_screen == "menu")
             {
                 eye = new Vector3(-2.1f, 3.55f, -5.05f);
@@ -900,26 +915,18 @@ namespace Lobo.UnityRuntime
             var card = Surface(body);
             card.AddToClassList("lobo-intro-card");
             LoboThemePalette p = _activePalette ?? LoboThemePalettes.Get(_theme);
-            AddStamp(card, "AKT " + (_introStep + 1) + " / 3  ·  " + p.StampCode, "amber");
-
-            if (_introStep == 0)
-            {
-                Text(card, p.District.ToUpperInvariant(), 12, true, _muted);
-                Text(card, _caseData.title, 30, true, _paper);
-                Text(card, p.Tagline, 15, false, _muted);
-            }
-            else if (_introStep == 1)
-            {
-                Text(card, "ZAPIS POCZĄTKOWY", 12, true, _amber);
-                Text(card, _caseData.spark, 20, true, _paper);
-                Text(card, _caseData.narration, 15, false, _muted);
-            }
-            else
-            {
-                Text(card, "MATERIAŁ WSTĘPNY", 12, true, _amber);
-                Text(card, "Budżet śledztwa: " + LoboClientRules.StartingActionBudget + " czynności  ·  Podejrzani: " + (_caseData.suspects?.Length ?? 0) + "  ·  Dowody: " + (_caseData.evidence?.Length ?? 0), 18, true, _paper);
-                Text(card, Briefing(), 15, false, _muted);
-            }
+            AddStamp(card,"TAJNE   /   "+p.StampCode,"amber");
+            CinematicReveal(card,"briefing|"+_caseData.gameId);
+            Text(card,_caseData.title,IsCompactDevice?22:30,true,_paper);
+            Text(card,_caseData.spark,17,true,Ice);
+            string objective=_mode=="solo_action"?"Utrzymaj podejrzenia poniżej 95%. Masz jedno wezwanie osłony.":
+                _mode=="solo_interrogate"?"Zaznacz sprzeczne zeznanie i skonfrontuj je z dowodem.":
+                "Znajdź pierwszy ślad w terenie i zestaw go z zeznaniem.";
+            Text(card,objective,15,true,Gold);
+            var details=new Foldout{text="Pełna odprawa",value=false};
+            card.Add(details);
+            Text(details,_caseData.narration,15,false,_paper);
+            Text(details,Briefing(),14,false,_muted);
 
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
@@ -927,18 +934,12 @@ namespace Lobo.UnityRuntime
             row.style.marginTop = 12f;
             card.Add(row);
 
-            Action(row, _introStep < 2 ? "DALEJ  →" : "OTWÓRZ AKTA SPRAWY", () =>
-            {
-                _audio?.PlayPaperFlip();
-                if (_introStep < 2) _introStep++;
-                else _introActive = false;
+            Action(row,_mode=="solo_action"?"WEJDŹ DO AKCJI":_mode=="solo_interrogate"?"PRZEJDŹ DO PRZESŁUCHANIA":"WEJDŹ W TEREN",()=>{
+                if(!_introActive)return;
+                _introActive=false;
+                _audio?.PlayStamp();
                 if(CanEnterField())OpenFieldScene();else ShowGame();
-            }, true);
-            Action(row, "POMIŃ WSTĘP", () =>
-            {
-                _introActive = false;
-                if(CanEnterField())OpenFieldScene();else ShowGame();
-            });
+            },true);
         }
 
         private bool CanUsePrivateSabotage()

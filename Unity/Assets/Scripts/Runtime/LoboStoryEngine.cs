@@ -147,7 +147,8 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        public static File Find(string id)
+#nullable enable annotations
+        public static File? Find(string id)
         {
             switch(id)
             {
@@ -489,6 +490,7 @@ namespace Lobo.UnityRuntime
         }
     }
 
+#nullable restore annotations
     // Pure C# narrative, witness-psychology, board-analysis and finale-press engine.
     // Contains zero answer keys and never reads server solutions.
     public static class LoboStoryEngine
