@@ -30,6 +30,19 @@ namespace Lobo.UnityRuntime
         public bool ikarSolved;
         public int ikarMistakes;
         public bool trackingIkar;
+        public bool depositQuestStarted;
+        public bool depositMachineInspected;
+        public bool depositLabelFound;
+        public bool depositQuestDone;
+        public bool trackingDeposit;
+        public int depositMistakes;
+        public int depositCreditCents;
+        public bool holidayEventStarted;
+        public bool holidayCordFound;
+        public bool holidayLightsFixed;
+        public bool trackingHoliday;
+        public bool santaFound;
+        public bool santaGiftClaimed;
         public bool tomaszQuestStarted;
         public bool tomaszQuestDone;
         public bool courierStamped;
@@ -165,6 +178,8 @@ namespace Lobo.UnityRuntime
             bool active=ikar ? CanTrackIkar(p)&&!p.trackingIkar : CanTrackList(p)&&!p.trackingList;
             p.trackingList=!ikar&&active;
             p.trackingIkar=ikar&&active;
+            p.trackingDeposit=false;
+            p.trackingHoliday=false;
             return active;
         }
         public static bool SolveIkarCase(LoboAdventureProgress p,int choice)
@@ -172,6 +187,72 @@ namespace Lobo.UnityRuntime
             if(p==null || p.ikarSolved || (p.ikarClues&IkarAll)!=IkarAll)return false;
             if(choice!=0){p.ikarMistakes=Math.Min(99,p.ikarMistakes+1);return false;}
             p.ikarSolved=true;p.trackingIkar=false;return true;
+        }
+
+        // Bottle-return comedy: the deposit is awarded only after the code label is recovered
+        // and the player selects the careful, correct insertion procedure.
+        public static bool StartDepositQuest(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.depositQuestStarted || p.depositQuestDone)return false;
+            p.depositQuestStarted=true;return true;
+        }
+        public static bool InspectDepositMachine(LoboAdventureProgress p)
+        {
+            if(p==null || !p.depositQuestStarted || p.depositQuestDone || p.depositMachineInspected)return false;
+            p.depositMachineInspected=true;return true;
+        }
+        public static bool CanTrackDeposit(LoboAdventureProgress p)
+            => p!=null && p.depositQuestStarted && p.depositMachineInspected &&
+               !p.depositLabelFound && !p.depositQuestDone;
+        public static bool ToggleDepositScent(LoboAdventureProgress p)
+        {
+            if(p==null)return false;
+            bool active=CanTrackDeposit(p)&&!p.trackingDeposit;
+            p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;
+            p.trackingDeposit=active;return active;
+        }
+        public static bool RecordDepositLabel(LoboAdventureProgress p)
+        {
+            if(!CanTrackDeposit(p)||!p.trackingDeposit)return false;
+            p.depositLabelFound=true;p.trackingDeposit=false;return true;
+        }
+        public static bool CompleteDepositQuest(LoboAdventureProgress p,int choice)
+        {
+            if(p==null || p.depositQuestDone || !p.depositQuestStarted ||
+               !p.depositMachineInspected || !p.depositLabelFound)return false;
+            if(choice!=0){p.depositMistakes=Math.Min(99,p.depositMistakes+1);return false;}
+            p.depositQuestDone=true;p.depositCreditCents=50;p.trackingDeposit=false;return true;
+        }
+
+        // Seasonal courtyard event: a scent trail leads to the missing extension cord.
+        public static bool StartHolidayEvent(LoboAdventureProgress p)
+        {
+            if(p==null || !p.estateInitialized || p.holidayEventStarted || p.holidayLightsFixed)return false;
+            p.holidayEventStarted=true;return true;
+        }
+        public static bool CanTrackHoliday(LoboAdventureProgress p)
+            => p!=null && p.holidayEventStarted && !p.holidayCordFound && !p.holidayLightsFixed;
+        public static bool ToggleHolidayScent(LoboAdventureProgress p)
+        {
+            if(p==null)return false;
+            bool active=CanTrackHoliday(p)&&!p.trackingHoliday;
+            p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;
+            p.trackingHoliday=active;return active;
+        }
+        public static bool RecordHolidayCord(LoboAdventureProgress p)
+        {
+            if(!CanTrackHoliday(p)||!p.trackingHoliday)return false;
+            p.holidayCordFound=true;p.trackingHoliday=false;return true;
+        }
+        public static bool FixHolidayLights(LoboAdventureProgress p)
+        {
+            if(p==null || !p.holidayEventStarted || !p.holidayCordFound || p.holidayLightsFixed)return false;
+            p.holidayLightsFixed=true;p.trackingHoliday=false;return true;
+        }
+        public static bool FindSanta(LoboAdventureProgress p)
+        {
+            if(p==null || p.santaFound)return false;
+            p.santaFound=true;p.santaGiftClaimed=true;return true;
         }
 
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
@@ -255,6 +336,13 @@ namespace Lobo.UnityRuntime
             if((progress.ikarClues&IkarScent)!=0)entries.Add("Kluska odnalazła kopertę pod ławką. Zapach smaru i świeżego drewna.");
             if((progress.ikarClues&IkarRepair)!=0)entries.Add("Michał przyznał, że użył koperty jako prowizorycznego klina pod chwiejącą się ławkę.");
             if(progress.ikarSolved)entries.Add("Bulwar Ikara: koperta odzyskana, ławka ustabilizowana. Protokół naprawy wymaga jeszcze trzech podpisów.");
+            if(progress.depositQuestStarted)entries.Add("Butelkomat: Pan Roman nie potrafi włożyć butelki. Automat nie czyta zagiętej etykiety.");
+            if(progress.depositLabelFound)entries.Add("Butelkomat: Kluska odnalazła zagiętą etykietę z kodem EAN.");
+            if(progress.depositQuestDone)entries.Add("Butelkomat: Roman odzyskał 0,50 zł kaucji. Automat doliczył 0,80 zł opłaty za obsługę.");
+            if(progress.holidayEventStarted)entries.Add("Choinka wspólnoty: brakuje przedłużacza. Bombel żąda zatwierdzenia kabla przez komisję.");
+            if(progress.holidayCordFound)entries.Add("Choinka wspólnoty: Kluska znalazła przedłużacz przy paletach.");
+            if(progress.holidayLightsFixed)entries.Add("Choinka świeci. Komisja zatwierdziła światło, ale wniosek o prąd nadal czeka.");
+            if(progress.santaFound)entries.Add("Sekret Bulwaru Ikara: za paletami ukrywał się Święty Mikołaj. Kluska dostała prezent.");
             if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
             else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
