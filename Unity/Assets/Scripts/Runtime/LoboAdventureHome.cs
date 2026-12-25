@@ -45,7 +45,7 @@ namespace Lobo.UnityRuntime
         private void HomeCaption(string text,Vector3 position,float scale,Color color)
         {
             var go=new GameObject("Dom / napis");go.transform.SetParent(_homeStage.transform,false);go.transform.localPosition=position;
-            go.transform.localRotation=Quaternion.Euler(0,180,0);
+            go.transform.localRotation=Quaternion.identity;
             var label=go.AddComponent<TextMesh>();label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             go.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;label.text=text;label.color=color;label.fontSize=44;
             label.characterSize=scale;label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
@@ -60,8 +60,8 @@ namespace Lobo.UnityRuntime
             var wood=new Color(.37f,.23f,.13f);var cream=new Color(.80f,.73f,.57f);var sage=new Color(.25f,.37f,.30f);
             var dark=new Color(.08f,.095f,.105f);var brass=new Color(.64f,.43f,.19f);var milk=new Color(.87f,.83f,.72f);
             var tile=new Color(.36f,.42f,.39f);var burgundy=new Color(.34f,.09f,.12f);
-            HomePart("Podłoga / parkiet",new Vector3(0,-.08f,0),new Vector3(7,.16f,5.6f),wood);
-            for(int i=0;i<17;i++)HomePart("Fuga parkietu",new Vector3(-3.2f+i*.4f,.004f,0),new Vector3(.012f,.008f,5.45f),new Color(.23f,.14f,.085f));
+            HomePart("Podłoga / parkiet",new Vector3(0,-.08f,-1.7f),new Vector3(7,.16f,9f),wood);
+            for(int i=0;i<17;i++)HomePart("Fuga parkietu",new Vector3(-3.2f+i*.4f,.004f,-1.7f),new Vector3(.012f,.008f,8.85f),new Color(.23f,.14f,.085f));
             HomePart("Ściana / tynk",new Vector3(0,1.5f,2.7f),new Vector3(7,3,.18f),cream);
             HomePart("Ściana / prawa",new Vector3(3.43f,1.5f,0),new Vector3(.16f,3,5.4f),sage);
             HomePart("Listwa przy ścianie",new Vector3(0,.1f,2.56f),new Vector3(7,.2f,.09f),wood);
@@ -108,7 +108,7 @@ namespace Lobo.UnityRuntime
             HomePart("Dywan",new Vector3(0,.012f,-1.62f),new Vector3(2.65f,.022f,1.15f),sage);
             HomePart("Ramka / obraz",new Vector3(1.55f,1.91f,2.49f),new Vector3(.76f,.58f,.05f),wood);
             HomePart("Obraz / papier",new Vector3(1.55f,1.91f,2.455f),new Vector3(.66f,.49f,.018f),milk);
-            HomeCaption("DOM / WROCŁAW",new Vector3(1.55f,1.91f,2.43f),.055f,dark);
+            HomeCaption("DOM / WROCŁAW",new Vector3(1.55f,1.91f,2.43f),.025f,dark);
             HomePart("Lampka wisząca / klosz",new Vector3(-.25f,2.66f,-.05f),new Vector3(.50f,.20f,.50f),new Color(.76f,.54f,.25f),PrimitiveType.Cylinder);
             HomeLamp("Dom / ciepłe światło",new Vector3(-.25f,2.35f,-.05f),new Color(1f,.77f,.46f),3.6f,7f);
             HomeLamp("Dom / niebieskie światło okna",new Vector3(-1.6f,1.9f,2.12f),new Color(.39f,.66f,1f),1.25f,5.2f);
@@ -172,6 +172,14 @@ namespace Lobo.UnityRuntime
                 case 1:if(_shot==Interlude.HomeFinale){eye=new Vector3(-.32f,1.59f,-.95f);look=_homeAsia.localPosition+Vector3.up*1.40f;}else{eye=new Vector3(2.10f,1.62f,-.77f);look=_homePiotr.localPosition+Vector3.up*1.48f;}lens=44;break;
                 case 2:eye=new Vector3(-2.48f,1.21f,-1.70f);look=_shot==Interlude.HomeFinale?_homeDog.localPosition+Vector3.up*.39f:new Vector3(.55f,1.10f,1.95f);lens=42;break;
                 default:eye=new Vector3(-.42f,2.06f,-3.06f);look=new Vector3(-.25f,1.08f,.42f);lens=54;break;
+            }
+            // Unity FOV is vertical: on a tall screen a landscape two-shot crops both actors.
+            // Dolly back for wide shots and preserve a 39-degree horizontal field with a fitted lens.
+            float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
+            if(aspect<.92f&&(beat==0||beat==3)){
+                eye=beat==0?new Vector3(.35f,2.22f,-5.75f):new Vector3(-.25f,2.20f,-5.35f);
+                look=beat==0?new Vector3(.35f,1.12f,.72f):new Vector3(-.15f,1.10f,.6f);
+                lens=Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(19.5f*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,55f,89f);
             }
             eye+=new Vector3(t*.16f,0,t*.12f);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
