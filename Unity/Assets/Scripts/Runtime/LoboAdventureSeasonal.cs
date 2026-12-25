@@ -17,7 +17,7 @@ namespace Lobo.UnityRuntime
         private GameObject _holidayCordTarget;
         private Light _holidayTreeLight;
         private readonly List<Renderer> _holidayBulbs = new List<Renderer>();
-        private bool _seasonalSetBuilt;
+        private GameObject _seasonalBuiltForRoot;
 
         private GameObject SeasonalPart(string name, Vector3 position, Vector3 scale,
             Color color, PrimitiveType shape = PrimitiveType.Cube)
@@ -32,8 +32,9 @@ namespace Lobo.UnityRuntime
 
         private void BuildSeasonalSet()
         {
-            if (_seasonalSetBuilt || _adventureRoot == null || _adventureProgress == null) return;
-            _seasonalSetBuilt = true;
+            if (_adventureRoot == null || _adventureProgress == null || _seasonalBuiltForRoot == _adventureRoot) return;
+            _seasonalBuiltForRoot = _adventureRoot;
+            _holidayBulbs.Clear();
 
             // Bottle-return machine: a proper metal cabinet, illuminated status panel and
             // a narrow slot that is visibly smaller than Roman's bottle and his patience.
@@ -62,8 +63,8 @@ namespace Lobo.UnityRuntime
             var painted = EstateMaterial(machinePaint);
             painted.SetFloat("_Metallic",.64f);
             painted.SetFloat("_Glossiness",.58f);
-            Texture2D machineTexture = Resources.Load<Texture2D>("Art/Office/plaster");
-            if (machineTexture == null) machineTexture = CreateAdventureTexture(LoboTextures.CreateConcrete(128));
+            Texture2D machineTexture = Resources.Load<Texture2D>("AdventureMaterials/enamel");
+            if (machineTexture == null) machineTexture = CreateAdventureTexture(LoboTextures.CreateWornEnamel(192));
             if (machineTexture != null) {
                 painted.mainTexture = machineTexture;
                 painted.mainTextureScale = new Vector2(1.3f,2.1f);
@@ -133,6 +134,12 @@ namespace Lobo.UnityRuntime
             Vector3 tree = new Vector3(11.9f,0,-65.2f);
             Color evergreen = new Color(.055f,.23f,.13f);
             Color trunk = new Color(.26f,.16f,.09f);
+            Color frostColor=new Color(.70f,.77f,.79f);
+            var frost=SeasonalPart("Bulwar Ikara / szron przy choince",new Vector3(11.25f,.025f,-64.25f),
+                new Vector3(2.4f,.035f,1.8f),frostColor);
+            var frostMaterial=EstateMaterial(frostColor);
+            frostMaterial.mainTexture=CreateAdventureTexture(LoboTextures.CreateFrost(128));
+            frostMaterial.mainTextureScale=new Vector2(2.4f,1.8f);
             SeasonalPart("Choinka / pień",tree+Vector3.up*.62f,new Vector3(.22f,1.25f,.22f),trunk,PrimitiveType.Cylinder);
             for(int i=0;i<3;i++) {
                 float y=.75f+i*.53f;
