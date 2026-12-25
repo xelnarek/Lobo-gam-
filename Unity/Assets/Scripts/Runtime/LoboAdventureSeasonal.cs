@@ -27,7 +27,7 @@ namespace Lobo.UnityRuntime
 
         private void SeasonalSign(string text, Vector3 position, float size, float facing = 0f)
         {
-            EstateSign(text, position, size, facing);
+            EstateSign(text, position, size, facing, true);
         }
 
         private void BuildSeasonalSet()
@@ -56,7 +56,7 @@ namespace Lobo.UnityRuntime
             SeasonalPart("Butelkomat / przycisk",new Vector3(-14.86f,1.43f,-58.53f),new Vector3(.10f,.10f,.05f),new Color(.80f,.17f,.08f),PrimitiveType.Sphere);
             _depositLed = AddSeasonalPointLight(new Vector3(-15.25f,1.98f,-58.36f),red,.25f,2.4f);
             SeasonalSign("ZWROT OPAKOWAŃ  /  SYSTEM 7B",new Vector3(-15.25f,2.42f,-58.55f),.075f,180);
-            SeasonalSign("WŁÓŻ BUTELKĘ Dnem DO PRZODU",new Vector3(-15.25f,.48f,-58.55f),.055f,180);
+            SeasonalSign("WŁÓŻ BUTELKĘ DNEM DO PRZODU",new Vector3(-15.25f,.48f,-58.55f),.055f,180);
 
             // Reuse the bundled plaster texture as worn painted metal and real paper texture
             // for the fallen barcode label. No external URL or missing asset can break startup.
@@ -100,7 +100,7 @@ namespace Lobo.UnityRuntime
             _depositLabelTarget.SetActive(_adventureProgress.depositQuestStarted &&
                 _adventureProgress.depositMachineInspected && !_adventureProgress.depositLabelFound);
             _adventureClueTargets.Add(_depositLabelTarget.GetComponent<LoboAdventureInteractable>());
-            SeasonalSign("PUNKT ZWROTU  /  PARAGON NIE JEST BUTELKĄ",new Vector3(-15.25f,2.54f,-58.55f),.055f,180);
+            SeasonalSign("PUNKT ZWROTU  /  PARAGON NIE JEST BUTELKĄ",new Vector3(-15.25f,2.68f,-58.55f),.055f,180);
 
             var spareBin = LoadAdventureCharacter("TrashBin");
             if (spareBin != null) {

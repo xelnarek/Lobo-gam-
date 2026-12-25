@@ -11,6 +11,8 @@ namespace Lobo.UnityRuntime
         private readonly List<Material> _adventureMenuMaterials=new List<Material>();
         private readonly List<Texture2D> _adventureMenuTextures=new List<Texture2D>();
         private bool _adventureMenuCameraCaptured;
+        private Light _adventureMenuNeonLight;
+        private Light _adventureMenuTorchLight;
         private Vector3 _adventureMenuOldCameraPosition;
         private Quaternion _adventureMenuOldCameraRotation;
         private float _adventureMenuOldFov,_adventureMenuOldNear,_adventureMenuOldFar;
@@ -94,12 +96,18 @@ namespace Lobo.UnityRuntime
             var rust=AdventureMenuMaterial("rdza",new Color(.30f,.13f,.075f),.34f,.28f);
             var brick=AdventureMenuMaterial("tynk po zimie",new Color(.52f,.45f,.34f));
             var pavers=AdventureMenuMaterial("płyty chodnikowe",new Color(.72f,.75f,.72f));
-            AdventureMenuSurface(asphalt,AdventureMenuTexture(LoboTextures.CreateConcrete(256)),new Vector2(18,16),.14f,.12f);
-            AdventureMenuSurface(plaster,AdventureMenuTexture(LoboTextures.CreateConcrete(256)),new Vector2(9,6),.04f,.18f);
+            AdventureMenuSurface(asphalt,AdventureMenuTexture(LoboTextures.CreateWetAsphalt(256)),new Vector2(14,14),.24f,.38f);
+            AdventureMenuSurface(plaster,AdventureMenuTexture(LoboTextures.CreatePanelBlock(256)),new Vector2(6,4),.04f,.18f);
             AdventureMenuSurface(concrete,AdventureMenuTexture(LoboTextures.CreateParkPavers(192)),new Vector2(9,5),.05f,.16f);
             AdventureMenuSurface(dark,AdventureMenuTexture(LoboTextures.CreateWornEnamel(192)),new Vector2(3,2),.34f,.31f);
-            AdventureMenuSurface(paper,AdventureMenuTexture(LoboTextures.CreatePaper(160)),Vector2.one,.02f,.12f);
-            AdventureMenuSurface(metal,AdventureMenuTexture(LoboTextures.CreateFrost(128)),new Vector2(2,2),.72f,.4f);
+            AdventureMenuSurface(paper,AdventureMenuTexture(LoboTextures.CreateNoticeBoardCollage(256)),Vector2.one,.02f,.12f);
+            AdventureMenuSurface(metal,AdventureMenuTexture(LoboTextures.CreateCorrugatedMetal(192)),new Vector2(2,2),.72f,.4f);
+            AdventureMenuSurface(brick,AdventureMenuTexture(LoboTextures.CreateBrickWall(256)),new Vector2(4,2),.05f,.14f);
+            AdventureMenuSurface(glass,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,false,0)),Vector2.one,.45f,.72f);
+            AdventureMenuSurface(warm,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,true,1)),Vector2.one,.05f,.30f);
+            warm.EnableKeyword("_EMISSION");warm.SetColor("_EmissionColor",new Color(1f,.66f,.28f)*.85f);
+            // Dramatic Wrocław twilight sky dome + moon + stars + Sky Tower silhouette!
+            BuildWroclawSkyDome(root,new Vector3(0,0,0),120f,true);
 
             AdventureMenuBlock(root,"Plac / asfalt",new Vector3(0,-.22f,0),new Vector3(44,.42f,42),asphalt);
             AdventureMenuBlock(root,"Chodnik przed blokiem",new Vector3(0,.015f,-7.2f),new Vector3(42,.08f,5.5f),concrete);
@@ -186,6 +194,33 @@ namespace Lobo.UnityRuntime
             }
             AdventureMenuBlock(root,"Samochód / karoseria",new Vector3(-10.2f,.63f,-14.5f),new Vector3(3.4f,.72f,1.5f),metal);
             AdventureMenuBlock(root,"Samochód / dach",new Vector3(-10.2f,1.20f,-14.5f),new Vector3(1.8f,.45f,1.30f),glass);
+            var headMat=AdventureMenuMaterial("reflektory",new Color(1f,.90f,.66f),0f,.6f);
+            headMat.EnableKeyword("_EMISSION");headMat.SetColor("_EmissionColor",new Color(1f,.88f,.58f)*2.1f);
+            var tailMat=AdventureMenuMaterial("tylne światła",new Color(.95f,.14f,.09f),0f,.6f);
+            tailMat.EnableKeyword("_EMISSION");tailMat.SetColor("_EmissionColor",new Color(.95f,.14f,.09f)*1.8f);
+            for(int z=-1;z<=1;z+=2){
+                AdventureMenuBlock(root,"Reflektor",new Vector3(-8.48f,.66f,-14.5f+z*.48f),new Vector3(.08f,.18f,.26f),headMat);
+                AdventureMenuBlock(root,"Światło tylne",new Vector3(-11.92f,.66f,-14.5f+z*.48f),new Vector3(.08f,.16f,.24f),tailMat);
+            }
+            var menuHeadlight=new GameObject("Menu / reflektory auta");
+            menuHeadlight.transform.SetParent(root,false);menuHeadlight.transform.localPosition=new Vector3(-8.2f,.72f,-14.5f);
+            var mhl=menuHeadlight.AddComponent<Light>();mhl.type=LightType.Point;mhl.color=new Color(1f,.86f,.58f);mhl.intensity=2.1f;mhl.range=10f;mhl.shadows=LightShadows.None;
+            // Warm overhead string lights & glowing puddle reflections for depth!
+            var stringBulb=AdventureMenuMaterial("girlanda",new Color(1f,.78f,.38f),0f,.5f);
+            stringBulb.EnableKeyword("_EMISSION");stringBulb.SetColor("_EmissionColor",new Color(1f,.74f,.30f)*1.9f);
+            for(int i=0;i<11;i++){
+                float t=i/10f;
+                float x=Mathf.Lerp(-12.2f,10.2f,t);
+                float y=5.4f-Mathf.Sin(t*Mathf.PI)*.75f;
+                var bulb=GameObject.CreatePrimitive(PrimitiveType.Sphere);bulb.name="Girlanda";
+                bulb.transform.SetParent(root,false);bulb.transform.localPosition=new Vector3(x,y,-3.6f);
+                bulb.transform.localScale=Vector3.one*.19f;bulb.GetComponent<Renderer>().sharedMaterial=stringBulb;
+                Destroy(bulb.GetComponent<Collider>());
+            }
+            var puddleMat=AdventureMenuMaterial("kałuża",new Color(.06f,.11f,.16f),.72f,.94f);
+            var mp=GameObject.CreatePrimitive(PrimitiveType.Cylinder);mp.name="Menu / kałuża";
+            mp.transform.SetParent(root,false);mp.transform.localPosition=new Vector3(1.5f,.015f,-6.5f);
+            mp.transform.localScale=new Vector3(4.5f,.015f,2.6f);mp.GetComponent<Renderer>().sharedMaterial=puddleMat;Destroy(mp.GetComponent<Collider>());
             for(int side=-1;side<=1;side+=2)
             for(int z=-1;z<=1;z+=2)
             {
@@ -232,12 +267,28 @@ namespace Lobo.UnityRuntime
             var nightLight=new GameObject("Menu / światło latarni");
             nightLight.transform.SetParent(root,false);nightLight.transform.localPosition=new Vector3(5.3f,3.5f,-2.5f);
             var point=nightLight.AddComponent<Light>();point.type=LightType.Point;
-            point.color=new Color(1f,.68f,.39f);point.intensity=2.2f;point.range=13f;
+            point.color=new Color(1f,.68f,.39f);point.intensity=2.8f;point.range=18f;
             point.shadows=LightShadows.None;
+            // Subtle volumetric glow cone & cool twilight fill for non-flat 3D separation
+            var coneMat=AdventureMenuMaterial("stożek latarni",new Color(1f,.76f,.42f,.10f));
+            var coneShader=Shader.Find("Sprites/Default")??Shader.Find("Unlit/Color");
+            if(coneShader!=null)coneMat.shader=coneShader;
+            var cone=GameObject.CreatePrimitive(PrimitiveType.Cylinder);cone.name="Menu / stożek";
+            cone.transform.SetParent(root,false);cone.transform.localPosition=new Vector3(5.3f,1.85f,-2.5f);
+            cone.transform.localScale=new Vector3(3.1f,1.85f,3.1f);cone.GetComponent<Renderer>().sharedMaterial=coneMat;
+            Destroy(cone.GetComponent<Collider>());
+            var coolFill=new GameObject("Menu / niebieski kontur");
+            coolFill.transform.SetParent(root,false);coolFill.transform.localPosition=new Vector3(-8.5f,6.2f,-8.0f);
+            _adventureMenuNeonLight=coolFill.AddComponent<Light>();_adventureMenuNeonLight.type=LightType.Point;
+            _adventureMenuNeonLight.color=new Color(.34f,.66f,1f);_adventureMenuNeonLight.intensity=1.9f;_adventureMenuNeonLight.range=24f;_adventureMenuNeonLight.shadows=LightShadows.None;
+            var heroSpot=new GameObject("Menu / światło Joanny");
+            heroSpot.transform.SetParent(root,false);heroSpot.transform.localPosition=new Vector3(-2.4f,2.6f,-4.2f);
+            _adventureMenuTorchLight=heroSpot.AddComponent<Light>();_adventureMenuTorchLight.type=LightType.Point;
+            _adventureMenuTorchLight.color=new Color(1f,.84f,.58f);_adventureMenuTorchLight.intensity=1.6f;_adventureMenuTorchLight.range=9f;_adventureMenuTorchLight.shadows=LightShadows.None;
 
-            _office.fieldOfView=53f;_office.nearClipPlane=.1f;_office.farClipPlane=180f;
+            _office.fieldOfView=54f;_office.nearClipPlane=.1f;_office.farClipPlane=220f;
             _office.clearFlags=CameraClearFlags.SolidColor;
-            _office.backgroundColor=new Color(.025f,.045f,.06f);
+            _office.backgroundColor=new Color(.035f,.055f,.11f);
             UpdateAdventureMenuScene();
         }
 
@@ -245,17 +296,23 @@ namespace Lobo.UnityRuntime
         {
             if(_adventureMenuScene==null||_office==null)return;
             float t=_motionReduced?0:Time.unscaledTime;
+            // Gentle mouse/pointer parallax layered onto the cinematic street orbit!
+            float px=_motionReduced?0:Mathf.Clamp((Input.mousePosition.x/Mathf.Max(1,Screen.width)-.5f)*2f,-1f,1f);
+            float py=_motionReduced?0:Mathf.Clamp((Input.mousePosition.y/Mathf.Max(1,Screen.height)-.5f)*2f,-1f,1f);
             Vector3 origin=_adventureMenuScene.transform.position;
-            Vector3 eye=origin+new Vector3(15.1f+Mathf.Sin(t*.105f)*1.05f,6.6f+Mathf.Sin(t*.17f)*.18f,-16.7f);
-            Vector3 focus=origin+new Vector3(-.9f,2.45f,2.4f);
+            Vector3 eye=origin+new Vector3(13.8f+Mathf.Sin(t*.16f)*2.4f+px*1.3f,5.9f+Mathf.Sin(t*.23f)*.35f+py*.55f,-15.8f+Mathf.Cos(t*.13f)*1.1f);
+            Vector3 focus=origin+new Vector3(-1.4f+px*.55f,2.55f+py*.25f,2.2f);
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
+            if(_adventureMenuNeonLight!=null)_adventureMenuNeonLight.intensity=_motionReduced?1.9f:1.65f+.35f*Mathf.Sin(t*.9f);
+            if(_adventureMenuTorchLight!=null)_adventureMenuTorchLight.intensity=_motionReduced?1.6f:1.45f+.28f*Mathf.Sin(t*2.1f);
         }
 
         private void ClearAdventureMenuScene()
         {
             if(_adventureMenuScene!=null)Destroy(_adventureMenuScene);
-            _adventureMenuScene=null;
+            _adventureMenuScene=null;_adventureMenuNeonLight=_adventureMenuTorchLight=null;
+            _skyDomes.Clear();
             foreach(var material in _adventureMenuMaterials)if(material!=null)Destroy(material);
             _adventureMenuMaterials.Clear();
             foreach(var texture in _adventureMenuTextures)if(texture!=null)Destroy(texture);

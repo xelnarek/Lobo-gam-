@@ -136,7 +136,7 @@ namespace Lobo.UnityRuntime
                     _adventureCreateBlock("Bulwar Ikara / okno",new Vector3(side*18.45f,1.5f+level*1.85f,z),new Vector3(.06f,.8f,1.5f),((level+bay+side)%4==0)?warm:glass,false);
                 }
             }
-            EstateSign("BULWAR IKARA",new Vector3(0,2.3f,-38.2f),.16f,180);
+            EstateSign("BULWAR IKARA",new Vector3(0,2.3f,-38.2f),.16f,0f,true);
             var bench=LoadAdventureCharacter("ParkBench");
             if(bench!=null)for(int side=-1;side<=1;side+=2){
                 var go=SpawnAdventureModel(bench,_adventureRoot.transform,"Bulwar Ikara / ławka",.85f);
@@ -162,11 +162,11 @@ namespace Lobo.UnityRuntime
             // Detached low retail volume separates human-scale storefront from 28m residential slabs.
             _adventureCreateBlock("Sklep / pawilon",new Vector3(6.8f,1.65f,-27.6f),new Vector3(3.7f,3.3f,4.0f),cream);
             _adventureCreateBlock("Sklep / czerwony pas",new Vector3(6.8f,2.78f,-29.65f),new Vector3(3.7f,.65f,.14f),red,false);
-            EstateSign("BIEDRONKA",new Vector3(6.8f,2.78f,-29.74f),.22f,180);
+            EstateSign("BIEDRONKA",new Vector3(6.8f,2.78f,-29.74f),.22f,0f,true);
             _adventureCreateBlock("Sklep / witryna",new Vector3(7.25f,1.46f,-29.67f),new Vector3(2.2f,1.55f,.08f),glass,false);
             _adventureCreateBlock("Sklep / szyba wejścia",new Vector3(5.6f,1.17f,-29.67f),new Vector3(.95f,2.25f,.10f),glass,false);
             _adventureCreateBlock("Sklep / próg",new Vector3(5.6f,.06f,-30.05f),new Vector3(1.3f,.12f,.75f),new Color(.40f,.38f,.37f),false);
-            EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f,180);
+            EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f,0f,true);
         }
 
         // A separate optional investigation: a full three-person clue chain and

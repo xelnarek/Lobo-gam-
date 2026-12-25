@@ -56,6 +56,7 @@ namespace Lobo.UnityRuntime
                     bench.transform.localRotation=Quaternion.Euler(0,side*90,0);
                 }
                 DressFinaleOffice();
+                BuildRichOfficeDressing(_adventureRoot.transform);
                 AddAdventureLight(new Vector3(-2.2f,3.25f,32),new Color(.87f,.95f,1),1.65f,10);
                 AddAdventureLight(new Vector3(2.2f,3.25f,42),new Color(1,.85f,.65f),1.8f,10);
                 var plaster=Resources.Load<Texture2D>("Art/Office/plaster");

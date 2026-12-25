@@ -265,34 +265,69 @@ namespace Lobo.UnityRuntime
         private void DrawAdventureEntry(VisualElement parent)
         {
             var hero=Surface(parent);
-            StyleAdventurePanel(hero,new Color(.024f,.043f,.060f,.90f),Gold);
-            hero.style.paddingLeft=hero.style.paddingRight=10;hero.style.paddingTop=hero.style.paddingBottom=10;
+            // Layered beveled glassmorphic neo-noir dossier so the living 3D Bulwar Ikara diorama shines through!
+            StyleAdventurePanel(hero,new Color(.018f,.034f,.052f,.84f),Gold);
+            hero.style.borderLeftWidth=3;hero.style.borderLeftColor=new Color(.96f,.72f,.30f,.90f);
+            hero.style.borderBottomWidth=4;hero.style.borderBottomColor=new Color(.008f,.015f,.024f,.98f);
+            hero.style.paddingLeft=hero.style.paddingRight=12;hero.style.paddingTop=hero.style.paddingBottom=12;
             hero.style.marginBottom=8;
+            // Decorative 3D corner highlight strips
+            var topGlow=new VisualElement{pickingMode=PickingMode.Ignore};
+            topGlow.style.position=Position.Absolute;topGlow.style.left=10;topGlow.style.right=10;topGlow.style.top=0;topGlow.style.height=2;
+            topGlow.style.backgroundColor=new Color(1f,.85f,.52f,.55f);hero.Add(topGlow);
+
             var layout=new VisualElement();layout.style.flexDirection=FlexDirection.Column;hero.Add(layout);
             var art=new VisualElement();art.style.height=154;art.style.flexShrink=0;
             art.style.backgroundColor=new Color(.065f,.115f,.15f);
-            art.style.borderTopLeftRadius=art.style.borderTopRightRadius=art.style.borderBottomLeftRadius=art.style.borderBottomRightRadius=8;
+            art.style.borderTopLeftRadius=art.style.borderTopRightRadius=art.style.borderBottomLeftRadius=art.style.borderBottomRightRadius=9;
+            art.style.borderTopWidth=1;art.style.borderBottomWidth=2;art.style.borderTopColor=new Color(1f,.84f,.52f,.45f);art.style.borderBottomColor=new Color(.01f,.02f,.03f,.95f);
             art.style.overflow=Overflow.Hidden;layout.Add(art);
             var poster=Resources.Load<Texture2D>("Art/adventure_menu_poster");
             if(poster!=null){var cover=new Image{image=poster,scaleMode=ScaleMode.ScaleAndCrop,pickingMode=PickingMode.Ignore};cover.style.flexGrow=1;art.Add(cover);}
-            var stamp=new Label("●  WROCŁAW  /  21:15"){pickingMode=PickingMode.Ignore};
-            stamp.style.position=Position.Absolute;stamp.style.left=8;stamp.style.top=8;stamp.style.paddingLeft=stamp.style.paddingRight=7;
-            stamp.style.paddingTop=stamp.style.paddingBottom=4;stamp.style.backgroundColor=new Color(.032f,.058f,.078f,.94f);
+            var stamp=new Label("●  WROCŁAW  /  21:15  •  LIVE 3D"){pickingMode=PickingMode.Ignore};
+            stamp.style.position=Position.Absolute;stamp.style.left=8;stamp.style.top=8;stamp.style.paddingLeft=stamp.style.paddingRight=8;
+            stamp.style.paddingTop=stamp.style.paddingBottom=4;stamp.style.backgroundColor=new Color(.025f,.048f,.072f,.92f);
+            stamp.style.borderLeftWidth=2;stamp.style.borderLeftColor=Gold;
+            stamp.style.borderTopLeftRadius=stamp.style.borderTopRightRadius=stamp.style.borderBottomLeftRadius=stamp.style.borderBottomRightRadius=5;
             stamp.style.color=Gold;stamp.style.fontSize=11;stamp.style.unityFontStyleAndWeight=FontStyle.Bold;art.Add(stamp);
             stamp.schedule.Execute(()=>{if(stamp.panel!=null)stamp.style.opacity=_motionReduced?1f:.82f+.18f*Mathf.Sin(Time.unscaledTime*2.7f);}).Every(80);
             var controls=new VisualElement();controls.style.flexGrow=1;controls.style.minWidth=0;controls.style.paddingTop=8;layout.Add(controls);
+            var eyebrow=Text(controls,"BULWAR IKARA  •  PRZYGODA 3D",10,true,Ice);eyebrow.style.marginBottom=1;
             var title=Text(controls,"Dwie godziny po bułkach",25,true,Gold);title.style.marginBottom=3;
             Text(controls,"Piotr miał wyskoczyć po pieczywo. Telefon milczy. Czas wypuścić Kluskę na trop.",13,false,_paper);
+
+            // Live save stats ribbon right in the 3D menu
+            LoboAdventureProgress saved=LoadAdventureProgress();
+            var statsRow=new VisualElement();statsRow.style.flexDirection=FlexDirection.Row;statsRow.style.flexWrap=Wrap.Wrap;statsRow.style.marginBottom=6;statsRow.style.marginTop=2;controls.Add(statsRow);
+            void StatPill(string label,string val){
+                var pill=new VisualElement{pickingMode=PickingMode.Ignore};
+                pill.style.paddingLeft=pill.style.paddingRight=7;pill.style.paddingTop=pill.style.paddingBottom=3;
+                pill.style.marginRight=5;pill.style.marginBottom=3;
+                StyleAdventurePanel(pill,new Color(.045f,.085f,.115f,.92f),new Color(.34f,.58f,.68f));
+                AdventureLabel(pill,label+": "+val,10,Ice,true);
+                statsRow.Add(pill);
+            }
+            if(saved!=null){
+                int mainClues=0;for(int b=0;b<5;b++)if((saved.estateClues&(1<<b))!=0)mainClues++;
+                StatPill("TROPY",mainClues+"/5");
+                StatPill("ZADANIA",LoboAdventureRules.TotalSideQuestsDone(saved)+"/9");
+                StatPill("KRASNALE",LoboAdventureRules.TotalDwarvesFound(saved)+"/4");
+                StatPill("NOTATKI",LoboAdventureRules.TotalDiscoveries(saved)+"/6");
+            }else{
+                StatPill("SCENA","BULWAR IKARA 3D");
+                StatPill("ZADANIA","9 POBOCZNYCH");
+                StatPill("KRASNALE","4 UKRYTE");
+            }
+
             layout.RegisterCallback<GeometryChangedEvent>(e=>{
                 float w=e.newRect.width;if(w<10)return;bool wide=w>=590;
                 layout.style.flexDirection=wide?FlexDirection.Row:FlexDirection.Column;
-                art.style.width=wide?Length.Percent(44):Length.Percent(100);
-                art.style.height=wide?Mathf.Clamp(w*.24f,126,180):Mathf.Clamp(w*.445f,120,190);
-                controls.style.paddingLeft=wide?12:0;controls.style.paddingTop=wide?0:8;
+                art.style.width=wide?Length.Percent(42):Length.Percent(100);
+                art.style.height=wide?Mathf.Clamp(w*.26f,138,195):Mathf.Clamp(w*.445f,120,190);
+                controls.style.paddingLeft=wide?14:0;controls.style.paddingTop=wide?0:8;
                 title.style.fontSize=wide?27:23;
             });
             bool ready=LoadAdventureCharacter("Joanna")!=null && LoadAdventureCharacter("Kluska")!=null;
-            LoboAdventureProgress saved=LoadAdventureProgress();
             if(ready){
                 bool inProgress=saved!=null&&!LoboAdventureRules.CampaignFinished(saved);
                 if(inProgress){
@@ -318,6 +353,12 @@ namespace Lobo.UnityRuntime
                 NightVoice(show&&NarrationAllowed()?LoboAdventureRules.FieldMenuLine:"");
             },false,"microphone");
             trailer.style.flexGrow=1;trailer.style.flexBasis=0;trailer.style.marginRight=4;
+            var previewBtn=FieldMenuButton(tools,"SCENA 3D",()=>{
+                bool hide=layout.style.display.value!=DisplayStyle.None;
+                layout.style.display=hide?DisplayStyle.None:DisplayStyle.Flex;
+                hero.style.backgroundColor=hide?new Color(.018f,.034f,.052f,.35f):new Color(.018f,.034f,.052f,.84f);
+            },false,"map");
+            previewBtn.style.flexGrow=1;previewBtn.style.flexBasis=0;previewBtn.style.marginRight=4;
             var optionsPanel=new VisualElement();optionsPanel.style.display=DisplayStyle.None;
             optionsPanel.style.paddingLeft=optionsPanel.style.paddingRight=10;optionsPanel.style.paddingTop=optionsPanel.style.paddingBottom=8;
             Button options=null;
@@ -326,7 +367,7 @@ namespace Lobo.UnityRuntime
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
                 if(options!=null)options.text=show?"OPCJE  -":"OPCJE  +";
             },false,"settings");options.style.flexGrow=1;options.style.flexBasis=0;
-            StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.97f),Ice);parent.Add(optionsPanel);
+            StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.95f),Ice);parent.Add(optionsPanel);
 
             OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Telefon automatycznie ogranicza najwyższe ustawienia.");
             OptionChoices(optionsPanel,"Jakość grafiki",new[]{"Niska","Średnia","Wysoka","Ultra"},
@@ -959,6 +1000,7 @@ namespace Lobo.UnityRuntime
             actions.style.width=Length.Percent(100);actions.style.maxWidth=360;
             promptPanel.Add(actions);
             _adventureInteractControl=AdventureAction(actions,"ZBADAJ",TryAdventureInteract,true);
+            AdventureAction(actions,"POGŁASZCZ",PetKluska);
             _adventureTorchControl=AdventureAction(actions,"LATARKA",ToggleAdventureFlashlight);
             _adventureInteractControl.style.display=DisplayStyle.None;
 
@@ -1194,6 +1236,7 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if (Input.GetKeyDown(KeyCode.I)) OpenAdventureJournal();
+            if (Input.GetKeyDown(KeyCode.G)) PetKluska();
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if(_shot!=Interlude.None)return;
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
@@ -1701,6 +1744,8 @@ namespace Lobo.UnityRuntime
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
                     "estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
+                    "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
                     "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
@@ -1928,7 +1973,7 @@ namespace Lobo.UnityRuntime
             ClearAdventureCombat();
             ResetAdventureTouch();
             ClearAdventureCombat();
-            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ResetFinaleOffice();
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);

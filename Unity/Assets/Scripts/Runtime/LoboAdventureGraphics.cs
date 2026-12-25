@@ -1,0 +1,702 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Lobo.UnityRuntime
+{
+    /// <summary>
+    /// Zero-byte-overhead procedural visuals for the 3D Adventure &amp; Menu:
+    /// Wrocław night sky dome with stars, full moon, Sky Tower skyline silhouette,
+    /// volumetric-style lamp cones, cars, bus stop, recycling dumpsters, bicycles,
+    /// fairy string lights, animated steam, fireflies, pond ducks, and glowing clues.
+    /// </summary>
+    public sealed partial class LoboUnityShell
+    {
+        private readonly List<GameObject> _skyDomes = new List<GameObject>();
+        private readonly List<Transform> _floatingMarkers = new List<Transform>();
+        private readonly List<Transform> _pondDucks = new List<Transform>();
+        private readonly List<Light> _stationBlinkLights = new List<Light>();
+        private ParticleSystem _ambientMotes;
+        private Transform _beaconSpin;
+        private Transform _focusRing;
+        private TextMesh _queueDisplay;
+        private int _queueDisplayTick;
+        private float _queueDisplayAt;
+
+        private Material GraphicsEmissive(string key, Color color, float emissionScale = 1.4f)
+        {
+            Color lookup = new Color(color.r, color.g, color.b, 0.91f);
+            if (_adventureMaterials.TryGetValue(lookup, out var existing) && existing != null) return existing;
+            var mat = new Material(Shader.Find("Standard")) { name = "LOBO / fx / " + key, color = color };
+            mat.SetFloat("_Glossiness", 0.35f);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", color * emissionScale);
+            _adventureMaterials[lookup] = mat;
+            return mat;
+        }
+
+        private Material GraphicsAdditiveCone(Color tint)
+        {
+            Shader s = Shader.Find("Sprites/Default") ?? Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Unlit/Color");
+            var mat = new Material(s) { name = "LOBO / fx / lamp cone", color = tint };
+            _adventureMaterials[new Color(tint.r, tint.g, tint.b, 0.42f + _adventureMaterials.Count * 0.0001f)] = mat;
+            return mat;
+        }
+
+        private GameObject FxPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            if (rot.HasValue) go.transform.localRotation = rot.Value;
+            var r = go.GetComponent<Renderer>();
+            if (r != null && mat != null) r.sharedMaterial = mat;
+            var c = go.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            return go;
+        }
+
+        /// <summary>
+        /// Builds a dramatic twilight-indigo Wrocław night sky dome with stars,
+        /// glowing moon, distant wielka płyta blocks, cathedral spires, and Sky Tower.
+        /// </summary>
+        private void BuildWroclawSkyDome(Transform parent, Vector3 localCenter, float radius = 128f, bool isMenu = false)
+        {
+            var sky = new GameObject(isMenu ? "Menu / Wrocław niebo nocą" : "LOBO / Wrocław niebo nocą");
+            sky.transform.SetParent(parent, false);
+            sky.transform.localPosition = localCenter;
+            _skyDomes.Add(sky);
+
+            // Gradient dome cylinder (single-sided inner shell using Unlit/Texture or Standard emissive)
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "Kopuła nieba";
+            dome.transform.SetParent(sky.transform, false);
+            dome.transform.localScale = Vector3.one * (radius * 2f);
+            Destroy(dome.GetComponent<Collider>());
+            // Flip normals inward so the camera inside sees the night sky gradient!
+            var mf = dome.GetComponent<MeshFilter>();
+            var srcMesh = Instantiate(mf.sharedMesh);
+            var tris = srcMesh.triangles;
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                int tmp = tris[i + 1];
+                tris[i + 1] = tris[i + 2];
+                tris[i + 2] = tmp;
+            }
+            srcMesh.triangles = tris;
+            srcMesh.RecalculateNormals();
+            mf.sharedMesh = srcMesh;
+            _estateMeshes.Add(srcMesh);
+
+            Texture2D skyTex = isMenu
+                ? AdventureMenuTexture(LoboTextures.CreateSkyGradient(64, 128))
+                : CreateAdventureTexture(LoboTextures.CreateSkyGradient(64, 128));
+            var skyShader = Shader.Find("Unlit/Texture") ?? Shader.Find("Standard");
+            var skyMat = new Material(skyShader) { name = "LOBO / sky gradient", mainTexture = skyTex };
+            if (skyShader.name == "Standard")
+            {
+                skyMat.EnableKeyword("_EMISSION");
+                skyMat.SetColor("_EmissionColor", Color.white);
+                skyMat.SetTexture("_EmissionMap", skyTex);
+            }
+            dome.GetComponent<Renderer>().sharedMaterial = skyMat;
+            dome.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dome.GetComponent<Renderer>().receiveShadows = false;
+            if (isMenu) _adventureMenuMaterials.Add(skyMat);
+            else _adventureMaterials[new Color(0.03f, 0.05f, 0.11f, 0.99f)] = skyMat;
+
+            // Moon + soft halo
+            var moonMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(1f, 0.94f, 0.80f) };
+            var haloMat = new Material(Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color")) { color = new Color(0.95f, 0.86f, 0.65f, 0.24f) };
+            if (isMenu) { _adventureMenuMaterials.Add(moonMat); _adventureMenuMaterials.Add(haloMat); }
+            else { _adventureMaterials[new Color(1f, 0.94f, 0.8f, 0.99f)] = moonMat; _adventureMaterials[new Color(0.95f, 0.86f, 0.65f, 0.24f)] = haloMat; }
+            Vector3 moonPos = new Vector3(-28f, 52f, 88f);
+            FxPart(sky.transform, "Księżyc", PrimitiveType.Sphere, moonPos, Vector3.one * 8.5f, moonMat);
+            FxPart(sky.transform, "Poświata księżyca", PrimitiveType.Sphere, moonPos + Vector3.forward * 2f, Vector3.one * 18f, haloMat);
+
+            // Twinkling starfield batched into small unlit dots
+            var starMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.92f, 0.95f, 1f) };
+            if (isMenu) _adventureMenuMaterials.Add(starMat);
+            else _adventureMaterials[new Color(0.92f, 0.95f, 1f, 0.99f)] = starMat;
+            int starCount = isMenu ? 55 : 70;
+            for (int i = 0; i < starCount; i++)
+            {
+                float yaw = (i * 137.508f) * Mathf.Deg2Rad;
+                float elev = Mathf.Lerp(0.18f, 0.78f, ((i * 29) % 100) / 100f);
+                float r = radius * 0.88f;
+                Vector3 p = new Vector3(Mathf.Cos(yaw) * Mathf.Cos(elev) * r, Mathf.Sin(elev) * r, Mathf.Sin(yaw) * Mathf.Cos(elev) * r);
+                float s = (i % 5 == 0) ? 0.65f : 0.38f;
+                FxPart(sky.transform, "Gwiazda", PrimitiveType.Sphere, p, Vector3.one * s, starMat);
+            }
+
+            // 360° Wrocław skyline silhouette: distant blocks, Sky Tower & cathedral spires!
+            var silMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.045f, 0.062f, 0.115f) };
+            var winMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.95f, 0.68f, 0.30f) };
+            var redMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.95f, 0.18f, 0.12f) };
+            if (isMenu) { _adventureMenuMaterials.Add(silMat); _adventureMenuMaterials.Add(winMat); _adventureMenuMaterials.Add(redMat); }
+            else
+            {
+                _adventureMaterials[new Color(0.045f, 0.062f, 0.115f, 0.99f)] = silMat;
+                _adventureMaterials[new Color(0.95f, 0.68f, 0.30f, 0.99f)] = winMat;
+                _adventureMaterials[new Color(0.95f, 0.18f, 0.12f, 0.99f)] = redMat;
+            }
+            for (int i = 0; i < 28; i++)
+            {
+                float a = (i / 28f) * Mathf.PI * 2f;
+                float dist = radius * 0.72f + (i % 3) * 6f;
+                float h = 14f + ((i * 19) % 24);
+                float w = 8f + (i % 4) * 3.5f;
+                Vector3 bp = new Vector3(Mathf.Cos(a) * dist, h * 0.5f - 6f, Mathf.Sin(a) * dist);
+                Quaternion rot = Quaternion.Euler(0, -a * Mathf.Rad2Deg + 90f, 0);
+                FxPart(sky.transform, "Horyzont / blok", PrimitiveType.Cube, bp, new Vector3(w, h, 4f), silMat, rot);
+                if (i % 2 == 0)
+                {
+                    for (int wl = 0; wl < 3; wl++)
+                    {
+                        Vector3 wp = bp + rot * new Vector3(((i + wl) % 3 - 1) * (w * 0.24f), -h * 0.1f + wl * 3.6f, -2.1f);
+                        FxPart(sky.transform, "Horyzont / okno", PrimitiveType.Cube, wp, new Vector3(0.9f, 0.7f, 0.15f), winMat, rot);
+                    }
+                }
+            }
+
+            // Iconic Wrocław Sky Tower silhouette on the skyline!
+            Vector3 stPos = new Vector3(-42f, -6f, 76f);
+            FxPart(sky.transform, "Sky Tower / baza", PrimitiveType.Cube, stPos + Vector3.up * 16f, new Vector3(11f, 32f, 7f), silMat);
+            FxPart(sky.transform, "Sky Tower / wieża", PrimitiveType.Cylinder, stPos + new Vector3(0, 36f, 0), new Vector3(6.8f, 20f, 5.2f), silMat);
+            FxPart(sky.transform, "Sky Tower / iglica", PrimitiveType.Cube, stPos + new Vector3(0, 56f, 0), new Vector3(2.8f, 10f, 2.8f), silMat);
+            FxPart(sky.transform, "Sky Tower / światło lotnicze", PrimitiveType.Sphere, stPos + new Vector3(0, 62f, 0), Vector3.one * 1.1f, redMat);
+            // Ostrów Tumski twin spires silhouette
+            Vector3 cath = new Vector3(48f, -6f, 74f);
+            FxPart(sky.transform, "Katedra / korpus", PrimitiveType.Cube, cath + Vector3.up * 12f, new Vector3(14f, 24f, 8f), silMat);
+            for (int s = -1; s <= 1; s += 2)
+                FxPart(sky.transform, "Katedra / wieża", PrimitiveType.Cylinder, cath + new Vector3(s * 4.5f, 30f, 0), new Vector3(2.4f, 16f, 2.4f), silMat);
+        }
+
+        private void AddLampGlowCone(Transform parent, Vector3 topPos, float height, float spread, Color color)
+        {
+            var coneMat = GraphicsAdditiveCone(new Color(color.r, color.g, color.b, 0.10f));
+            var bulbMat = GraphicsEmissive("bulb", color, 2.2f);
+            FxPart(parent, "Latarnia / żarówka", PrimitiveType.Sphere, topPos, new Vector3(0.28f, 0.14f, 0.28f), bulbMat);
+            FxPart(parent, "Latarnia / stożek światła", PrimitiveType.Cylinder,
+                topPos - Vector3.up * (height * 0.5f), new Vector3(spread, height * 0.5f, spread), coneMat);
+        }
+
+        private void AddDetailedCar(Transform parent, Vector3 pos, float yaw, Color bodyColor, bool van = false)
+        {
+            var car = new GameObject(van ? "Samochód dostawczy" : "Klasyczne auto osiedlowe");
+            car.transform.SetParent(parent, false);
+            car.transform.localPosition = pos;
+            car.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+
+            var bodyMat = EstateMaterial(bodyColor);
+            bodyMat.SetFloat("_Metallic", 0.42f);
+            bodyMat.SetFloat("_Glossiness", 0.62f);
+            var glassMat = EstateMaterial(new Color(0.08f, 0.14f, 0.18f));
+            glassMat.SetFloat("_Metallic", 0.55f);
+            glassMat.SetFloat("_Glossiness", 0.85f);
+            var tireMat = EstateMaterial(new Color(0.06f, 0.065f, 0.07f));
+            var chromeMat = EstateMaterial(new Color(0.68f, 0.72f, 0.74f));
+            chromeMat.SetFloat("_Metallic", 0.85f);
+            chromeMat.SetFloat("_Glossiness", 0.75f);
+            var headMat = GraphicsEmissive("headlight", new Color(1f, 0.90f, 0.68f), 2.1f);
+            var tailMat = GraphicsEmissive("taillight", new Color(0.95f, 0.14f, 0.09f), 1.8f);
+
+            float len = van ? 4.35f : 3.55f;
+            float w = van ? 1.72f : 1.56f;
+            FxPart(car.transform, "Karoseria", PrimitiveType.Cube, new Vector3(0, 0.60f, 0), new Vector3(w, 0.64f, len), bodyMat);
+            if (van)
+                FxPart(car.transform, "Paka dostawczaka", PrimitiveType.Cube, new Vector3(0, 1.38f, -0.35f), new Vector3(w * 0.97f, 1.05f, 3.05f), bodyMat);
+            else
+                FxPart(car.transform, "Kabina", PrimitiveType.Cube, new Vector3(0, 1.15f, -0.15f), new Vector3(w * 0.88f, 0.52f, 1.85f), bodyMat);
+            FxPart(car.transform, "Szyba przednia", PrimitiveType.Cube, new Vector3(0, 1.15f, van ? 1.18f : 0.77f), new Vector3(w * 0.82f, 0.42f, 0.06f), glassMat, Quaternion.Euler(-18, 0, 0));
+            FxPart(car.transform, "Szyba tylna", PrimitiveType.Cube, new Vector3(0, 1.15f, van ? -1.89f : -1.07f), new Vector3(w * 0.80f, 0.40f, 0.06f), glassMat);
+            FxPart(car.transform, "Zderzak przód", PrimitiveType.Cube, new Vector3(0, 0.36f, len * 0.52f), new Vector3(w * 1.02f, 0.14f, 0.16f), chromeMat);
+            FxPart(car.transform, "Zderzak tył", PrimitiveType.Cube, new Vector3(0, 0.36f, -len * 0.52f), new Vector3(w * 1.02f, 0.14f, 0.16f), chromeMat);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                FxPart(car.transform, "Reflektor", PrimitiveType.Cube, new Vector3(side * w * 0.34f, 0.64f, len * 0.505f), new Vector3(0.28f, 0.16f, 0.05f), headMat);
+                FxPart(car.transform, "Światło tylne", PrimitiveType.Cube, new Vector3(side * w * 0.35f, 0.64f, -len * 0.505f), new Vector3(0.26f, 0.14f, 0.05f), tailMat);
+                for (int wz = -1; wz <= 1; wz += 2)
+                {
+                    Vector3 wp = new Vector3(side * (w * 0.48f), 0.32f, wz * (len * 0.31f));
+                    FxPart(car.transform, "Koło", PrimitiveType.Cylinder, wp, new Vector3(0.58f, 0.12f, 0.58f), tireMat, Quaternion.Euler(0, 0, 90));
+                    FxPart(car.transform, "Kołpak", PrimitiveType.Cylinder, wp + Vector3.right * (side * 0.09f), new Vector3(0.28f, 0.04f, 0.28f), chromeMat, Quaternion.Euler(0, 0, 90));
+                }
+            }
+        }
+
+        private void AddFairyStringLights(Transform parent, Vector3 a, Vector3 b, int bulbs = 9)
+        {
+            var wireMat = EstateMaterial(new Color(0.08f, 0.09f, 0.10f));
+            Color[] colors = {
+                new Color(1f, 0.78f, 0.40f),
+                new Color(1f, 0.62f, 0.28f),
+                new Color(0.75f, 0.90f, 1f)
+            };
+            Vector3 prev = a;
+            for (int i = 1; i <= bulbs; i++)
+            {
+                float t = i / (float)(bulbs + 1);
+                float sag = Mathf.Sin(t * Mathf.PI) * 0.65f;
+                Vector3 p = Vector3.Lerp(a, b, t) - Vector3.up * sag;
+                EstatePipe(parent, "Girlanda / kabel", prev, p, 0.012f, new Color(0.08f, 0.09f, 0.10f));
+                FxPart(parent, "Girlanda / żarówka", PrimitiveType.Sphere, p - Vector3.up * 0.08f, Vector3.one * 0.13f,
+                    GraphicsEmissive("fairy-" + (i % 3), colors[i % colors.Length], 1.9f));
+                prev = p;
+            }
+            EstatePipe(parent, "Girlanda / kabel", prev, b, 0.012f, new Color(0.08f, 0.09f, 0.10f));
+            _ = wireMat;
+        }
+
+        private void AddBicycle(Transform parent, Vector3 pos, float yaw, Color frameColor)
+        {
+            var bike = new GameObject("Rower osiedlowy");
+            bike.transform.SetParent(parent, false);
+            bike.transform.localPosition = pos;
+            bike.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var tireMat = EstateMaterial(new Color(0.07f, 0.075f, 0.08f));
+            var frameMat = EstateMaterial(frameColor);
+            FxPart(bike.transform, "Koło P", PrimitiveType.Cylinder, new Vector3(0.45f, 0.34f, 0), new Vector3(0.62f, 0.03f, 0.62f), tireMat, Quaternion.Euler(90, 0, 0));
+            FxPart(bike.transform, "Koło T", PrimitiveType.Cylinder, new Vector3(-0.45f, 0.34f, 0), new Vector3(0.62f, 0.03f, 0.62f), tireMat, Quaternion.Euler(90, 0, 0));
+            FxPart(bike.transform, "Rama", PrimitiveType.Cube, new Vector3(0, 0.56f, 0), new Vector3(0.84f, 0.055f, 0.045f), frameMat, Quaternion.Euler(0, 0, -14));
+            FxPart(bike.transform, "Kierownica", PrimitiveType.Cube, new Vector3(0.36f, 0.86f, 0), new Vector3(0.05f, 0.05f, 0.42f), tireMat);
+            FxPart(bike.transform, "Siodełko", PrimitiveType.Cube, new Vector3(-0.22f, 0.82f, 0), new Vector3(0.22f, 0.06f, 0.12f), tireMat);
+        }
+
+        private void AddRecyclingDumpsters(Transform parent, Vector3 pos, float yaw)
+        {
+            var group = new GameObject("Segregacja odpadów / wiatka");
+            group.transform.SetParent(parent, false);
+            group.transform.localPosition = pos;
+            group.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            Color[] binColors = {
+                new Color(0.85f, 0.68f, 0.12f), // plastik
+                new Color(0.14f, 0.38f, 0.72f), // papier
+                new Color(0.16f, 0.48f, 0.24f), // szkło
+                new Color(0.15f, 0.17f, 0.18f)  // zmieszane
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -1.35f + i * 0.9f;
+                var bm = EstateMaterial(binColors[i]);
+                bm.SetFloat("_Glossiness", 0.38f);
+                FxPart(group.transform, "Kontener / korpus", PrimitiveType.Cube, new Vector3(x, 0.56f, 0), new Vector3(0.76f, 1.05f, 0.72f), bm);
+                FxPart(group.transform, "Kontener / pokrywa", PrimitiveType.Cube, new Vector3(x, 1.12f, -0.02f), new Vector3(0.80f, 0.12f, 0.76f), EstateMaterial(new Color(0.08f, 0.09f, 0.10f)));
+            }
+            var hit = group.AddComponent<BoxCollider>();
+            hit.center = new Vector3(0, 0.58f, 0);
+            hit.size = new Vector3(3.6f, 1.16f, 0.85f);
+            var tag = group.AddComponent<LoboAdventureInteractable>();
+            tag.Id = "estate-dumpsters";
+            tag.Prompt = "Przeczytaj instrukcję segregacji odpadów.";
+        }
+
+        private void AddBusStopShelter(Transform parent, Vector3 pos, float yaw)
+        {
+            var stop = new GameObject("Przystanek Linia 000");
+            stop.transform.SetParent(parent, false);
+            stop.transform.localPosition = pos;
+            stop.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var steel = EstateMaterial(new Color(0.14f, 0.22f, 0.27f));
+            steel.SetFloat("_Metallic", 0.65f);
+            steel.SetFloat("_Glossiness", 0.45f);
+            var glass = EstateMaterial(new Color(0.18f, 0.32f, 0.38f));
+            glass.SetFloat("_Metallic", 0.35f);
+            glass.SetFloat("_Glossiness", 0.78f);
+            var amber = GraphicsEmissive("bus-sign", new Color(0.98f, 0.72f, 0.22f), 1.4f);
+
+            FxPart(stop.transform, "Wiata / dach", PrimitiveType.Cube, new Vector3(0, 2.38f, 0), new Vector3(3.8f, 0.10f, 1.55f), steel);
+            FxPart(stop.transform, "Wiata / tylna ściana", PrimitiveType.Cube, new Vector3(0, 1.22f, 0.68f), new Vector3(3.6f, 2.22f, 0.06f), glass);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                FxPart(stop.transform, "Wiata / słup", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0.65f), new Vector3(0.09f, 2.36f, 0.09f), steel);
+                FxPart(stop.transform, "Wiata / bok", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0), new Vector3(0.06f, 2.1f, 1.32f), glass);
+            }
+            FxPart(stop.transform, "Wiata / ławka", PrimitiveType.Cube, new Vector3(0, 0.48f, 0.36f), new Vector3(2.4f, 0.08f, 0.42f), EstateMaterial(new Color(0.45f, 0.30f, 0.15f)));
+            FxPart(stop.transform, "Wiata / rozkład", PrimitiveType.Cube, new Vector3(-0.9f, 1.40f, 0.61f), new Vector3(0.75f, 0.92f, 0.04f), EstateMaterial(new Color(0.88f, 0.84f, 0.70f)));
+            FxPart(stop.transform, "Słupek / tablica", PrimitiveType.Cube, new Vector3(2.35f, 2.22f, -0.45f), new Vector3(0.68f, 0.38f, 0.08f), amber);
+            EstatePipe(stop.transform, "Słupek przystanku", new Vector3(2.35f, 0, -0.45f), new Vector3(2.35f, 2.4f, -0.45f), 0.045f, new Color(0.18f, 0.22f, 0.25f));
+            var hit = stop.AddComponent<BoxCollider>();
+            hit.center = new Vector3(0.4f, 1.1f, 0.1f);
+            hit.size = new Vector3(3.8f, 2.2f, 1.4f);
+            var tag = stop.AddComponent<LoboAdventureInteractable>();
+            tag.Id = "estate-bus-stop";
+            tag.Prompt = "Sprawdź rozkład jazdy linii 000.";
+        }
+
+        private void AddPuddle(Transform parent, Vector3 pos, float sx, float sz)
+        {
+            var mat = EstateMaterial(new Color(0.08f, 0.13f, 0.18f));
+            mat.SetFloat("_Metallic", 0.65f);
+            mat.SetFloat("_Glossiness", 0.92f);
+            FxPart(parent, "Kałuża / odbicie", PrimitiveType.Cylinder, pos, new Vector3(sx, 0.012f, sz), mat);
+        }
+
+        private void AddAmbientMotes(Transform parent, Vector3 center, Vector3 boxSize, Color color, int maxParticles = 60, float speed = 0.25f)
+        {
+            var go = new GameObject("LOBO / pyłki i świetliki");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.maxParticles = maxParticles;
+            main.startLifetime = 6.5f;
+            main.startSpeed = speed;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.045f, 0.11f);
+            main.startColor = color;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            var emission = ps.emission;
+            emission.rateOverTime = maxParticles / 6.5f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = boxSize;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var pMat = new Material(Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color")) { color = color };
+            r.sharedMaterial = pMat;
+            _adventureMaterials[new Color(color.r, color.g, color.b, 0.31f + _adventureMaterials.Count * 0.0001f)] = pMat;
+            _ambientMotes = ps;
+        }
+
+        private void BuildRichEstateDressing()
+        {
+            if (_adventureRoot == null) return;
+            var root = _adventureRoot.transform;
+
+            // Upgrade courtyard ground textures to wet asphalt & textured panel facades
+            Texture2D panelTex = CreateAdventureTexture(LoboTextures.CreatePanelBlock(256));
+            ApplyAdventureSurface(new Color(.38f,.37f,.33f), panelTex, new Vector2(4f, 6f), new Color(.84f,.82f,.77f), .16f, .02f);
+            Texture2D brickTex = CreateAdventureTexture(LoboTextures.CreateBrickWall(256));
+            Texture2D noticeTex = CreateAdventureTexture(LoboTextures.CreateNoticeBoardCollage(256));
+            Texture2D metalTex = CreateAdventureTexture(LoboTextures.CreateCorrugatedMetal(192));
+            ApplyAdventureSurface(new Color(.19f,.26f,.27f), metalTex, new Vector2(2f, 2f), new Color(.72f,.78f,.80f), .45f, .62f);
+
+            // Replace plain dark flat sky with Wrocław twilight sky dome + Sky Tower
+            BuildWroclawSkyDome(root, new Vector3(0, 0, -52f), 135f, false);
+
+            // Notice board collage texture
+            var collagePanel = FxPart(root, "Tablica / kolaż ogłoszeń", PrimitiveType.Cube,
+                new Vector3(0, 1.40f, -20.57f), new Vector3(1.56f, 0.78f, 0.014f),
+                new Material(Shader.Find("Standard")) { mainTexture = noticeTex });
+            collagePanel.GetComponent<Renderer>().sharedMaterial.SetFloat("_Glossiness", 0.14f);
+            _adventureMaterials[new Color(0.77f, 0.66f, 0.44f, 0.96f)] = collagePanel.GetComponent<Renderer>().sharedMaterial;
+
+            // Detailed vintage cars on courtyard edges (outside all walk paths)
+            AddDetailedCar(root, new Vector3(-7.4f, 0, -24.8f), 182f, new Color(0.46f, 0.15f, 0.12f));
+            AddDetailedCar(root, new Vector3(7.1f, 0, -35.8f), 0f, new Color(0.18f, 0.30f, 0.36f));
+
+            // Bicycles parked by Klatka 4
+            AddBicycle(root, new Vector3(-7.8f, 0, -33.2f), 88f, new Color(0.72f, 0.24f, 0.14f));
+            AddBicycle(root, new Vector3(-7.5f, 0, -33.8f), 96f, new Color(0.20f, 0.44f, 0.56f));
+
+            // Warm overhead catenary string lights across Courtyard 1!
+            AddFairyStringLights(root, new Vector3(-8.8f, 4.9f, -25.0f), new Vector3(8.8f, 4.9f, -25.0f), 10);
+            AddFairyStringLights(root, new Vector3(-8.8f, 5.1f, -33.5f), new Vector3(8.8f, 5.1f, -33.5f), 10);
+
+            // Wet puddles reflecting lamplight
+            AddPuddle(root, new Vector3(-1.4f, 0.01f, -28.0f), 2.4f, 1.5f);
+            AddPuddle(root, new Vector3(2.8f, 0.01f, -23.0f), 1.9f, 1.3f);
+            AddPuddle(root, new Vector3(-0.8f, 0.01f, -35.2f), 2.1f, 1.2f);
+
+            // Facade AC units, satellite dishes & brick plinth strips
+            var acMat = EstateMaterial(new Color(0.68f, 0.70f, 0.69f));
+            var dishMat = EstateMaterial(new Color(0.78f, 0.80f, 0.82f));
+            var brickMat = new Material(Shader.Find("Standard")) { mainTexture = brickTex, mainTextureScale = new Vector2(6f, 0.8f) };
+            _adventureMaterials[new Color(0.55f, 0.28f, 0.21f, 0.96f)] = brickMat;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                FxPart(root, "Blok / ceglany cokół", PrimitiveType.Cube, new Vector3(side * 8.85f, 0.85f, -31.7f), new Vector3(0.08f, 1.7f, 19.5f), brickMat);
+                for (int i = 0; i < 4; i++)
+                {
+                    float z = -37.2f + i * 3.8f;
+                    float y = 4.2f + (i % 3) * 2.8f;
+                    FxPart(root, "Klimatyzator", PrimitiveType.Cube, new Vector3(side * 8.66f, y, z), new Vector3(0.28f, 0.45f, 0.65f), acMat);
+                    if (i % 2 == 0)
+                        FxPart(root, "Antena satelitarna", PrimitiveType.Cylinder, new Vector3(side * 8.1f, y + 1.1f, z + 0.9f),
+                            new Vector3(0.58f, 0.05f, 0.58f), dishMat, Quaternion.Euler(65, side * -90, 0));
+                }
+            }
+
+            // Laundry fluttering line beside the trzepak
+            EstatePipe(root, "Sznurek na pranie", new Vector3(-7.4f, 2.15f, -22.5f), new Vector3(-5.2f, 2.15f, -22.5f), 0.01f, new Color(0.7f, 0.7f, 0.65f));
+            FxPart(root, "Pranie / koszula", PrimitiveType.Cube, new Vector3(-6.7f, 1.85f, -22.5f), new Vector3(0.38f, 0.52f, 0.03f), EstateMaterial(new Color(0.84f, 0.86f, 0.90f)));
+            FxPart(root, "Pranie / ręcznik", PrimitiveType.Cube, new Vector3(-6.0f, 1.80f, -22.5f), new Vector3(0.34f, 0.60f, 0.03f), EstateMaterial(new Color(0.76f, 0.34f, 0.24f)));
+
+            // Volumetric glow cone under the main courtyard streetlamp
+            AddLampGlowCone(root, new Vector3(-7.2f, 3.65f, -29.4f), 3.6f, 3.1f, new Color(1f, 0.78f, 0.44f));
+
+            // Interactive Recycling Dumpsters (Courtyard 1 side edge)
+            AddRecyclingDumpsters(root, new Vector3(1.6f, 0, -36.5f), 180f);
+
+            // Interactive Intercom next to Klatka 4 door!
+            var intercom = FxPart(root, "Domofon Klatki 4", PrimitiveType.Cube,
+                new Vector3(-8.55f, 1.28f, -30.15f), new Vector3(0.14f, 0.52f, 0.32f),
+                GraphicsEmissive("intercom", new Color(0.28f, 0.85f, 0.62f), 0.45f));
+            var ihit = intercom.AddComponent<BoxCollider>();
+            ihit.size = new Vector3(2.2f, 1.4f, 1.5f);
+            var itag = intercom.AddComponent<LoboAdventureInteractable>();
+            itag.Id = "estate-intercom";
+            itag.Prompt = "Zadźwoń domofonem klatki 4.";
+
+            // Warm subtle dust/motes drifting across the entire courtyard & Bulwar Ikara
+            AddAmbientMotes(root, new Vector3(0, 3.5f, -55f), new Vector3(32f, 7f, 75f), new Color(1f, 0.88f, 0.64f, 0.45f), 65, 0.22f);
+
+            // --- Rich Bulwar Ikara Courtyard 2 Props ---
+            BuildRichIkarDressing(root);
+        }
+
+        private void BuildRichIkarDressing(Transform root)
+        {
+            // Bus stop shelter ("Linia 000") + interactive anomaly
+            AddBusStopShelter(root, new Vector3(-12.5f, 0, -45.5f), 90f);
+
+            // Parked delivery van near the pickup window
+            AddDetailedCar(root, new Vector3(13.8f, 0, -61.8f), -90f, new Color(0.84f, 0.82f, 0.74f), true);
+
+            // Glowing overhead string lights across Bulwar Ikara
+            AddFairyStringLights(root, new Vector3(-18.2f, 5.2f, -45.5f), new Vector3(18.2f, 5.2f, -45.5f), 14);
+            AddFairyStringLights(root, new Vector3(-18.2f, 5.2f, -60.5f), new Vector3(18.2f, 5.2f, -60.5f), 14);
+
+            // Lamp glow cones along Bulwar Ikara
+            for (int i = 0; i < 3; i++)
+                AddLampGlowCone(root, new Vector3(i % 2 == 0 ? 4 : -4, 3.7f, -43 - i * 11), 3.6f, 2.9f, new Color(1f, 0.76f, 0.46f));
+
+            // Wet puddles
+            AddPuddle(root, new Vector3(2.2f, 0.01f, -48.5f), 2.8f, 1.8f);
+            AddPuddle(root, new Vector3(-6.4f, 0.01f, -57.2f), 2.2f, 1.6f);
+            AddPuddle(root, new Vector3(8.0f, 0.01f, -50.2f), 2.5f, 1.4f);
+
+            // Upgraded glowing Butelkomat screen & crate stack
+            FxPart(root, "Butelkomat / podświetlenie ekranu", PrimitiveType.Cube,
+                new Vector3(-15.25f, 1.72f, -58.53f), new Vector3(0.76f, 0.36f, 0.02f),
+                GraphicsEmissive("deposit-screen", new Color(0.18f, 0.86f, 0.68f), 1.35f));
+            for (int c = 0; c < 3; c++)
+                FxPart(root, "Skrzynka na butelki", PrimitiveType.Cube,
+                    new Vector3(-13.8f, 0.18f + c * 0.28f, -60.1f), new Vector3(0.56f, 0.26f, 0.42f),
+                    EstateMaterial(c == 1 ? new Color(0.18f, 0.44f, 0.24f) : new Color(0.62f, 0.14f, 0.11f)));
+
+            // Steaming manhole (Dziadek Zdzisław's second anomaly!)
+            var manhole = FxPart(root, "Parująca studzienka", PrimitiveType.Cylinder,
+                new Vector3(-6.2f, 0.03f, -46.2f), new Vector3(1.15f, 0.05f, 1.15f),
+                EstateMaterial(new Color(0.16f, 0.18f, 0.19f)));
+            var mhCol = manhole.AddComponent<CylinderColliderWorkaroundHelper>();
+            Destroy(mhCol);
+            var mhit = manhole.AddComponent<BoxCollider>();
+            mhit.size = new Vector3(1.4f, 1.8f, 1.4f);
+            mhit.center = Vector3.up * 0.5f;
+            var mtag = manhole.AddComponent<LoboAdventureInteractable>();
+            mtag.Id = "estate-manhole";
+            mtag.Prompt = "Zbadaj parującą studzienkę.";
+            AddAmbientMotes(root, new Vector3(-6.2f, 0.6f, -46.2f), new Vector3(0.7f, 1.6f, 0.7f), new Color(0.84f, 0.90f, 0.94f, 0.32f), 22, 0.45f);
+
+            // Shopping cart corral near Grażyna
+            var corralMat = EstateMaterial(new Color(0.55f, 0.58f, 0.62f));
+            for (int side = -1; side <= 1; side += 2)
+                FxPart(root, "Barierka wózków", PrimitiveType.Cube, new Vector3(12.2f + side * 1.1f, 0.48f, -44.2f), new Vector3(0.06f, 0.92f, 2.2f), corralMat);
+            // Tiny iconic shopping cart
+            FxPart(root, "Wózek / kosz", PrimitiveType.Cube, new Vector3(12.2f, 0.74f, -44.2f), new Vector3(0.65f, 0.48f, 0.95f), corralMat);
+            FxPart(root, "Wózek / rączka", PrimitiveType.Cube, new Vector3(12.2f, 1.00f, -44.72f), new Vector3(0.68f, 0.06f, 0.06f), GraphicsEmissive("cart-handle", new Color(0.88f, 0.18f, 0.12f), 0.7f));
+
+            // Concrete planters with bright flower accents
+            Color[] flowerColors = { new Color(0.88f, 0.25f, 0.35f), new Color(0.95f, 0.75f, 0.18f), new Color(0.62f, 0.32f, 0.78f) };
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i < 2 ? -5.6f : 5.6f);
+                float z = (i % 2 == 0 ? -41.2f : -61.8f);
+                FxPart(root, "Donica / beton", PrimitiveType.Cube, new Vector3(x, 0.34f, z), new Vector3(1.1f, 0.66f, 1.1f), EstateMaterial(new Color(0.42f, 0.43f, 0.40f)));
+                FxPart(root, "Donica / krzak", PrimitiveType.Sphere, new Vector3(x, 0.78f, z), new Vector3(0.85f, 0.55f, 0.85f), EstateMaterial(new Color(0.14f, 0.34f, 0.18f)));
+                FxPart(root, "Donica / kwiaty", PrimitiveType.Sphere, new Vector3(x + 0.18f, 0.98f, z), new Vector3(0.32f, 0.22f, 0.32f), EstateMaterial(flowerColors[i % flowerColors.Length]));
+            }
+
+            // Build Park & Station visual upgrades
+            BuildRichParkDressing(root);
+            BuildRichStationDressing(root);
+        }
+
+        private void BuildRichParkDressing(Transform root)
+        {
+            _pondDucks.Clear();
+            // Wooden pergola / gazebo beside the pond with fairy lights!
+            Vector3 gz = new Vector3(11.0f, 0, -102.2f);
+            Color wood = new Color(0.34f, 0.22f, 0.13f);
+            foreach (float dx in new[] { -1.9f, 1.9f })
+                foreach (float dz in new[] { -1.9f, 1.9f })
+                    EstatePipe(root, "Altana / słup", gz + new Vector3(dx, 0, dz), gz + new Vector3(dx, 2.85f, dz), 0.09f, wood);
+            FxPart(root, "Altana / dach", PrimitiveType.Cube, gz + Vector3.up * 2.95f, new Vector3(4.3f, 0.14f, 4.3f), EstateMaterial(wood));
+            AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, -1.9f), gz + new Vector3(1.9f, 2.8f, 1.9f), 7);
+            AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, 1.9f), gz + new Vector3(1.9f, 2.8f, -1.9f), 7);
+
+            // Two cute ducks gently gliding on the pond!
+            var duckMat = EstateMaterial(new Color(0.92f, 0.90f, 0.84f));
+            var beakMat = EstateMaterial(new Color(0.95f, 0.56f, 0.12f));
+            for (int i = 0; i < 2; i++)
+            {
+                var duck = new GameObject("Kaczka parkowa");
+                duck.transform.SetParent(root, false);
+                duck.transform.localPosition = new Vector3(12.2f + (i == 0 ? -0.9f : 0.9f), 0.24f, -99.1f + (i == 0 ? 1.1f : -1.2f));
+                FxPart(duck.transform, "Kaczka / ciało", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.30f, 0.22f, 0.44f), duckMat);
+                FxPart(duck.transform, "Kaczka / głowa", PrimitiveType.Sphere, new Vector3(0, 0.16f, 0.18f), new Vector3(0.18f, 0.18f, 0.18f), duckMat);
+                FxPart(duck.transform, "Kaczka / dziób", PrimitiveType.Cube, new Vector3(0, 0.14f, 0.30f), new Vector3(0.08f, 0.05f, 0.12f), beakMat);
+                _pondDucks.Add(duck.transform);
+            }
+
+            // Fireflies shimmering over the pond & bushes!
+            AddAmbientMotes(root, new Vector3(12.6f, 1.2f, -99.1f), new Vector3(7f, 2.2f, 8f), new Color(0.88f, 1.0f, 0.42f, 0.85f), 26, 0.35f);
+
+            // Park lamp volumetric glow cones
+            foreach (var pos in new[] { new Vector3(-7.2f, 3.45f, -76.8f), new Vector3(7.2f, 3.45f, -94.4f), new Vector3(-7.2f, 3.45f, -105.3f) })
+                AddLampGlowCone(root, pos, 3.4f, 2.8f, new Color(1f, 0.78f, 0.48f));
+        }
+
+        private void BuildRichStationDressing(Transform root)
+        {
+            _stationBlinkLights.Clear();
+            // Rotating red aviation beacon atop the radio antenna!
+            _beaconSpin = new GameObject("Antena / sygnalizator").transform;
+            _beaconSpin.SetParent(root, false);
+            _beaconSpin.localPosition = new Vector3(8.65f, 6.25f, 8.0f);
+            FxPart(_beaconSpin, "Antena / lampa czerwona", PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.28f,
+                GraphicsEmissive("beacon-red", new Color(1f, 0.14f, 0.08f), 2.5f));
+            var bl = _beaconSpin.gameObject.AddComponent<Light>();
+            bl.type = LightType.Point;
+            bl.color = new Color(1f, 0.18f, 0.10f);
+            bl.intensity = 2.0f;
+            bl.range = 10f;
+            bl.shadows = LightShadows.None;
+            _stationBlinkLights.Add(bl);
+
+            // Animated server rack LED indicators inside Studio B
+            for (int i = 0; i < 4; i++)
+            {
+                Color c = (i % 2 == 0) ? new Color(0.18f, 0.95f, 0.56f) : new Color(1f, 0.52f, 0.14f);
+                FxPart(root, "Nadajnik / dioda", PrimitiveType.Cube,
+                    new Vector3(5.6f + i * 0.45f, 2.15f, 5.74f), new Vector3(0.09f, 0.09f, 0.04f),
+                    GraphicsEmissive("led-" + i, c, 2.2f));
+            }
+        }
+
+        private void BuildRichOfficeDressing(Transform root)
+        {
+            // Glowing queue number board ("NR 217 • PRZERWA")
+            var board = FxPart(root, "Urząd / wyświetlacz kolejki", PrimitiveType.Cube,
+                new Vector3(-1.6f, 2.72f, 38.76f), new Vector3(1.65f, 0.46f, 0.08f),
+                EstateMaterial(new Color(0.05f, 0.07f, 0.08f)));
+            var qgo = new GameObject("Urząd / tekst kolejki");
+            qgo.transform.SetParent(board.transform, false);
+            qgo.transform.localPosition = new Vector3(0, 0, -0.55f);
+            _queueDisplay = qgo.AddComponent<TextMesh>();
+            _queueDisplay.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            qgo.GetComponent<MeshRenderer>().sharedMaterial = _queueDisplay.font.material;
+            _queueDisplay.characterSize = 0.09f;
+            _queueDisplay.fontSize = 44;
+            _queueDisplay.anchor = TextAnchor.MiddleCenter;
+            _queueDisplay.alignment = TextAlignment.Center;
+            _queueDisplay.color = new Color(1f, 0.62f, 0.18f);
+            _queueDisplay.text = "NR 217 • PRZERWA";
+
+            // Potted indoor ficus plants in corners
+            foreach (var p in new[] { new Vector3(-5.9f, 0, 28.8f), new Vector3(5.9f, 0, 28.8f), new Vector3(5.9f, 0, 44.1f) })
+            {
+                FxPart(root, "Donica biurowa", PrimitiveType.Cylinder, p + Vector3.up * 0.28f, new Vector3(0.46f, 0.28f, 0.46f), EstateMaterial(new Color(0.55f, 0.28f, 0.18f)));
+                FxPart(root, "Fikus / pień", PrimitiveType.Cylinder, p + Vector3.up * 0.85f, new Vector3(0.07f, 0.42f, 0.07f), EstateMaterial(new Color(0.32f, 0.20f, 0.12f)));
+                FxPart(root, "Fikus / korona", PrimitiveType.Sphere, p + Vector3.up * 1.45f, new Vector3(0.85f, 0.95f, 0.85f), EstateMaterial(new Color(0.14f, 0.34f, 0.19f)));
+            }
+
+            // Brass stanchions with red velvet queue rope!
+            var brass = EstateMaterial(new Color(0.76f, 0.56f, 0.22f));
+            brass.SetFloat("_Metallic", 0.78f);
+            brass.SetFloat("_Glossiness", 0.62f);
+            var rope = EstateMaterial(new Color(0.58f, 0.08f, 0.08f));
+            Vector3[] posts = { new Vector3(1.8f, 0, 32.0f), new Vector3(1.8f, 0, 34.4f), new Vector3(1.8f, 0, 36.8f) };
+            for (int i = 0; i < posts.Length; i++)
+            {
+                FxPart(root, "Słupek kolejki", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.45f, new Vector3(0.06f, 0.45f, 0.06f), brass);
+                FxPart(root, "Słupek / podstawa", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.03f, new Vector3(0.28f, 0.03f, 0.28f), brass);
+                if (i + 1 < posts.Length)
+                    EstatePipe(root, "Sznur kolejki", posts[i] + Vector3.up * 0.78f, posts[i + 1] + Vector3.up * 0.78f, 0.025f, rope.color);
+            }
+        }
+
+        private void EnsureFocusRing()
+        {
+            if (_focusRing != null || _adventureRoot == null) return;
+            var ring = new GameObject("LOBO / wskaźnik interakcji");
+            ring.transform.SetParent(_adventureRoot.transform, false);
+            var mat = GraphicsEmissive("focus-ring", new Color(1f, 0.76f, 0.26f), 1.6f);
+            FxPart(ring.transform, "Pierścień", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.85f, 0.015f, 0.85f), mat);
+            var dot = FxPart(ring.transform, "Znacznik", PrimitiveType.Sphere, new Vector3(0, 1.85f, 0), new Vector3(0.16f, 0.16f, 0.16f), mat);
+            _floatingMarkers.Add(dot.transform);
+            ring.SetActive(false);
+            _focusRing = ring.transform;
+        }
+
+        private void UpdateAdventureGraphics()
+        {
+            float t = Time.unscaledTime;
+            // Subtle sky dome follows player horizontally so horizon is never reached
+            if (_adventurePlayer != null)
+            {
+                foreach (var dome in _skyDomes)
+                {
+                    if (dome == null) continue;
+                    dome.transform.position = new Vector3(_adventurePlayer.transform.position.x, 0f, _adventurePlayer.transform.position.z);
+                }
+            }
+            // Gently glide pond ducks in ellipses
+            for (int i = 0; i < _pondDucks.Count; i++)
+            {
+                var d = _pondDucks[i];
+                if (d == null) continue;
+                float a = t * (0.28f + i * 0.07f) + i * 3.14f;
+                Vector3 next = new Vector3(12.6f + Mathf.Cos(a) * 1.35f, 0.24f + Mathf.Sin(t * 2f + i) * 0.012f, -99.1f + Mathf.Sin(a) * 2.15f);
+                Vector3 dir = next - d.localPosition; dir.y = 0;
+                d.localPosition = next;
+                if (dir.sqrMagnitude > 0.00001f) d.localRotation = Quaternion.LookRotation(dir);
+            }
+            // Rotate / pulse antenna beacon
+            if (_stationBlinkLights.Count > 0 && _stationBlinkLights[0] != null)
+                _stationBlinkLights[0].intensity = 0.8f + 1.8f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * 3.2f), 3f);
+
+            // Queue display comedic updates in Urząd
+            if (_queueDisplay != null && t >= _queueDisplayAt)
+            {
+                _queueDisplayAt = t + 3.4f;
+                string[] msgs = { "NR 217 • PRZERWA", "NR 217 • OBIEG", "NR 217 • PODPIS", "NR 217 • 02:17" };
+                _queueDisplay.text = msgs[_queueDisplayTick++ % msgs.Length];
+            }
+
+            // Focus glow ring under current target
+            if (_adventureFocus != null && _adventureFocus.gameObject.activeInHierarchy && !_adventureRadioOpen)
+            {
+                EnsureFocusRing();
+                if (_focusRing != null)
+                {
+                    Vector3 fp = _adventureFocus.transform.position;
+                    _focusRing.gameObject.SetActive(true);
+                    _focusRing.position = new Vector3(fp.x, 0.05f, fp.z);
+                    float pulse = _motionReduced ? 1f : 0.92f + 0.14f * Mathf.Sin(t * 4.5f);
+                    _focusRing.localScale = new Vector3(pulse, 1f, pulse);
+                    if (_floatingMarkers.Count > 0 && _floatingMarkers[0] != null)
+                        _floatingMarkers[0].localPosition = new Vector3(0, 1.95f + (_motionReduced ? 0 : Mathf.Sin(t * 3.6f) * 0.14f), 0);
+                }
+            }
+            else if (_focusRing != null) _focusRing.gameObject.SetActive(false);
+        }
+
+        private void ClearAdventureGraphics()
+        {
+            foreach (var dome in _skyDomes) if (dome != null) Destroy(dome);
+            _skyDomes.Clear();
+            _floatingMarkers.Clear();
+            _pondDucks.Clear();
+            _stationBlinkLights.Clear();
+            _ambientMotes = null;
+            _beaconSpin = null;
+            _focusRing = null;
+            _queueDisplay = null;
+        }
+
+        // Empty marker component removed immediately; keeps helper local.
+        private sealed class CylinderColliderWorkaroundHelper : MonoBehaviour { }
+    }
+}
