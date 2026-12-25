@@ -53,7 +53,14 @@ try {
   };
   await scene('production-selector');
   await clickVisible('loboAdventure');await scene('adventure-menu');
-  await clickVisible();await scene('production-selector');
+  await clickVisible('loboAdventureStart');await scene('adventure-active');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-adventure-models'),'2','both 3D characters must be skinned');
+  const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
+  await page.keyboard.down('w');
+  try { await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000}); }
+  finally {await page.keyboard.up('w');}
+  await clickVisible('loboAdventureExit');await scene('production-selector');
+  console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');
   assert.equal(await page.locator('html').getAttribute('data-lobo-mascot-visible'),'1','real capybara portrait loaded in menu');

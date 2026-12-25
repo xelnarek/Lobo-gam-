@@ -24,6 +24,17 @@ Check(LoboAdventureRules.TuneRadio(adventure, 98.4f), "adventure radio accepts 9
 Check(LoboAdventureRules.OpenArchive(adventure) && !LoboAdventureRules.OpenArchive(adventure), "adventure archive opens once after a successful tune");
 Check(LoboAdventureRules.Complete(adventure) && !LoboAdventureRules.Complete(adventure), "adventure finale can only complete once");
 Check(LoboAdventureRules.Objective(adventure).Contains("zamknięta"), "adventure save reports the completed chapter");
+var combatAdventure = new LoboAdventureProgress { entryOpened=true, fuseCollected=true, powerRestored=true, maintenanceLogCollected=true, cassetteCollected=true, radioTuned=true };
+LoboAdventureRules.InitializeCombat(combatAdventure);
+Check(!LoboAdventureRules.CombatCleared(combatAdventure) && !LoboAdventureRules.OpenArchive(combatAdventure), "archive awaits two threats");
+Check(LoboAdventureRules.ApplyDamage(combatAdventure,22,true)==100, "dodge prevents hit");
+Check(LoboAdventureRules.ApplyDamage(combatAdventure,22,false)==78, "unguarded hit reduces health");
+Check(LoboAdventureRules.MarkDefeated(combatAdventure,0) && !LoboAdventureRules.MarkDefeated(combatAdventure,0), "enemy reward not duplicated");
+LoboAdventureRules.RecoverCheckpoint(combatAdventure);
+Check(combatAdventure.health==100 && combatAdventure.cassetteCollected && combatAdventure.defeatedMask==1, "checkpoint preserves clues and defeated enemies");
+Check(LoboAdventureRules.MarkDefeated(combatAdventure,1) && LoboAdventureRules.OpenArchive(combatAdventure), "two defeated enemies unlock finale");
+LoboAdventureRules.InitializeCombat(adventure);
+Check(LoboAdventureRules.CombatCleared(adventure), "existing completed adventure save remains compatible");
 
 var stops=LoboClientRules.CourierRoute("room-51");
 Check(stops.Distinct().Count()==4 && stops.SequenceEqual(LoboClientRules.CourierRoute("room-51")),"courier route consistent across clients");
