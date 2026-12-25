@@ -96,3 +96,13 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 ### Torba i tropy
 - Uporządkowano listę przedmiotów w czytelne karty, wyróżniono wybraną zakładkę i zawężono panel w poziomie. Usunięto wskazówki o walce z opisów dowodów.
+
+## Bulwar Ikara — ożywienie i dochodzenie poboczne
+- Drugi dziedziniec otrzymuje mieszkańców z istniejących rigowanych zasobów CC0: patrol sąsiada i konserwatora, Bombla, Halinę, punkt odbioru oraz Michała od ławki. Postacie są rozstawione na obrzeżach placu i nie blokują głównego przejścia.
+- Nowa opcjonalna sprawa 7B: zaginiona koperta uchwały. Kolejność działań: ogłoszenie na tablicy, zeznanie sąsiada, uruchomienie tropienia Kluski z torby, odnalezienie koperty i wyjaśnienie Michała. Na końcu gracz sam łączy dowody na tablicy; błędny wniosek jest odnotowany, ale nie blokuje kampanii.
+- Nowe pola zapisu są addytywne w schemacie v1 (ikarClues, ikarSolved, ikarMistakes, trackingIkar); stare zapisy nadal deserializują brakujące pola jako wartości domyślne.
+
+## Menu i kamera Adventure
+- Wstępny wybór przygody otrzymuje własne otoczenie 3D Unity: fasadę wielkiej płyty, wejście, domofon, skrzynki, gablotę, kiosk, ławkę, latarnię i mieszkańców; warstwa UI Toolkit stanowi responsywny panel 2D w satyrycznym stylu osiedlowej administracji.
+- Opcje obejmują profil grafiki, lektora, napisy, głośność narracji i efektów, czułość i odległość kamery, płynność prowadzenia, odwrócenie osi Y, ograniczenie ruchu oraz zasięg podpowiedzi Kluski. Ustawienia są zapisywane lokalnie i nie modyfikują zapisów śledztwa.
+- Kamera TPP jest odłączona od natychmiastowego obrotu postaci: osobny rig płynnie podąża i obraca się za Asią, a kamera wygładza zmianę odległości, zachowując SphereCast przeciwko ścianom. Pełny WebGL build i test interakcji na urządzeniu pozostają wymagane przed publikacją.
