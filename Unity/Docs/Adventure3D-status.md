@@ -134,3 +134,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Trzy oryginalne kwestie wygenerowane w AI Voice Generator, lokalne monofoniczne Ogg Vorbis 24 kHz; przygotowane dokładne transkrypcje, istniejący lektor i ustawienia napisów, bez połączenia z generatorem w grze. Nagrania: Asia (clear), sprzedawczyni (fancy), Wiesiek (deep). To głosy syntetyczne, nie imitacje konkretnych osób.
 - Testy domenowe dodane. Do potwierdzenia: Unity Core, kompilacja WebGL, dźwięk i interakcje w fizycznej scenie na telefonie, budżet danych i brak regresji. Przed tym nie scalać, nie publikować.
 - Aktualizacja materiałów: trilinear i anizotropia atlasów istniejących rigów, przytłumiona specularność futra, UV teksturowanej skórzanej obroży Kluski. Po rozmowach animacje wracają do idle; zachowano oryginalne rigi, atlasy, skalę i pipeline Built-in.
+
+## Nowe menu i dziennik terenowy
+- Usunięto ekran ogłoszeń i administracyjny nagłówek. Zastąpiono je okładką autorskiej ilustracji, krótkim wprowadzeniem do zniknięcia Piotra, animowanym znacznikiem czasu, wyraźnym wznowieniem/nową przygodą i zwijanymi opcjami. Układ zmienia kolumnę na dwie kolumny w szerokim widoku. Ilustracja to oryginalna grafika proceduralna, bez fotografii prywatnych.
+- Torba i tropy: dolny panel dopasowany do treści, ograniczony wysokością ekranu, karty z ikonami oraz czytelne stany zaznaczenia. Dotychczasowe akcje i zapis pozostają bez zmian.
+- Dwa krótkie polskie nagrania z AI Voice Generator (zapowiedź, morał) jako lokalne OGG i dokładne transkrypcje, aktywowane kliknięciem; bez kosztownego API w grze. Humor o zakupach, ekspertach internetowych i codziennych absurdach zamiast powtarzanych tekstów o spółdzielni.
+- Weryfikacja rzeczywistej kompilacji, układu pion/poziom, torby i zachowania nagrań wymagana przed uznaniem publikacji za ukończoną.

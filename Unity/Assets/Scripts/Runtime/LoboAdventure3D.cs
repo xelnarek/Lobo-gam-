@@ -216,72 +216,108 @@ namespace Lobo.UnityRuntime
             _estateWindow=0;_estateFrames=0;
         }
 
+        // A compact game-cover menu, with the 3D street still visible around it.
+        private Button FieldMenuButton(VisualElement parent,string text,System.Action callback,bool primary=false,string icon=null)
+        {
+            var button=new Button(()=>{_audio?.UnlockOnUserGesture();callback?.Invoke();});
+            button.text=text;button.SetEnabled(!_busy);
+            button.style.minHeight=44;button.style.flexShrink=1;button.style.minWidth=0;
+            button.style.paddingTop=button.style.paddingBottom=7;button.style.paddingLeft=button.style.paddingRight=10;
+            button.style.marginLeft=button.style.marginRight=0;button.style.marginTop=2;button.style.marginBottom=5;
+            button.style.whiteSpace=WhiteSpace.Normal;button.style.fontSize=14;
+            button.style.unityFontStyleAndWeight=FontStyle.Bold;button.style.unityTextAlign=TextAnchor.MiddleCenter;
+            button.style.borderTopLeftRadius=button.style.borderTopRightRadius=button.style.borderBottomLeftRadius=button.style.borderBottomRightRadius=9;
+            button.style.borderTopWidth=button.style.borderRightWidth=button.style.borderLeftWidth=1;button.style.borderBottomWidth=3;
+            if(!string.IsNullOrEmpty(icon)){
+                var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
+                if(texture!=null){
+                    var glyph=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};
+                    glyph.style.position=Position.Absolute;glyph.style.left=8;glyph.style.width=20;glyph.style.height=20;
+                    glyph.style.top=12;button.style.paddingLeft=34;button.Add(glyph);
+                }
+            }
+            void Hover(bool over){
+                // Derive hover from *current* selection, not from stale initial tab colors.
+                bool selected=button.ClassListContains("field-selected");
+                SetFieldButtonFace(button,selected,over);
+            }
+            button.EnableInClassList("field-selected",primary);SetFieldButtonFace(button,primary);
+            button.RegisterCallback<PointerEnterEvent>(_=>Hover(true));
+            button.RegisterCallback<PointerLeaveEvent>(_=>Hover(false));
+            button.RegisterCallback<PointerDownEvent>(_=>{button.style.borderBottomWidth=1;});
+            button.RegisterCallback<PointerUpEvent>(_=>{button.style.borderBottomWidth=3;Hover(false);});
+            parent.Add(button);return button;
+        }
+
+        private void SetFieldButtonFace(Button button,bool selected,bool hover=false)
+        {
+            if(button==null)return;
+            button.EnableInClassList("field-selected",selected);
+            Color face=selected?new Color(.97f,.71f,.34f):new Color(.075f,.125f,.16f,.98f);
+            button.style.backgroundColor=hover?Color.Lerp(face,Color.white,.12f):face;
+            button.style.color=selected?new Color(.055f,.076f,.09f):new Color(.96f,.95f,.89f);
+            Color edge=selected?new Color(1f,.84f,.52f):new Color(.27f,.47f,.54f);
+            button.style.borderTopColor=button.style.borderLeftColor=button.style.borderRightColor=edge;
+            button.style.borderBottomColor=selected?new Color(.64f,.35f,.13f):new Color(.025f,.045f,.06f);
+        }
+
         private void DrawAdventureEntry(VisualElement parent)
         {
             var hero=Surface(parent);
-            StyleAdventurePanel(hero,new Color(.018f,.033f,.045f,.96f),Gold);
-            hero.style.paddingLeft=hero.style.paddingRight=16;hero.style.paddingTop=hero.style.paddingBottom=14;
-            Text(hero,"WROCŁAW  /  BULWAR IKARA  /  CENTRUM ZGŁOSZEŃ",11,true,Ice);
-            Text(hero,"Dwie godziny po bułkach",IsCompactDevice?25:32,true,Gold);
-            Text(hero,"Joanna i Kluska prowadzą dochodzenie na osiedlu, na którym nawet ławka ma własny regulamin.",14,false,_paper);
-            Text(hero,"SEKTOR 04  •  ZAGINIĘCIE MIESZKAŃCA  •  OSTATNI ŚLAD: 19:17",11,true,Ice);
-
-            var notices=Surface(parent);
-            StyleAdventurePanel(notices,new Color(.032f,.052f,.061f,.96f),new Color(.66f,.22f,.13f));
-            notices.style.paddingLeft=notices.style.paddingRight=14;notices.style.paddingTop=notices.style.paddingBottom=11;
-            Text(notices,"TABLICA OGŁOSZEŃ SPÓŁDZIELNI",13,true,Gold);
-            Text(notices,"UCHWAŁA 08/19: ławka może zostać przesunięta o 2 cm po zebraniu trzech podpisów.",13,false,Color.white);
-            Text(notices,"AWARIA DOMOFONU: działa po 22:00, ale tylko dla osób z aktywnym numerem lokalu.",13,false,Color.white);
-            Text(notices,"KOMUNIKAT: cisza nocna od 22:00. Wiercenie rozpoczyna się o 6:00 w ramach wyjątku.",13,false,Color.white);
-            Text(notices,"NUMER SPRAWY: 02:17  /  STATUS: nikt nic nie widział, wszyscy mają nagranie.",11,true,Ice);
-
-            bool ready = LoadAdventureCharacter("Joanna") != null &&
-                LoadAdventureCharacter("Kluska") != null;
-            LoboAdventureProgress saved = LoadAdventureProgress();
-            if (ready)
-            {
-                bool inProgress=saved!=null && !LoboAdventureRules.CampaignFinished(saved);
-                var start=Action(hero,inProgress?"NOWE DOCHODZENIE":"PRZYJMIJ SPRAWĘ",ShowAdventureIntro,!inProgress);
-                StyleAdventurePlate(start,true);
-                start.style.minHeight=54;
-                PublishAdventureStart(hero,start);
-                if(saved!=null && !LoboAdventureRules.CampaignFinished(saved))
-                {
-                    var resumeButton=Action(hero,saved.completed&&!saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW DOCHODZENIE",()=>EnterAdventure(true),true);
-                    StyleAdventurePlate(resumeButton,false);
-                    resumeButton.style.minHeight=48;
-                    Text(hero,"Zapis lokalny: "+LoboAdventureRules.Objective(saved),12,false,_muted);
+            StyleAdventurePanel(hero,new Color(.024f,.043f,.060f,.90f),Gold);
+            hero.style.paddingLeft=hero.style.paddingRight=10;hero.style.paddingTop=hero.style.paddingBottom=10;
+            hero.style.marginBottom=8;
+            var layout=new VisualElement();layout.style.flexDirection=FlexDirection.Column;hero.Add(layout);
+            var art=new VisualElement();art.style.height=154;art.style.flexShrink=0;
+            art.style.backgroundColor=new Color(.065f,.115f,.15f);
+            art.style.borderTopLeftRadius=art.style.borderTopRightRadius=art.style.borderBottomLeftRadius=art.style.borderBottomRightRadius=8;
+            art.style.overflow=Overflow.Hidden;layout.Add(art);
+            var poster=Resources.Load<Texture2D>("Art/adventure_menu_poster");
+            if(poster!=null){var cover=new Image{image=poster,scaleMode=ScaleMode.ScaleAndCrop,pickingMode=PickingMode.Ignore};cover.style.flexGrow=1;art.Add(cover);}
+            var stamp=new Label("●  WROCŁAW  /  21:15"){pickingMode=PickingMode.Ignore};
+            stamp.style.position=Position.Absolute;stamp.style.left=8;stamp.style.top=8;stamp.style.paddingLeft=stamp.style.paddingRight=7;
+            stamp.style.paddingTop=stamp.style.paddingBottom=4;stamp.style.backgroundColor=new Color(.032f,.058f,.078f,.94f);
+            stamp.style.color=Gold;stamp.style.fontSize=11;stamp.style.unityFontStyleAndWeight=FontStyle.Bold;art.Add(stamp);
+            stamp.schedule.Execute(()=>{if(stamp.panel!=null)stamp.style.opacity=_motionReduced?1f:.82f+.18f*Mathf.Sin(Time.unscaledTime*2.7f);}).Every(80);
+            var controls=new VisualElement();controls.style.flexGrow=1;controls.style.minWidth=0;controls.style.paddingTop=8;layout.Add(controls);
+            var title=Text(controls,"Dwie godziny po bułkach",25,true,Gold);title.style.marginBottom=3;
+            Text(controls,"Piotr miał wyskoczyć po pieczywo. Telefon milczy. Czas wypuścić Kluskę na trop.",13,false,_paper);
+            layout.RegisterCallback<GeometryChangedEvent>(e=>{
+                float w=e.newRect.width;if(w<10)return;bool wide=w>=590;
+                layout.style.flexDirection=wide?FlexDirection.Row:FlexDirection.Column;
+                art.style.width=wide?Length.Percent(44):Length.Percent(100);
+                art.style.height=wide?Mathf.Clamp(w*.24f,126,180):Mathf.Clamp(w*.445f,120,190);
+                controls.style.paddingLeft=wide?12:0;controls.style.paddingTop=wide?0:8;
+                title.style.fontSize=wide?27:23;
+            });
+            bool ready=LoadAdventureCharacter("Joanna")!=null && LoadAdventureCharacter("Kluska")!=null;
+            LoboAdventureProgress saved=LoadAdventureProgress();
+            if(ready){
+                bool inProgress=saved!=null&&!LoboAdventureRules.CampaignFinished(saved);
+                if(inProgress){
+                    var resumeButton=FieldMenuButton(controls,saved.completed&&!saved.finaleStarted?"KONTYNUUJ ŚLEDZTWO":"GRAJ DALEJ",()=>EnterAdventure(true),true,"player-play");
                     #if UNITY_WEBGL && !UNITY_EDITOR
-                    resumeButton.schedule.Execute(()=>{
-                        if(_screen!="adventure-menu")return;
-                        var point=ControlTarget(resumeButton);
-                        if(point.x>0)LoboWebAdventureResume(point.x,point.y);
-                    }).Every(250);
+                    resumeButton.schedule.Execute(()=>{if(_screen!="adventure-menu")return;var point=ControlTarget(resumeButton);if(point.x>0)LoboWebAdventureResume(point.x,point.y);}).Every(250);
                     #endif
                 }
-            }
-            else
-            {
-                Text(hero,"MODELE JOANNY LUB KLUSKI SĄ NIEDOSTĘPNE.",13,true,new Color(1f,.68f,.35f));
-                Text(hero,"Nie uruchamiamy przygody z atrapami postaci. Sprawdź zasoby Unity/AdventureCC0.",12,false,_muted);
-            }
+                var start=FieldMenuButton(controls,inProgress?"NOWA PRZYGODA":"RUSZAJ Z KLUSKĄ",ShowAdventureIntro,!inProgress,"player-play");
+                PublishAdventureStart(hero,start);
+                if(inProgress){var checkpoint=Text(controls,"Zapis: "+LoboAdventureRules.Objective(saved),12,false,_muted);checkpoint.style.marginBottom=2;}
+            }else Text(controls,"Nie można uruchomić przygody: brakuje modeli bohaterów.",13,true,Gold);
 
-            var optionsPanel=new VisualElement();
-            optionsPanel.style.display=DisplayStyle.None;
-            optionsPanel.style.paddingLeft=10;optionsPanel.style.paddingRight=10;
-            optionsPanel.style.paddingTop=8;optionsPanel.style.paddingBottom=8;
-            optionsPanel.style.backgroundColor=new Color(.025f,.045f,.06f,.96f);
-            optionsPanel.style.borderLeftWidth=2;optionsPanel.style.borderLeftColor=Ice;
+            var tools=new VisualElement();tools.style.flexDirection=FlexDirection.Row;tools.style.marginTop=2;hero.Add(tools);
+            var trailer=FieldMenuButton(tools,"ZAPOWIEDŹ",()=>{NightVoice(LoboAdventureRules.FieldMenuLine);},false,"microphone");
+            trailer.style.flexGrow=1;trailer.style.flexBasis=0;trailer.style.marginRight=4;
+            trailer.SetEnabled(NarrationAllowed());
+            var optionsPanel=new VisualElement();optionsPanel.style.display=DisplayStyle.None;
+            optionsPanel.style.paddingLeft=optionsPanel.style.paddingRight=10;optionsPanel.style.paddingTop=optionsPanel.style.paddingBottom=8;
             Button options=null;
-            options=AdventureAction(parent,"USTAWIENIA GRY  +",()=>{
+            options=FieldMenuButton(tools,"OPCJE  +",()=>{
                 bool show=optionsPanel.style.display.value!=DisplayStyle.Flex;
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
-                if(options!=null)options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
-            });
-            StyleAdventurePlate(options,false);
-            StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.97f),Ice);
-            options.style.minHeight=44;
-            parent.Add(optionsPanel);
+                if(options!=null)options.text=show?"OPCJE  −":"OPCJE  +";
+            },false,"settings");options.style.flexGrow=1;options.style.flexBasis=0;
+            StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.97f),Ice);parent.Add(optionsPanel);
 
             OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Telefon automatycznie ogranicza najwyższe ustawienia.");
             OptionChoices(optionsPanel,"Jakość grafiki",new[]{"Niska","Średnia","Wysoka","Ultra"},

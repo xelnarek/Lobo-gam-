@@ -23,9 +23,9 @@ namespace Lobo.UnityRuntime
             "Ehhh... znowu go wcięło.",
             "Ja mu dam! Tylko go znajdę.",
             "Kluska, nos w dół. Szukamy dalej.",
-            "Pewnie utknął na zebraniu wspólnoty.",
+            "Pewnie kasa samoobsługowa wzywa asystenta. Po raz siódmy.",
             "Dwie godziny. Nawet obiad stygnie szybciej.",
-            "Tylko bez kolejnego formularza, błagam."
+            "Kluska, jak ktoś powie „przecież to proste”, nie gryź."
         };
 
         private void BuildDistributedEstateProps()

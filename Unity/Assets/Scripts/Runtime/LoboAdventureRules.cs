@@ -129,7 +129,11 @@ namespace Lobo.UnityRuntime
         public const string BreadAsiaLine="Piotr poszedł po bułki. Dwie godziny temu. Kluska, prowadzisz śledztwo. Ja prowadzę budżet.";
         public const string BreadShopLine="Piotr nie zniknął. Został skierowany do kolejki reklamacyjnej. W administracji to prawie to samo.";
         public const string BreadWatchLine="Kolejka numer dwieście siedemnaście. System działa, tylko człowieka nie ma. Proszę nie zadawać trudnych pytań.";
+        public const string FieldMenuLine="W Polsce po bułki wychodzi się na chwilę, wraca się po dwóch godzinach, a GPS mówi, że człowiek dojechał. Piotr zniknął. Joanna rusza z Kluską. Morał? Nie ufaj słowu „zaraz”, zwłaszcza gdy mówi je człowiek z siatką na zakupy.";
+        public const string FieldMoralLine="W narodzie, w którym każdy zna się na wszystkim, najwięcej pracy ma ten, kto naprawdę sprawdza fakty. Kluska nie czyta komentarzy. Węszy. I jako jedyna nie twierdzi, że jej szwagier zrobiłby to taniej.";
         public static string AdventureNarrationResource(string line)=>line switch {
+            FieldMenuLine=>"Narration/Adventure/field_menu",
+            FieldMoralLine=>"Narration/Adventure/field_moral",
             EstateMotherLine=>"Narration/Adventure/tesciowa",
             BreadAsiaLine=>"Narration/Adventure/bread_asia",
             BreadShopLine=>"Narration/Adventure/bread_shop",

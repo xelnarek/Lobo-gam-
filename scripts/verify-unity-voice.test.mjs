@@ -28,9 +28,9 @@ test('new prepared case voices exactly match canonical archive narration',()=>{
 });
 
 
-test('Komisja Bułkowa: three exact prepared Polish clips',()=>{
+test('Adventure: five exact prepared Polish clips',()=>{
   const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
-  for(const [name,id] of [['BreadAsiaLine','bread_asia'],['BreadShopLine','bread_shop'],['BreadWatchLine','bread_watch']]){
+  for(const [name,id] of [['BreadAsiaLine','bread_asia'],['BreadShopLine','bread_shop'],['BreadWatchLine','bread_watch'],['FieldMenuLine','field_menu'],['FieldMoralLine','field_moral']]){
     const line=rules.match(new RegExp('const string '+name+'="([^"]*)"'))?.[1];
     assert.ok(line,'missing canonical transcript '+name);
     const path='../Unity/Assets/Resources/Narration/Adventure/'+id;

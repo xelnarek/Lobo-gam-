@@ -279,9 +279,9 @@ namespace Lobo.UnityRuntime
                 // Witnesses may be questioned in any order; the board still requires all five clues.
                 if(id=="estate-halina")
                     OpenEstateDialogue("Pani Halina","Ja nie plotkuję, kochanieńka. Prowadzę osiedlowy monitoring analogowy. Od szóstej rano przy oknie.",
-                        new[]{"Widziała pani Piotra?","A jak tam spółdzielnia?"},choice=>{
+                        new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
-                            SetAdventureStatus("Spółdzielnia? Uchwała o ławce trwa od trzech kadencji. Ale pytaj o Piotra.");return false;});
+                            SetAdventureStatus("Na klatce każdy wie lepiej. Jeden mówi, że Piotr wyjechał do Norwegii, drugi że po parówki. Ale pytaj o Piotra.");return false;});
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Chleb był na promocji. Pan Piotr kupił ostatni. Ludzie do dziś wspominają ten dramat.",
                         new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."},choice=>{
@@ -316,40 +316,55 @@ namespace Lobo.UnityRuntime
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:4);panel.style.right=Length.Percent(NW>NH?22:4);
-            panel.style.top=5;panel.style.bottom=5;
-            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=8;
-            panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
+            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:3);panel.style.right=Length.Percent(NW>NH?22:3);
+            // A content-sized bottom sheet, not a full-height blackout of the scene.
+            panel.style.bottom=8;panel.style.maxHeight=Length.Percent(86);panel.style.flexShrink=0;
+            panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
+            StyleAdventurePanel(panel,new Color(.035f,.06f,.078f,.98f),Gold);
             _adventureHud.Add(panel);
-            var heading=AdventureLabel(panel,"JOANNA  /  AKTA W TERENIE",13,Ice,true);
-            heading.style.marginBottom=6;
+            var headingRow=new VisualElement();headingRow.style.flexDirection=FlexDirection.Row;headingRow.style.alignItems=Align.Center;headingRow.style.flexShrink=0;panel.Add(headingRow);
+            var heading=AdventureLabel(headingRow,"TORBA JOANNY",16,Gold,true);heading.style.flexGrow=1;heading.style.marginBottom=0;
+            var moral=FieldMenuButton(headingRow,"MORAŁ",()=>NightVoice(LoboAdventureRules.FieldMoralLine),false,"microphone");moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;moral.SetEnabled(NarrationAllowed());
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.style.marginTop=8;panel.Add(scroll);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
+            void FitJournal(){
+                // Natural card height, limited to a scrollable portion of the phone viewport.
+                scroll.schedule.Execute(()=>{
+                    if(scroll.panel==null)return;
+                    float h=scroll.contentContainer.resolvedStyle.height;
+                    if(!float.IsNaN(h)&&h>0)scroll.style.height=Mathf.Clamp(h,82,Mathf.Max(82,NH*.54f));
+                    panel.style.left=panel.style.right=Length.Percent(NW>NH?22:3);
+                }).ExecuteLater(45);
+            }
+            scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_=>FitJournal());
             Button bag=null,notes=null;
             void SelectTab(bool items){
-                if(bag!=null)bag.style.backgroundColor=items?Gold:new Color(.063f,.11f,.16f,.94f);
-                if(notes!=null)notes.style.backgroundColor=items?new Color(.063f,.11f,.16f,.94f):Gold;
-                if(bag!=null)bag.style.color=items?Ink:Color.white;
-                if(notes!=null)notes.style.color=items?Color.white:Ink;
+                SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
+                heading.text=items?"TORBA JOANNY":"TROPY / "+LoboAdventureRules.JournalEntries(_adventureProgress).Length.ToString("00");
             }
             void Close(){
-                panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+                NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+            }
+            void Card(string title,string body,string icon="folder"){
+                var item=new VisualElement();item.style.flexDirection=FlexDirection.Row;item.style.alignItems=Align.Center;
+                item.style.paddingLeft=item.style.paddingRight=8;item.style.paddingTop=item.style.paddingBottom=7;item.style.marginBottom=5;
+                StyleAdventurePanel(item,new Color(.075f,.12f,.15f,.99f),new Color(.37f,.55f,.58f));scroll.Add(item);
+                var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
+                if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=34;thumb.style.height=34;thumb.style.flexShrink=0;thumb.style.marginRight=10;item.Add(thumb);}
+                var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
+                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,body,13,false,_paper);line.style.marginBottom=0;
             }
             void Journal(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
-                if(entries.Length==0)Text(scroll,"Jeszcze pusto. Kluska już pracuje nad sprawą.",14,false,Color.white);
-                for(int i=entries.Length-1;i>=0;i--)Text(scroll,(i+1).ToString("00")+"  /  "+entries[i],14,false,Color.white);
+                if(entries.Length==0)Card("Jeszcze nic","Kluska jest w terenie. Internetowy ekspert nie pomógł.","map");
+                for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
+                FitJournal();
             }
             void Items(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
                 var p=_adventureProgress;
-                void Item(string name,string use){
-                    var item=new VisualElement();item.style.paddingLeft=item.style.paddingRight=10;item.style.paddingTop=item.style.paddingBottom=7;
-                    item.style.marginBottom=6;item.style.backgroundColor=new Color(.055f,.095f,.12f,.92f);
-                    item.style.borderLeftWidth=2;item.style.borderLeftColor=Gold;scroll.Add(item);
-                    Text(item,name,14,true,Gold);Text(item,use,13,false,_paper);
-                }
+                void Item(string name,string use)=>Card(name,use,"folder");
                 if(p.courierStamped && (p.defeatedMask&1)==0){
                     Item("Zwrot godziny  /  0000","Potwierdzony przez kuriera dokument jest dowodem w sprawie.");
                     if(NearbyRecipient(0)!=null)Action(scroll,"ZWRÓĆ TECHNIKOWI GODZINĘ",()=>{Close();HandOverProof(0);},true);
@@ -387,7 +402,7 @@ namespace Lobo.UnityRuntime
                 if((p.ikarClues&LoboAdventureRules.IkarRepair)!=0)
                     Item("Wyjaśnienie Michała","Koperta służyła jako klin pod krótszą nogę ławki.");
                 if(p.ikarSolved)
-                    Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka ustabilizowana. Spółdzielnia ma nowy problem: brak formularza naprawy.");
+                    Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka stabilna. Michał mówi, że u szwagra zrobiłby to bez papierów.");
                 if(p.depositQuestStarted)
                     Item("Butelkomat / kaucja 0,50 zł","Pan Roman walczy z automatem. Sprawdź ekran, a Kluska znajdzie zagiętą etykietę.");
                 if(LoboAdventureRules.CanTrackDeposit(p))
@@ -424,10 +439,10 @@ namespace Lobo.UnityRuntime
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
                 if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
-            bag=AdventureAction(row,"TORBA",Items,true);bag.style.flexGrow=1;
-            notes=AdventureAction(row,"TROPY",Journal);notes.style.flexGrow=1;
-            var close=AdventureAction(row,"WRÓĆ",Close);close.style.flexGrow=1;
-            Items();_audio?.PlayPaperFlip();
+            bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=4;
+            notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=4;
+            var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
+            Items();FitJournal();_audio?.PlayPaperFlip();
         }
 
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
