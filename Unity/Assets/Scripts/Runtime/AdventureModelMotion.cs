@@ -49,10 +49,13 @@ namespace Lobo.UnityRuntime
             motion.Locomotion("idle");
             if (resource == "AdventureCC0/Joanna") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Joanna-albedo");
-                motion.AddDetectiveTrenchCoat(wrapper, model);
+                // Keep the original skinned clothing. The rigid fabricated shell clipped through the animated body.
             } else if (resource == "AdventureCC0/Kluska") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
+            } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
+                       resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni") {
+                motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
             }
             return motion;
         }

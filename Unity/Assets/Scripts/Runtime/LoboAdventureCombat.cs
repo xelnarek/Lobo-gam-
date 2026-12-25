@@ -29,6 +29,10 @@ namespace Lobo.UnityRuntime
         private static extern void LoboWebAdventureStart(float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models,string focus,int entrance,int estateClues);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureHud(float missionBottom,float promptTop,float ix,float iy,int combat,int modal,int expanded,float tx,float ty,string action);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureDialogue(float ax,float ay,float cx,float cy);
         #endif
 
         private void PublishAdventureStart(VisualElement panel,Button start)
@@ -55,6 +59,13 @@ namespace Lobo.UnityRuntime
                     (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
                 LoboWebAdventureFrame(pos.x,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
                 PublishAdventureTouch();
+                var interact=_adventureInteractControl!=null&&_adventureInteractControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_adventureInteractControl):new Vector2(-1,-1);
+                var task=ControlTarget(_adventureTaskToggle);
+                LoboWebAdventureHud((_adventureMissionPanel?.worldBound.yMax??0)/Mathf.Max(1,NH),
+                    (_adventurePromptPanel?.worldBound.yMin??NH)/Mathf.Max(1,NH),
+                    interact.x,interact.y,_adventureInCombat?1:0,_adventureRadioOpen?1:0,_adventureTaskExpanded?1:0,task.x,task.y,_adventureInteractControl?.text??"");
+                var answer=ControlTarget(_adventureDialogChoice);var close=ControlTarget(_adventureDialogClose);
+                LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y);
                 LoboWebSceneReady("adventure-active",point.x,point.y);
             }).Every(250);
             #endif
@@ -165,7 +176,7 @@ namespace Lobo.UnityRuntime
 
         private void TryAdventureStrike()
         {
-            if(!_adventureActive || _adventureRadioOpen || _adventureEnding || Time.unscaledTime<_nextStrike || _stamina<16)return;
+            if(!_adventureActive || !_adventureInCombat || _adventureRadioOpen || _adventureEnding || Time.unscaledTime<_nextStrike || _stamina<16)return;
             _stamina-=16;_nextStrike=Time.unscaledTime+.55f;_joannaMotion?.OneShot("punch",.45f);
             StationThreat best=null;float range=2.15f;
             foreach(var t in _threats)
@@ -189,7 +200,7 @@ namespace Lobo.UnityRuntime
         }
         private void TryAdventureDodge()
         {
-            if(!_adventureActive || _adventureRadioOpen || _adventureEnding || _stamina<24 || Time.unscaledTime<_invulnerableUntil)return;
+            if(!_adventureActive || !_adventureInCombat || _adventureRadioOpen || _adventureEnding || _stamina<24 || Time.unscaledTime<_invulnerableUntil)return;
             _stamina-=24;_invulnerableUntil=Time.unscaledTime+.48f;_dodgeMoveUntil=Time.unscaledTime+.28f;
             var move=_adventureMobileMove.sqrMagnitude>.01f?_adventureMobileMove:new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
             _dodgeDirection=move.sqrMagnitude>.01f?(_adventurePlayer.transform.rotation*new Vector3(move.x,0,move.y)).normalized:-_adventurePlayer.transform.forward;
@@ -198,8 +209,18 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureCombat()
         {
             ActivateThreats();float now=Time.unscaledTime;
+            bool nearby=false;
+            foreach(var threat in _threats)if(!threat.dead&&threat.root!=null&&Vector3.Distance(threat.root.transform.position,_adventurePlayer.transform.position)<9f){nearby=true;break;}
+            if(_adventureInCombat!=nearby){
+                _adventureInCombat=nearby;
+                var display=nearby?DisplayStyle.Flex:DisplayStyle.None;
+                if(_adventureStrikeControl!=null)_adventureStrikeControl.style.display=display;
+                if(_adventureDodgeControl!=null)_adventureDodgeControl.style.display=display;
+                if(_combatVitals!=null)_combatVitals.style.display=display;
+                UpdateAdventureTask();
+            }
             _stamina=Mathf.Min(100,_stamina+Time.unscaledDeltaTime*23);
-            if(_combatVitals!=null)_combatVitals.text="ZDROWIE "+_adventureProgress.health+" / 100   •   ENERGIA "+Mathf.RoundToInt(_stamina);
+            if(_combatVitals!=null&&nearby)_combatVitals.text="ŻYCIE "+_adventureProgress.health+" • ENERGIA "+Mathf.RoundToInt(_stamina);
             foreach(var t in _threats)
             {
                 if(t.root==null)continue;

@@ -24,6 +24,8 @@ namespace Lobo.UnityRuntime
         public bool estateMotherSeen;
         public bool estateClockSeen;
         public bool estateSecretFound;
+        public int neighborhoodClues;
+        public bool garageUnlocked;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -40,6 +42,12 @@ namespace Lobo.UnityRuntime
         public const string SaveKey = "lobo.adventure.v1";
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
+
+        // A HUD cap independent of renderer pixel density and large menu presets.
+        public static float HudScale(float cssWidth,float cssHeight)
+        {
+            return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
+        }
 
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
@@ -69,6 +77,24 @@ namespace Lobo.UnityRuntime
         public static bool DiscoverEstateSecret(LoboAdventureProgress progress){
             if(progress==null||progress.estateSecretFound)return false;
             progress.estateSecretFound=true;return true;
+        }
+
+        // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
+        public const int NeighborhoodBombel=1,NeighborhoodNeighbor=2,NeighborhoodMichal=4;
+        public const int NeighborhoodAll=7;
+        public static bool RecordNeighborhoodClue(LoboAdventureProgress progress,int clue)
+        {
+            if(progress==null || !progress.estateInitialized ||
+                (clue!=NeighborhoodBombel && clue!=NeighborhoodNeighbor && clue!=NeighborhoodMichal) ||
+                (progress.neighborhoodClues&clue)!=0)return false;
+            progress.neighborhoodClues|=clue;return true;
+        }
+
+        public static bool UnlockGarage(LoboAdventureProgress progress,int choice)
+        {
+            if(progress==null || progress.garageUnlocked ||
+                (progress.neighborhoodClues&NeighborhoodAll)!=NeighborhoodAll || choice!=0)return false;
+            progress.garageUnlocked=true;return true;
         }
 
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
@@ -112,6 +138,10 @@ namespace Lobo.UnityRuntime
             if(progress.estateMotherSeen)entries.Add("Teściowa: Piotruś pojawił się przy placu ok. 19:10.");
             if(progress.estateClockSeen)entries.Add("Zegar przy huśtawce: 19:10. Niezależne potwierdzenie godziny.");
             if(progress.estateSecretFound)entries.Add("Sekret osiedla: Paragon 0000 — zakup: 1 godzina czasu. Wydano: 0 minut. Odbiór w administracji.");
+            if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel: pierwsza część numeru to 05; Piotr skierował się do garażu Michała.");
+            if((progress.neighborhoodClues&NeighborhoodNeighbor)!=0)entries.Add("Sąsiad: zegar na skrzynce przy garażu pokazywał 17. Druga część numeru: 17.");
+            if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
+            if(progress.garageUnlocked)entries.Add("Garaż Michała: Piotr zostawił potwierdzenie odbioru zagubionej godziny w administracji. Kierunek: stacja nadawcza.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

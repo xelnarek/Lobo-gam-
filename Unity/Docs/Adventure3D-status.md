@@ -1,0 +1,39 @@
+# LOBO Adventure 3D — stan, decyzje i priorytety
+
+Aktualizacja: 25.12.2026, 15:30 CET.
+
+## Wersja publiczna (potwierdzona)
+- Commit `872cec7f576c4eda43294fdacfaf4b677d44ae51`, Cloudflare: [Przygoda 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
+- WebGL, core, quality i Cloudflare workflow: sukces. Chromium rzeczywiście załadował grę, sprawdził intro, obie riggowane postacie, ruch, powrót do selektora oraz Android touch i obrót. Nie jest to pomiar wydajności na fizycznych urządzeniach.
+- Zweryfikowano publiczne siedem zasobów SHA-256, health API, ZIP (CRC i manifest). [ZIP](https://github.com/xelnarek/Lobo-gam-/releases/download/unity-webgl-872cec7f576c4eda43294fdacfaf4b677d44ae51/LOBO-Unity-WebGL.zip).
+- Publiczne elementy: intro wideo, osiedle z wielkiej płyty, Biedronka, plac zabaw, tropy, teściowa, Kurier Zenek, dual joystick, poprawiony mobilny nagłówek, niezależne zapisy. Pierwszy rozdział nie jest jeszcze pełną kampanią.
+
+## Etap 1 — żyjące osiedle (weryfikacja)
+- Kod i trzy zoptymalizowane, riggowane modele CC0 (Bombel, Sąsiad, Michał), patrol, dialogi i opcjonalna zagadka garażu: commit `5d39afe07d10d37b19dbb3610faf31c334184cbe`.
+- Przeszło 23 testy JS, kontrola struktury i diff. Testy domenowe dodane, rzeczywisty build i rozgrywka do sprawdzenia przed scaleniem.
+- Nie zmieniać głównego śledztwa ani zapisów; dodatkowa poszlaka jest opcjonalna.
+- Po potwierdzeniu Unity, CI i rzeczywistej interakcji: scalić do main, zweryfikować nowa publikację Cloudflare i podać link.
+
+## Kolejność priorytetów
+1. Dopracować czytelność celów, interakcje i animacje osiedla, w tym reakcje Kluski; zakończyć etap 1.
+2. Rozbudować kampanię: garaż, sklep, Martwa Antena, Urząd Rzeczy Zaginionych i finał z Piotrem, przynajmniej dwie konsekwencje wyborów. Nie deklarować gotowych aktów, zanim są grywalne.
+3. Dalsza optymalizacja na podstawie pomiarów: rozmiar, draw calls, czasy klatek, pamięć, cienie i rozdzielczość na telefonie; bez płatnych usług.
+
+## Powtarzalna procedura publikacji
+- Jedna partia zmian na raz w main; praca i testy na osobnej gałęzi, bez anulowania aktywnej kompilacji produkcyjnej.
+- Zasoby CC0 z atrybucją w ASSET_CREDITS; żadnych prywatnych zdjęć w repo.
+- Nie publikować wyłącznie na podstawie kompilacji; sprawdzić realny smoke desktop/Android, manifest publiczny i zgodność z commitem.
+- Cloudflare Workers ma limit pojedynczego statycznego pliku; dane i WASM kompresować Brotli. Dla tej wersji data 20 401 454 B, wasm 6 482 833 B po kompresji; oba w limicie. Po pobraniu z publicznego linku hashe odkodowanych plików muszą odpowiadać manifestowi.
+- Jeśli smoke przestaje przechodzić, odtwarzać na artefakcie diagnostycznym i naprawiać źródło. Nie osłabiać testu ani nie wymieniać działającego wdrożenia na niezweryfikowane.
+
+## Korekta po testach użytkownika (15:33 CET)
+- Zgłoszenie z Androida: HUD zasłaniał świat, niejasny przycisk badania zamiast rozmowy, akcje walki widoczne na osiedlu, zbyt duże etykiety, sztuczny sztywny płaszcz oraz niespójne kreskówkowe NPC.
+- Priorytet: ukończyć etap 1 z poprawkami, dopiero potem rozbudowywać kolejne akty. Zmiany w jednym PR, bez zakłócania aktualnej produkcji.
+- Kod: mniejszy HUD i zwijany cel, automatyczny limit skali względem CSS viewportu, wygaszane statusy, kontekstowy przycisk rozmowy/badania, walka jedynie przy zagrożeniach, rozmowa możliwa przed zebraniem listy. Modal rozmowy ze scrollowaniem i odłączonym sterowaniem świata. Etykieta tylko wybranego NPC. Szersze ujęcie w pionie, spokojniejsze światło, zmienione skalowanie tekstur.
+- Modele: cztery NPC o dorosłych proporcjach z modelami CC0, rig i tekstury 512 px, lokalna optymalizacja; usunięto sztywną bryłę płaszcza z Joanny do czasu wykonania prawdziwego skinnowanego stroju. Nie jest to kompletna wymiana oprawy wszystkich lokacji.
+- Weryfikacja: lokalnie 23 JS, struktura i diff; rzeczywisty WebGL, screenshoty pion/poziom, tap przedmiotu, potwierdzenie rozłożenia HUD i rozmowa z mieszkańcem sprawdzane przez rozszerzony smoke CI. Brak deklaracji działania na prywatnym telefonie do momentu testu.
+
+### Obserwacja WebGL 29ee682 (15:48)
+Kompilacja, core i quality zakończone poprawnie, realny smoke odtworzył przeszkodę: ławka ustawiona w poprzek dojścia do Haliny blokowała ruch przy X=-4,12, Z=-28,935 i zasłaniała raycast do NPC. Potwierdzono to na dokładnym diagnostycznym artefakcie i zrzucie. Przeniesiono gotową ławkę CC0 na bok chodnika, patrol sąsiada nie przecina podejścia; poprawiono szerokość rzędu akcji, przymocowane napisy i kolor tła nieba. Rozszerzony test wykonuje rzeczywistą odpowiedź Haliny również dotykiem, sprawdza flagę dowodu i zamknięcie modalu. Wymaga ponownego WebGL CI przed scaleniem, poprzedni build nie jest do publikacji.
+
+Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844, DPR 2,5: podejście dotykiem do Haliny inną trasą (przez środek), otwarcie ROZMAWIAJ bez listy, tap faktycznej odpowiedzi, odpowiedź 19:08, przyznanie poszlaki (bit 2), zamknięcie i powrót sterowania **potwierdzone**. Nie jest to fizyczny telefon ani publiczna wersja. W trakcie rozmowy kamera nowej korekty skieruje się na wybranego rozmówcę.

@@ -35,6 +35,8 @@ Check(combatAdventure.health==100 && combatAdventure.cassetteCollected && combat
 Check(LoboAdventureRules.MarkDefeated(combatAdventure,1) && LoboAdventureRules.OpenArchive(combatAdventure), "two defeated enemies unlock finale");
 LoboAdventureRules.InitializeCombat(adventure);
 Check(LoboAdventureRules.CombatCleared(adventure), "existing completed adventure save remains compatible");
+Check(LoboAdventureRules.HudScale(360,640)<=1f&&LoboAdventureRules.HudScale(320,480)<1f,"small phone caps adventure HUD");
+Check(LoboAdventureRules.HudScale(844,390)==1f&&LoboAdventureRules.HudScale(1220,2278)<=1.05f,"orientation and resolution-independent HUD scale cap");
 var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");
 var diagonalTouch=LoboAdventureRules.TouchVector(100,-100,50);
@@ -54,6 +56,13 @@ foreach(int clue in new[]{1,2,4,8,16})Check(LoboAdventureRules.RecordEstateClue(
 Check(!LoboAdventureRules.RecordEstateClue(estate,16),"estate clue not duplicated");
 Check(!LoboAdventureRules.SolveEstate(estate,1)&&estate.estateMistakes==1,"wrong chronology retry");
 Check(LoboAdventureRules.SolveEstate(estate,0)&&estate.estateSolved,"chronology unlocks station");
+var neighbors=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(neighbors,false);
+Check(!LoboAdventureRules.UnlockGarage(neighbors,0),"garage cannot open without witnesses");
+foreach(int clue in new[]{1,2,4})Check(LoboAdventureRules.RecordNeighborhoodClue(neighbors,clue),"neighborhood clue retained");
+Check(!LoboAdventureRules.RecordNeighborhoodClue(neighbors,4),"neighborhood clue cannot repeat");
+Check(!LoboAdventureRules.UnlockGarage(neighbors,1)&&!neighbors.garageUnlocked,"wrong garage cipher rejected");
+Check(LoboAdventureRules.UnlockGarage(neighbors,0)&&!LoboAdventureRules.UnlockGarage(neighbors,0),"garage rewards once");
+Check(!neighbors.estateSolved&&LoboAdventureRules.JournalEntries(neighbors).Length==4,"optional puzzle does not bypass main investigation");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
