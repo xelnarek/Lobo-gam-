@@ -99,7 +99,6 @@ namespace Lobo.UnityRuntime
             AdventureMenuSurface(concrete,AdventureMenuTexture(LoboTextures.CreateParkPavers(192)),new Vector2(9,5),.05f,.16f);
             AdventureMenuSurface(dark,AdventureMenuTexture(LoboTextures.CreateWornEnamel(192)),new Vector2(3,2),.34f,.31f);
             AdventureMenuSurface(paper,AdventureMenuTexture(LoboTextures.CreatePaper(160)),Vector2.one,.02f,.12f);
-            AdventureMenuSurface(wood,AdventureMenuTexture(LoboTextures.CreateWood(192)),new Vector2(3,2),.16f,.3f);
             AdventureMenuSurface(metal,AdventureMenuTexture(LoboTextures.CreateFrost(128)),new Vector2(2,2),.72f,.4f);
 
             AdventureMenuBlock(root,"Plac / asfalt",new Vector3(0,-.22f,0),new Vector3(44,.42f,42),asphalt);
