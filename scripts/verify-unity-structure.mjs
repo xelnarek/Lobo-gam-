@@ -197,6 +197,21 @@ for (const [path, source] of [
   assert.ok(!source.includes("CorrectMotive"), `hardcoded motive answer leaked into player source: ${path}`);
 }
 
+const socialLife = read("Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs");
+const socialAdventure = read("Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs");
+const socialMenu = read("Unity/Assets/Scripts/Runtime/LoboAdventureMenuScene.cs");
+const socialScenery = read("Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs");
+const socialRules = read("Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs");
+assert.ok(socialLife.includes("UpdateAmbientSocialLife") && socialLife.includes("EnsureKluskaBark"), "social routines and generated spatial dog bark must exist");
+assert.ok(socialMenu.includes("CreateParkPavers") && socialMenu.includes("CreateWornEnamel") && socialMenu.includes("AdventureMenuSurface"), "menu materials must use textured Unity surfaces");
+assert.ok(socialScenery.includes("estate-tomasz-pistol") && socialScenery.includes("DressTomasz") && socialScenery.includes("czarny płaszcz"), "Tomasz must be dressed and assigned the pistol clue");
+assert.ok(socialRules.includes("RecoverTomaszPistol") && !socialRules.includes("Tomasz C. odzyskał gwizdek"), "Tomasz's persisted quest must be about the pistol");
+assert.ok(socialAdventure.includes("private void LateUpdate()") && !socialAdventure.includes("ResetAdventureTouch();UpdateAdventureCamera();return;"), "adventure camera must update after movement in LateUpdate");
+assert.ok(socialAdventure.includes("StyleAdventurePlate") && socialAdventure.includes("StyleAdventurePanel"), "in-game HUD uses the bevelled adventure UI system");
+for(const asset of ["LoboAdventureSocialLife.cs.meta"]) {
+  const path="Unity/Assets/Scripts/Runtime/"+asset;
+  assert.ok(existsSync(path), "missing Unity metadata: "+asset);
+}
 console.log("verify-unity-structure: OK");
 
 const director=read("Unity/Assets/Scripts/Runtime/LoboDirector.cs");

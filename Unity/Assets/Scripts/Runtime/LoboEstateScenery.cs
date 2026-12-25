@@ -248,36 +248,65 @@ namespace Lobo.UnityRuntime
 
         private int _tomaszStop;
         private static readonly Vector3[] TomaszRoute={new Vector3(1.0f,0,-29),new Vector3(3.0f,0,-27),new Vector3(1.0f,0,-25),new Vector3(-1.0f,0,-27)};
-        private void BuildTomasz(){
-            EstateActorAt("Dozorca","estate-tomasz","Tomasz C.",TomaszRoute[0],1.77f);
+
+        private GameObject TomaszPart(Transform parent,string name,PrimitiveType type,Vector3 position,Vector3 scale,Color color)
+        {
+            var part=GameObject.CreatePrimitive(type);part.name=name;
+            part.transform.SetParent(parent,false);part.transform.localPosition=position;part.transform.localScale=scale;
+            part.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color);
+            var collider=part.GetComponent<Collider>();if(collider!=null)Destroy(collider);
+            return part;
+        }
+
+        private void DressTomasz(EstateActor actor)
+        {
+            if(actor==null||actor.root==null)return;
+            var root=actor.root.transform;
+            var coat=new Color(.025f,.032f,.041f);
+            var seam=new Color(.10f,.12f,.14f);
+            var hair=new Color(.025f,.022f,.027f);
+            TomaszPart(root,"Tomasz / czarny płaszcz",PrimitiveType.Capsule,new Vector3(0,.82f,0),new Vector3(.48f,.78f,.31f),coat);
+            TomaszPart(root,"Tomasz / lewa poła płaszcza",PrimitiveType.Cube,new Vector3(-.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),seam);
+            TomaszPart(root,"Tomasz / prawa poła płaszcza",PrimitiveType.Cube,new Vector3(.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),coat);
+            TomaszPart(root,"Tomasz / kołnierz",PrimitiveType.Cube,new Vector3(0,1.47f,-.035f),new Vector3(.48f,.18f,.12f),seam);
+            for(int i=0;i<4;i++)TomaszPart(root,"Tomasz / guzik",PrimitiveType.Sphere,new Vector3(.035f,1.18f-i*.17f,-.18f),new Vector3(.035f,.035f,.018f),new Color(.42f,.34f,.20f));
+            TomaszPart(root,"Tomasz / włosy",PrimitiveType.Sphere,new Vector3(0,1.66f,.02f),new Vector3(.39f,.27f,.34f),hair);
+            TomaszPart(root,"Tomasz / długie włosy tył",PrimitiveType.Capsule,new Vector3(0,1.39f,.16f),new Vector3(.30f,.44f,.14f),hair);
+            TomaszPart(root,"Tomasz / włosy lewa strona",PrimitiveType.Capsule,new Vector3(-.25f,1.39f,.015f),new Vector3(.10f,.37f,.12f),hair);
+            TomaszPart(root,"Tomasz / włosy prawa strona",PrimitiveType.Capsule,new Vector3(.25f,1.39f,.015f),new Vector3(.10f,.37f,.12f),hair);
+            if(actor.caption!=null)actor.caption.text="Tomasz C. / czarny płaszcz";
+        }
+
+        private void BuildTomasz()
+        {
+            EstateActorAt("Sasiad","estate-tomasz","Tomasz C.",TomaszRoute[0],1.77f);
             _tomaszStop=1;
-            if(_estateActors.TryGetValue("estate-tomasz",out var actor)){
-                var hand=actor.root.transform;
-                foreach(var bone in actor.root.GetComponentsInChildren<Transform>(true))if(bone.name.EndsWith("RightHand")){hand=bone;break;}
-                var prop=GameObject.CreatePrimitive(PrimitiveType.Cube);prop.name="Pistolet gazowy / rekwizyt";
-                prop.transform.SetParent(hand,false);prop.transform.localPosition=new Vector3(.02f,.02f,.04f);prop.transform.localScale=new Vector3(.05f,.045f,.16f);
-                var collider=prop.GetComponent<Collider>();if(collider!=null)Destroy(collider);
-                var renderer=prop.GetComponent<Renderer>();
-                var propColor=new Color(.14f,.17f,.19f);
-                if(!_adventureMaterials.TryGetValue(propColor,out var propMaterial)){
-                    propMaterial=new Material(Shader.Find("Standard"));propMaterial.color=propColor;
-                    propMaterial.SetFloat("_Metallic",.4f);_adventureMaterials[propColor]=propMaterial;
-                }
-                if(renderer!=null)renderer.sharedMaterial=propMaterial;
-            }
-            if(!_adventureProgress.tomaszQuestDone){
-                var whistle=AdventureTarget("Gwizdek Tomasza","estate-tomasz-whistle","Kluska może wywęszyć gwizdek przy ławce.",new Vector3(-5.0f,.15f,-27.65f),new Vector3(.17f,.08f,.1f),new Color(.74f,.60f,.30f));
-                whistle.SetActive(_adventureProgress.tomaszQuestStarted);
-                _adventureClueTargets.Add(whistle.GetComponent<LoboAdventureInteractable>());
+            if(_estateActors.TryGetValue("estate-tomasz",out var actor))DressTomasz(actor);
+            if(!_adventureProgress.tomaszQuestDone)
+            {
+                var pistol=AdventureTarget("Zgubiony pistolet Tomasza","estate-tomasz-pistol",
+                    "Kluska może wywęszyć zgubę Tomasza przy ławce.",
+                    new Vector3(-4.35f,.13f,-27.9f),new Vector3(.44f,.13f,.24f),new Color(.12f,.15f,.17f));
+                pistol.SetActive(_adventureProgress.tomaszQuestStarted);
+                var targetRenderer=pistol.GetComponent<Renderer>();if(targetRenderer!=null)targetRenderer.enabled=false;
+                var metal=new Color(.12f,.15f,.17f);
+                TomaszPart(pistol.transform,"Pistolet / korpus rekwizytu",PrimitiveType.Cube,new Vector3(0,.09f,0),new Vector3(.34f,.075f,.12f),metal);
+                TomaszPart(pistol.transform,"Pistolet / chwyt rekwizytu",PrimitiveType.Cube,new Vector3(-.09f,.015f,.015f),new Vector3(.11f,.17f,.12f),new Color(.065f,.075f,.08f));
+                _adventureClueTargets.Add(pistol.GetComponent<LoboAdventureInteractable>());
             }
         }
-        private void UpdateTomasz(){
+
+        private void UpdateTomasz()
+        {
             if(!_estateActors.TryGetValue("estate-tomasz",out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(!_adventureProgress.tomaszQuestStarted&&!_adventureProgress.tomaszQuestDone&&Vector3.Distance(t.position,_adventurePlayer.transform.position)<4f){
-                _adventureProgress.tomaszQuestStarted=true;
-                foreach(var clue in _adventureClueTargets)if(clue!=null&&clue.Id=="estate-tomasz-whistle")clue.gameObject.SetActive(true);
-                SetAdventureStatus("Tomasz C. biegnie na zawody i zgubił gwizdek. Kluska może pomóc go znaleźć.");SaveAdventureProgress();
+            if(!_adventureProgress.tomaszQuestStarted&&!_adventureProgress.tomaszQuestDone&&Vector3.Distance(t.position,_adventurePlayer.transform.position)<4f)
+            {
+                if(LoboAdventureRules.StartTomaszPistolQuest(_adventureProgress))
+                {
+                    foreach(var clue in _adventureClueTargets)if(clue!=null&&clue.Id=="estate-tomasz-pistol")clue.gameObject.SetActive(true);
+                    SetAdventureStatus("Tomasz C. zgubił pistolet. Kluska może wywęszyć go przy ławce.");SaveAdventureProgress();
+                }
             }
             if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.3f){actor.motion?.Locomotion("idle");return;}
             var delta=TomaszRoute[_tomaszStop]-t.localPosition;
@@ -315,17 +344,23 @@ namespace Lobo.UnityRuntime
 
         private bool TryNeighborhoodInteraction(string id)
         {
-            if(id=="estate-tomasz-whistle"){
-                if(_adventureKluska==null||_adventureFocus==null||Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)>3.15f){SetAdventureStatus("Poczekaj, aż Kluska podejdzie do gwizdka.");return true;}
-                _adventureProgress.tomaszQuestDone=true;_adventureFocus.gameObject.SetActive(false);
-                _kluskaMotion?.OneShot("eat",1f);_audio?.PlayStamp();
-                SetAdventureStatus("Kluska znalazła gwizdek. Tomasz ogłasza przerwę techniczną na oklaski.");return true;
+            if(id=="estate-tomasz-pistol"){
+                if(_adventureKluska==null||_adventureFocus==null||Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)>3.15f)
+                {SetAdventureStatus("Poczekaj, aż Kluska podejdzie do śladu i potwierdzi zapach.");return true;}
+                if(LoboAdventureRules.RecoverTomaszPistol(_adventureProgress))
+                {
+                    _adventureFocus.gameObject.SetActive(false);_kluskaMotion?.OneShot("wag-tail",1f);_audio?.PlayStamp();
+                    SetAdventureStatus("Kluska znalazła zgubę Tomasza. On już sprawdza, czy da się odzyskać honor po zgubieniu własnych rzeczy.");
+                    SaveAdventureProgress();
+                }
+                return true;
             }
             if(id=="estate-tomasz"){
-                OpenEstateDialogue("Tomasz C.","Trenuję do osiedlowych zawodów. Pistolet jest gazowy, a największy huk robi komisja.",
-                    new[]{"Co się stało?","Jakie zawody?"},choice=>{
-                    if(choice==0){SetAdventureStatus(_adventureProgress.tomaszQuestDone?"Kluska uratowała start zawodów.":"Zgubiłem gwizdek przy ławce. Kluska chyba złapała trop.");return true;}
-                    SetAdventureStatus("Bieg po zgodę na bieg. Rekord trasy to trzy pieczątki i dwa wnioski.");return false;});return true;
+                OpenEstateDialogue("Tomasz C.","W czarnym płaszczu łatwo zgubić cierpliwość, ale pistolet? Ten mi wcięło przy ławce. Pomożesz mi go znaleźć? Największy huk i tak robi komisja.",
+                    new[]{"Kluska sprawdzi trop.","Jakie zawody?"},choice=>{
+                    if(choice==0){SetAdventureStatus(_adventureProgress.tomaszQuestDone?"Kluska odzyskała pistolet. Tomasz ma już tylko problem z protokołem.":"Zgubiłem pistolet przy ławce. Daj Klusce chwilę, niech sprawdzi zapach.");return true;}
+                    SetAdventureStatus("Bieg po zgodę na bieg. Rekord trasy to trzy pieczątki i dwa wnioski.");return false;
+                });return true;
             }
             if(id=="estate-bombel"){
                 _estateActors[id].motion?.OneShot("wave",.8f);

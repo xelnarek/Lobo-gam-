@@ -31,14 +31,16 @@ namespace Lobo.UnityRuntime
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
 
-        private void EstateActorAt(string asset,string id,string name,Vector3 pos,float scale)
+        private void EstateActorAt(string asset,string id,string name,Vector3 pos,float scale,bool interactable=true)
         {
             var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
             var go=SpawnAdventureModel(prefab,_adventureRoot.transform,name,scale);
             go.transform.localPosition=pos;
             go.transform.localRotation=Quaternion.Euler(0,180,0);
-            var col=go.AddComponent<CapsuleCollider>();col.radius=.36f;col.height=1.6f;col.center=Vector3.up*.83f;
-            var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
+            if(interactable){
+                var col=go.AddComponent<CapsuleCollider>();col.radius=.36f;col.height=1.6f;col.center=Vector3.up*.83f;
+                var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
+            }
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
@@ -164,6 +166,7 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
                 new Vector3(.08f,1.9f,1.05f),wood,false);
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
+            BuildDistributedEstateProps();
         }
 
         private bool TryEstateInteraction(string id)
@@ -342,6 +345,8 @@ namespace Lobo.UnityRuntime
                     Item("Lis / losowa zdobycz",LoboAdventureRules.ParkFoxRewards[p.parkFoxRewardIndex]+" — jednorazowa nagroda z parku.");
                 if(p.parkKrasnalFound)Item("Krasnal Biletus","Wrocławski easter egg: inspektor ławek ukryty pod parkową ławką.");
                 if(p.parkFountainReported)Item("Fontanna / zgłoszenie 000","Awaria została zgłoszona. Termin naprawy nie został jeszcze wyznaczony.");
+                if(p.tomaszQuestStarted)
+                    Item("Pistolet Tomasza",p.tomaszQuestDone?"Kluska odnalazła zgubiony przedmiot przy ławce. Tomasz może wrócić do swoich spraw.":"Tomasz zgubił pistolet przy ławce. Kluska może podjąć trop.");
                 if(p.fuseCollected&&!p.powerRestored)Item("Bezpiecznik 25 A","Zamontuj w rozdzielni stacji.");
                 if(p.cassetteCollected&&!p.radioTuned)Item("Kaseta","Odsłuchaj po ustawieniu częstotliwości nadajnika.");
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
@@ -400,7 +405,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateAmbientSocialLife();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
@@ -429,10 +434,11 @@ namespace Lobo.UnityRuntime
             }
 
             float dt=Mathf.Clamp(Time.unscaledDeltaTime,0f,.10f);
-            float followTime=_adventureCameraSmooth ? .105f : .025f;
-            rig.position=Vector3.SmoothDamp(rig.position,_adventurePlayer.transform.position,
+            float followTime=_adventureCameraSmooth ? .19f : .075f;
+            Vector3 followTarget=_adventurePlayer.transform.position+Vector3.up*.08f;
+            rig.position=Vector3.SmoothDamp(rig.position,followTarget,
                 ref _adventureCameraRigVelocity,followTime,Mathf.Infinity,dt);
-            float turnRate=_adventureCameraSmooth?10.5f:24f;
+            float turnRate=_adventureCameraSmooth?7.8f:15.5f;
             rig.rotation=Quaternion.Slerp(rig.rotation,Quaternion.Euler(0,_adventureYaw,0),
                 1f-Mathf.Exp(-turnRate*dt));
 
@@ -449,34 +455,38 @@ namespace Lobo.UnityRuntime
             }
             _adventureCameraPreviousPlayerPosition=playerPosition;
             _adventureCameraHasPlayerSample=true;
-            float gait=(!_motionReduced&&!talk)?Mathf.Clamp01(horizontalSpeed/3.6f):0f;
-            _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,9f,gait);
-            // A restrained shoulder-height gait gives movement weight without making
-            // the screen wobble; reduced-motion mode disables it completely.
-            desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.018f*gait,
-                Mathf.Abs(Mathf.Sin(_adventureCameraGaitPhase*2f))*.026f*gait,0f);
+            float gait=(!_motionReduced&&!talk)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
+            _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,8f,gait);
+            // Barely perceptible shoulder motion; most screen shake is removed for comfort.
+            desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.004f*gait,
+                Mathf.Abs(Mathf.Sin(_adventureCameraGaitPhase*2f))*.007f*gait,0f);
             Vector3 head=rig.TransformPoint(new Vector3(0,1.55f,0));
             Vector3 world=rig.TransformPoint(desired);
             Vector3 dir=world-head;float distance=dir.magnitude;
             if(distance<.01f)return;
             int hitCount=Physics.SphereCastNonAlloc(head,.18f,dir.normalized,_adventureRayHits,
                 distance,~0,QueryTriggerInteraction.Ignore);
+            bool obstructed=false;
             for(int i=0;i<hitCount;i++)
             {
                 var collider=_adventureRayHits[i].collider;
                 if(collider==null || collider.transform==_adventurePlayer.transform ||
-                   collider.transform.IsChildOf(_adventurePlayer.transform) || collider.transform.IsChildOf(rig))continue;
-                distance=Mathf.Min(distance,Mathf.Max(.06f,_adventureRayHits[i].distance-.12f));
+                   collider.transform.IsChildOf(_adventurePlayer.transform) ||
+                   (_adventureKluska!=null && collider.transform.IsChildOf(_adventureKluska.transform)) ||
+                   collider.transform.IsChildOf(rig))continue;
+                float safeDistance=Mathf.Max(.38f,_adventureRayHits[i].distance-.24f);
+                if(safeDistance<distance){distance=safeDistance;obstructed=true;}
             }
-            if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
+            if(hitCount==_adventureRayHits.Length){distance=Mathf.Min(distance,.85f);obstructed=true;}
             Vector3 safe=rig.InverseTransformPoint(head+dir.normalized*distance);
-            bool obstructed=distance<(_office.transform.position-head).magnitude && hitCount>0;
-            if(obstructed)_office.transform.localPosition=safe;
-            else _office.transform.localPosition=Vector3.SmoothDamp(_office.transform.localPosition,safe,
-                ref _adventureCameraPositionVelocity,talk ? .065f : (_adventureCameraSmooth ? .095f : .025f),
-                Mathf.Infinity,dt);
+            if(obstructed)
+                _office.transform.localPosition=Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-18f*dt));
+            else
+                _office.transform.localPosition=Vector3.SmoothDamp(_office.transform.localPosition,safe,
+                    ref _adventureCameraPositionVelocity,talk ? .18f : (_adventureCameraSmooth ? .22f : .09f),
+                    Mathf.Infinity,dt);
             float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,_adventurePitch,
-                ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .075f : .025f,
+                ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .13f : .07f,
                 Mathf.Infinity,dt);
             _office.transform.localRotation=Quaternion.Euler(pitch,0,0);
         }

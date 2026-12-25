@@ -32,6 +32,11 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Sprzedawczyni","estate-ikar-shop","Pani z punktu odbioru",new Vector3(10.1f,0,-60.4f),1.69f);
             EstateActorAt("Michal","estate-ikar-michal","Michał / złota rączka",new Vector3(6.6f,0,-63.3f),1.81f);
             EstateActorAt("Dozorca","estate-ikar-watch","Pan Staszek / konserwator",IkarCaretakerRoute[0],1.72f);
+            // Background residents across the full park. They have no colliders or interaction targets.
+            EstateActorAt("Sasiad","estate-park-neighbor","Sąsiad z wózkiem",new Vector3(12.5f,0,-86.5f),1.77f,false);
+            EstateActorAt("Bombel","estate-park-bombel","Bombel na spacerze",new Vector3(-12.4f,0,-95.0f),1.79f,false);
+            EstateActorAt("Sprzedawczyni","estate-park-shop","Pani z okienka",new Vector3(-11.8f,0,-82.4f),1.69f,false);
+            EstateActorAt("Michal","estate-park-michal","Michał przy fontannie",new Vector3(8.6f,0,-105.3f),1.81f,false);
 
             // A real 3D notice board and readable paper slips form the first investigation station.
             var wood=new Color(.27f,.18f,.12f);

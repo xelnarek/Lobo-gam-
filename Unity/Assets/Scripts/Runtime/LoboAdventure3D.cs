@@ -219,15 +219,16 @@ namespace Lobo.UnityRuntime
         private void DrawAdventureEntry(VisualElement parent)
         {
             var hero=Surface(parent);
-            hero.style.backgroundColor=new Color(.018f,.033f,.045f,.93f);
-            hero.style.borderLeftWidth=3;hero.style.borderLeftColor=Gold;
+            StyleAdventurePanel(hero,new Color(.018f,.033f,.045f,.96f),Gold);
+            hero.style.paddingLeft=hero.style.paddingRight=16;hero.style.paddingTop=hero.style.paddingBottom=14;
             Text(hero,"WROCŁAW  /  BULWAR IKARA  /  CENTRUM ZGŁOSZEŃ",11,true,Ice);
             Text(hero,"Dwie godziny po bułkach",IsCompactDevice?25:32,true,Gold);
             Text(hero,"Joanna i Kluska prowadzą dochodzenie na osiedlu, na którym nawet ławka ma własny regulamin.",14,false,_paper);
             Text(hero,"SEKTOR 04  •  ZAGINIĘCIE MIESZKAŃCA  •  OSTATNI ŚLAD: 19:17",11,true,Ice);
 
             var notices=Surface(parent);
-            notices.style.backgroundColor=new Color(.035f,.055f,.065f,.94f);
+            StyleAdventurePanel(notices,new Color(.032f,.052f,.061f,.96f),new Color(.66f,.22f,.13f));
+            notices.style.paddingLeft=notices.style.paddingRight=14;notices.style.paddingTop=notices.style.paddingBottom=11;
             Text(notices,"TABLICA OGŁOSZEŃ SPÓŁDZIELNI",13,true,Gold);
             Text(notices,"UCHWAŁA 08/19: ławka może zostać przesunięta o 2 cm po zebraniu trzech podpisów.",13,false,Color.white);
             Text(notices,"AWARIA DOMOFONU: działa po 22:00, ale tylko dla osób z aktywnym numerem lokalu.",13,false,Color.white);
@@ -241,11 +242,13 @@ namespace Lobo.UnityRuntime
             {
                 bool inProgress=saved!=null && !LoboAdventureRules.CampaignFinished(saved);
                 var start=Action(hero,inProgress?"NOWE DOCHODZENIE":"PRZYJMIJ SPRAWĘ",ShowAdventureIntro,!inProgress);
-                start.style.minHeight=52;
+                StyleAdventurePlate(start,true);
+                start.style.minHeight=54;
                 PublishAdventureStart(hero,start);
                 if(saved!=null && !LoboAdventureRules.CampaignFinished(saved))
                 {
                     var resumeButton=Action(hero,saved.completed&&!saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW DOCHODZENIE",()=>EnterAdventure(true),true);
+                    StyleAdventurePlate(resumeButton,false);
                     resumeButton.style.minHeight=48;
                     Text(hero,"Zapis lokalny: "+LoboAdventureRules.Objective(saved),12,false,_muted);
                     #if UNITY_WEBGL && !UNITY_EDITOR
@@ -275,6 +278,8 @@ namespace Lobo.UnityRuntime
                 optionsPanel.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
                 if(options!=null)options.text=show?"USTAWIENIA GRY  −":"USTAWIENIA GRY  +";
             });
+            StyleAdventurePlate(options,false);
+            StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.97f),Ice);
             options.style.minHeight=44;
             parent.Add(optionsPanel);
 
@@ -804,14 +809,49 @@ namespace Lobo.UnityRuntime
             parent.Add(label);return label;
         }
 
-        // Adventure HUD deliberately does not inherit large menu row spacing.
+        private void StyleAdventurePlate(Button button,bool primary=false)
+        {
+            if(button==null)return;
+            Color face=primary?new Color(.36f,.15f,.075f,.99f):new Color(.065f,.105f,.125f,.98f);
+            Color edge=primary?new Color(.96f,.60f,.24f):new Color(.42f,.55f,.58f);
+            button.style.backgroundColor=face;button.style.color=new Color(.97f,.92f,.82f);
+            button.style.borderTopWidth=2;button.style.borderLeftWidth=2;
+            button.style.borderRightWidth=2;button.style.borderBottomWidth=3;
+            button.style.borderTopColor=Color.Lerp(edge,Color.white,.22f);
+            button.style.borderLeftColor=edge;
+            button.style.borderRightColor=new Color(.018f,.03f,.04f);
+            button.style.borderBottomColor=new Color(.012f,.02f,.027f);
+            button.style.borderTopLeftRadius=11;button.style.borderTopRightRadius=11;
+            button.style.borderBottomLeftRadius=7;button.style.borderBottomRightRadius=7;
+            button.style.unityFontStyleAndWeight=FontStyle.Bold;
+            button.style.unityTextAlign=TextAnchor.MiddleCenter;
+            button.RegisterCallback<PointerEnterEvent>(_=>{button.style.backgroundColor=Color.Lerp(face,edge,.22f);});
+            button.RegisterCallback<PointerLeaveEvent>(_=>{button.style.backgroundColor=face;});
+            button.RegisterCallback<PointerDownEvent>(_=>{button.style.borderBottomWidth=1;button.style.borderTopWidth=3;});
+            button.RegisterCallback<PointerUpEvent>(_=>{button.style.borderBottomWidth=3;button.style.borderTopWidth=2;});
+        }
+
+        private void StyleAdventurePanel(VisualElement panel,Color face,Color accent)
+        {
+            if(panel==null)return;
+            panel.style.backgroundColor=face;
+            panel.style.borderTopWidth=2;panel.style.borderLeftWidth=1;
+            panel.style.borderRightWidth=1;panel.style.borderBottomWidth=2;
+            panel.style.borderTopColor=accent;panel.style.borderLeftColor=new Color(.28f,.38f,.4f,.9f);
+            panel.style.borderRightColor=new Color(.015f,.025f,.03f,.96f);
+            panel.style.borderBottomColor=new Color(.01f,.018f,.024f,.98f);
+            panel.style.borderTopLeftRadius=9;panel.style.borderTopRightRadius=9;
+            panel.style.borderBottomLeftRadius=5;panel.style.borderBottomRightRadius=5;
+        }
+
         private Button AdventureAction(VisualElement parent,string label,System.Action callback,bool primary=false)
         {
             var button=Action(parent,label,callback,primary);
-            button.style.minHeight=36;button.style.height=36;button.style.fontSize=12;
-            button.style.paddingTop=button.style.paddingBottom=2;
-            button.style.paddingLeft=button.style.paddingRight=8;
-            button.style.marginBottom=button.style.marginTop=0;button.style.marginRight=4;
+            StyleAdventurePlate(button,primary);
+            button.style.minHeight=38;button.style.height=38;button.style.fontSize=12;
+            button.style.paddingTop=button.style.paddingBottom=3;
+            button.style.paddingLeft=button.style.paddingRight=10;
+            button.style.marginBottom=button.style.marginTop=1;button.style.marginRight=5;
             button.style.whiteSpace=WhiteSpace.NoWrap;
             return button;
         }
@@ -827,8 +867,8 @@ namespace Lobo.UnityRuntime
             top.style.position=Position.Absolute;top.style.left=6;top.style.right=6;top.style.top=4;
             top.style.flexDirection=FlexDirection.Row;top.style.alignItems=Align.Center;
             top.style.paddingTop=top.style.paddingBottom=3;
-            top.style.backgroundColor=new Color(.025f,.045f,.060f,.77f);
-            top.style.borderBottomWidth=1;top.style.borderBottomColor=Gold;_root.Add(top);
+            StyleAdventurePanel(top,new Color(.022f,.038f,.049f,.91f),Gold);
+            top.style.paddingLeft=8;top.style.paddingRight=8;_root.Add(top);
             var title=_adventureHeaderTitle=AdventureLabel(top,"LOBO / 3D",13,Gold,true);
             title.style.flexGrow=1;title.style.flexShrink=1;title.style.flexBasis=0;title.style.minWidth=0;
             title.style.whiteSpace=WhiteSpace.NoWrap;title.style.overflow=Overflow.Hidden;title.style.textOverflow=TextOverflow.Ellipsis;
@@ -842,8 +882,8 @@ namespace Lobo.UnityRuntime
 
             var mission=_adventureMissionPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             mission.style.position=Position.Absolute;mission.style.top=0;mission.style.left=0;
-            mission.style.paddingLeft=mission.style.paddingRight=6;mission.style.paddingTop=mission.style.paddingBottom=4;
-            mission.style.backgroundColor=new Color(.025f,.045f,.055f,.70f);_adventureHud.Add(mission);
+            mission.style.paddingLeft=mission.style.paddingRight=8;mission.style.paddingTop=mission.style.paddingBottom=7;
+            StyleAdventurePanel(mission,new Color(.018f,.034f,.046f,.84f),new Color(.70f,.48f,.22f));_adventureHud.Add(mission);
             var missionRow=new VisualElement{pickingMode=PickingMode.Ignore};missionRow.style.flexDirection=FlexDirection.Row;missionRow.style.alignItems=Align.Center;mission.Add(missionRow);
             _adventureTaskToggle=AdventureAction(missionRow,"CEL ▸",()=>{
                 _adventureTaskExpanded=!_adventureTaskExpanded;UpdateAdventureTask();
@@ -859,8 +899,8 @@ namespace Lobo.UnityRuntime
             var promptPanel=_adventurePromptPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             promptPanel.style.position=Position.Absolute;promptPanel.style.alignItems=Align.Center;_adventureHud.Add(promptPanel);
             _adventurePrompt=AdventureLabel(promptPanel,"",12,Color.white,true);
-            _adventurePrompt.style.backgroundColor=new Color(.02f,.035f,.045f,.78f);
-            _adventurePrompt.style.paddingLeft=_adventurePrompt.style.paddingRight=7;
+            StyleAdventurePanel(_adventurePrompt,new Color(.018f,.032f,.043f,.90f),Ice);
+            _adventurePrompt.style.paddingLeft=_adventurePrompt.style.paddingRight=10;
             _adventurePrompt.style.paddingTop=_adventurePrompt.style.paddingBottom=4;
             _adventurePrompt.style.unityTextAlign=TextAnchor.MiddleCenter;
             _adventurePrompt.style.display=DisplayStyle.None;
@@ -875,7 +915,7 @@ namespace Lobo.UnityRuntime
             var statusPanel=_adventureStatusPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             statusPanel.style.position=Position.Absolute;statusPanel.style.right=0;
             statusPanel.style.paddingLeft=statusPanel.style.paddingRight=8;statusPanel.style.paddingTop=statusPanel.style.paddingBottom=5;
-            statusPanel.style.backgroundColor=new Color(.025f,.045f,.055f,.72f);_adventureHud.Add(statusPanel);
+            StyleAdventurePanel(statusPanel,new Color(.018f,.034f,.046f,.88f),Gold);_adventureHud.Add(statusPanel);
             _adventureStatus=AdventureLabel(statusPanel,"",12,Gold,true);
             statusPanel.style.display=DisplayStyle.None;
             BuildAdventureMobileControls();
@@ -1098,7 +1138,7 @@ namespace Lobo.UnityRuntime
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=!modal&&_adventureTouchMode?DisplayStyle.Flex:DisplayStyle.None;
             if(modal){
                 if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.None;
-                ResetAdventureTouch();UpdateAdventureCamera();return;
+                ResetAdventureTouch();return;
             }
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -1149,8 +1189,12 @@ namespace Lobo.UnityRuntime
             UpdateKluskaSense();
             UpdateAdventureFocus();
             UpdateEstate();
-            UpdateAdventureCamera();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
+        }
+
+        private void LateUpdate()
+        {
+            if(_adventureActive&&!_adventureEnding)UpdateAdventureCamera();
         }
 
         private void UpdateKluskaFollow()
@@ -1527,6 +1571,9 @@ namespace Lobo.UnityRuntime
                 _office.clearFlags=_adventureCameraOldClear;_office.backgroundColor=_adventureCameraOldBackground;
             }
 
+            ResetAdventureTouch();
+            ClearAdventureSocialLife();
+            ClearAdventureCombat();
             ResetAdventureTouch();
             ClearAdventureCombat();
             _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ResetFinaleOffice();

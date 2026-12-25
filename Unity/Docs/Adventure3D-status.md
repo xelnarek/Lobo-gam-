@@ -111,6 +111,13 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - W rzeczywistym WebGL PR69, na odizolowanym zapisie testowym z dostępnymi dwoma tropami, dotknięcie polecenia koperty pozostawiało oba przyciski odwołania aktywne. Odwołanie koperty wyświetlało powrót psa, lecz po normalnym wyjściu zapis nadal zawierał trackingList=true. Ostatnie polecenie ma teraz wyłącznie jeden trop; odwołanie wyłącza oba. Dodano testy przełączania w obie strony i odwołania. Weryfikacja nowego artefaktu WebGL jest wymagana.
 
 
+## Etap 5 — przebudowa oprawy, kamera, życie osiedla i Tomasz C. (gałąź feat/3d-menu-social-camera-tomasz-pistol)
+- Menu otrzymuje teksturowane powierzchnie asfaltu, płyt, tynku, emalii, papieru, drewna i metalu; dodatkowe elementy sceny 3D, protagonistów, samochód, stojaki, donice i satyryczne tablice. Warstwa UI Toolkit dostaje wypukłe przyciski i metalowo-emaliowane panele, również podczas rozgrywki.
+- Kamera przygody jest aktualizowana po ruchu w LateUpdate, ma spokojniejsze podążanie, znacznie słabsze kołysanie i wygładzanie powrotu po ominięciu przeszkody.
+- Tomasz C. dostaje czarny długi płaszcz i długie włosy. Opcjonalny wątek został poprawiony z gwizdka na zgubiony pistolet; obiekt, trop Kluski, dialog, dziennik i zapis używają jednej wersji.
+- Park otrzymuje dodatkowych mieszkańców tła i zestaw dekoracji rozmieszczonych po dziedzińcach. System społeczny dodaje krótkie kwestie Asi, wymiany zdań mieszkańców i sporadyczne, przestrzenne szczeknięcia Kluski.
+- Testy regresji sprawdzają stan wątku Tomasza i zapis/odczyt. Wymagane są Unity Core, Quality, rzeczywisty WebGL i przeglądarkowy test kamery/HUD/animacji; do tego czasu zmiany pozostają nieopublikowane.
+
 ## Etap 4 — park osiedlowy i rozszerzenie mapy (PR #70, wspólna gałąź)
 - Bulwar Ikara przechodzi płynnie w nowy, eksplorowalny park osiedlowy. Poprzednią ścianę końcową przesunięto na skraj nowej strefy; podłoże nakłada się na poprzedni dziedziniec, a granice mają fizyczne kolizje. Limit pozycji i zapis v1 rozszerzono do nowego obszaru.
 - Nowy set: aleja z płyt, poprzeczny trakt, trawniki, drzewa i krzewy, latarnie, ławki, kiosk, staw, fontanna, piaskownica i plac zabaw ze zjeżdżalnią, sprężynowcem oraz matą bezpieczeństwa.
