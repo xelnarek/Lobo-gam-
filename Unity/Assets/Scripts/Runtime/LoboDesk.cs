@@ -883,8 +883,16 @@ namespace Lobo.UnityRuntime
                     Action(card, option, () =>
                     {
                         _nightFileChoice = option;
-                        _actionNotes.Add("Wątek poboczny — " + title + ": " + (option == answer ? "trafny trop" : "fałszywy trop") + " (" + option + ").");
+                        bool sideCaseSolved = option == answer;
+                        LoboSideCaseImpact impact = LoboStoryEngine.EvaluateSideCase(sideCaseSolved);
+                        _score = Mathf.Clamp(_score + impact.ScoreDelta, 0, 1000);
+                        _heat = Mathf.Clamp(_heat + impact.HeatDelta, 0, 100);
+                        _suspicion = Mathf.Clamp(_suspicion + impact.SuspicionDelta, 0, 100);
+                        _nerves = Mathf.Clamp(_nerves + impact.NervesDelta, 0, 100);
+                        _timePenaltySeconds = Mathf.Clamp(_timePenaltySeconds + impact.TimePenaltyDelta, 0, 7200);
+                        _actionNotes.Add("Wątek poboczny — " + title + ": " + (sideCaseSolved ? "trafny trop" : "fałszywy trop") + " (" + option + "). " + impact.Summary);
                         _audio?.PlayStamp();
+                        SaveCurrentProgress();
                         ShowGame();
                     });
                 }
@@ -904,7 +912,7 @@ namespace Lobo.UnityRuntime
                 }
                 if (!string.IsNullOrEmpty(_nightFileResolution)) Text(card, _nightFileResolution, 13, true, _amber);
             }
-            Text(card, "Osobna zagadka na tym urządzeniu. Nie zmienia wyniku sprawy ani biegu zegara.", 10, false, _muted);
+            Text(card, "Wynik zagadki wpływa na punktację, presję, podejrzenia i czas całego śledztwa.", 10, false, _muted);
         }
 
         private void DrawIntroSequence(VisualElement body)
