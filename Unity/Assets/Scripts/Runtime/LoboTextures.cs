@@ -114,6 +114,43 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        public static Texture2D CreateWornEnamel(int size = 192)
+        {
+            var tex = NewTex("LOBO Worn Enamel", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size, v = y / (float)size;
+                float patch = Mathf.PerlinNoise(u * 7.5f, v * 8.5f);
+                float grain = Hash2(x, y) * .16f;
+                bool scratch = Hash2(x / 2, y / 17) > .986f && patch > .38f;
+                float shade = Mathf.Clamp01(.34f + patch * .31f + grain);
+                Color c = scratch
+                    ? new Color(.53f,.59f,.57f)
+                    : new Color(shade*.58f,shade*.72f,shade*.69f);
+                px[y * size + x] = new Color32(ToByte(c.r),ToByte(c.g),ToByte(c.b),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
+        public static Texture2D CreateFrost(int size = 128)
+        {
+            var tex = NewTex("LOBO Courtyard Frost", size, size, TextureWrapMode.Repeat);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u=x/(float)size,v=y/(float)size;
+                float cloud=Mathf.PerlinNoise(u*9f,v*9f);
+                float grain=Hash2(x,y)*.12f;
+                float frost=Mathf.Clamp01(.72f+cloud*.19f+grain);
+                if (Hash2(x/3,y/3)>.91f) frost=Mathf.Min(1f,frost+.08f);
+                px[y*size+x]=new Color32(ToByte(frost*.82f),ToByte(frost*.91f),ToByte(frost),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
         // 2x2 worn terrazzo squares per repeat. Mips and anisotropic sampling
         // stop the small floor pattern shimmering when seen at a shallow angle.
         public static Texture2D CreateOfficeTiles(int size=256)
