@@ -174,6 +174,41 @@ Check(seasonalReload.holidayLightsFixed&&seasonalReload.santaGiftClaimed&&
     LoboAdventureRules.JournalEntries(seasonalReload).Any(line=>line.Contains("Święty Mikołaj")),
     "winter event and hidden Santa persist in the existing v1 save");
 
+var parkGoblin=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(parkGoblin,false);
+Check(!LoboAdventureRules.RevealParkGoblin(parkGoblin,0),
+    "park goblin cannot be identified before the footprint evidence");
+Check(LoboAdventureRules.RecordParkGoblinFootprints(parkGoblin)&&
+    !LoboAdventureRules.RecordParkGoblinFootprints(parkGoblin),
+    "three-toed playground tracks are recorded once");
+Check(!LoboAdventureRules.RevealParkGoblin(parkGoblin,1)&&parkGoblin.parkGoblinMistakes==1,
+    "wrong goblin identification is rejected and counted");
+Check(LoboAdventureRules.RevealParkGoblin(parkGoblin,0)&&parkGoblin.parkGoblinRevealed,
+    "correct deduction reveals the goblin child");
+var foxRewards=new System.Collections.Generic.HashSet<int>();
+for(int rewardIndex=0;rewardIndex<5;rewardIndex++)
+{
+    var fox=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(fox,false);
+    Check(LoboAdventureRules.CatchParkFox(fox,rewardIndex)&&fox.parkFoxRewardIndex==rewardIndex,
+        "fox can award valid random item "+rewardIndex);
+    Check(!LoboAdventureRules.CatchParkFox(fox,rewardIndex),
+        "fox reward is one-time for item "+rewardIndex);
+    foxRewards.Add(fox.parkFoxRewardIndex);
+}
+Check(foxRewards.Count==5&&!LoboAdventureRules.CatchParkFox(new LoboAdventureProgress(),5),
+    "fox reward pool contains exactly five distinct valid items");
+Check(LoboAdventureRules.FindParkKrasnal(parkGoblin)&&!LoboAdventureRules.FindParkKrasnal(parkGoblin),
+    "Wroclaw dwarf easter egg is discovered once");
+Check(LoboAdventureRules.ReportParkFountain(parkGoblin)&&!LoboAdventureRules.ReportParkFountain(parkGoblin),
+    "park fountain report cannot be duplicated");
+parkGoblin.parkFoxCaught=true;parkGoblin.parkFoxRewardIndex=3;
+var parkReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(parkGoblin,optsBag),optsBag)!;
+Check(parkReload.parkGoblinRevealed&&parkReload.parkKrasnalFound&&parkReload.parkFoxRewardIndex==3&&
+    LoboAdventureRules.JournalEntries(parkReload).Any(line=>line.Contains(LoboAdventureRules.ParkFoxRewards[3])),
+    "park investigation, fox reward and easter egg survive save roundtrip");
+Check(LoboAdventureRules.EstateWorldMinZ < -110f&&LoboAdventureRules.AdventureSaveXLimit(-90,false)==18f,
+    "player save bounds cover the continuous new park district");
+
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
