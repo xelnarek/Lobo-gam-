@@ -194,13 +194,13 @@ namespace Lobo.UnityRuntime
             LoboAdventureProgress saved = LoadAdventureProgress();
             if (ready)
             {
-                var start = Action(card, saved != null && !saved.completed
+                var start = Action(card, saved != null && !LoboAdventureRules.CampaignFinished(saved)
                     ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", ShowAdventureIntro, true);
                 start.style.minHeight = 50;
                 PublishAdventureStart(card,start);
-                if (saved != null && !saved.completed)
+                if (saved != null && !LoboAdventureRules.CampaignFinished(saved))
                 {
-                    Action(card, "WZNÓW ROZDZIAŁ", () => EnterAdventure(true));
+                    Action(card, saved.completed && !saved.finaleStarted?"KONTYNUUJ DO URZĘDU":"WZNÓW PRZYGODĘ", () => EnterAdventure(true));
                     Text(card, "Zapis: " + LoboAdventureRules.Objective(saved), 12, false, _muted);
                 }
             }
@@ -231,7 +231,7 @@ namespace Lobo.UnityRuntime
             Vector3 p = _adventurePlayer.transform.localPosition;
             _adventureProgress.playerX = Mathf.Clamp(p.x, -8.0f, 8.0f);
             _adventureProgress.playerY = 0f;
-            _adventureProgress.playerZ = Mathf.Clamp(p.z, -36.5f, 8.2f);
+            _adventureProgress.playerZ = _adventureProgress.finaleStarted?Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ):Mathf.Clamp(p.z,-36.5f,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
             PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
             PlayerPrefs.Save();
@@ -254,11 +254,12 @@ namespace Lobo.UnityRuntime
             _audio?.StopAll();
             ReleaseFieldScene();
             _adventureProgress = resume ? LoadAdventureProgress() : null;
-            bool oldSave=_adventureProgress!=null && !_adventureProgress.completed;
-            if (_adventureProgress == null || _adventureProgress.completed)
+            bool oldSave=_adventureProgress!=null && !LoboAdventureRules.CampaignFinished(_adventureProgress);
+            if (_adventureProgress == null || LoboAdventureRules.CampaignFinished(_adventureProgress))
                 _adventureProgress = new LoboAdventureProgress();
             LoboAdventureRules.InitializeEstate(_adventureProgress,oldSave);
             LoboAdventureRules.InitializeCombat(_adventureProgress);
+            if(resume&&_adventureProgress.completed&&!_adventureProgress.finaleStarted)LoboAdventureRules.StartFinale(_adventureProgress);
 
             _adventureOldFog = RenderSettings.fog;
             _adventureOldFogColor = RenderSettings.fogColor;
@@ -307,8 +308,14 @@ namespace Lobo.UnityRuntime
             RenderSettings.ambientEquatorColor=new Color(.26f,.29f,.33f);
             RenderSettings.ambientGroundColor=new Color(.16f,.14f,.13f);
 
-            BuildAdventureWorld();
-            BuildHousingEstate();
+            if(_adventureProgress.finaleStarted){
+                _adventureRoot=new GameObject("LOBO 3D / URZĄD RZECZY ZAGINIONYCH");
+                _adventureRoot.transform.position=new Vector3(AdventureWorldX,0,0);
+                BuildFinaleOffice();
+            }else{
+                BuildAdventureWorld();
+                BuildHousingEstate();
+            }
             ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             BuildAdventureHud();
@@ -316,7 +323,7 @@ namespace Lobo.UnityRuntime
             _adventureActive = true;
             _screen = "adventure";
             UpdateAdventureHud();
-            SetAdventureStatus(resume ? "Sprawa wznowiona. Kluska czeka na kolejny trop." :
+            SetAdventureStatus(_adventureProgress.finaleStarted?"Urząd Rzeczy Zaginionych. Dowiedz się, gdzie utknął Piotr.":resume ? "Sprawa wznowiona. Kluska czeka na kolejny trop." :
                 "Wrocław, 21:15. Piotr miał wrócić z zakupów dwie godziny temu. Telefon wyłączony. Asia i Kluska ruszają szukać.");
             SaveAdventureProgress();
             Cursor.visible = true;
@@ -580,7 +587,10 @@ namespace Lobo.UnityRuntime
             _adventurePlayer = new GameObject("Joanna / Player Controller");
             _adventurePlayer.transform.SetParent(_adventureRoot.transform, false);
             Vector3 spawn = new Vector3(_adventureProgress.playerX, .08f, _adventureProgress.playerZ);
-            if (spawn.z > 8f || spawn.z < -36.5f || Mathf.Abs(spawn.x) > 8f)
+            if(_adventureProgress.finaleStarted){
+                if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
+                    spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
+            }else if (spawn.z > 8f || spawn.z < -36.5f || Mathf.Abs(spawn.x) > 8f)
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
@@ -868,7 +878,10 @@ namespace Lobo.UnityRuntime
                 _adventureObjective.text = LoboAdventureRules.Objective(_adventureProgress);
             if (_adventureClues != null)
             {
-                if(_adventureProgress.estateInitialized && !_adventureProgress.estateSolved)
+                if(_adventureProgress.finaleStarted){
+                    int count=0;for(int bit=0;bit<3;bit++)if((_adventureProgress.finaleClues&(1<<bit))!=0)count++;
+                    _adventureClues.text="URZĄD • TROPY "+count+"/3";
+                }else if(_adventureProgress.estateInitialized && !_adventureProgress.estateSolved)
                 {
                     int clues=0;for(int bit=0;bit<5;bit++)if((_adventureProgress.estateClues&(1<<bit))!=0)clues++;
                     _adventureClues.text="OSIEDLE • TROPY "+clues+"/5";
@@ -1093,6 +1106,7 @@ namespace Lobo.UnityRuntime
             UpdateAdventureFocus();
             if(_adventureFocus==null)return;
             string id = _adventureFocus.Id;
+            if(TryFinaleInteraction(id)){UpdateAdventureHud();SaveAdventureProgress();return;}
             int previousEstateClues=_adventureProgress.estateClues;
             if(TryEstateInteraction(id)){
                 if(previousEstateClues!=_adventureProgress.estateClues)_audio?.PlayStamp();
@@ -1259,10 +1273,11 @@ namespace Lobo.UnityRuntime
             Text(_adventureModal, "AKTA ZABEZPIECZONE", 24, true, Gold);
             Text(_adventureModal,
                 "Joanna odzyskała dokument 02:17. Kluska odnajduje ślad prowadzący poza teren stacji. " +
-                "To dopiero początek sprawy.",
+                "W aktach znajduje się adres Urzędu Rzeczy Zaginionych. Piotr czeka na odzyskanie godziny.",
                 14, false, Color.white);
             Text(_adventureModal, "ROZDZIAŁ I  /  MARTWA ANTENA", 11, true, Ice);
-            Action(_adventureModal, "ZAKOŃCZ ROZDZIAŁ", ExitAdventure, true);
+            Action(_adventureModal, "IDŹ DO URZĘDU", EnterFinaleOffice, true);
+            Action(_adventureModal, "ZAPISZ I WRÓĆ", ExitAdventure);
         }
 
         private void ToggleAdventureFlashlight()
@@ -1301,7 +1316,7 @@ namespace Lobo.UnityRuntime
 
             ResetAdventureTouch();
             ClearAdventureCombat();
-            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);
