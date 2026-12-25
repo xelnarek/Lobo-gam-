@@ -198,6 +198,11 @@ Check(LoboStoryEngine.BuildDryRemark("dispatch", 1, "lamp", true).Contains("Tech
 Check(LoboStoryEngine.BuildDryRemark("solo_action", 0, "", false).Contains("Plan nie wypalił"), "solo action has failure feedback");
 Check(LoboStoryEngine.BuildDryRemark("solo_interrogate", 0, "", true).Contains("Świadek"), "interrogation has outcome feedback");
 Check(LoboStoryEngine.BuildDryRemark("pass_play", 0, "", true).Contains("Stół"), "pass and play has outcome feedback");
+var sideCaseWin = LoboStoryEngine.EvaluateSideCase(true);
+Check(sideCaseWin.ScoreDelta > 0 && sideCaseWin.HeatDelta < 0, "solved side case rewards score and reduces pressure");
+var sideCaseLoss = LoboStoryEngine.EvaluateSideCase(false);
+Check(sideCaseLoss.ScoreDelta < 0 && sideCaseLoss.HeatDelta > 0 && sideCaseLoss.TimePenaltyDelta > 0, "failed side case has persistent score, heat and time costs");
+
 
 
 var edition = LoboStoryEngine.BuildNewspaperEdition("cyber", "Pętla w kamerze", true, false, "Kai", "Inspektor", "Sprawa zamknięta o świcie.", "Przeciek poranny.", 240, 300);
