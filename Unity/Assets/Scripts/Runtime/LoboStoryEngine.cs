@@ -115,6 +115,14 @@ namespace Lobo.UnityRuntime
         public string StatusBadge { get; set; } = "";
     }
 
+    public sealed class LoboInterviewForecast
+    {
+        public int StressDelta { get; set; }
+        public int RiskLevel { get; set; }
+        public string Heading { get; set; } = "";
+        public string Guidance { get; set; } = "";
+    }
+
     // Pure C# narrative, witness-psychology, board-analysis and finale-press engine.
     // Contains zero answer keys and never reads server solutions.
     public static class LoboStoryEngine
@@ -126,6 +134,51 @@ namespace Lobo.UnityRuntime
             "podczas", "między", "obok", "jako", "jego", "jej", "sobie", "tego", "tamtej",
             "wszyscy", "nikt", "nie ma", "była", "było", "był", "jest", "są", "tutaj"
         };
+
+        public static LoboInterviewForecast ForecastApproach(
+            LoboWitnessState state,
+            string approach,
+            bool hasCorroboratingEvidence)
+        {
+            string tactic = (approach ?? "calm").Trim().ToLowerInvariant();
+            LoboWitnessMood mood = state == null ? LoboWitnessMood.Calm : state.Mood;
+            if (tactic == "pressure")
+            {
+                bool closingOff = mood == LoboWitnessMood.Defensive || mood == LoboWitnessMood.Cracked;
+                return new LoboInterviewForecast
+                {
+                    StressDelta = hasCorroboratingEvidence ? 15 : 21,
+                    RiskLevel = closingOff ? 3 : (hasCorroboratingEvidence ? 1 : 2),
+                    Heading = closingOff ? "Wysokie ryzyko zerwania rozmowy" : "Presja — szybki efekt, realny koszt",
+                    Guidance = closingOff
+                        ? "Świadek jest już w defensywie. Bez mocnego potwierdzenia możesz zamknąć sobie drogę do dalszych zeznań."
+                        : hasCorroboratingEvidence
+                            ? "Masz punkt zaczepienia. Presja może przyspieszyć reakcję, ale podniesie napięcie."
+                            : "Nie masz potwierdzenia na tablicy. Presja może dać odpowiedź, ale łatwo spalić zaufanie."
+                };
+            }
+            if (tactic == "bluff")
+            {
+                return new LoboInterviewForecast
+                {
+                    StressDelta = 13,
+                    RiskLevel = hasCorroboratingEvidence ? 1 : 3,
+                    Heading = hasCorroboratingEvidence ? "Blef podparty materiałem" : "Blef bez pokrycia",
+                    Guidance = hasCorroboratingEvidence
+                        ? "Masz trop, który może uwiarygodnić blef. Nie przesadzaj z pewnością."
+                        : "Brak potwierdzenia. Jeśli świadek sprawdzi szczegóły, stracisz wiarygodność."
+                };
+            }
+            return new LoboInterviewForecast
+            {
+                StressDelta = 4,
+                RiskLevel = mood == LoboWitnessMood.Defensive ? 0 : 1,
+                Heading = "Spokojna rozmowa — niskie ryzyko",
+                Guidance = mood == LoboWitnessMood.Defensive
+                    ? "Daj świadkowi przestrzeń. To najlepsza droga do odbudowania kontaktu."
+                    : "Wolniejsza metoda. Dobra do doprecyzowania godzin, miejsc i szczegółów."
+            };
+        }
 
         public static LoboWitnessState CreateWitnessState(string suspectId, int seedOffset = 0)
         {
