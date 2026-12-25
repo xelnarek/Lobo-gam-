@@ -25,6 +25,11 @@ namespace Lobo.UnityRuntime
         public bool estateClockSeen;
         public bool estateSecretFound;
         public int neighborhoodDiscoveries;
+        // Optional Bulwar Ikara side-investigation. New fields deserialize safely in v1 saves.
+        public int ikarClues;
+        public bool ikarSolved;
+        public int ikarMistakes;
+        public bool trackingIkar;
         public bool tomaszQuestStarted;
         public bool tomaszQuestDone;
         public bool courierStamped;
@@ -138,6 +143,28 @@ namespace Lobo.UnityRuntime
             p.neighborhoodDiscoveries|=1<<index;return true;
         }
 
+        // Optional Bulwar Ikara case: board notice, witness statement, dog scent, repair trace.
+        public const int IkarNotice=1,IkarWitness=2,IkarScent=4,IkarRepair=8,IkarAll=15;
+        public static bool RecordIkarClue(LoboAdventureProgress p,int clue)
+        {
+            if(p==null || !p.estateInitialized || p.ikarSolved ||
+               (clue!=IkarNotice && clue!=IkarWitness && clue!=IkarScent && clue!=IkarRepair) ||
+               (p.ikarClues&clue)!=0)return false;
+            p.ikarClues|=clue;
+            if(clue==IkarScent)p.trackingIkar=false;
+            return true;
+        }
+        public static bool CanTrackIkar(LoboAdventureProgress p)
+            => p!=null && p.estateInitialized && !p.ikarSolved &&
+               (p.ikarClues&(IkarNotice|IkarWitness))==(IkarNotice|IkarWitness) &&
+               (p.ikarClues&IkarScent)==0;
+        public static bool SolveIkarCase(LoboAdventureProgress p,int choice)
+        {
+            if(p==null || p.ikarSolved || (p.ikarClues&IkarAll)!=IkarAll)return false;
+            if(choice!=0){p.ikarMistakes=Math.Min(99,p.ikarMistakes+1);return false;}
+            p.ikarSolved=true;p.trackingIkar=false;return true;
+        }
+
         // Optional neighborhood thread. Existing chapter saves and chronology remain valid.
         public const int NeighborhoodBombel=1,NeighborhoodNeighbor=2,NeighborhoodMichal=4;
         public const int NeighborhoodAll=7;
@@ -214,6 +241,11 @@ namespace Lobo.UnityRuntime
             else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
             for(int i=0;i<DiscoveryText.Length;i++)
                 if((progress.neighborhoodDiscoveries&(1<<i))!=0)entries.Add(DiscoveryText[i]);
+            if((progress.ikarClues&IkarNotice)!=0)entries.Add("Bulwar Ikara: zaginęła koperta z uchwałą o naprawie ławki. Ostatni wpis: 19:17.");
+            if((progress.ikarClues&IkarWitness)!=0)entries.Add("Sąsiad z anteną widział papierową kopertę przy ławce; Michał kręcił się obok.");
+            if((progress.ikarClues&IkarScent)!=0)entries.Add("Kluska odnalazła kopertę pod ławką. Zapach smaru i świeżego drewna.");
+            if((progress.ikarClues&IkarRepair)!=0)entries.Add("Michał przyznał, że użył koperty jako prowizorycznego klina pod chwiejącą się ławkę.");
+            if(progress.ikarSolved)entries.Add("Bulwar Ikara: koperta odzyskana, ławka ustabilizowana. Protokół naprawy wymaga jeszcze trzech podpisów.");
             if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
             else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
