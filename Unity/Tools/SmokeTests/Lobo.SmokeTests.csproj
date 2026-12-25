@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Runtime/LoboClientRules.cs" Link="LoboClientRules.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/LoboRoomRules.cs" Link="LoboRoomRules.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboThemePalettes.cs" Link="LoboThemePalettes.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboStoryEngine.cs" Link="LoboStoryEngine.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboSaveStore.cs" Link="LoboSaveStore.cs" />
