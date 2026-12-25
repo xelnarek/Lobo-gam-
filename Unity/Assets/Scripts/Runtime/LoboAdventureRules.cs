@@ -106,6 +106,7 @@ namespace Lobo.UnityRuntime
         {
             if (progress == null) return "Rozpocznij nocną zmianę.";
             if (progress.completed) return "Sprawa zamknięta. Archiwum odzyskane.";
+            if (!progress.entryOpened) return "Otwórz drzwi stacji i wejdź do środka z Kluską.";
             if (!progress.fuseCollected) return "Znajdź bezpiecznik w pomieszczeniu ochrony.";
             if (!progress.powerRestored) return "Włóż bezpiecznik do rozdzielni i przywróć zasilanie.";
             if (!progress.maintenanceLogCollected) return "Odszukaj dziennik konserwatora.";
