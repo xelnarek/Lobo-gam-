@@ -90,3 +90,6 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 
 ### Korekta dostępności osiedlowych znajdziek i granic zapisu
 W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Plac zabaw i Kiosk; notatka w ławce (x=-6,3, y=0,6, z=-28,3) była wewnątrz fizycznego BoxCollider, a okolica garażu kierowała focus na Michała. Oba przedmioty przesunięto na odkrytą nawierzchnię, gwizdek Kluski umieszczono poza ławką. Bez osłabiania raycastów. Rozszerzony limit X zapisu dotyczy tylko nowego podwórza; zapis podczas spadania używa bezpiecznego punktu. Weryfikacja rzeczywistego przejścia i wszystkich nowych znajdziek po WebGL.
+
+### Menu przygody
+- W menu odsłonięto scenę 3D biura Unity z ruchem kamery i działającym oświetleniem. Zgrupowano ustawienia grafiki, efektów i trybu napisów. Test WebGL i układu jest wymagany.
