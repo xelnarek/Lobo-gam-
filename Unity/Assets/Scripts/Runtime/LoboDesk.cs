@@ -10,7 +10,6 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private Camera _office;
-        private ParticleSystem _dust;
         private GameObject _decor;
         private GameObject _threadRoot;
         private Renderer _rainGlass;
@@ -192,15 +191,6 @@ namespace Lobo.UnityRuntime
             QualitySettings.shadows = low ? ShadowQuality.Disable : (cinematic ? ShadowQuality.All : ShadowQuality.HardOnly);
             if (_keyLight != null)
                 _keyLight.shadows = low ? LightShadows.None : (cinematic ? LightShadows.Soft : LightShadows.Hard);
-            if (_dust != null)
-            {
-                var main = _dust.main;
-                var emission = _dust.emission;
-                main.maxParticles = low ? 24 : (cinematic ? 130 : 72);
-                emission.rateOverTime = low ? 2f : (cinematic ? 9f : 5f);
-                if (_motionReduced) _dust.Pause();
-                else if (!_dust.isPlaying) _dust.Play();
-            }
         }
 
         private void StyleGraphicsField(DropdownField field) => StyleRebornField(field);
@@ -301,11 +291,6 @@ namespace Lobo.UnityRuntime
                 Color th = new Color(_activePalette.Thread.R, _activePalette.Thread.G, _activePalette.Thread.B);
                 _threadMat.color = th;
                 _threadMat.SetColor("_EmissionColor", th * 0.45f);
-            }
-            if (_dust != null)
-            {
-                var main = _dust.main;
-                main.startColor = new Color(_activePalette.Dust.R, _activePalette.Dust.G, _activePalette.Dust.B, 0.48f);
             }
             if (_themeTagLabel != null)
                 _themeTagLabel.text = _activePalette.District.ToUpperInvariant() + "  /  " + _activePalette.StampCode;
@@ -588,7 +573,7 @@ namespace Lobo.UnityRuntime
                 portrait.GetComponent<Renderer>().sharedMaterial = pMat;
                 Destroy(portrait.GetComponent<Collider>());
 
-                Vector3 pinPos = pos + new Vector3(0f, 0.27f, -0.03f);
+                Vector3 pinPos = card.transform.TransformPoint(new Vector3(0,.41f,-.95f));
                 suspectPinPos[s.id] = pinPos;
                 var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 pin.name = "Suspect pin " + s.id;
@@ -647,7 +632,7 @@ namespace Lobo.UnityRuntime
                     }
                 }
 
-                Vector3 pinPos = pos + new Vector3(0f, 0.22f, -0.03f);
+                Vector3 pinPos = card.transform.TransformPoint(new Vector3(0,.39f,-.95f));
                 evidencePinPos[ev.id] = pinPos;
                 var pin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 pin.name = "Evidence pin " + ev.id;
@@ -662,9 +647,9 @@ namespace Lobo.UnityRuntime
             {
                 var thread = _boardThreads[i];
                 if (!suspectPinPos.TryGetValue(thread.SuspectId ?? "", out Vector3 start))
-                    start = new Vector3(-1.95f + (i % 6) * 0.90f, 4.29f, 2.63f);
+                    continue;
                 if (!evidencePinPos.TryGetValue(thread.EvidenceId ?? "", out Vector3 end))
-                    end = new Vector3(-2.35f + (i % 6) * 0.94f, 2.48f, 2.63f);
+                    continue;
 
                 bool isLit = thread.Highlighted
                     || (!string.IsNullOrEmpty(_selectedSuspectId) && thread.SuspectId == _selectedSuspectId)

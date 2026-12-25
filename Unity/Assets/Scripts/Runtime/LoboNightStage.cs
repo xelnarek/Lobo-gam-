@@ -12,6 +12,7 @@ namespace Lobo.UnityRuntime
         private static readonly float[] NightAngles={-16,14,-38,17};
         private readonly Vector3[] _rest=new Vector3[4];
         private Light _nightLight;
+        private readonly float[] _propRadius=new float[4];
         private readonly float[] _clearance=new float[4];
         private GameObject _nightScenery;
         private GameObject _nightCorridor;
@@ -139,8 +140,11 @@ namespace Lobo.UnityRuntime
                 mesh.sharedMaterial.SetFloat("_Glossiness",i==2?.52f:.33f);
                 // Face the recorder and dial up. Keep the handle and torch on the desk.
                 obj.transform.localRotation=Quaternion.Euler(i==0||i==3?180:-90,0,0);
-                obj.transform.position+=joint.position-mesh.bounds.center;
-                _clearance[i]=mesh.bounds.extents.y+.012f;
+                Bounds bounds=mesh.bounds;
+                foreach(var part in obj.GetComponentsInChildren<Renderer>(true))bounds.Encapsulate(part.bounds);
+                obj.transform.position+=joint.position-bounds.center;
+                _clearance[i]=bounds.extents.y+.012f;
+                _propRadius[i]=bounds.extents.magnitude;
             }
 
             void Pool(Color tint,Vector3 position,float strength)
@@ -212,19 +216,30 @@ namespace Lobo.UnityRuntime
             float blend=_motionReduced?1:1-Mathf.Exp(-Time.unscaledDeltaTime*10);
             var origin=_fieldRoot.transform.position;
             int focus=inspect?_item:replay?elapsed<2?1:elapsed<4?0:2:-1;
-            var center=new Vector3(NightZoneX(zone)+(home?.35f:0),0,.2f);
+            var center=new Vector3(NightZoneX(zone)+(home && WideNight?.35f:0),0,.2f);
             if(replay)center=_rest[focus];
             if(inspect)center=new Vector3(NightZoneX(zone),1.04f,0);
             var tilt=home?49:inspect?64:65;
             float aspect=_office.aspect;
             float distance=inspect?Mathf.Max(5.5f,3.35f/aspect):
                 home?Mathf.Max(8.2f,4.8f/aspect):replay?5.5f:Mathf.Max(7.8f,4.65f/aspect);
+            // Enclose the rotating model in a sphere with a 10% horizontal margin.
+            if(inspect)
+            {
+                float halfAngle=Mathf.Atan(Mathf.Tan(22*Mathf.Deg2Rad)*Mathf.Min(.58f,aspect*.9f));
+                distance=Mathf.Max(distance,.25f+_propRadius[_item]/Mathf.Sin(halfAngle));
+            }
+            else if(!replay && aspect<1)
+            {
+                float radius=Mathf.Max(_propRadius[zone*2],_propRadius[zone*2+1]);
+                distance=Mathf.Max(distance,1.3f+(1.15f+radius)/(.36f*aspect));
+            }
             float drift=Mathf.Sin(t*.31f);
             var rot=Quaternion.Euler(tilt+drift*.7f,home?-19+drift*4:drift*1.6f,0);
             var eye=origin+center-rot*Vector3.forward*distance;
             if(_motionReduced || home || elapsed<.15f || Vector3.Distance(_office.transform.position,eye)>25) _office.transform.SetPositionAndRotation(eye,rot);
             else _office.transform.SetPositionAndRotation(Vector3.Lerp(_office.transform.position,eye,blend),Quaternion.Slerp(_office.transform.rotation,rot,blend));
-            var lens=Matrix4x4.Perspective(44,aspect,.1f,65f);
+            var lens=Matrix4x4.Perspective(44,aspect,.12f,Mathf.Max(18,distance+10));
             lens.m02=home && WideNight?-.32f:!field && !home && !inspect && !replay && WideNight?.32f:0;
             lens.m12=home?(WideNight?0:-.49f):field?-.11f:inspect||replay?-.20f:WideNight?0:-.40f;
             _office.projectionMatrix=lens;

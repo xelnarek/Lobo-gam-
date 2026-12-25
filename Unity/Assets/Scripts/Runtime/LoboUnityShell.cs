@@ -293,30 +293,6 @@ namespace Lobo.UnityRuntime
                 photo.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? -4f : 4f));
             }
 
-            Vector3[] threadStarts =
-            {
-                new Vector3(-2.55f, 3.95f, 2.68f),
-                new Vector3(-2.2f, 2.85f, 2.68f),
-                new Vector3(-1.25f, 3.72f, 2.68f),
-                new Vector3(0.1f, 2.88f, 2.68f),
-                new Vector3(1.05f, 3.9f, 2.68f)
-            };
-            Vector3[] threadEnds =
-            {
-                new Vector3(2.45f, 2.86f, 2.68f),
-                new Vector3(2.25f, 3.92f, 2.68f),
-                new Vector3(2.7f, 3.15f, 2.68f),
-                new Vector3(-2.55f, 3.55f, 2.68f),
-                new Vector3(-2.7f, 2.95f, 2.68f)
-            };
-
-            for (int i = 0; i < threadStarts.Length; i++)
-            {
-                CreateThreadLine("Red evidence thread " + i, threadStarts[i], threadEnds[i], red);
-                CreateEvidencePin("Brass pin start " + i, threadStarts[i], brass);
-                CreateEvidencePin("Brass pin end " + i, threadEnds[i], brass);
-            }
-
             DressRoom(camera, brass, paper, wood);
             BuildInteractiveDeskProps(wood, brass, paper, MakeMaterial(Color.gray, Color.black));
             var key = new GameObject("Noir key light");
@@ -337,48 +313,11 @@ namespace Lobo.UnityRuntime
             _lampLight.color = new Color(1f, 0.55f, 0.22f);
             _flickerSeed = UnityEngine.Random.Range(0.05f, 0.95f);
 
-            var particles = new GameObject("Floating dust");
-            particles.transform.position = new Vector3(0f, 2.5f, 0.5f);
-            var system = particles.AddComponent<ParticleSystem>();
-            _dust = system;
-            if (_motionReduced) system.Pause();
-            var main = system.main;
-            main.startLifetime = 12f;
-            main.startSpeed = 0.06f;
-            main.startSize = 0.025f;
-            main.maxParticles = IsCompactDevice ? 36 : 100;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startColor = new Color(0.88f, 0.66f, 0.38f, 0.5f);
-            var emission = system.emission;
-            emission.rateOverTime = IsCompactDevice ? 3f : 7f;
-            var shape = system.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(12f, 5f, 12f);
-            var particleRenderer = particles.GetComponent<ParticleSystemRenderer>();
-            particleRenderer.sharedMaterial = MakeMaterial(Color.white, new Color(0.2f, 0.12f, 0.05f));
-
             BuildStudioProps(brass, paper, wood);
             BuildCinematicOfficeProps(brass, paper, wood);
             StaticBatchingUtility.Combine(_decor);
             ApplyGraphics();
             UpdateThemeLighting();
-        }
-
-        private void CreateThreadLine(string name, Vector3 start, Vector3 end, Material material)
-        {
-            var lineObject = new GameObject(name);
-            var line = lineObject.AddComponent<LineRenderer>();
-            line.useWorldSpace = true;
-            line.positionCount = 2;
-            line.SetPosition(0, start);
-            line.SetPosition(1, end);
-            line.startWidth = 0.018f;
-            line.endWidth = 0.014f;
-            line.numCapVertices = 4;
-            line.alignment = LineAlignment.View;
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            line.sharedMaterial = material;
         }
 
         private void CreateEvidencePin(string name, Vector3 position, Material material)
