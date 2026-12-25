@@ -104,7 +104,6 @@ Check(LoboAdventureRules.JournalEntries(tomasz).Any(line=>line.Contains("pistole
 var tomaszSaved=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
     System.Text.Json.JsonSerializer.Serialize(tomasz,optsBag),optsBag)!;
 Check(tomaszSaved.tomaszQuestStarted&&tomaszSaved.tomaszQuestDone,"Tomasz side quest survives save roundtrip");
-var optsBag=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
 var reloadedBag=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(pack,optsBag),optsBag)!;
 Check(reloadedBag.releasedMask==1 && !LoboAdventureRules.CanRelease(reloadedBag,0),"spent receipt survives save roundtrip");
 reloadedBag.garageProof=true;
