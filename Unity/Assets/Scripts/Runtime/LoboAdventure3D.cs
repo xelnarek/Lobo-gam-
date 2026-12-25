@@ -104,6 +104,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
         private readonly List<Texture2D> _adventureGeneratedTextures = new List<Texture2D>();
         private readonly Vector3 _adventureCameraOffset = new Vector3(0, 2.22f, -4.25f);
+        private readonly RaycastHit[] _adventureRayHits = new RaycastHit[24];
         private Vector2 _adventureMobileMove;
         private Vector2 _adventureMobileLook;
 
@@ -822,37 +823,12 @@ namespace Lobo.UnityRuntime
                 _joannaMotion?.Locomotion("idle");
             }
 
-            UpdateAdventureCameraCollision();
             UpdateKluskaFollow();
             UpdateKluskaSense();
             UpdateAdventureFocus();
             UpdateEstate();
             UpdateAdventureCamera();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
-        }
-
-        private void UpdateAdventureCameraCollision()
-        {
-            if (_office == null || _adventurePlayer == null) return;
-            _office.transform.localPosition = _adventureCameraOffset;
-            Vector3 focus = _adventurePlayer.transform.position + Vector3.up * 1.28f;
-            Vector3 desired = _office.transform.position;
-            Vector3 ray = desired - focus;
-            float distance = ray.magnitude;
-            if (distance < .1f) return;
-            Vector3 direction = ray / distance;
-            float nearest = distance;
-
-            foreach (var hit in Physics.SphereCastAll(focus, .16f, direction,
-                distance, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider == null || hit.collider.transform.IsChildOf(_adventurePlayer.transform))
-                    continue;
-                nearest = Mathf.Min(nearest, hit.distance);
-            }
-
-            if (nearest < distance)
-                _office.transform.position = focus + direction * Mathf.Max(.58f, nearest - .20f);
         }
 
         private void UpdateKluskaFollow()
@@ -950,13 +926,20 @@ namespace Lobo.UnityRuntime
                 Vector3 flat=delta;flat.y=0;
                 float alignment=flat.sqrMagnitude<.02f?1f:Vector3.Dot(_adventurePlayer.transform.forward,flat.normalized);
                 if(delta.magnitude>AdventureUseDistance || alignment<-.05f)continue;
+                if(delta.sqrMagnitude < .0001f) continue;
                 bool blocked=false;
-                foreach(var hit in Physics.RaycastAll(origin,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
+                int rayCount=Physics.RaycastNonAlloc(origin,delta.normalized,_adventureRayHits,
+                    delta.magnitude,~0,QueryTriggerInteraction.Ignore);
+                for(int h=0;h<rayCount;h++)
                 {
-                    if(hit.collider==null || hit.collider.transform.IsChildOf(_adventurePlayer.transform) ||
-                       hit.collider.transform.IsChildOf(target.transform))continue;
+                    var collider=_adventureRayHits[h].collider;
+                    if(collider==null || collider.transform.IsChildOf(_adventurePlayer.transform) ||
+                       collider.transform.IsChildOf(target.transform))continue;
                     blocked=true;break;
                 }
+                // A saturated result buffer is treated as occluded, never as a free
+                // line of sight; this keeps interaction robust in cluttered rooms.
+                if(rayCount==_adventureRayHits.Length)blocked=true;
                 if(blocked)continue;
                 float score=delta.magnitude+(1f-alignment)*1.5f;
                 if(score<bestScore){bestScore=score;best=target;}
