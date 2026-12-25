@@ -1156,7 +1156,7 @@ namespace Lobo.UnityRuntime
             }
 
             ClearAdventureCombat();
-            _estateActors.Clear();_estateGate=null;
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);
