@@ -19,6 +19,7 @@ namespace Lobo.UnityRuntime
         private readonly Button[] _nightToolTags=new Button[3];
         private Button _nightStartControl,_nightSettingsControl;
         private string _nightPublishedState="";
+        private float _nightPublishedAt;
         private string _reply="";
         private static Color Ink => new Color(.028f,.055f,.092f,.95f);
         private static Color Gold => new Color(1,.72f,.33f);
@@ -229,6 +230,9 @@ namespace Lobo.UnityRuntime
         {
             _root.Clear();
             _nightStartControl=null;_nightSettingsControl=null;_nightPublishedState="";
+            #if UNITY_WEBGL && !UNITY_EDITOR
+            LoboWebSceneReady("night-transition",-1,-1);
+            #endif
             _body=null; _mast=_menuNav=_menuFooter=_gameNav=_tourBar=null;
             _tourButton=null;
             _grab=-1;
@@ -413,7 +417,10 @@ namespace Lobo.UnityRuntime
             #if UNITY_WEBGL && !UNITY_EDITOR
             if(Time.unscaledTime-_cut<.55f)return;
             string state=_page==NightPage.Home?"night-home":_page==NightPage.Desk?"night-desk-"+CurrentNightZone:_page==NightPage.Detail?"night-detail-"+_item:"night-"+_page;
-            if(_nightPublishedState==state)return;
+            // UI Toolkit applies absolute styles during layout, after this Update. A
+            // slow WebGL frame can already exceed the cut delay on its first
+            // Update; never advertise the default top-left, unlaid-out tag.
+            if(_nightPublishedState==state && (Time.unscaledTime-_nightPublishedAt<.25f || (_page!=NightPage.Desk && _page!=NightPage.Home)))return;
             Button target=_page==NightPage.Home?_nightStartControl:_page==NightPage.Desk?_nightTags[CurrentNightZone*2]:null;
             float x=-1,y=-1;
             if(_page==NightPage.Home || _page==NightPage.Desk)
@@ -421,12 +428,24 @@ namespace Lobo.UnityRuntime
                 if(target==null || target.panel==null)return;
                 var b=target.worldBound;
                 if(!(b.width>=10 && b.height>=10 && NW>0 && NH>0))return;
+                if(_page==NightPage.Desk)
+                {
+                    if(target.style.left.keyword!=StyleKeyword.Undefined || target.style.top.keyword!=StyleKeyword.Undefined)return;
+                    var expectedLocal=new Vector2(target.style.left.value.value+target.resolvedStyle.marginLeft+b.width*.5f,
+                        target.style.top.value.value+target.resolvedStyle.marginTop+b.height*.5f);
+                    var expected=target.parent.LocalToWorld(expectedLocal);
+                    if(!(Vector2.Distance(b.center,expected)<=8))return;
+                    // Readiness means the same hit target the pointer will use,
+                    // not merely a nonempty rectangle hidden under the HUD.
+                    var hit=target.panel.Pick(b.center);
+                    if(hit==null || (hit!=target && !target.Contains(hit)))return;
+                }
                 x=b.center.x/NW;y=b.center.y/NH;
                 // NaN fails every positive range test, unlike negative comparisons.
                 if(!(x>0 && x<1 && y>0 && y<1))return;
             }
             if(_page==NightPage.Home){var settings=ControlTarget(_nightSettingsControl);if(settings.x<=0)return;LoboWebSettingsTarget(settings.x,settings.y,NW/Mathf.Max(1,NH));}
-            _nightPublishedState=state;LoboWebSceneReady(state,x,y);
+            _nightPublishedState=state;_nightPublishedAt=Time.unscaledTime;LoboWebSceneReady(state,x,y);
             #endif
         }
 
