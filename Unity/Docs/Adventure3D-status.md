@@ -37,3 +37,17 @@ Aktualizacja: 25.12.2026, 15:30 CET.
 Kompilacja, core i quality zakończone poprawnie, realny smoke odtworzył przeszkodę: ławka ustawiona w poprzek dojścia do Haliny blokowała ruch przy X=-4,12, Z=-28,935 i zasłaniała raycast do NPC. Potwierdzono to na dokładnym diagnostycznym artefakcie i zrzucie. Przeniesiono gotową ławkę CC0 na bok chodnika, patrol sąsiada nie przecina podejścia; poprawiono szerokość rzędu akcji, przymocowane napisy i kolor tła nieba. Rozszerzony test wykonuje rzeczywistą odpowiedź Haliny również dotykiem, sprawdza flagę dowodu i zamknięcie modalu. Wymaga ponownego WebGL CI przed scaleniem, poprzedni build nie jest do publikacji.
 
 Niezależna próba diagnostyczna 29ee682 w Chromium emulującym Android 390×844, DPR 2,5: podejście dotykiem do Haliny inną trasą (przez środek), otwarcie ROZMAWIAJ bez listy, tap faktycznej odpowiedzi, odpowiedź 19:08, przyznanie poszlaki (bit 2), zamknięcie i powrót sterowania **potwierdzone**. Nie jest to fizyczny telefon ani publiczna wersja. W trakcie rozmowy kamera nowej korekty skieruje się na wybranego rozmówcę.
+
+## Etap 2 — finał: Urząd Rzeczy Zaginionych (osobna gałąź)
+- W czasie trwającej kompilacji etapu 1 przygotowano niezależny pakiet: po ukończeniu Martwej Anteny przejście do odrębnej przestrzeni 3D, sala urzędu i poczekalnia, urzędniczka, terminal, fizyczne trzy poszlaki, tropienie Kluski, bramka i Piotr w rzeczywistej przestrzeni. Dwa końcowe wybory z odrębnymi wpisami w zapisanym dzienniku i tekstem finału.
+- Wcześniejszy stan completed z v1 oznacza ukończoną stację, a nie całą kampanię; można kontynuować bez konieczności ponownego grania. Rozdział finałowy ma zapis postępu i granice pozycji oddzielone od stacji. Przy przejściu dezaktywowana jest poprzednia lokacja.
+- Piotr: darmowy model CC0 Grab3D, Blender, rig, tekstura 512px, bez prywatnej fotografii. Testy domenowe sprawdzają blokady, poszlaki, błędny formularz, dwa zakończenia i migrację.
+- To implementacja w kodzie; **nieopublikowana, Unity WebGL oraz rzeczywista grywalność od stacji do finału wymagają weryfikacji**. Nie scalać na aktywny build etapu 1.
+- Pozostałe rozszerzenia sklepu i garażu, animacja, większa różnorodność fabuły oraz wydajność nadal w backlogu. Nie przedstawiać tego jako kompletnej całej kampanii przed testami.
+
+## Etap 2b — warsztat i kontynuacja do urzędu
+- Połączono kod 3355bac z aktualnym osiedlem. Ruchoma brama, stół i tablica sześciu kluczy, ślad dla Kluski i opcjonalna kalka mająca wpływ na epilog. Warsztat powstaje po odblokowaniu. Po przejściu do urzędu usuwane są obiekty poprzedniej lokacji.
+- Profile Niskie / Średnie / Wysokie / Ultra w menu przygody. Limit na telefonie, redukcja rozdzielczości po dwóch słabych oknach pomiaru, przywrócenie preferencji poza przygodą. Built-in pozostaje ze względu na materiały Standard i WebGL.
+- Lokalnie 381 kontroli C# oraz kontrola struktury. Smoke Chrome rozszerzony o ponowne otwarcie zapisu po rozmowie z Haliną. Pełne przejście kampanii, aparat fizyczny i stabilne FPS niepotwierdzone. Priorytet po wdrożeniu to test stacja → urząd i dalsza rozbudowa sklepu.
+
+**Budżet WebGL.** Pierwszy build PR 60 przekroczył 30 MiB (31 514 482 B). Siedem rigów CC0 używa teraz wyłącznie atlasów AdventureMaterials ładowanych przez AdventureModelMotion. Usunięto niewykorzystywane tekstury z GLB. Dane siatek, UV, szkieletów i animacji sprawdzone bajt po bajcie. Build kontroluje obecność atlasów.

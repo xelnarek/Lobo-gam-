@@ -24,6 +24,19 @@ Check(LoboAdventureRules.TuneRadio(adventure, 98.4f), "adventure radio accepts 9
 Check(LoboAdventureRules.OpenArchive(adventure) && !LoboAdventureRules.OpenArchive(adventure), "adventure archive opens once after a successful tune");
 Check(LoboAdventureRules.Complete(adventure) && !LoboAdventureRules.Complete(adventure), "adventure finale can only complete once");
 Check(LoboAdventureRules.Objective(adventure).Contains("zamknięta"), "adventure save reports the completed chapter");
+var deniedFinale=new LoboAdventureProgress();
+Check(!LoboAdventureRules.StartFinale(deniedFinale)&&!LoboAdventureRules.RecordFinaleClue(deniedFinale,1),"finale locked until station chapter is complete");
+Check(LoboAdventureRules.StartFinale(adventure)&&!LoboAdventureRules.StartFinale(adventure),"legacy completed station save resumes at office without replaying");
+Check(adventure.playerZ==LoboAdventureRules.FinaleSpawnZ&&!LoboAdventureRules.CampaignFinished(adventure),"office has its own resumable location");
+Check(!LoboAdventureRules.OpenFinaleGate(adventure,0)&&!LoboAdventureRules.FinishFinale(adventure,1),"no bypass of office witnesses or gate");
+foreach(int clue in new[]{1,2,4})Check(LoboAdventureRules.RecordFinaleClue(adventure,clue),"office clue retained");
+Check(!LoboAdventureRules.RecordFinaleClue(adventure,4)&&!LoboAdventureRules.OpenFinaleGate(adventure,1)&&adventure.finaleMistakes==1,"wrong form retries without losing evidence");
+Check(LoboAdventureRules.OpenFinaleGate(adventure,0)&&!LoboAdventureRules.OpenFinaleGate(adventure,0),"correct document releases physical waiting-room gate once");
+Check(LoboAdventureRules.FinishFinale(adventure,1)&&LoboAdventureRules.CampaignFinished(adventure)&&!LoboAdventureRules.FinishFinale(adventure,2),"public-report ending persisted and cannot be overwritten");
+var privateEnding=new LoboAdventureProgress{completed=true};LoboAdventureRules.StartFinale(privateEnding);
+foreach(int clue in new[]{1,2,4})LoboAdventureRules.RecordFinaleClue(privateEnding,clue);
+LoboAdventureRules.OpenFinaleGate(privateEnding,0);
+Check(LoboAdventureRules.FinishFinale(privateEnding,2)&&privateEnding.finaleEnding==2&&LoboAdventureRules.JournalEntries(privateEnding).Any(x=>x.Contains("prywatnym archiwum")),"private ending has distinct persistent journal outcome");
 var combatAdventure = new LoboAdventureProgress { entryOpened=true, fuseCollected=true, powerRestored=true, maintenanceLogCollected=true, cassetteCollected=true, radioTuned=true };
 LoboAdventureRules.InitializeCombat(combatAdventure);
 Check(!LoboAdventureRules.CombatCleared(combatAdventure) && !LoboAdventureRules.OpenArchive(combatAdventure), "archive awaits two threats");
@@ -63,6 +76,9 @@ Check(!LoboAdventureRules.RecordNeighborhoodClue(neighbors,4),"neighborhood clue
 Check(!LoboAdventureRules.UnlockGarage(neighbors,1)&&!neighbors.garageUnlocked,"wrong garage cipher rejected");
 Check(LoboAdventureRules.UnlockGarage(neighbors,0)&&!LoboAdventureRules.UnlockGarage(neighbors,0),"garage rewards once");
 Check(!neighbors.estateSolved&&LoboAdventureRules.JournalEntries(neighbors).Length==4,"optional puzzle does not bypass main investigation");
+Check(!LoboAdventureRules.SecureCarbon(new LoboAdventureProgress(),3),"locked workshop protects the carbon copy");
+Check(!LoboAdventureRules.SecureCarbon(neighbors,2)&&neighbors.garageErrors==1,"wrong key leaves the carbon copy available");
+Check(LoboAdventureRules.SecureCarbon(neighbors,3)&&!LoboAdventureRules.SecureCarbon(neighbors,3)&&!neighbors.estateSolved,"carbon copy is optional and unique");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 

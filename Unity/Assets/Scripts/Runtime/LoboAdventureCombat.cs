@@ -26,6 +26,8 @@ namespace Lobo.UnityRuntime
 
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void LoboWebAdventureResume(float x,float y);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureStart(float x,float y);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureFrame(float x,float z,float exitX,float exitY,int models,string focus,int entrance,int estateClues);

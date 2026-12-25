@@ -142,6 +142,68 @@ namespace Lobo.UnityRuntime
         private static readonly Vector3[] NeighborRoute={
             new Vector3(-6.3f,0,-33.5f),new Vector3(-5.3f,0,-34.9f),new Vector3(-5.25f,0,-32.9f)
         };
+        private Transform[] _shutter;
+        private float _shutterTravel;
+        private bool _workshopLoaded;
+
+        private void BuildWorkshop()
+        {
+            if(_workshopLoaded)return;
+            _workshopLoaded=true;
+            var oak=new Color(.39f,.27f,.15f);
+            var steel=new Color(.19f,.26f,.27f);
+            var rust=new Color(.46f,.17f,.08f);
+            var enamel=new Color(.88f,.76f,.39f);
+            _adventureCreateBlock("Stół ślusarski",new Vector3(6.91f,.86f,-23),new Vector3(.9f,.12f,2.88f),oak);
+            foreach(float z in new[]{-24.05f,-21.95f}){
+                _adventureCreateBlock("Szafka narzędziowa",new Vector3(6.94f,.4f,z),new Vector3(.78f,.8f,.68f),steel);
+                for(int n=0;n<3;n++){
+                    _adventureCreateBlock("Szuflada",new Vector3(6.54f,.15f+n*.25f,z),new Vector3(.04f,.225f,.62f),rust,false);
+                    _adventureCreateBlock("Uchwyt",new Vector3(6.5f,.19f+n*.25f,z),new Vector3(.05f,.035f,.25f),steel,false);
+                }
+            }
+            var board=_adventureCreateBlock("Tablica kluczy",new Vector3(7.43f,1.66f,-23),new Vector3(.08f,.98f,2.7f),oak,false);
+            for(int i=0;i<6;i++){
+                float z=-24.08f+i*.41f;
+                _adventureCreateBlock("Zawieszka",new Vector3(7.37f,1.94f,z),new Vector3(.05f,.09f,.12f),enamel,false);
+                if(i==2)continue;
+                EstatePipe(board.transform.parent,"Klucz",new Vector3(7.32f,1.87f,z),new Vector3(7.32f,1.59f,z),.023f,steel);
+                _adventureCreateBlock("Ząbek",new Vector3(7.32f,1.61f,z+.035f),new Vector3(.045f,.055f,.09f),steel,false);
+            }
+            EstateSign("01       02       03       04       05       06",new Vector3(7.33f,2.06f,-23),.09f,90);
+            var tools=LoadAdventureCharacter("Pipes");
+            if(tools!=null){
+                var pipes=SpawnAdventureModel(tools,_adventureRoot.transform,"Rury warsztatowe",.58f);
+                pipes.transform.localPosition=new Vector3(6.94f,.92f,-24.03f);
+            }
+            if(!_adventureProgress.garageProof){
+                var slip=AdventureTarget("Kalka spod klucza","estate-carbon","Kalka. Sprawdź, którego klucza brakuje.",new Vector3(6.63f,.945f,-22.82f),new Vector3(.29f,.04f,.4f),enamel);
+                _adventureClueTargets.Add(slip.GetComponent<LoboAdventureInteractable>());
+            }
+            AddAdventureLight(new Vector3(5.96f,2.22f,-23),new Color(1,.69f,.38f),1.85f,4.4f);
+            ApplyAdventureSurface(oak,Resources.Load<Texture2D>("Art/polyhaven_wood_planks"),new Vector2(1,2),new Color(.75f,.63f,.51f),.27f,.01f);
+        }
+
+        private void MoveShutter()
+        {
+            if(_shutter==null || !_adventureProgress.garageUnlocked || _adventureProgress.finaleStarted)return;
+            if(!_workshopLoaded)BuildWorkshop();
+            if(_shutterTravel>=2.55f)return;
+            _shutterTravel=_motionReduced?2.55f:Mathf.MoveTowards(_shutterTravel,2.55f,Time.unscaledDeltaTime*1.52f);
+            PositionShutter();
+        }
+
+        private void PositionShutter()
+        {
+            for(int i=0;i<_shutter.Length;i++){
+                float path=.16f+i*.32f+_shutterTravel;
+                float angle=Mathf.Clamp01((path-2.04f)/.56f)*Mathf.PI*.5f;
+                _shutter[i].localPosition=new Vector3(3.85f+.36f*(1-Mathf.Cos(angle))+Mathf.Max(0,path-2.6f),
+                    Mathf.Min(2.04f,path)+.36f*Mathf.Sin(angle),-23);
+                _shutter[i].localRotation=Quaternion.Euler(0,0,-angle*Mathf.Rad2Deg);
+            }
+        }
+
         private void BuildNeighborhoodCharacters()
         {
             EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-2.8f,0,-29.3f),1.79f);
@@ -153,9 +215,13 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Garaż / ściana północna",new Vector3(5.75f,1.3f,-21.2f),new Vector3(3.9f,2.6f,.20f),wall);
             _adventureCreateBlock("Garaż / ściana południowa",new Vector3(5.75f,1.3f,-24.8f),new Vector3(3.9f,2.6f,.20f),wall);
             _adventureCreateBlock("Garaż / dach",new Vector3(5.75f,2.7f,-23),new Vector3(4.0f,.20f,4.0f),roof);
-            _adventureCreateBlock("Garaż / brama segmentowa",new Vector3(3.85f,1.16f,-23),new Vector3(.12f,2.3f,3.10f),steel);
-            for(int i=1;i<7;i++)
-                _adventureCreateBlock("Garaż / prowadnica",new Vector3(3.76f,i*.30f,-23),new Vector3(.05f,.035f,3.05f),roof,false);
+            _workshopLoaded=false;
+            _shutter=new Transform[7];
+            for(int i=0;i<7;i++)
+                _shutter[i]=_adventureCreateBlock("Garaż / segment",Vector3.zero,new Vector3(.1f,.309f,3.2f),steel).transform;
+            _shutterTravel=_adventureProgress.garageUnlocked?2.55f:0;
+            PositionShutter();
+            if(_adventureProgress.garageUnlocked)BuildWorkshop();
             EstateSign("GARAŻ MICHAŁA",new Vector3(3.73f,2.48f,-23),.15f,90);
             _adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
             AdventureTarget("Skrzynka Michała","estate-garage","Zamek szyfrowy: odczytaj cztery cyfry z zeznań.",
@@ -193,15 +259,25 @@ namespace Lobo.UnityRuntime
                     SetAdventureStatus("Michał: cztery cyfry. Najpierw numer górki, potem minuty z zegara. Popytaj pozostałych.");return true;});
                 return true;
             }
+            if(id=="estate-carbon"){
+                var slip=_adventureFocus.gameObject;
+                OpenEstateDialogue("Odbitka z warsztatu","Michał chowa kalkę w szufladzie o numerze brakującego klucza. Obejrzyj sześć haczyków nad blatem.",
+                    new[]{"Szuflada 05","Szuflada 03","Szuflada 02"},i=>{
+                        if(!LoboAdventureRules.SecureCarbon(_adventureProgress,i==1?3:i==0?5:2)){
+                            SetAdventureStatus("Puste. Spójrz na trzpienie pod żółtymi zawieszkami.");return false;}
+                        slip.SetActive(false);_audio?.PlayStamp();
+                        SetAdventureStatus("Na kalce widać potrącenia z całego bloku. Przy Piotrze dopisek: «godzina gratis dla urzędu».");return true;});
+                return true;
+            }
             if(id!="estate-garage")return false;
-            if(_adventureProgress.garageUnlocked){SetAdventureStatus("Kopia potwierdzenia odbioru jest już w notatniku.");return true;}
+            if(_adventureProgress.garageUnlocked){SetAdventureStatus("Brama jest otwarta. Wejdź do środka i sprawdź stół.");return true;}
             if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll){
                 SetAdventureStatus("Brak tropów do szyfru. Odwiedź Bombla, sąsiada z góry i Michała.");return true;}
             OpenEstateDialogue("Skrzynka Michała","Cztery cyfry. Pierwsza para: górka. Druga: minuty z zegara.",
                 new[]{"0517","1705","0521"},choice=>{
                 if(!LoboAdventureRules.UnlockGarage(_adventureProgress,choice)){
                     SetAdventureStatus("Zamek nie puścił. Sprawdź kolejność w notatniku.");return false;}
-                _audio?.PlayStamp();SetAdventureStatus("Kopia: Piotr miał odebrać zagubioną godzinę. Adres: administracja przy stacji nadawczej.");return true;});
+                _audio?.PlayStamp();SetAdventureStatus("Brama ruszyła. Kluska łapie zapach przy stole.");return true;});
             return true;
         }
         private void UpdateNeighborhoodCharacters()
@@ -323,6 +399,7 @@ namespace Lobo.UnityRuntime
         private void ClearEstateScenery()
         {
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
+            _shutter=null;_workshopLoaded=false;
             _estateMeshes.Clear();_estateBatch.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();

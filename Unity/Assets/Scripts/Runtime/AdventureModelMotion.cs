@@ -54,16 +54,14 @@ namespace Lobo.UnityRuntime
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
-                       resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni") {
+                       resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
             }
             return motion;
         }
 
 
-        // The browser may render the glTF material white even though its JPEG
-        // is embedded. Explicitly reuse the exact same recolored UV map with the
-        // built-in Standard shader used by the rest of the WebGL environment.
+        // A single external albedo serves each rig. WebGL loads no duplicate embedded atlas.
         private void ApplyHeroTexture(GameObject model,string resource)
         {
             var texture=Resources.Load<Texture2D>(resource);

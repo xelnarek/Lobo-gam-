@@ -26,6 +26,14 @@ namespace Lobo.UnityRuntime
         public bool estateSecretFound;
         public int neighborhoodClues;
         public bool garageUnlocked;
+        public bool garageProof;
+        public int garageErrors;
+        // Station completion stays compatible with existing v1 saves.
+        public bool finaleStarted;
+        public int finaleClues;
+        public int finaleMistakes;
+        public bool finaleGateOpened;
+        public int finaleEnding;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -97,6 +105,14 @@ namespace Lobo.UnityRuntime
             progress.garageUnlocked=true;return true;
         }
 
+        public static bool SecureCarbon(LoboAdventureProgress state,int hook)
+        {
+            if(state==null || !state.garageUnlocked || state.garageProof || state.finaleStarted)return false;
+            if(hook!=3){state.garageErrors=Math.Min(99,state.garageErrors+1);return false;}
+            state.garageProof=true;
+            return true;
+        }
+
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
         public const int AllEstateClues=31;
 
@@ -141,12 +157,21 @@ namespace Lobo.UnityRuntime
             if((progress.neighborhoodClues&NeighborhoodBombel)!=0)entries.Add("Bombel: pierwsza część numeru to 05; Piotr skierował się do garażu Michała.");
             if((progress.neighborhoodClues&NeighborhoodNeighbor)!=0)entries.Add("Sąsiad: zegar na skrzynce przy garażu pokazywał 17. Druga część numeru: 17.");
             if((progress.neighborhoodClues&NeighborhoodMichal)!=0)entries.Add("Michał: zamek skrzynki ma cztery cyfry, najpierw numer górki, potem minuty z zegara.");
-            if(progress.garageUnlocked)entries.Add("Garaż Michała: Piotr zostawił potwierdzenie odbioru zagubionej godziny w administracji. Kierunek: stacja nadawcza.");
+            if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
+            if((progress.finaleClues&FinaleReceipt)!=0)entries.Add("Kwit Piotra nr 217.");
+            if((progress.finaleClues&FinaleRule)!=0)entries.Add("Procedura zwrotu godziny: R-60.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");
             if(progress.cassetteCollected)entries.Add("Kaseta: trzy krótkie impulsy na końcu nagrania.");
             if(progress.radioTuned)entries.Add("Nadajnik zsynchronizowany.");
+            if(progress.completed)entries.Add("Akta stacji wskazują Urząd Rzeczy Zaginionych.");
+            if((progress.finaleClues&FinaleReceipt)!=0)entries.Add("Kwit Piotra: numer kolejki 217, niewydana godzina.");
+            if((progress.finaleClues&FinaleRule)!=0)entries.Add("Instrukcja urzędu: formularz R-60 dotyczy odzyskania jednej godziny.");
+            if((progress.finaleClues&FinaleScent)!=0)entries.Add("Kluska rozpoznała szalik Piotra. Właściciel czeka za bramką poczekalni.");
+            if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
+            if(progress.finaleEnding==1)entries.Add("Finał: Piotr wrócił do domu, raport i kopia akt trafiły do mieszkańców.");
+            if(progress.finaleEnding==2)entries.Add("Finał: Piotr wrócił do domu, akta zachowano w prywatnym archiwum rodziny.");
             return entries.ToArray();
         }
 
@@ -262,6 +287,41 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        public const int FinaleReceipt=1,FinaleRule=2,FinaleScent=4,FinaleAll=7;
+        public const float FinaleSpawnZ=28.7f,FinaleMinZ=27.8f,FinaleMaxZ=44.6f;
+        public static bool CampaignFinished(LoboAdventureProgress progress)=>progress!=null&&progress.finaleEnding!=0;
+        public static bool StartFinale(LoboAdventureProgress progress)
+        {
+            if(progress==null||!progress.completed||progress.finaleStarted||CampaignFinished(progress))return false;
+            progress.finaleStarted=true;progress.playerX=0;progress.playerY=0;progress.playerZ=FinaleSpawnZ;progress.playerYaw=0;return true;
+        }
+        public static bool RecordFinaleClue(LoboAdventureProgress progress,int clue)
+        {
+            if(progress==null||!progress.finaleStarted||CampaignFinished(progress)||(clue!=FinaleReceipt&&clue!=FinaleRule&&clue!=FinaleScent)||(progress.finaleClues&clue)!=0)return false;
+            progress.finaleClues|=clue;return true;
+        }
+        public static bool OpenFinaleGate(LoboAdventureProgress progress,int choice)
+        {
+            if(progress==null||!progress.finaleStarted||progress.finaleGateOpened||(progress.finaleClues&FinaleAll)!=FinaleAll)return false;
+            if(choice!=0){progress.finaleMistakes++;return false;}
+            progress.finaleGateOpened=true;return true;
+        }
+        public static bool FinishFinale(LoboAdventureProgress progress,int ending)
+        {
+            if(progress==null||!progress.finaleStarted||!progress.finaleGateOpened||CampaignFinished(progress)||(ending!=1&&ending!=2))return false;
+            progress.finaleEnding=ending;return true;
+        }
+        public static string FinaleObjective(LoboAdventureProgress progress)
+        {
+            if(progress==null||!progress.finaleStarted)return "";
+            if(CampaignFinished(progress))return "Piotr odnaleziony. Sprawa zamknięta.";
+            if((progress.finaleClues&FinaleReceipt)==0)return "Zabezpiecz kwit Piotra na stanowisku obsługi.";
+            if((progress.finaleClues&FinaleRule)==0)return "Zapytaj urzędniczkę o procedurę odzyskania czasu.";
+            if((progress.finaleClues&FinaleScent)==0)return "Przyprowadź Kluskę do pozostawionego szalika.";
+            if(!progress.finaleGateOpened)return "Podejdź do terminala i połącz trzy poszlaki.";
+            return "Wejdź do poczekalni i porozmawiaj z Piotrem.";
+        }
+
         public static int ClueCount(LoboAdventureProgress progress)
         {
             if (progress == null) return 0;
@@ -275,7 +335,8 @@ namespace Lobo.UnityRuntime
         public static string Objective(LoboAdventureProgress progress)
         {
             if (progress == null) return "Rozpocznij nocną zmianę.";
-            if (progress.completed) return "Sprawa zamknięta. Archiwum odzyskane.";
+            if(progress.finaleStarted)return FinaleObjective(progress);
+            if (progress.completed) return "Stacja: sprawa zamknięta. Otwórz dalszy trop do urzędu.";
             string estate=EstateObjective(progress);if(!string.IsNullOrEmpty(estate))return estate;
             if (!progress.entryOpened) return "Otwórz drzwi stacji i wejdź do środka z Kluską.";
             if (!progress.fuseCollected) return "Znajdź bezpiecznik w pomieszczeniu ochrony.";

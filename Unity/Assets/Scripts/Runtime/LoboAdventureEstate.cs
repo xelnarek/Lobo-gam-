@@ -284,7 +284,7 @@ namespace Lobo.UnityRuntime
             {
                 if(actor.caption==null)continue;
                 bool focused=_adventureFocus!=null&&_adventureFocus.gameObject==actor.root;
-                actor.caption.gameObject.SetActive(focused);
+                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen);
                 if(!focused)continue;
                 if(_adventurePlayer!=null&&actor.root!=null){
                     Vector3 toward=_adventurePlayer.transform.position-actor.root.transform.position;toward.y=0;
@@ -300,7 +300,8 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureCamera()
         {
             if(_office==null || _adventurePlayer==null)return;
-            var desired=new Vector3(.35f,2.48f,-4.65f);
+            bool talk=_adventureRadioOpen && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
+            var desired=talk?new Vector3(.53f,2.07f,-1.72f):new Vector3(.35f,2.48f,-4.65f);
             Vector3 head=_adventurePlayer.transform.TransformPoint(new Vector3(0,1.55f,0));
             Vector3 world=_adventurePlayer.transform.TransformPoint(desired);
             Vector3 dir=world-head;float distance=dir.magnitude;
@@ -310,11 +311,12 @@ namespace Lobo.UnityRuntime
             {
                 var collider=_adventureRayHits[i].collider;
                 if(collider==null || collider.transform.IsChildOf(_adventurePlayer.transform))continue;
-                distance=Mathf.Min(distance,Mathf.Max(.55f,_adventureRayHits[i].distance-.12f));
+                distance=Mathf.Min(distance,Mathf.Max(.06f,_adventureRayHits[i].distance-.12f));
             }
             if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
             Vector3 safe=_adventurePlayer.transform.InverseTransformPoint(head+dir.normalized*distance);
-            _office.transform.localPosition=Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-14f*Time.unscaledDeltaTime));
+            bool obstructed=distance<(_office.transform.position-head).magnitude && hitCount>0;
+            _office.transform.localPosition=obstructed || _motionReduced?safe:Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-14f*Time.unscaledDeltaTime));
         }
     }
 }
