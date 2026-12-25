@@ -1035,6 +1035,111 @@ namespace Lobo.UnityRuntime
             SubmitFinale();
         }
 
+        private bool _routeSolved;
+        private string _roomRouteSolved="",_routeKey="";
+        private readonly List<int> _routeDraft=new List<int>();
+        private float _routeCooldown;
+        private int AvailableFiles => (_caseData?.evidence??Array.Empty<LoboEvidence>()).Count(e=>e!=null &&
+            LoboClientRules.CanRevealEvidence(e.id,e.burned,e.unlockRound,_round,_burnedEvidence));
+        private bool LocalProofReady => _routeSolved;
+        private static string RoomProofId(LoboRemoteRoomSnapshot room)=>room.Code+"|"+room.GameId+"|"+room.CaseFile?.caseId;
+        private static bool RoomHasProofMaterial(LoboRemoteRoomSnapshot room)
+        {
+            var available=(room.CaseFile?.evidence??Array.Empty<LoboEvidence>())
+                .Where(e=>e!=null && !e.burned && e.unlockRound<=room.Round && !string.IsNullOrEmpty(e.id)).ToArray();
+            return LoboRoomRules.CanOpenBallot(room.Round,available.Length,available.Count(e=>e.isRevealed));
+        }
+
+        private void DrawRoute(VisualElement parent,LoboRemoteRoomSnapshot room=null)
+        {
+            bool online=room!=null;
+            bool table=!online && _mode=="pass_play";
+            string key=online?RoomProofId(room):_mode+"|"+_caseData.gameId;
+            if(online?_roomRouteSolved==key:_routeSolved)return;
+            if(!online && !LoboClientRules.ReadyForReconstruction(AvailableFiles,UsableEvidenceCount(),_actionsRemaining))
+            {
+                Text(parent,"Porównaj dostępne ślady. Zabezpiecz "+Math.Min(2,AvailableFiles)+" przed odtworzeniem trasy.",14,true,Ice);
+                Action(parent,"PRZEJDŹ DO DOWODÓW",()=>SwitchGameTab(1));return;
+            }
+            if(key!=_routeKey){_routeKey=key;_routeDraft.Clear();_routeCooldown=0;}
+            bool host=online && room.HostUid==_remoteIdentity?.Uid;
+            bool split=online && room.Players.Count(p=>!p.IsSpectator)>1;
+            string[] stops=(online?room.Theme:_theme) switch {
+                "scifi"=>new[]{"Śluza","Hangar","Mostek","Dok"},
+                "fantasy" or "occult"=>new[]{"Kuźnia","Krypta","Studnia","Brama"},
+                "cyber" or "spy"=>new[]{"Węzeł","Tunel","Nadajnik","Dach"},
+                "hotel" or "classic"=>new[]{"Hol","Ogród","Garaż","Salon"},
+                _=>new[]{"Rampa","Kiosk","Poczta","Most"}
+            };
+            var route=LoboClientRules.CourierRoute(key);
+            bool reverse=route[2]<route[3];
+            var card=Surface(parent,"Odtwórz trasę kuriera");
+            Text(card,"Kurier z kopią akt minął każdy punkt raz. Połącz punkty w kolejności przejazdu.",14,false,_paper);
+            if(!split || host)Text(card,"Nagranie • "+stops[route[0]]+(reverse?" zaraz po punkcie ":" tuż przed punktem ")+stops[route[1]]+".",14,true,Ice);
+            if(!split || !host)Text(card,"Meldunek • "+stops[route[3]]+(reverse?" dwa postoje przed punktem ":" dwa postoje po punkcie ")+stops[route[1]]+".",14,true,Gold);
+            if(split)Text(card,host?"Poproś zespół o meldunek.":"Przekaż meldunek gospodarzowi. To on wyznacza trasę.",13,false,_paper);
+            if(online && !host)return;
+            if(table)Text(card,"Jedna osoba czyta nagranie, druga sprawdza meldunek. Uzgodnijcie trasę przed otwarciem urny.",13,false,Ice);
+            var map=new VisualElement();
+            map.style.height=174;map.style.flexShrink=0;map.style.backgroundColor=new Color(.025f,.06f,.09f);card.Add(map);
+            var backdrop=new Image{image=LoboIcons.LoadThemeBackdrop(online?room.Theme:_theme),scaleMode=ScaleMode.ScaleAndCrop,pickingMode=PickingMode.Ignore};
+            backdrop.style.position=Position.Absolute;backdrop.style.width=backdrop.style.height=Length.Percent(100);backdrop.style.opacity=.32f;map.Add(backdrop);
+            var path=new VisualElement{pickingMode=PickingMode.Ignore};
+            path.style.position=Position.Absolute;path.style.width=path.style.height=Length.Percent(100);map.Add(path);
+            path.generateVisualContent+=ctx=>{
+                if(_routeDraft.Count<2)return;
+                var p=ctx.painter2D;p.strokeColor=Gold;p.lineWidth=3;p.BeginPath();
+                for(int i=0;i<_routeDraft.Count;i++){
+                    int k=_routeDraft[i];var point=new Vector2(path.contentRect.width*(k%2==0?.24f:.76f),k<2?31:143);
+                    if(i==0)p.MoveTo(point);else p.LineTo(point);
+                }
+                p.Stroke();
+            };
+            var markers=new Button[4];
+            var status=Text(card,"",13,false,Ice);
+            Button verify=null;
+            void UpdateMap()
+            {
+                for(int i=0;i<4;i++){
+                    int number=_routeDraft.IndexOf(i);
+                    markers[i].text=(number<0?"":(number+1)+" · ")+stops[i];PaintControl(markers[i],number>=0);
+                }
+                path.MarkDirtyRepaint();
+                status.text=_routeDraft.Count==0?"Dotknij pierwszego punktu.":string.Join(" → ",_routeDraft.Select(i=>stops[i]));
+                verify.SetEnabled(_routeDraft.Count==4 && Time.unscaledTime>=_routeCooldown);
+            }
+            for(int i=0;i<4;i++)
+            {
+                int id=i;
+                var b=ControlButton(map,stops[i],()=>{
+                    int at=_routeDraft.IndexOf(id);
+                    if(at<0)_routeDraft.Add(id);else _routeDraft.RemoveRange(at,_routeDraft.Count-at);
+                    _audio?.PlayPin();UpdateMap();
+                });
+                markers[i]=b;b.style.position=Position.Absolute;b.style.left=Length.Percent(i%2==0?1:53);
+                b.style.width=Length.Percent(45);b.style.top=i<2?6:118;b.style.height=48;
+            }
+            verify=Action(card,"SPRAWDŹ TRASĘ",()=>{
+                if(_routeKey!=key || _routeDraft.Count!=4 || Time.unscaledTime<_routeCooldown || _busy)return;
+                if(online && (_remoteRoom?.Phase!="round" || RoomProofId(_remoteRoom)!=key || _remoteRoom.HostUid!=_remoteIdentity?.Uid))return;
+                if(LoboClientRules.RouteFits(_routeDraft.ToArray(),route,reverse))
+                {
+                    _audio?.PlayStamp();_routeDraft.Clear();
+                    if(online){_roomRouteSolved=key;ShowMenu();}
+                    else{_routeSolved=true;_actionNotes.Add("Potwierdzono trasę kuriera.");SaveCurrentProgress();ShowGame();}
+                    return;
+                }
+                _routeDraft.Clear();_routeCooldown=Time.unscaledTime+3;UpdateMap();_audio?.PlayAlert();
+                if(!online){
+                    _timePenaltySeconds=Math.Min(7200,_timePenaltySeconds+15);
+                    _heat=Math.Min(100,_heat+8);SaveCurrentProgress();
+                }
+                status.text=online?"Niezgodność. Porównajcie oba meldunki.":"Niezgodność z zapisem. +15 s kary, +8 napięcia.";
+            },true);
+            UpdateMap();
+            verify.schedule.Execute(()=>verify.SetEnabled(_routeDraft.Count==4 && Time.unscaledTime>=_routeCooldown)).Every(300);
+        }
+
         private void DrawBallot(VisualElement card)
         {
             if (_runoffRound > 0)
@@ -1045,10 +1150,7 @@ namespace Lobo.UnityRuntime
                 Text(card,"Najpierw wszyscy gracze otwierają swoje role. Dopiero wtedy urna będzie dostępna.",14,false,_paper);
                 return;
             }
-            if(!LoboClientRules.TableEvidenceReady(rolesRead,_seats.Count,UsableEvidenceCount(),_actionsSpent,_currentVoterIndex,_runoffRound>0)) {
-                Text(card,"Odprawa zakończona. Zanim otworzycie urnę, zbadajcie wspólny dowód lub wykonajcie czynność śledczą.",14,true,Ice);
-                Action(card,"PRZEJDŹ DO WSPÓLNYCH DOWODÓW",()=>SwitchGameTab(1),true);return;
-            }
+            if(!_routeSolved && _currentVoterIndex==0 && _runoffRound==0){DrawRoute(card);return;}
             AddProgress(card,"Zapieczętowane głosy: " + _currentVoterIndex + " / " + _seats.Count,_currentVoterIndex,_seats.Count,new Color(.61f,.9f,.73f));
 
             if (!_ballotOpen && !string.IsNullOrEmpty(_sabotageHint))
@@ -1067,7 +1169,7 @@ namespace Lobo.UnityRuntime
             {
                 Action(card, "GŁOSUJE: " + voter.Name + "   /   OTWÓRZ KARTĘ", () =>
                 {
-                    if (_busy || _ballotOpen || voterIndex != _currentVoterIndex) return;
+                    if (_busy || _ballotOpen || voterIndex != _currentVoterIndex || !_routeSolved) return;
                     _ballotOpen = true;
                     _currentSeatIndex = _currentVoterIndex;
                     _voteDeadline = _voteTimerPresetSeconds > 0 ? Time.realtimeSinceStartup + _voteTimerPresetSeconds : -1f;
@@ -1496,6 +1598,9 @@ namespace Lobo.UnityRuntime
                             Text(twistBox, "PRZECIEK: " + _remoteRoom.LatestTwist.leakHint, 12, false, _muted);
                     }
 
+                    if(roundPhase && _remoteRoundPage==0 && RoomHasProofMaterial(_remoteRoom)
+                        && _remoteRoom.Players.Any(p=>p.Uid==_remoteIdentity?.Uid && !p.IsSpectator))
+                        DrawRoute(sharedPage,_remoteRoom);
                     if (isHost && _remoteRoom.Phase == "round")
                     {
                         var hostRoundRow = new VisualElement();
@@ -1505,9 +1610,9 @@ namespace Lobo.UnityRuntime
                         if (_remoteRoom.Round < 5)
                             Action(hostRoundRow, "OTWÓRZ KOLEJNĄ RUNDĘ", () => AdvanceRemoteInvestigation(true), true).SetEnabled(!_remoteBusy);
                         Action(hostRoundRow, "WYWOŁAJ ZWROT AKCJI", () => AdvanceRemoteInvestigation(false)).SetEnabled(!_remoteBusy);
-                        bool ballotReady=LoboRoomRules.CanOpenBallot(_remoteRoom.Round,dossier.evidence?.Length??0,CountRevealedRemoteEvidence(dossier));
+                        bool ballotReady=RoomHasProofMaterial(_remoteRoom) && _roomRouteSolved==RoomProofId(_remoteRoom);
                         Action(hostRoundRow, "OTWÓRZ GŁOSOWANIE", StartRemoteVotingFlow).SetEnabled(!_remoteBusy && ballotReady && !string.IsNullOrEmpty(_remoteRoom.UpdateTime));
-                        if(!ballotReady)Text(sharedPage,"Urna otworzy się od drugiej rundy po ujawnieniu co najmniej jednego dostępnego dowodu.",13,false,_muted);
+                        if(!ballotReady)Text(sharedPage,"Od drugiej rundy ujawnij dwa dostępne dowody lub wszystkie, jeśli jest ich mniej. Potem uzgodnijcie trasę kuriera.",13,false,_muted);
                     }
 
                     foreach (var witness in dossier.suspects ?? Array.Empty<LoboSuspect>())
@@ -2332,7 +2437,7 @@ namespace Lobo.UnityRuntime
         {
             var room = _remoteRoom;
             var host = _remoteIdentity;
-            if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid || room.Phase != "round" || !LoboRoomRules.CanOpenBallot(room.Round,room.CaseFile.evidence?.Length??0,CountRevealedRemoteEvidence(room.CaseFile))) return;
+            if (_remoteBusy || room?.CaseFile == null || host == null || room.HostUid != host.Uid || room.Phase != "round" || !RoomHasProofMaterial(room) || _roomRouteSolved!=RoomProofId(room)) return;
             _remoteBusy = true;
             _remoteStatus = "Otwieranie tajnej urny głosowania…";
             ShowMenu();
@@ -2603,7 +2708,7 @@ namespace Lobo.UnityRuntime
                     fileTab = _fileTab,
                     revealedEvidence = _revealedEvidence.ToArray(),
                     burnedEvidence = _burnedEvidence.ToArray(),
-                    courierCalled=_nightCourierCalled, protectedSource=_protectedSource, sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
+                    routeSolved=_routeSolved, courierCalled=_nightCourierCalled, protectedSource=_protectedSource, sideHint=_nightFileHintUsed, sideChoice=_nightFileChoice, sideResolution=_nightFileResolution,
                     actionNotes = _actionNotes.ToArray(),
                     previousQuestions = _previousQuestions.ToArray(),
                     testedEvidencePairs = _testedEvidencePairs.ToArray(),
@@ -2717,6 +2822,7 @@ namespace Lobo.UnityRuntime
             _fileTab = s.schemaVersion == 2 && s.fileTab >= 3 ? s.fileTab + 1 : s.fileTab;
             _revealedEvidence.Clear(); if (s.revealedEvidence != null) _revealedEvidence.AddRange(s.revealedEvidence);
             _burnedEvidence.Clear(); if (s.burnedEvidence != null) _burnedEvidence.AddRange(s.burnedEvidence);
+            _routeSolved=s.routeSolved;_routeDraft.Clear();
             _nightCourierCalled=s.courierCalled;
             _protectedSource=s.protectedSource;
             _nightFileHintUsed=s.sideHint;

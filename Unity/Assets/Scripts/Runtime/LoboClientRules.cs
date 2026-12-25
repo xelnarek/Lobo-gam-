@@ -112,6 +112,33 @@ namespace Lobo.UnityRuntime
         public static bool CanSabotage(int used, bool enabled, bool failed, bool hasActiveSeat)
             => enabled && !failed && hasActiveSeat && used < SabotageLimit;
 
+        // A precedes B immediately, D is two stops after B. With four
+        // distinct stops these constraints force A-B-C-D (or its mirror).
+        public static int[] CourierRoute(string key)
+        {
+            int seed=0;
+            foreach(char c in key??"")seed=(seed*31+c)%65521;
+            int[] p={0,1,2,3};
+            for(int i=3;i>0;i--)
+            {
+                int j=seed%(i+1);seed/=i+1;
+                int tmp=p[i];p[i]=p[j];p[j]=tmp;
+            }
+            return p;
+        }
+
+        public static bool RouteFits(int[] order,int[] route,bool reverse)
+        {
+            if(order==null || route==null || order.Length!=4 || route.Length!=4 ||
+                order.Distinct().Count()!=4 || order.Any(i=>i<0 || i>=4))return false;
+            int b=Array.IndexOf(order,route[1]);
+            int sign=reverse?-1:1;
+            return b-Array.IndexOf(order,route[0])==sign && Array.IndexOf(order,route[3])-b==2*sign;
+        }
+
+        public static bool ReadyForReconstruction(int possible,int collected,int actionsLeft)
+            => actionsLeft<=0 || collected>=Math.Min(2,Math.Max(0,possible));
+
         public static bool CanFinalizeSolo(string mode, int actionIndex, int actionTotal, int suspicion, int answers, int questionTotal, bool failed)
         {
             if (failed) return true;

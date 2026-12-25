@@ -72,7 +72,7 @@ namespace Lobo.UnityRuntime
                 default:return "Wspólna sprawa. Porównaj tropy i użyj prywatnej karty na końcu.";
             }
         }
-        public static bool CanOpenBallot(int round,int totalEvidence,int revealed)=>round>=2&&(totalEvidence<=0||revealed>0);
+        public static bool CanOpenBallot(int round,int totalEvidence,int revealed)=>round>=2 && revealed>=Math.Min(2,Math.Max(0,totalEvidence));
         public static string PhaseGuide(string mode,string phase,bool host)
         {
             switch(phase){

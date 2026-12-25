@@ -7,6 +7,12 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+var stops=LoboClientRules.CourierRoute("room-51");
+Check(stops.Distinct().Count()==4 && stops.SequenceEqual(LoboClientRules.CourierRoute("room-51")),"courier route consistent across clients");
+Check(LoboClientRules.RouteFits(stops,stops,false) && LoboClientRules.RouteFits(stops.Reverse().ToArray(),stops,true) &&
+    !LoboClientRules.RouteFits(stops.Reverse().ToArray(),stops,false) && !LoboClientRules.RouteFits(new[]{1,1,2,3},stops,false),"route checks directions and rejects repeats");
+Check(!LoboClientRules.ReadyForReconstruction(3,1,4) && LoboClientRules.ReadyForReconstruction(2,2,1) &&
+    LoboClientRules.ReadyForReconstruction(1,1,3) && LoboClientRules.ReadyForReconstruction(4,1,0),"require evidence without blocking exhausted cases");
 foreach(var route in LoboCampaignStore.Arcs)
 {
     var routeState=new LoboCampaignState();
@@ -115,7 +121,7 @@ Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions
 Check(!LoboClientRules.OfficeSplit(900,400)&&LoboClientRules.OfficeSplit(1280,720),"landscape phone remains full width while desktop uses the 3D split");
 Check(LoboClientRules.ActionRisk(3,5,0)=="NISKIE"&&LoboClientRules.ActionRisk(20,5,10)=="WYSOKIE","risk label describes pressure rather than exposing answer key");
 Check(!LoboClientRules.TableEvidenceReady(3,3,0,0,0,false)&&LoboClientRules.TableEvidenceReady(3,3,1,0,0,false),"table mode investigates before first vote");
-Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&LoboRoomRules.CanOpenBallot(2,4,1),"online players investigate before voting");
+Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&!LoboRoomRules.CanOpenBallot(2,4,1)&&LoboRoomRules.CanOpenBallot(2,4,2)&&LoboRoomRules.CanOpenBallot(2,1,1),"online players investigate before voting");
 Check(LoboClientRules.ModeGuideResource("solo_action")=="Narration/Mode/action"&&LoboClientRules.ModeGuideResource("secret text")=="","prepared rules narration has a fixed public mapping");
 Check(LoboControlPolicy.InterfaceScale(1366,768,1)<LoboControlPolicy.InterfaceScale(1366,768,0)&&LoboControlPolicy.InterfaceScale(1366,768,2)>LoboControlPolicy.InterfaceScale(1366,768,0),"UI scale presets genuinely change logical element size");
 Check(320/LoboControlPolicy.InterfaceScale(320,640,3)>=319,"large type never pushes narrow phone below usable width");

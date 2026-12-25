@@ -909,6 +909,7 @@ namespace Lobo.UnityRuntime
             _round = 1;
             _actionsRemaining = LoboClientRules.StartingActionBudget;
             _actionsSpent = 0;
+            _routeSolved=false;_routeDraft.Clear();_routeCooldown=0;
             _nightCourierCalled=false;
             _backupUsed=_extraTimeUsed=false;
             _markedStatement=-1;
@@ -1902,6 +1903,7 @@ namespace Lobo.UnityRuntime
                 Action(card,"ZŁÓŻ RAPORT KOŃCOWY",SubmitFinale,true); return;
             }
             if (_hardcoreFailed) { Text(card,"Limit błędów wyczerpany. Centrala zamknie sprawę z wynikiem porażki."); Action(card,"ZŁÓŻ RAPORT KOŃCOWY",SubmitFinale,true); return; }
+            if(_mode=="solo_noir" && !LocalProofReady){DrawRoute(card);return;}
             Text(card, "Wskaż podejrzanego, metodę i motyw. Nie ma podpowiedzi z ukrytego rozwiązania.", 11, false, _muted);
 
             var suspectLabels = new List<string> { "— wybierz sprawcę —" };
@@ -1951,6 +1953,8 @@ namespace Lobo.UnityRuntime
         private void SubmitFinale()
         {
             if (_busy) return;
+            if(_mode=="solo_noir" && !_hardcoreFailed && !LocalProofReady)return;
+            if(_mode=="pass_play" && !_routeSolved)return;
             if (_mode == "pass_play" && _currentVoterIndex < _seats.Count) { _status = "Zbierz wszystkie głosy."; ShowGame(); return; }
             if (!CanFinalizeCurrentMode()) { _status="Ukończ aktywne sceny lub rundy."; ShowGame(); return; }
             if (_mode == "solo_noir" && !_hardcoreFailed && (string.IsNullOrEmpty(_selectedSuspectId) ||
