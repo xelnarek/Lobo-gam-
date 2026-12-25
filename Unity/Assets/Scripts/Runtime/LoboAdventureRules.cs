@@ -14,6 +14,9 @@ namespace Lobo.UnityRuntime
         public bool radioTuned;
         public bool archiveOpened;
         public bool completed;
+        public bool combatInitialized;
+        public int health = 100;
+        public int defeatedMask;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -30,6 +33,46 @@ namespace Lobo.UnityRuntime
         public const string SaveKey = "lobo.adventure.v1";
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
+
+        public const int MaxHealth = 100;
+        public const int AllThreats = 3;
+
+        public static void InitializeCombat(LoboAdventureProgress progress)
+        {
+            if (progress == null || progress.combatInitialized) return;
+            progress.combatInitialized = true;
+            progress.health = MaxHealth;
+            if (progress.archiveOpened || progress.completed) progress.defeatedMask = AllThreats;
+        }
+
+        public static bool CombatCleared(LoboAdventureProgress progress)
+            => progress != null && (!progress.combatInitialized || (progress.defeatedMask & AllThreats) == AllThreats);
+
+        public static int EnemyHealth(int index) => index == 0 ? 2 : 3;
+
+        public static bool MarkDefeated(LoboAdventureProgress progress, int index)
+        {
+            if (progress == null || index < 0 || index > 1 || (progress.defeatedMask & (1 << index)) != 0) return false;
+            progress.defeatedMask |= 1 << index;
+            return true;
+        }
+
+        public static int ApplyDamage(LoboAdventureProgress progress, int damage, bool dodging)
+        {
+            if (progress == null) return 0;
+            if (!dodging && damage > 0) progress.health = Math.Max(0, Math.Min(MaxHealth, progress.health) - damage);
+            return progress.health;
+        }
+
+        public static void RecoverCheckpoint(LoboAdventureProgress progress)
+        {
+            if (progress == null) return;
+            progress.health = MaxHealth;
+            progress.playerX = 0;
+            progress.playerY = 0;
+            progress.playerZ = -12f;
+            progress.playerYaw = 0;
+        }
 
         public static bool Collect(LoboAdventureProgress progress, string clueId)
         {
@@ -79,7 +122,7 @@ namespace Lobo.UnityRuntime
 
         public static bool OpenArchive(LoboAdventureProgress progress)
         {
-            if (progress == null || !progress.radioTuned || progress.archiveOpened ||
+            if (progress == null || !progress.radioTuned || !CombatCleared(progress) || progress.archiveOpened ||
                 progress.completed) return false;
             progress.archiveOpened = true;
             return true;
@@ -112,6 +155,7 @@ namespace Lobo.UnityRuntime
             if (!progress.maintenanceLogCollected) return "Odszukaj dziennik konserwatora.";
             if (!progress.cassetteCollected) return "Znajdź kasetę z ostatnim nagraniem.";
             if (!progress.radioTuned) return "Uruchom radio i ustaw częstotliwość z akt.";
+            if (!CombatCleared(progress)) return "Odeprzyj oba Cienie stacji, aby odblokować archiwum.";
             if (!progress.archiveOpened) return "Otwórz archiwum po odebraniu sygnału.";
             return "Zabezpiecz dokument z archiwum.";
         }

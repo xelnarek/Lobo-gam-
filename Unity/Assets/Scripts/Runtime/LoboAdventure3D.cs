@@ -177,17 +177,18 @@ namespace Lobo.UnityRuntime
                 "Joanna, pani detektyw, i Kluska trafiają na opuszczoną stację nadawczą. " +
                 "Eksploruj wnętrze, rozmawiaj z otoczeniem, zabezpieczaj tropy i odblokuj archiwum sygnałem 98,4 FM.",
                 14, false, _paper);
-            Text(card, "Joanna 3D • Kluska 3D • widok zza bohaterki • ruch PC / dotyk • zagadki i zapis",
+            Text(card, "Joanna i Kluska • TPP • eksploracja • Cienie stacji • walka i uniki • osobny zapis",
                 12, true, Ice);
 
-            bool ready = Resources.Load<GameObject>("Adventure/Joanna") != null &&
-                Resources.Load<GameObject>("Adventure/Kluska") != null;
+            bool ready = LoadAdventureCharacter("Joanna") != null &&
+                LoadAdventureCharacter("Kluska") != null;
             LoboAdventureProgress saved = LoadAdventureProgress();
             if (ready)
             {
                 var start = Action(card, saved != null && !saved.completed
                     ? "NOWA PRZYGODA 3D" : "ROZPOCZNIJ PRZYGODĘ 3D", () => EnterAdventure(false), true);
                 start.style.minHeight = 50;
+                PublishAdventureStart(card,start);
                 if (saved != null && !saved.completed)
                 {
                     Action(card, "WZNÓW ROZDZIAŁ", () => EnterAdventure(true));
@@ -198,8 +199,7 @@ namespace Lobo.UnityRuntime
             {
                 Text(card, "MODELE POSTACI NIE SĄ JESZCZE PRZYGOTOWANE.", 13, true, new Color(1f, .68f, .35f));
                 Text(card,
-                    "W Unity zaimportuj darmowy pakiet „3D Stylized Animated Dogs Kit”, a następnie uruchom " +
-                    "LOBO → Przygoda 3D → Pobierz Joannę i przygotuj Kluskę. Gra nie zastępuje postaci kapsułkami.",
+                    "Brakuje wymaganych zasobów. Ten build nie jest kompletny; nie zastępujemy postaci kapsułkami.",
                     12, false, _muted);
             }
         }
@@ -232,8 +232,8 @@ namespace Lobo.UnityRuntime
         private void EnterAdventure(bool resume)
         {
             if (_adventureActive) return;
-            var joannaPrefab = Resources.Load<GameObject>("Adventure/Joanna");
-            var kluskaPrefab = Resources.Load<GameObject>("Adventure/Kluska");
+            var joannaPrefab = LoadAdventureCharacter("Joanna");
+            var kluskaPrefab = LoadAdventureCharacter("Kluska");
             if (joannaPrefab == null || kluskaPrefab == null)
             {
                 _status = "Brak modeli 3D Joanny lub Kluski. Przygotuj je w Unity Editor.";
@@ -247,6 +247,7 @@ namespace Lobo.UnityRuntime
             _adventureProgress = resume ? LoadAdventureProgress() : null;
             if (_adventureProgress == null || _adventureProgress.completed)
                 _adventureProgress = new LoboAdventureProgress();
+            LoboAdventureRules.InitializeCombat(_adventureProgress);
 
             _adventureOldFog = RenderSettings.fog;
             _adventureOldFogColor = RenderSettings.fogColor;
@@ -289,6 +290,7 @@ namespace Lobo.UnityRuntime
             ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             BuildAdventureHud();
+            ResetAdventureCombat();
             _adventureActive = true;
             _screen = "adventure";
             UpdateAdventureHud();
@@ -419,6 +421,7 @@ namespace Lobo.UnityRuntime
 
             AddAdventureLight(new Vector3(-6.5f, 2.7f, 3.2f), new Color(.65f, .78f, 1f), .45f, 8f);
             AddAdventureLight(new Vector3(6.4f, 2.7f, 4.2f), new Color(.97f, .65f, .34f), .6f, 8f);
+            DressAdventureWorld();
         }
 
         private void ApplyAdventureProgressToWorld()
@@ -497,21 +500,15 @@ namespace Lobo.UnityRuntime
             _adventureController.slopeLimit = 48f;
             _adventureController.skinWidth = .045f;
 
-            _adventureJoanna = Instantiate(joannaPrefab, _adventurePlayer.transform);
-            _adventureJoanna.name = "Joanna / detektywka";
-            _adventureJoanna.transform.localPosition = Vector3.zero;
-            _adventureJoanna.transform.localRotation = Quaternion.identity;
-            _adventureJoanna.transform.localScale = Vector3.one;
-            if (_adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>() == null)
-                _adventureJoanna.AddComponent<LoboAdventureHumanoidMotion>();
+            _adventureJoanna = SpawnAdventureModel(joannaPrefab, _adventurePlayer.transform, "Joanna / detektywka", 1.68f);
+            _joannaMotion = AdventureModelMotion.Attach(_adventureJoanna, "AdventureCC0/Joanna");
 
-            _adventureKluska = Instantiate(kluskaPrefab, _adventureRoot.transform);
-            _adventureKluska.name = "Kluska / pies tropiący";
+            _adventureKluska = SpawnAdventureModel(kluskaPrefab, _adventureRoot.transform, "Kluska / pies tropiący", .53f);
             _adventureKluska.transform.position = _adventurePlayer.transform.position -
                 _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
+            _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska");
             _adventureDogAnimator = _adventureKluska.GetComponentInChildren<Animator>();
-            if (_adventureDogAnimator != null)
-                _adventureDogAnimator.applyRootMotion = false;
+            if (_adventureDogAnimator != null) _adventureDogAnimator.applyRootMotion = false;
 
             if (_office != null)
             {
@@ -561,7 +558,8 @@ namespace Lobo.UnityRuntime
             title.style.fontSize = IsCompactDevice ? 12 : 16;
             title.style.flexGrow = 1; title.style.whiteSpace = WhiteSpace.Normal;
             top.Add(title);
-            Action(top, "WYJDŹ", ExitAdventure);
+            var exitControl=Action(top, "WYJDŹ", ExitAdventure);
+            PublishAdventureFrame(top,exitControl);
 
             _adventureHud = new VisualElement();
             _adventureHud.style.position = Position.Absolute;
@@ -581,6 +579,7 @@ namespace Lobo.UnityRuntime
             Text(mission, "ZADANIE", 10, true, Gold);
             _adventureObjective = Text(mission, "", 13, true, Color.white);
             _adventureClues = Text(mission, "", 11, false, Ice);
+            _combatVitals = Text(mission, "", 12, true, Gold);
 
             var promptPanel = new VisualElement();
             promptPanel.pickingMode = PickingMode.Position;
@@ -593,12 +592,15 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.backgroundColor = new Color(.02f, .035f, .045f, .92f);
             _adventurePrompt.style.paddingLeft = 12; _adventurePrompt.style.paddingRight = 12;
             _adventurePrompt.style.paddingTop = 8; _adventurePrompt.style.paddingBottom = 8;
-            Action(promptPanel, "ZBADAJ / E", TryAdventureInteract, true);
+            var actions=new VisualElement();actions.style.flexDirection=FlexDirection.Row;actions.style.flexWrap=Wrap.Wrap;promptPanel.Add(actions);
+            Action(actions, "ZBADAJ / E", TryAdventureInteract, true);
+            Action(actions, "UDERZ / Q", TryAdventureStrike);
+            Action(actions, "UNIK / SPACJA", TryAdventureDodge);
 
             var statusPanel = new VisualElement();
             statusPanel.pickingMode = PickingMode.Ignore;
             statusPanel.style.position = Position.Absolute;
-            statusPanel.style.top = 0; statusPanel.style.right = 0;
+            statusPanel.style.top = IsCompactDevice ? 114 : 0; statusPanel.style.right = 0;
             statusPanel.style.maxWidth = 310;
             statusPanel.style.paddingLeft = 10; statusPanel.style.paddingRight = 10;
             statusPanel.style.paddingTop = 7; statusPanel.style.paddingBottom = 7;
@@ -699,6 +701,9 @@ namespace Lobo.UnityRuntime
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if (Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
             if (_adventureEnding || _adventureRadioOpen) return;
+            if (Input.GetKeyDown(KeyCode.Q)) TryAdventureStrike();
+            if (Input.GetKeyDown(KeyCode.Space)) TryAdventureDodge();
+            UpdateAdventureCombat();
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             Vector2 move = _adventureMobileMove.sqrMagnitude > .01f ? _adventureMobileMove : keyboard;
@@ -718,7 +723,12 @@ namespace Lobo.UnityRuntime
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * Time.unscaledDeltaTime);
 
-            if (move.sqrMagnitude > .001f)
+            if (Time.unscaledTime < _dodgeMoveUntil)
+            {
+                _adventureController.Move((_dodgeDirection * 5.2f + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
+                _joannaMotion?.Locomotion("run");
+            }
+            else if (move.sqrMagnitude > .001f)
             {
                 float speed = Input.GetKey(KeyCode.LeftShift) ? 5.1f : 2.8f;
                 Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
@@ -726,17 +736,12 @@ namespace Lobo.UnityRuntime
                 direction = Vector3.ClampMagnitude(direction, 1f);
                 _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
                 _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
-                if (_adventureJoanna != null)
-                {
-                    var gait = _adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>();
-                    if (gait != null) gait.SetSpeed(Input.GetKey(KeyCode.LeftShift) ? .95f : .65f);
-                }
+                _joannaMotion?.Locomotion(Input.GetKey(KeyCode.LeftShift) ? "run" : "walk");
             }
             else
             {
                 _adventureController.Move(Vector3.up * _adventureVerticalVelocity * Time.unscaledDeltaTime);
-                var gait = _adventureJoanna != null ? _adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>() : null;
-                if (gait != null) gait.SetSpeed(0);
+                _joannaMotion?.Locomotion("idle");
             }
 
             UpdateKluskaFollow();
@@ -767,13 +772,12 @@ namespace Lobo.UnityRuntime
                     Quaternion.LookRotation(direction), Time.deltaTime * 6f);
             }
 
-            if (_adventureDogAnimator != null)
-                _adventureDogAnimator.SetFloat("Speed", speed, .12f, Time.deltaTime);
+            _kluskaMotion?.Locomotion(speed > 2.4f ? "run" : speed > .1f ? "walk" : "idle");
         }
 
         private void UpdateKluskaSense()
         {
-            if (_adventureKluska == null || _adventureDogAnimator == null || _adventurePlayer == null)
+            if (_adventureKluska == null || _kluskaMotion == null || _adventurePlayer == null)
                 return;
 
             LoboAdventureInteractable best = null;
@@ -810,12 +814,11 @@ namespace Lobo.UnityRuntime
                     _adventureKluska.transform.rotation, Quaternion.LookRotation(direction),
                     Time.deltaTime * 5f);
 
-            _adventureDogAnimator.SetFloat("Speed", 0f, .12f, Time.deltaTime);
+            _kluskaMotion.Locomotion("idle");
             if (!_adventureDogSniffing && _adventureLastDogAlert != best.Id &&
                 Time.unscaledTime - _adventureLastDogAlertAt > 1.2f)
             {
-                _adventureDogAnimator.ResetTrigger("Sniff");
-                _adventureDogAnimator.SetTrigger("Sniff");
+                _kluskaMotion.OneShot("eat",1.3f);
                 _adventureDogSniffing = true;
                 _adventureLastDogAlert = best.Id;
                 _adventureLastDogAlertAt = Time.unscaledTime;
@@ -864,7 +867,7 @@ namespace Lobo.UnityRuntime
                     {
                         _adventurePowerOn = true;
                         if (_adventureFlashlight != null) _adventureFlashlight.intensity = 2.4f;
-                        SetAdventureStatus("Zasilanie przywrócone. Na konsoli zamigotała kontrolka.");
+                        SetAdventureStatus("Zasilanie przywrócone. Coś obudziło się w ciemności. Kluska warczy!");
                     }
                     else SetAdventureStatus("Brakuje bezpiecznika 25A. Kluska sprawdza okolice biurka.");
                     break;
@@ -958,7 +961,7 @@ namespace Lobo.UnityRuntime
                     _adventureModal.RemoveFromHierarchy();
                     _adventureModal = null;
                     OpenAdventureArchive();
-                    SetAdventureStatus("Sygnał zsynchronizowany. Blokada archiwum została zwolniona.");
+                    SetAdventureStatus(LoboAdventureRules.CombatCleared(_adventureProgress) ? "Sygnał zsynchronizowany. Blokada archiwum została zwolniona." : "Sygnał poprawny. Najpierw odeprzyj Cienie, które blokują archiwum.");
                     UpdateAdventureHud();
                     SaveAdventureProgress();
                 }
@@ -979,6 +982,7 @@ namespace Lobo.UnityRuntime
 
         private void OpenAdventureArchive()
         {
+            if (!LoboAdventureRules.CombatCleared(_adventureProgress)) { SetAdventureStatus("Archiwum blokują dwa Cienie stacji."); return; }
             if (!LoboAdventureRules.OpenArchive(_adventureProgress) && !_adventureProgress.archiveOpened) return;
             if (_adventureArchiveDoor != null) _adventureArchiveDoor.SetActive(false);
             if (_adventureArchiveFile != null) _adventureArchiveFile.SetActive(true);
@@ -1040,6 +1044,7 @@ namespace Lobo.UnityRuntime
                 _office.farClipPlane = _adventureCameraOldFar;
             }
 
+            ClearAdventureCombat();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);
