@@ -27,7 +27,7 @@ namespace Lobo.UnityRuntime
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.GetComponent<MeshRenderer>().sharedMaterial=text.font.material;
-            text.text=title;text.characterSize=size;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
+            text.text=title;text.characterSize=size*.72f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
 
@@ -41,7 +41,7 @@ namespace Lobo.UnityRuntime
             var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
-            caption.text=name;caption.characterSize=.13f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;
+            caption.text=name;caption.characterSize=.092f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;
             _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset)};
         }
 
@@ -239,7 +239,7 @@ namespace Lobo.UnityRuntime
                 if(actor.caption==null)continue;
                 Vector3 toCamera=_office.transform.position-actor.caption.transform.position;
                 if(toCamera.sqrMagnitude>.001f)
-                    actor.caption.transform.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+                    actor.caption.transform.rotation=Quaternion.LookRotation(-toCamera,Vector3.up);
             }
             for(int i=0;i<_estateSigns.Count;i++)
             {
@@ -247,7 +247,7 @@ namespace Lobo.UnityRuntime
                 if(sign==null)continue;
                 Vector3 toCamera=_office.transform.position-sign.position;
                 if(toCamera.sqrMagnitude>.001f)
-                    sign.rotation=Quaternion.LookRotation(toCamera,Vector3.up);
+                    sign.rotation=Quaternion.LookRotation(-toCamera,Vector3.up);
             }
         }
 

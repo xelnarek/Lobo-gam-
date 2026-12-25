@@ -47,11 +47,37 @@ namespace Lobo.UnityRuntime
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
             if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
             motion.Locomotion("idle");
-            if (resource == "AdventureCC0/Joanna") motion.AddDetectiveTrenchCoat(wrapper, model);
-            else if (resource == "AdventureCC0/Kluska") motion.AddKluskaCollar(wrapper, model);
+            if (resource == "AdventureCC0/Joanna") {
+                motion.ApplyHeroTexture(model,"AdventureMaterials/Joanna-albedo");
+                motion.AddDetectiveTrenchCoat(wrapper, model);
+            } else if (resource == "AdventureCC0/Kluska") {
+                motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
+                motion.AddKluskaCollar(wrapper, model);
+            }
             return motion;
         }
 
+
+        // The browser may render the glTF material white even though its JPEG
+        // is embedded. Explicitly reuse the exact same recolored UV map with the
+        // built-in Standard shader used by the rest of the WebGL environment.
+        private void ApplyHeroTexture(GameObject model,string resource)
+        {
+            var texture=Resources.Load<Texture2D>(resource);
+            var shader=Shader.Find("Standard");
+            if(texture==null || shader==null)return;
+            var material=new Material(shader){name="LOBO / "+resource};
+            material.mainTexture=texture;
+            material.color=Color.white;
+            material.SetFloat("_Metallic",0f);
+            material.SetFloat("_Glossiness",.12f);
+            _ownedMaterials.Add(material);
+            foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)slots[i]=material;
+                renderer.sharedMaterials=slots;
+            }
+        }
 
         // The bundled rigged Joanna model is deliberately lightweight and neutral.
         // Add a double-breasted trench coat as real 3D geometry around its existing

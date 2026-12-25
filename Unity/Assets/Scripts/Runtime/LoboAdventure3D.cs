@@ -705,27 +705,30 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(controls);
 
             var move = new VisualElement();
-            move.style.flexDirection = FlexDirection.Row;
-            move.style.flexWrap = Wrap.Wrap;
+            move.style.flexDirection = FlexDirection.Column;
             move.style.width = 148; move.style.maxWidth = 148;
-            move.style.justifyContent = Justify.Center;
+            move.style.alignItems = Align.Center;
             controls.Add(move);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▲", Vector2.up, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "◀", Vector2.left, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▶", Vector2.right, false);
-            AddAdventureTouchSpacer(move);
-            AddAdventureHoldButton(move, "▼", Vector2.down, false);
-            AddAdventureTouchSpacer(move);
+            VisualElement Row(){
+                var row=new VisualElement();
+                row.style.flexDirection=FlexDirection.Row;
+                row.style.justifyContent=Justify.Center;
+                row.style.flexWrap=Wrap.NoWrap;
+                move.Add(row);return row;
+            }
+            AddAdventureHoldButton(Row(), "W", Vector2.up, false);
+            var middle=Row();
+            AddAdventureHoldButton(middle, "A", Vector2.left, false);
+            AddAdventureTouchSpacer(middle);
+            AddAdventureHoldButton(middle, "D", Vector2.right, false);
+            AddAdventureHoldButton(Row(), "S", Vector2.down, false);
 
             var look = new VisualElement();
             look.style.flexDirection = FlexDirection.Column;
             look.style.width = 108; look.style.alignItems = Align.Stretch;
             controls.Add(look);
-            AddAdventureHoldButton(look, "OBRÓT ◀", Vector2.left, true);
-            AddAdventureHoldButton(look, "OBRÓT ▶", Vector2.right, true);
+            AddAdventureHoldButton(look, "OBRÓT L", Vector2.left, true);
+            AddAdventureHoldButton(look, "OBRÓT P", Vector2.right, true);
             Action(look, "LATARKA", ToggleAdventureFlashlight);
         }
 
@@ -746,6 +749,10 @@ namespace Lobo.UnityRuntime
             button.text = label;
             button.style.minHeight = 38;
             button.style.minWidth = 46;
+            button.style.width = look ? 104 : 46;
+            button.style.flexShrink=0;
+            button.style.flexGrow=0;
+            button.style.marginLeft=0;
             button.style.marginRight = 3; button.style.marginBottom = 3;
             button.style.backgroundColor = new Color(.05f, .10f, .13f, .92f);
             button.style.color = Color.white;
