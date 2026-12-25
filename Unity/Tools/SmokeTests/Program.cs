@@ -194,6 +194,11 @@ Check(analysis.TotalThreads == 1 && analysis.TimeMatches >= 1 && analysis.PlaceM
 
 var episode = LoboStoryEngine.BuildDispatchEpisode("case-0217", "prl", "Jan", "Bilet 02:17");
 Check(episode.Act1.Choices.Length == 2 && episode.Act2.Choices.Length == 2, "02:17 dispatch episode has two branching acts");
+Check(LoboStoryEngine.BuildDryRemark("dispatch", 1, "lamp", true).Contains("Technik"), "dispatch dry remark follows selected branch");
+Check(LoboStoryEngine.BuildDryRemark("solo_action", 0, "", false).Contains("Plan nie wypalił"), "solo action has failure feedback");
+Check(LoboStoryEngine.BuildDryRemark("solo_interrogate", 0, "", true).Contains("Świadek"), "interrogation has outcome feedback");
+Check(LoboStoryEngine.BuildDryRemark("pass_play", 0, "", true).Contains("Stół"), "pass and play has outcome feedback");
+
 
 var edition = LoboStoryEngine.BuildNewspaperEdition("cyber", "Pętla w kamerze", true, false, "Kai", "Inspektor", "Sprawa zamknięta o świcie.", "Przeciek poranny.", 240, 300);
 Check(edition.Masthead == "NET-FLASH 2089" && edition.StampLabel == "ZAMKNIĘTE" && edition.SideColumnBody.Contains("Przeciek"), "newspaper edition uses theme masthead and dispatch line");
