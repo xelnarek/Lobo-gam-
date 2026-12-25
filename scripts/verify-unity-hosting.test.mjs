@@ -152,3 +152,16 @@ test('desktop ultra mode permits 4K while mobile remains within HD+ budget',()=>
   assert.equal(scale(390,844,3,3),scale(390,844,3,2));
   assert.ok(390*844*scale(390,844,3,3)**2<=5200001);
 });
+
+test('Unity canvas switches backing pixels in place on orientation and profile change',()=>{
+  let w=390,h=760;
+  const surface={getBoundingClientRect:()=>({width:w,height:h})};
+  const window={innerWidth:w,innerHeight:h,devicePixelRatio:3,addEventListener(){}};
+  runInNewContext(resolutionSource,{window,document:{querySelector:()=>surface}});
+  for(const mode of [1,0,2,3]){
+    assert.equal(window.loboResizeSurface(mode),true);
+    assert.equal(surface.width,Math.floor(w*scale(w,h,3,mode)));
+    assert.equal(surface.height,Math.floor(h*scale(w,h,3,mode)));
+    [w,h]=[h,w];
+  }
+});

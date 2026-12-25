@@ -73,6 +73,8 @@ namespace Lobo.UnityRuntime
         private static extern float LoboWebRenderScale();
         [DllImport("__Internal")] private static extern int LoboWebResolutionMode();
         [DllImport("__Internal")] private static extern int LoboSaveWebResolutionMode(int mode);
+        [DllImport("__Internal")] private static extern int LoboResizeSurface(int mode);
+        [DllImport("__Internal")] private static extern void LoboPulse();
         [DllImport("__Internal")] private static extern void LoboRestartWebPlayer();
         [DllImport("__Internal")] private static extern int LoboOpenRoomInvite(string code);
         #endif

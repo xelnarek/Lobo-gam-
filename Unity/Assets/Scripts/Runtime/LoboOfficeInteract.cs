@@ -791,6 +791,7 @@ namespace Lobo.UnityRuntime
             if(_campaign==null)LoadCampaignState();
             var unlocked=new HashSet<string>(_campaign.unlockedAchievements??Array.Empty<string>(),StringComparer.Ordinal);
             var badges=Surface(parent,"ODZNAKI / "+unlocked.Count+" Z "+LoboCampaignStore.Achievements.Length);
+            AddProgress(badges,"POSTĘP",unlocked.Count,LoboCampaignStore.Achievements.Length,Ice);
             var grid=new VisualElement();grid.style.flexDirection=FlexDirection.Row;grid.style.flexWrap=Wrap.Wrap;badges.Add(grid);
             foreach(var ach in LoboCampaignStore.Achievements)
             {

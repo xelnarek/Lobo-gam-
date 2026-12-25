@@ -17,6 +17,12 @@ mergeInto(LibraryManager.library, {
   LoboDeviceVoiceStatus: function (allowNetwork) {
     try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }
   },
+  LoboResizeSurface: function(mode) {
+    try {return window.loboResizeSurface && window.loboResizeSurface(mode) ? 1 : 0;} catch (_) {return 0;}
+  },
+  LoboPulse: function() {
+    try {if (typeof navigator.vibrate === "function") navigator.vibrate(32);} catch (_) {}
+  },
   LoboWebRenderScale: function () {
     var canvas=document.querySelector("#unity-canvas");var rect=canvas&&canvas.getBoundingClientRect();var measured=rect&&rect.width>0?canvas.width/rect.width:0;return Number.isFinite(measured)&&measured>0?measured:(window.loboRenderScale||1);
   },

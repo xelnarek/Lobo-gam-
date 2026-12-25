@@ -125,7 +125,7 @@ namespace Lobo.UnityEditor
             html = html.Replace("</head>", "<style>" + css + "</style></head>")
                 .Replace("en-us", "pl")
                 .Replace("var script = document.createElement",
-                    resolutionJs + "\n" + inviteJs + "\n" + voiceJs + "\nconfig.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
+                    resolutionJs + "\n" + inviteJs + "\n" + voiceJs + "\nconfig.matchWebGLToCanvasSize = false; config.devicePixelRatio = window.loboRenderScale; var script = document.createElement");
             // Keep the failure visible and retryable; never clear player saves.
             string recoveryJs = File.ReadAllText(Path.Combine(Application.dataPath, "Editor", "PlayerRecovery.js.txt"));
             if (!html.Contains("}).then((unityInstance) => {") || !html.Contains("alert(message);"))
