@@ -340,7 +340,7 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();
+            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

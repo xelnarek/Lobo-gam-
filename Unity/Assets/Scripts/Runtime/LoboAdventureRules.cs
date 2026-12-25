@@ -25,6 +25,8 @@ namespace Lobo.UnityRuntime
         public bool estateClockSeen;
         public bool estateSecretFound;
         public int neighborhoodDiscoveries;
+        public bool tomaszQuestStarted;
+        public bool tomaszQuestDone;
         public bool courierStamped;
         public bool trackingList;
         public int releasedMask;
@@ -202,6 +204,8 @@ namespace Lobo.UnityRuntime
             else if(progress.garageUnlocked)entries.Add(progress.garageProof?"Kalka nr 03. Urząd pobiera godzinę od każdego klienta. Kopia dla mieszkańców.":"Brama garażu otwarta. Zbadaj kalkę na stole i znajdź pusty haczyk.");
             for(int i=0;i<DiscoveryText.Length;i++)
                 if((progress.neighborhoodDiscoveries&(1<<i))!=0)entries.Add(DiscoveryText[i]);
+            if(progress.tomaszQuestDone)entries.Add("Tomasz C. odzyskał gwizdek. Zawody osiedlowe zakończyły się protokołem.");
+            else if(progress.tomaszQuestStarted)entries.Add("Tomasz C. zgubił gwizdek. Kluska może go wywęszyć przy ławce.");
             if(progress.estateSolved)entries.Add("Kolejność ustalona. Brama do stacji jest otwarta.");
             if(progress.fuseCollected)entries.Add("Stacja: zabezpieczono bezpiecznik.");
             if(progress.maintenanceLogCollected)entries.Add("Dziennik konserwatora: częstotliwość kontrolna 98,4 MHz, sygnał 02:17.");

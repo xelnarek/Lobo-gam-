@@ -78,3 +78,6 @@ W odizolowanym lokalnym Chrome, na emulowanym Androidzie 390×844, wznowiono syn
 
 ### Eksploracja osiedla
 - Pięć niezależnych satyrycznych notatek do odnalezienia. Zapisują się osobno w dzienniku i nie rozwiązują zagadki. Kontrole C# i struktury przeszły.
+
+### Tomasz C.
+- Sąsiad biega po wyznaczonej trasie z rekwizytem gazowym. Spotkanie uruchamia poboczne zadanie z gwizdkiem, który musi wywęszyć Kluska. Stan zadania jest zapisywany. Build i testy przeglądarkowe są wymagane.
