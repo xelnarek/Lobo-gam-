@@ -148,6 +148,208 @@ namespace Lobo.UnityRuntime
         }
 
 #nullable enable annotations
+        public sealed class Chapter
+        {
+            public readonly string Opening, Turn, Win, Loss;
+            public Chapter(string opening,string turn,string win,string loss)
+            {
+                Opening=opening; Turn=turn; Win=win; Loss=loss;
+            }
+        }
+
+        public static Chapter? Read(string id)
+        {
+            switch(id)
+            {
+                case "case-prl-01": return new Chapter(
+                    "Na półpiętrze pachniało mokrą wełną. Ktoś położył na krwi gazetę, otwartą na stronie z przydziałami mieszkań.",
+                    "Dozorczyni podnosi róg gazety. „Tego pana spod szóstki to ja nie lubiłam, ale żeby od razu po nim chodzić?”",
+                    "Wieczorem pod szóstką paliła się żarówka. Sąsiedzi składali się na nią od trzech lat.",
+                    "Gazeta wyschła na kamień. Przez zimę każdy, kto szedł do zsypu, omijał jedno nazwisko.");
+                case "case-classic-01": return new Chapter(
+                    "Mecenas hodował cytryny w cudzym klimacie i cudze nadzieje we własnym gabinecie. Przed śmiercią zdołał obrać pół owocu.",
+                    "Ogrodnik oddaje ci nóż trzonkiem do przodu. „On obiecał tę oranżerię wszystkim swoim dzieciom. Mnie też”.",
+                    "Na odczytaniu testamentu ogrodnik pierwszy raz usiadł przy stole. Nikt nie poprosił go o herbatę.",
+                    "Spadkobiercy zakręcili ogrzewanie. Ostatnie cytryny pospadały w jedną noc.");
+                case "case-spy-01": return new Chapter(
+                    "Zza bramy ambasady wysunęła się biała rękawiczka i cofnęła na widok ciała. Zaczynał się spór o to, do kogo należy chodnik.",
+                    "„U nas był tylko gościem” – mówi konsul. Krawcowa z naprzeciwka od trzydziestu lat przyszywała kurierowi te same służbowe guziki.",
+                    "Po pogrzebie krawcowa odebrała od konsula zapłatę za ostatnie guziki. Wystawiła rachunek na jego prawdziwe nazwisko.",
+                    "Ambasada przesunęła bramę o pół metra. Chodnik przypadł miastu, zmarły nikomu.");
+                case "case-wesele-01": return new Chapter(
+                    "Kiedy ucichła bójka, orkiestra grała dalej dla jednej pary. Dziadkowie panny młodej zdjęli aparaty słuchowe przed pierwszym toastem.",
+                    "Babcia odciąga cię za kotarę. „Jak ją znajdziesz, najpierw spytaj, czy chce wracać”.",
+                    "Babcia odbiera telefon i długo słucha. Potem każe zapakować wnuczce tort na drogę.",
+                    "Nad ranem wodzirej wywołał pannę młodą po raz ostatni. Dziadek zdjął z oparcia jej płaszcz.");
+                case "case-biuro-01": return new Chapter(
+                    "Na rampie stał wózek z jednym skrętnym kołem. Zataczał coraz mniejsze kręgi, aż oparł się o pustą kasę.",
+                    "„Kamera widzi nawet, jak dłubię w nosie” – mruczy magazynier. „Dziś pierwszy raz się przydała i dostała wolne”.",
+                    "Do akt trafiła faktura, a do warsztatu wózek. Magazynier twierdzi, że dopiero teraz zaczyna wierzyć w sprawiedliwość.",
+                    "Za brak pieniędzy potrącono wszystkim po równo. Wózek dalej chodzi w kółko.");
+                case "case-rod-01": return new Chapter(
+                    "Ogień zatrzymał się na grządce szczypiorku. Z altany ocalał blaszany numer siedem, gorący jeszcze o świcie.",
+                    "Prezes chce wiedzieć, czy pogorzelisko liczy się do powierzchni zabudowy. Właścicielka w popiele szuka obrączki.",
+                    "Obrączka znalazła się w słoiku po musztardzie. Właścicielka włożyła ją i podpisała zeznanie pełnym nazwiskiem.",
+                    "Na pustą działkę przyjęto trzy podania. Pierwsze nosi datę sprzed pożaru.");
+                case "case-hotel-01": return new Chapter(
+                    "W pokoju 404 pachniało pomarańczami i przypalonym kurzem. Na poduszce odciśnięte było ucho, jakby ktoś całą noc słuchał piętra niżej.",
+                    "Pokojowa prosi, żeby w protokole zapisać dokładnie godzinę. „Inaczej za tę noc znowu mi nie zapłacą”.",
+                    "Pokojowa przyniosła do sądu wszystkie grafiki od otwarcia hotelu. Proces okazał się droższy, niż dyrekcja przewidywała.",
+                    "Dyrektor skreślił pokój z planu. Pokojowa wciąż dostaje klucz na początku każdej zmiany.");
+                case "case-horror-01": return new Chapter(
+                    "Na taśmie między trzaskiem korków a obcym głosem ktoś cicho nabiera powietrza. Łapiesz się na tym, że robisz to razem z nim.",
+                    "„Proszę puścić od końca” – szepcze nocna pielęgniarka. „Chcę usłyszeć, kiedy on wreszcie wypuszcza ten oddech”.",
+                    "Po wyroku pielęgniarka nagrała na taśmę śpiew córki. Pierwsze trzy sekundy zostawiła puste.",
+                    "Przewijasz do końca szpuli. W słuchawkach ktoś wciąż czeka, aż odłożysz telefon.");
+                case "case-occult-01": return new Chapter(
+                    "Na każdym pustym łóżku leżała koszula złożona do niedzieli. Tylko najmniejszą zapięto o jeden guzik krzywo.",
+                    "Dzwonnik nie chce wejść do chaty. „Wczoraj było tu sześć łóżek, a ja mam pięciu synów”.",
+                    "Dzwonnik wyniósł szóste łóżko do sadu. Latem spał na nim sam, z ręką opartą o ziemię.",
+                    "Po tygodniu ktoś przysłał do gminy rachunek za pranie siedmiu koszul.");
+                case "case-scifi-01": return new Chapter(
+                    "Na szybie śluzy B został półksiężyc po kubku. Oficer stawiał tam kawę, odkąd na stacji włączono ciążenie.",
+                    "„Powietrze wpisujemy w straty techniczne” – mówi kwatermistrz. Przesuwa palcem po formularzu i pyta, gdzie wpisać człowieka.",
+                    "Załoga wyryła na kubku nazwisko oficera. Od tej pory dyżurny zawsze parzy o jedną kawę za dużo.",
+                    "Rachunek za tlen wysłano na Ziemię. Wrócił z adnotacją, że adresat nie żyje.");
+                case "case-cyber-01": return new Chapter(
+                    "Po wymazaniu serwera ocalał jeden dźwięk. Co siedem sekund komunikator przypominał zespołowi o urodzinach kolegi.",
+                    "„Pod tortem podpisali się wszyscy” – mówi administratorka. „Pod raportem o awarii jakoś tylko ja”.",
+                    "Administratorka wydrukowała raport. Na ostatniej kartce zabrakło miejsca na podpisy.",
+                    "Do rana wszyscy usunęli swoje konta. Przypomnienie o urodzinach przyszło punktualnie.");
+                case "case-fantasy-01": return new Chapter(
+                    "Karczmarz odwrócił zatruty kufel dnem do góry. Pod spodem widniała kreska rachmistrza, który nawet truciznę kazał dopisać do długu.",
+                    "„Nie chodzi o złoto” – mówi mistrz gildii i dla pewności zamyka drzwi. „W tej kasie były składki wdów”.",
+                    "Wdowy przyszły na rozprawę w odświętnych czepkach. W południe miały już własną gildię.",
+                    "Mistrz podniósł składkę pogrzebową. Tłumaczył, że przybyło uprawnionych.");
+                case "case-custom-01": return new Chapter(
+                    "Od środka pokój był zamknięty na dwa spusty. Od zewnątrz na drzwiach wisiała kartka z prośbą, żeby wchodzić bez pukania.",
+                    "Sekretarka zgina kartkę na czworo. „Tak samo składał listy, których bał się wysłać”.",
+                    "Sekretarka otworzyła okno. Przez pierwszą godzinę od zakończenia sprawy nikt nie próbował wejść.",
+                    "Drzwi przekazano do ekspertyzy. Przez pustą futrynę nadal nikt nie przechodzi.");
+                case "case-prl-02": return new Chapter(
+                    "Deszcz rozmazał na szybach trzech służbowych aut ten sam napis. W kolejce po talony ludzie czytali go na głos po jednej literze.",
+                    "„Mąż śpi tu od czwartku” – mówi kobieta z termosem. „Jak się obudzi bez opon, to ja mu tego nie powiem”.",
+                    "Kobieta podała ci kubek herbaty. Pierwszy raz od czwartku kolejka przesunęła się o całe auto.",
+                    "Komitet wydał talony na wycieraczki. Listę otwarto od nowa.");
+                case "case-hotel-02": return new Chapter(
+                    "Ostatnia klatka z holu zatrzymała się na chłopcu w za dużej liberii. Trzymał parasol nad kimś, kto jeszcze nie wysiadł.",
+                    "„To mój pierwszy tydzień” – mówi chłopiec. „Kazali mi witać gości po nazwisku, a temu jednemu mówić dobranoc”.",
+                    "Chłopiec opisał kurs po minucie. Gdy wychodził z sali, sędzia przytrzymał mu drzwi.",
+                    "W hotelu wymieniono liberię na mniejszą. Na pytanie o chłopca recepcja odpowiada nagraniem.");
+                case "case-horror-02": return new Chapter(
+                    "Przez rurę w kotłowni słychać kroki audytora trzy piętra wyżej. Przy każdych drzwiach staje na dokładnie tyle, ile zajmuje postawienie pieczątki.",
+                    "Palacz pokazuje ci na dłoni ślad po kluczu. „Jak człowiek za długo czeka pod drzwiami, to ściska, co ma”.",
+                    "Audytor zszedł do piwnicy sam. Po raz pierwszy w protokole pojawiło się słowo „widziałem”.",
+                    "W raporcie kotłownię uznano za dostępną. Klucz przysłano później, w kopercie bez adresu.");
+                case "case-classic-02": return new Chapter(
+                    "Zegar wybił północ, choć lokaj dopiero wnosił wino na kolację. Gospodarz lubił wyprzedzać wierzycieli choćby o siedem minut.",
+                    "Wdowa obraca kieliszek pod lampą. „Za pierwszym razem, kiedy umarł, wystarczył wyjazd do Genewy”.",
+                    "Po rozprawie lokaj nastawił zegar według czasu na stacji. Dom przez godzinę był nieprzyzwoicie cichy.",
+                    "Wierzyciele zabrali zegar. Każdy dostał po jednej wskazówce, a wdowie przypadł mechanizm.");
+                case "case-spy-02": return new Chapter(
+                    "Na prom wchodzi dwóch mężczyzn z takimi samymi teczkami. Jeden poprawia krawat, drugi odruchowo sięga pod własną szyję.",
+                    "Celniczka pamięta obu. „Ten uprzejmy powiedział, że mnie nie zapomni. Drugi znał imiona moich dzieci”.",
+                    "Celniczka zeznawała zza parawanu. Wychodząc, po raz pierwszy od lat wybrała drogę przez park.",
+                    "Z promu wysiadł jeden kurier. Drugiemu do dziś nalicza się diety.");
+                case "case-wesele-02": return new Chapter(
+                    "Ktoś zgasił światło do oczepin. Gdy wróciło, na aksamicie zostały dwa jasne kółka i wgłębienie po paznokciu.",
+                    "Perkusista zdejmuje z palca własną obrączkę. „Pan zobaczy, co robi z człowiekiem dwadzieścia lat grania cudzych wesel”.",
+                    "Orkiestra zagrała marsz jeszcze raz. Tym razem perkusista wyszedł zza bębnów i zatańczył z żoną.",
+                    "O świcie młodzi wymienili się kluczami do mieszkania. Wodzirej ogłosił, że tak teraz robią w Paryżu.");
+                case "case-biuro-02": return new Chapter(
+                    "Po zniknięciu bazy od rana dzwonią klienci. Recepcjonistka zapisuje nazwiska na odwrocie transparentu z napisem „Razem możemy więcej”.",
+                    "„Pamiętam ich po głosie” – mówi. „Za miesiąc ma mnie zastąpić automat z bardzo dobrą pamięcią”.",
+                    "Na pierwszym zebraniu po fuzji każdy dostał kopię transparentu. Tylko recepcjonistka dostała podwyżkę.",
+                    "Automat uprzejmie prosi dzwoniących o podanie numeru, którego firma już nie posiada.");
+                case "case-rod-02": return new Chapter(
+                    "Po wędzarce został jasny prostokąt trawy i zapach jałowca. Sąsiad z naprzeciwka postawił w tym miejscu leżak.",
+                    "„Człowiek chciałby choć raz posiedzieć we własnym ogrodzie” – tłumaczy. „Bez aromatu cudzej świni”.",
+                    "Prezes odczytał uchwałę o ciszy zapachowej. Po raz pierwszy nikt nie poprosił o dokładkę.",
+                    "Do jesieni wszyscy udawali, że nie czują dymu spod podłogi świetlicy.");
+                case "case-occult-02": return new Chapter(
+                    "Kiedy odezwał się dzwon, bibliotekarka przycisnęła dłonie do stołu. Pod palcami wosk wciąż przechowywał ciepło zaginionej księgi.",
+                    "„Przepisałam ją całą” – mówi. „Tylko za każdym razem na końcu wychodzi mi inne nazwisko”.",
+                    "Bibliotekarka wpięła odpis do akt. Ostatnie nazwisko tym razem napisał sędzia.",
+                    "O świcie w katalogu pojawiła się nowa pozycja. Pod twoim nazwiskiem dopisano „wypożyczony”.");
+                case "case-scifi-02": return new Chapter(
+                    "Szron na drzwiach chłodni spływał cienkimi strużkami. Pod lodem ukazywały się dziecięce rysunki sprzed startu.",
+                    "Mechanik wyciera rękawem małe słońce. „Mówiłem córce, że zawiozę je tam, gdzie nie ma dnia”.",
+                    "Rysunki wysuszono w kabinie nawigatora. Teraz załoga ma dziewięć słońc i jeden wspólny wschód.",
+                    "Po rozmrożeniu farbki puściły. Przez cały rejs woda w obiegu miała kolor nieba.");
+                case "case-cyber-02": return new Chapter(
+                    "Po zniknięciu klucza w loży zapadła cisza tak dokładna, że słychać było pracę sztucznych źrenic ochroniarza.",
+                    "„Za widzenie płacą mi od godziny” – mówi. „Za pamiętanie jeszcze się nie dogadaliśmy”.",
+                    "Ochroniarz oddał zeznanie na papierze. Podpisał je lewą ręką, ostatnią częścią ciała, którą miał na własność.",
+                    "Bank przysłał wycenę utraconego klucza. Ochroniarza ujęto w rubryce części zamiennych.");
+                case "case-fantasy-02": return new Chapter(
+                    "Pod wiekiem kufra leżała połówka glejtu. Z królewskiej pieczęci ocalał sam podbródek, który każdy w karczmie umiał rozpoznać.",
+                    "„Za podrobienie króla wieszają” – mówi pisarz. „A za pół króla, panie, jest jakaś zniżka?”",
+                    "Pisarz dostał zlecenie na nowy glejt. Tym razem na odwrocie odrysował też własną dłoń.",
+                    "Król wydał dekret zakazujący podobieństwa do siebie. Najpierw aresztowano jego brata.");
+                case "case-prl-03": return new Chapter(
+                    "Czarna wołga stała w garażu z otwartym bagażnikiem. Na lakierze osiadł pył z lip, których na tej ulicy nie było od wojny.",
+                    "„Silnik poznaję po kaszlu” – mówi nocny stróż. „Taki sam miałem, zanim rzuciłem klubowe”.",
+                    "Stróż odmówił nagrody. Poprosił tylko, żeby przywrócono mu w protokole stopień i literę „ń”.",
+                    "W garażu postawiono nową wołgę. Stara jeszcze kilka razy przejechała pod oknami stróża.");
+                case "case-hotel-03": return new Chapter(
+                    "Śpiewaczka stała w hotelowym szlafroku i śpiewała do otworu po klamce. Po drugiej stronie ktoś liczył takty.",
+                    "„Bez naszyjnika wystąpię” – mówi. „Bez pewności, kto słuchał, kiedy spałam, już tu nie zostanę”.",
+                    "Na bis zaśpiewała bez mikrofonu. W pierwszym rzędzie siedziała pokojowa w pożyczonej sukni.",
+                    "Hotel sprzedał drzwi na aukcji pamiątek. Najlepiej licytował człowiek, który nie znał żadnej jej piosenki.");
+                case "case-spy-03": return new Chapter(
+                    "Podczas ciszy radiowej Echo usłyszała trzy krótkie impulsy. Tak ojciec pukał do jej pokoju, kiedy nie chciał obudzić matki.",
+                    "„Ojciec nie żyje od marca” – mówi do wyłączonego mikrofonu. „Ale tego pukania nauczył pół wydziału”.",
+                    "W raporcie Echo zostawiła trzy puste kratki. Zamiast podpisu wystukała je palcem w blat.",
+                    "W nocy odbiornik milczał. Trzy razy zapukano od strony korytarza.");
+                case "case-cyber-03": return new Chapter(
+                    "Kobieta w żółtym płaszczu mija automat z kawą co dwanaście sekund. Za każdym razem wyjmuje z kieszeni tę samą monetę.",
+                    "Echo zatrzymuje obraz. „Chodzę tędy od września. Ten automat zabrali w lipcu”.",
+                    "Na odzyskanym nagraniu kobieta wróciła po resztę. Echo aż wstała z krzesła.",
+                    "Do rana kobieta w płaszczu przeszła osiemnaście kilometrów. Nie dotarła do końca korytarza.");
+                case "case-scifi-03": return new Chapter(
+                    "Przez dwie sekundy otwarcia śluzy nikt się nie odezwał. Po zamknięciu lekarz poprosił o powtórzenie nazwiska dawcy.",
+                    "Echo wycisza kanał medyczny. „Oni tej próbce puszczali przed snem bajki. Nigdy nie pytałam dlaczego”.",
+                    "Lekarz zaplombował archiwum i poprosił o prywatne połączenie z Ziemią. Tym razem wymówił imię bez pomocy.",
+                    "Ziemia zażądała zwrotu pustego pojemnika. W rubryce zawartość lekarz wpisał jedną kołysankę.");
+                case "case-classic-03": return new Chapter(
+                    "Zecer przesunął kciukiem po matrycy. W miejscu nazwiska burmistrza litery były zimniejsze od reszty miasta.",
+                    "„Przez czterdzieści lat czytam od prawej” – mówi. „Pierwszy raz aż tak wyraźnie widzę, kto za kim stoi”.",
+                    "Kurier wyszedł z opóźnieniem. Pod kioskiem ludzie przepuszczali się nawzajem, żeby dłużej postać nad pierwszą stroną.",
+                    "Gazeta ukazała się z białą plamą. Burmistrz wyciął ją i oprawił w ramki.");
+                case "case-custom-02": return new Chapter(
+                    "Kiedy zgasła latarnia, w oknach portu zapłonęły zapałki. Każdy, kto miał kogoś na wodzie, podszedł do szyby.",
+                    "„Przez te dwanaście minut widziałem z góry całe miasteczko” – mówi latarnik. „Dowiedziałem się, kto na mnie czeka”.",
+                    "Po zejściu z klifu latarnik zapukał do jedynego domu, w którym światło nie zgasło do świtu.",
+                    "Odtąd w czasie burz mieszkańcy zostawiają w oknach lampki. Z daleka port przypomina rozsypany gwiazdozbiór.");
+                case "case-custom-03": return new Chapter(
+                    "Bufetowa nalała dwie herbaty, choć z pociągu wysiadła tylko walizka. Drugą szklankę postawiła po swojej stronie lady.",
+                    "„Z tym nazwiskiem jechałam kiedyś do ślubu” – mówi. „Wracałam już sama i na innym bilecie”.",
+                    "Bufetowa zajrzała do akt, po czym doliczyła ci do rachunku drugą herbatę. Ręka przestała jej drżeć.",
+                    "Następnej nocy pociąg zwolnił przy peronie. Bufetowa po raz pierwszy od lat zamknęła o czasie.");
+                case "case-occult-03": return new Chapter(
+                    "Po mosiężnym dysku został na aksamicie ciemny okrąg. Siedem płomieni kładło na nim siedem różnych godzin.",
+                    "„Mistrz kazał mi zapalać świece od najmłodszej” – mówi uczeń. „Nigdy nie wiedziałem, czy pyta o wosk, czy o nas”.",
+                    "Uczeń zgasił świece w kolejności, którą wybrał sam. Zegar na wieży ruszył z miejsca.",
+                    "Rano na aksamicie leżał cienki krążek popiołu. Kiedy go podniesiono, w sali zrobiło się o godzinę później.");
+                case "case-occult-04": return new Chapter(
+                    "Ocet szczypał w oczy. Na miedzi, z której starto całe niebo, odbijała się twarz starej drukarki.",
+                    "„Tę małą gwiazdę przy brzegu dodałam po śmierci siostry” – mówi. „Nikt nie protestował przez sześćdziesiąt lat”.",
+                    "Do nowego nakładu drukarka dołączyła erratę. Wymieniła w niej jedną brakującą osobę.",
+                    "Mapę wydrukowano bez gwiazd. Rozeszła się w jeden wieczór wśród ludzi, którzy chcieli zacząć od początku.");
+                case "case-fantasy-04": return new Chapter(
+                    "Pod pękniętym dzwonem czekała kolejka po srebrny wyciąg. Co kilka minut ktoś oddawał miejsce słabszemu i cofał się w deszcz.",
+                    "Aptekarka pokazuje Mirze księgę zamówień. „Dla księcia jest ostatnia fiolka. Dla reszty mam piękne pismo”.",
+                    "Mira wydziera z księgi kartkę z tytułami. Aptekarka zaczyna wołać pacjentów po imieniu.",
+                    "Do wieczora deszcz zmył nazwiska z recept. Na bruku wciąż było widać kształt kolejki.");
+                case "case-biuro-04": return new Chapter(
+                    "W sali obrad został dyplom za przejrzystość. Sekretarz podniósł go pod światło i po raz pierwszy przeczytał, co napisano na odwrocie.",
+                    "„To mój wniosek o rozwiązanie komisji” – mówi. „Miło wiedzieć, że w końcu go oprawili”.",
+                    "Sekretarz zdjął dyplom ze ściany. Po gwoździu została jedyna rzecz, przez którą naprawdę było widać sąsiedni pokój.",
+                    "Powołano komisję do spraw poszukiwania raportu. Sekretarz zamówił od razu dwie ramki.");
+                default: return null;
+            }
+        }
+
         public static File? Find(string id)
         {
             switch(id)

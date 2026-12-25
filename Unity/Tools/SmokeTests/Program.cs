@@ -7,6 +7,12 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+var stops=LoboClientRules.CourierRoute("room-51");
+Check(stops.Distinct().Count()==4 && stops.SequenceEqual(LoboClientRules.CourierRoute("room-51")),"courier route consistent across clients");
+Check(LoboClientRules.RouteFits(stops,stops,false) && LoboClientRules.RouteFits(stops.Reverse().ToArray(),stops,true) &&
+    !LoboClientRules.RouteFits(stops.Reverse().ToArray(),stops,false) && !LoboClientRules.RouteFits(new[]{1,1,2,3},stops,false),"route checks directions and rejects repeats");
+Check(!LoboClientRules.ReadyForReconstruction(3,1,4) && LoboClientRules.ReadyForReconstruction(2,2,1) &&
+    LoboClientRules.ReadyForReconstruction(1,1,3) && LoboClientRules.ReadyForReconstruction(4,1,0),"require evidence without blocking exhausted cases");
 foreach(var route in LoboCampaignStore.Arcs)
 {
     var routeState=new LoboCampaignState();
@@ -115,7 +121,7 @@ Check(!LoboClientRules.CanSpendActions(3, 0) && !LoboClientRules.CanSpendActions
 Check(!LoboClientRules.OfficeSplit(900,400)&&LoboClientRules.OfficeSplit(1280,720),"landscape phone remains full width while desktop uses the 3D split");
 Check(LoboClientRules.ActionRisk(3,5,0)=="NISKIE"&&LoboClientRules.ActionRisk(20,5,10)=="WYSOKIE","risk label describes pressure rather than exposing answer key");
 Check(!LoboClientRules.TableEvidenceReady(3,3,0,0,0,false)&&LoboClientRules.TableEvidenceReady(3,3,1,0,0,false),"table mode investigates before first vote");
-Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&LoboRoomRules.CanOpenBallot(2,4,1),"online players investigate before voting");
+Check(!LoboRoomRules.CanOpenBallot(1,4,4)&&!LoboRoomRules.CanOpenBallot(2,4,0)&&!LoboRoomRules.CanOpenBallot(2,4,1)&&LoboRoomRules.CanOpenBallot(2,4,2)&&LoboRoomRules.CanOpenBallot(2,1,1),"online players investigate before voting");
 Check(LoboClientRules.ModeGuideResource("solo_action")=="Narration/Mode/action"&&LoboClientRules.ModeGuideResource("secret text")=="","prepared rules narration has a fixed public mapping");
 Check(LoboControlPolicy.InterfaceScale(1366,768,1)<LoboControlPolicy.InterfaceScale(1366,768,0)&&LoboControlPolicy.InterfaceScale(1366,768,2)>LoboControlPolicy.InterfaceScale(1366,768,0),"UI scale presets genuinely change logical element size");
 Check(320/LoboControlPolicy.InterfaceScale(320,640,3)>=319,"large type never pushes narrow phone below usable width");
@@ -276,6 +282,9 @@ soloSave.elapsedSeconds = 925;
 soloSave.interrogationRemainingSeconds = 17;
 foreach(var id in new[]{"case-prl-01","case-classic-01","case-spy-01","case-wesele-01","case-biuro-01","case-rod-01","case-hotel-01","case-horror-01","case-occult-01","case-scifi-01","case-cyber-01","case-fantasy-01","case-custom-01","case-prl-02","case-hotel-02","case-horror-02","case-classic-02","case-spy-02","case-wesele-02","case-biuro-02","case-rod-02","case-occult-02","case-scifi-02","case-cyber-02","case-fantasy-02","case-prl-03","case-hotel-03","case-spy-03","case-cyber-03","case-scifi-03","case-classic-03","case-custom-02","case-custom-03","case-occult-03","case-occult-04","case-fantasy-04","case-biuro-04"})
 {
+    var chapter=LoboCaseFiles.Read(id);
+    Check(chapter!=null && chapter.Opening.Length>20 && chapter.Turn.Length>20 && chapter.Win!=chapter.Loss &&
+        chapter.Win.Length>20 && chapter.Loss.Length>20,id+" has a prologue, a witness scene and two epilogues");
     var file=LoboCaseFiles.Find(id);
     Check(file!=null && new[]{file.Answer,file.First,file.Second}.Distinct().Count()==3 && file.Twist.Length>0,id+" has a distinct side puzzle");
 }

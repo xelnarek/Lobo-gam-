@@ -909,6 +909,7 @@ namespace Lobo.UnityRuntime
             _round = 1;
             _actionsRemaining = LoboClientRules.StartingActionBudget;
             _actionsSpent = 0;
+            _routeSolved=false;_routeDraft.Clear();_routeCooldown=0;
             _nightCourierCalled=false;
             _backupUsed=_extraTimeUsed=false;
             _markedStatement=-1;
@@ -1035,6 +1036,7 @@ namespace Lobo.UnityRuntime
             if(!_busy&&!_hardcoreFailed&&_fileTab==0&&(_mode=="solo_action"||_mode=="solo_interrogate")){
                 var mission=Surface(body);Text(mission,_caseData.title,20,true,_paper);DrawModeProgress(mission);
                 if(_mode=="solo_action")DrawActionScene(body);else DrawInterrogationRound(body);
+                if(_interrogationDeadline<0)ChapterBeat(mission,_caseData.caseId,_actionSceneIndex+_interrogationRoundIndex>0?1:0);
                 if(_interrogationDeadline<0 && (_mode!="solo_action" || _suspicion<95))DrawExtraFile(body);
                 DrawNarrationControls(body);DrawLeaveCase(body);return;
             }
@@ -1067,6 +1069,7 @@ namespace Lobo.UnityRuntime
             Text(heroLine, "AKTA " + (_caseData.caseId ?? "").ToUpperInvariant(), 10, false, _muted);
 
             Text(hero, _caseData.title, _fileTab == 0 ? 27 : 17, true, _paper);
+            if(_fileTab==0)ChapterBeat(hero,_caseData.caseId,_actionsSpent>0 || _round>1 || _routeSolved?1:0);
             if (_fileTab == 0) Text(hero, _caseData.spark, 15, true, _amber);
             if (_fileTab == 0) Text(hero, _caseData.narration, 15, false, _paper);
 
@@ -1902,6 +1905,7 @@ namespace Lobo.UnityRuntime
                 Action(card,"ZŁÓŻ RAPORT KOŃCOWY",SubmitFinale,true); return;
             }
             if (_hardcoreFailed) { Text(card,"Limit błędów wyczerpany. Centrala zamknie sprawę z wynikiem porażki."); Action(card,"ZŁÓŻ RAPORT KOŃCOWY",SubmitFinale,true); return; }
+            if(_mode=="solo_noir" && !LocalProofReady){DrawRoute(card);return;}
             Text(card, "Wskaż podejrzanego, metodę i motyw. Nie ma podpowiedzi z ukrytego rozwiązania.", 11, false, _muted);
 
             var suspectLabels = new List<string> { "— wybierz sprawcę —" };
@@ -1951,6 +1955,8 @@ namespace Lobo.UnityRuntime
         private void SubmitFinale()
         {
             if (_busy) return;
+            if(_mode=="solo_noir" && !_hardcoreFailed && !LocalProofReady)return;
+            if(_mode=="pass_play" && !_routeSolved)return;
             if (_mode == "pass_play" && _currentVoterIndex < _seats.Count) { _status = "Zbierz wszystkie głosy."; ShowGame(); return; }
             if (!CanFinalizeCurrentMode()) { _status="Ukończ aktywne sceny lub rundy."; ShowGame(); return; }
             if (_mode == "solo_noir" && !_hardcoreFailed && (string.IsNullOrEmpty(_selectedSuspectId) ||
@@ -2110,6 +2116,7 @@ namespace Lobo.UnityRuntime
             Text(hero, "Metoda: " + _finale.method, 12, false, _muted);
             Text(hero, "Motyw: " + _finale.motive, 12, false, _muted);
             Text(hero, _finale.truthSummary, 13, false, _paper);
+            ChapterBeat(hero,_caseData.caseId,_finale.won?2:3);
 
             if (_dispatch.Length > 0) Text(hero, _dispatch + (_finale.won ? " Nad ranem na odwrocie zdjęcia pojawia się data zamknięcia sprawy." : " Zdjęcie wraca w następnej przesyłce. Tym razem ktoś wyciął z niego twoją twarz."), 15, true, _amber);
             var timeline = Surface(body, "Oś prawdy");
