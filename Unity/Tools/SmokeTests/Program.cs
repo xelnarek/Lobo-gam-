@@ -137,9 +137,9 @@ foreach (var id in LoboThemePalettes.OrderedIds)
 // --- Story engine (witness psychology, red-thread alibi analyzer, 2-act dispatch, newspaper finale) ---
 var lobbyPlayers = new[]
 {
-    new LoboRemotePlayer { Uid = "host", Nick = "Host", IsHost = true },
-    new LoboRemotePlayer { Uid = "guest", Nick = "Guest" },
-    new LoboRemotePlayer { Uid = "spectator", Nick = "Observer", IsSpectator = true }
+    new LoboRoomPlayer { Uid = "host", Nick = "Host", IsHost = true },
+    new LoboRoomPlayer { Uid = "guest", Nick = "Guest" },
+    new LoboRoomPlayer { Uid = "spectator", Nick = "Observer", IsSpectator = true }
 };
 var lobbyReady = LoboRoomRules.Evaluate("party_saboteur", lobbyPlayers, "host", "host");
 Check(lobbyReady.CanStart && lobbyReady.ActivePlayers == 2 && lobbyReady.Spectators == 1,
