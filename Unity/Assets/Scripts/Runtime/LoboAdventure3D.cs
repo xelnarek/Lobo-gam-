@@ -92,6 +92,9 @@ namespace Lobo.UnityRuntime
         private bool _adventureRadioOpen;
         private bool _adventureEnding;
         private bool _adventureFlashlightOn = true;
+        private bool _adventureDogSniffing;
+        private string _adventureLastDogAlert = "";
+        private float _adventureLastDogAlertAt;
         private float _adventureYaw;
         private float _adventurePitch = 13f;
         private float _adventureFrequency = 94.0f;
@@ -113,6 +116,8 @@ namespace Lobo.UnityRuntime
         private Light _adventureFlashlight;
         private Animator _adventureDogAnimator;
         private LoboAdventureInteractable _adventureFocus;
+        private readonly System.Collections.Generic.List<LoboAdventureInteractable> _adventureClueTargets =
+            new System.Collections.Generic.List<LoboAdventureInteractable>();
         private Transform _adventureCameraOldParent;
         private Vector3 _adventureCameraOldPosition;
         private Quaternion _adventureCameraOldRotation;
@@ -299,6 +304,9 @@ namespace Lobo.UnityRuntime
         {
             _adventureRoot = new GameObject("LOBO 3D / MARTWA ANTENA");
             _adventureRoot.transform.position = new Vector3(AdventureWorldX, 0f, 0f);
+            _adventureClueTargets.Clear();
+            _adventureDogSniffing = false;
+            _adventureLastDogAlert = "";
 
             Color concrete = new Color(.20f, .22f, .22f);
             Color wall = new Color(.26f, .27f, .25f);
@@ -434,6 +442,8 @@ namespace Lobo.UnityRuntime
             var tag = go.AddComponent<LoboAdventureInteractable>();
             tag.Id = id;
             tag.Prompt = prompt;
+            if (id == "fuse" || id == "maintenance-log" || id == "cassette")
+                _adventureClueTargets.Add(tag);
             return go;
         }
 
@@ -474,7 +484,7 @@ namespace Lobo.UnityRuntime
             if (_office != null)
             {
                 _office.transform.SetParent(_adventurePlayer.transform, false);
-                _office.transform.localPosition = new Vector3(0, 2.45f, -4.35f);
+                _office.transform.localPosition = new Vector3(0, 2.22f, -4.25f);
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
                 _office.fieldOfView = 64f;
                 _office.nearClipPlane = .08f;
@@ -671,6 +681,7 @@ namespace Lobo.UnityRuntime
             else if (!IsCompactDevice) Cursor.visible = true;
 
             _adventureYaw += _adventureMobileLook.x * 95f * Time.unscaledDeltaTime;
+            _adventurePlayer.transform.localRotation = Quaternion.Euler(0f, _adventureYaw, 0f);
             if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * Time.unscaledDeltaTime);
@@ -697,6 +708,7 @@ namespace Lobo.UnityRuntime
             }
 
             UpdateKluskaFollow();
+            UpdateKluskaSense();
             UpdateAdventureFocus();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
         }
@@ -725,6 +737,58 @@ namespace Lobo.UnityRuntime
 
             if (_adventureDogAnimator != null)
                 _adventureDogAnimator.SetFloat("Speed", speed, .12f, Time.deltaTime);
+        }
+
+        private void UpdateKluskaSense()
+        {
+            if (_adventureKluska == null || _adventureDogAnimator == null || _adventurePlayer == null)
+                return;
+
+            LoboAdventureInteractable best = null;
+            float bestDistance = 4.6f;
+            Vector3 origin = _adventureKluska.transform.position + Vector3.up * .32f;
+            foreach (var clue in _adventureClueTargets)
+            {
+                if (clue == null || !clue.gameObject.activeInHierarchy) continue;
+                float distance = Vector3.Distance(origin, clue.transform.position);
+                if (distance >= bestDistance) continue;
+
+                Vector3 target = clue.transform.position + Vector3.up * .04f;
+                if (Physics.Linecast(origin, target, out RaycastHit obstruction))
+                {
+                    var visible = obstruction.collider != null
+                        ? obstruction.collider.GetComponentInParent<LoboAdventureInteractable>() : null;
+                    if (visible != clue) continue;
+                }
+
+                best = clue;
+                bestDistance = distance;
+            }
+
+            if (best == null)
+            {
+                _adventureDogSniffing = false;
+                return;
+            }
+
+            Vector3 direction = best.transform.position - _adventureKluska.transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > .01f)
+                _adventureKluska.transform.rotation = Quaternion.Slerp(
+                    _adventureKluska.transform.rotation, Quaternion.LookRotation(direction),
+                    Time.deltaTime * 5f);
+
+            _adventureDogAnimator.SetFloat("Speed", 0f, .12f, Time.deltaTime);
+            if (!_adventureDogSniffing && _adventureLastDogAlert != best.Id &&
+                Time.unscaledTime - _adventureLastDogAlertAt > 1.2f)
+            {
+                _adventureDogAnimator.ResetTrigger("Sniff");
+                _adventureDogAnimator.SetTrigger("Sniff");
+                _adventureDogSniffing = true;
+                _adventureLastDogAlert = best.Id;
+                _adventureLastDogAlertAt = Time.unscaledTime;
+                SetAdventureStatus("Kluska wyczuła trop: " + best.name + ". Podejdź i zbadaj wskazówkę.");
+            }
         }
 
         private void UpdateAdventureFocus()
@@ -950,6 +1014,9 @@ namespace Lobo.UnityRuntime
             _adventureController = null;
             _adventureDogAnimator = null;
             _adventureFocus = null;
+            _adventureClueTargets.Clear();
+            _adventureDogSniffing = false;
+            _adventureLastDogAlert = "";
             _adventureFlashlight = null;
             _adventureHud = null;
             _adventureModal = null;
