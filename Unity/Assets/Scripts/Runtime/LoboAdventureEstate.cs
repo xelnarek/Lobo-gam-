@@ -399,7 +399,7 @@ namespace Lobo.UnityRuntime
             }
 
             float dt=Mathf.Clamp(Time.unscaledDeltaTime,0f,.10f);
-            float followTime=_adventureCameraSmooth?.105f:.025f;
+            float followTime=_adventureCameraSmooth ? .105f : .025f;
             rig.position=Vector3.SmoothDamp(rig.position,_adventurePlayer.transform.position,
                 ref _adventureCameraRigVelocity,followTime,Mathf.Infinity,dt);
             float turnRate=_adventureCameraSmooth?10.5f:24f;
@@ -418,8 +418,8 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<hitCount;i++)
             {
                 var collider=_adventureRayHits[i].collider;
-                if(collider==null || collider.transform.IsChildOf(_adventurePlayer.transform) ||
-                   collider.transform.IsChildOf(rig))continue;
+                if(collider==null || collider.transform==_adventurePlayer.transform ||
+                   collider.transform.IsChildOf(_adventurePlayer.transform) || collider.transform.IsChildOf(rig))continue;
                 distance=Mathf.Min(distance,Mathf.Max(.06f,_adventureRayHits[i].distance-.12f));
             }
             if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
@@ -427,10 +427,10 @@ namespace Lobo.UnityRuntime
             bool obstructed=distance<(_office.transform.position-head).magnitude && hitCount>0;
             if(obstructed)_office.transform.localPosition=safe;
             else _office.transform.localPosition=Vector3.SmoothDamp(_office.transform.localPosition,safe,
-                ref _adventureCameraPositionVelocity,talk?.065f:_adventureCameraSmooth?.095f:.025f,
+                ref _adventureCameraPositionVelocity,talk ? .065f : (_adventureCameraSmooth ? .095f : .025f),
                 Mathf.Infinity,dt);
             float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,_adventurePitch,
-                ref _adventureCameraPitchVelocity,_adventureCameraSmooth?.075f:.025f,
+                ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .075f : .025f,
                 Mathf.Infinity,dt);
             _office.transform.localRotation=Quaternion.Euler(pitch,0,0);
         }
