@@ -25,3 +25,10 @@ Aktualizacja: 25.12.2026, 15:30 CET.
 - Nie publikować wyłącznie na podstawie kompilacji; sprawdzić realny smoke desktop/Android, manifest publiczny i zgodność z commitem.
 - Cloudflare Workers ma limit pojedynczego statycznego pliku; dane i WASM kompresować Brotli. Dla tej wersji data 20 401 454 B, wasm 6 482 833 B po kompresji; oba w limicie. Po pobraniu z publicznego linku hashe odkodowanych plików muszą odpowiadać manifestowi.
 - Jeśli smoke przestaje przechodzić, odtwarzać na artefakcie diagnostycznym i naprawiać źródło. Nie osłabiać testu ani nie wymieniać działającego wdrożenia na niezweryfikowane.
+
+## Korekta po testach użytkownika (15:33 CET)
+- Zgłoszenie z Androida: HUD zasłaniał świat, niejasny przycisk badania zamiast rozmowy, akcje walki widoczne na osiedlu, zbyt duże etykiety, sztuczny sztywny płaszcz oraz niespójne kreskówkowe NPC.
+- Priorytet: ukończyć etap 1 z poprawkami, dopiero potem rozbudowywać kolejne akty. Zmiany w jednym PR, bez zakłócania aktualnej produkcji.
+- Kod: mniejszy HUD i zwijany cel, automatyczny limit skali względem CSS viewportu, wygaszane statusy, kontekstowy przycisk rozmowy/badania, walka jedynie przy zagrożeniach, rozmowa możliwa przed zebraniem listy. Modal rozmowy ze scrollowaniem i odłączonym sterowaniem świata. Etykieta tylko wybranego NPC. Szersze ujęcie w pionie, spokojniejsze światło, zmienione skalowanie tekstur.
+- Modele: cztery NPC o dorosłych proporcjach z modelami CC0, rig i tekstury 512 px, lokalna optymalizacja; usunięto sztywną bryłę płaszcza z Joanny do czasu wykonania prawdziwego skinnowanego stroju. Nie jest to kompletna wymiana oprawy wszystkich lokacji.
+- Weryfikacja: lokalnie 23 JS, struktura i diff; rzeczywisty WebGL, screenshoty pion/poziom, tap przedmiotu, potwierdzenie rozłożenia HUD i rozmowa z mieszkańcem sprawdzane przez rozszerzony smoke CI. Brak deklaracji działania na prywatnym telefonie do momentu testu.

@@ -282,28 +282,33 @@ namespace Lobo.UnityRuntime
 
         private void LayoutAdventureViewport()
         {
-            LayoutAdventureHeader();
-            bool compact=IsCompactDevice;
             bool touch=AdventureTouchDevice();
+            // The adventure is a full-screen viewport, not a document menu.
+            // Cap oversized menu presets relative to the browser's CSS viewport.
+            float render=WebViewportScale();
+            if(touch)_panelSettings.scale=Mathf.Min(_panelSettings.scale,render*LoboAdventureRules.HudScale(Screen.width/render,Screen.height/render));
+            LayoutAdventureHeader();
             bool landscape=NW>NH*1.16f;
             _adventureTouchMode=touch;
-            float stick=Mathf.Clamp(Mathf.Min(NW*.28f,NH*.30f),86f,122f);
-            float width=Mathf.Max(1,NW-24);
-            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=compact?(landscape?Mathf.Min(220,width*.43f):width):360;
+            float stick=Mathf.Clamp(Mathf.Min(NW*.205f,NH*.22f),60f,92f);
+            float width=Mathf.Max(1,NW-12);
+            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=landscape?Mathf.Min(285,width*.42f):width;
             if(_adventureStatusPanel!=null){
-                float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:104;
-                if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=104;
-                _adventureStatusPanel.style.top=compact&&!landscape?missionHeight+7:0;
-                _adventureStatusPanel.style.maxWidth=compact?(landscape?Mathf.Min(240,width*.44f):width):310;
+                float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:42;
+                if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=42;
+                _adventureStatusPanel.style.top=landscape?0:missionHeight+5;
+                _adventureStatusPanel.style.maxWidth=landscape?Mathf.Min(300,width*.45f):Mathf.Min(285,width*.80f);
             }
             if(_adventurePromptPanel!=null){
                 float inset=touch&&landscape?stick+9:0;
                 _adventurePromptPanel.style.left=inset;_adventurePromptPanel.style.right=inset;
-                _adventurePromptPanel.style.bottom=touch?(landscape?5f:stick+10):20;
+                _adventurePromptPanel.style.bottom=touch?(landscape?4f:stick+7):12;
+                if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(280,width-inset*2));
             }
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=touch?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureMoveStick!=null)_adventureMoveStick.style.width=_adventureMoveStick.style.height=stick;
             if(_adventureLookStick!=null)_adventureLookStick.style.width=_adventureLookStick.style.height=stick;
+            if(_office!=null)_office.fieldOfView=landscape?64f:77f;
             if(!touch)ResetAdventureTouch();
         }
 

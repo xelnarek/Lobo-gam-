@@ -43,6 +43,12 @@ namespace Lobo.UnityRuntime
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
 
+        // A HUD cap independent of renderer pixel density and large menu presets.
+        public static float HudScale(float cssWidth,float cssHeight)
+        {
+            return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
+        }
+
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
         {

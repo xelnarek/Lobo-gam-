@@ -65,6 +65,7 @@ try {
   await clickVisible();await scene('adventure-active');
   console.log('Intro video actually prepared and advanced in Unity WebGL; skip opens adventure.');
   assert.equal(await page.locator('html').getAttribute('data-lobo-adventure-models'),'2','both 3D characters must be skinned');
+  await page.waitForFunction(()=>{const d=document.documentElement.dataset;return Number(d.loboAdventureMissionBottom)<.24&&Number(d.loboAdventurePromptTop)>.65&&d.loboAdventureCombat==='0';},{},{timeout:20000});
   await page.screenshot({path:'/tmp/lobo-adventure-estate.png',timeout:60000});
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
   await page.keyboard.down('w');
@@ -74,6 +75,19 @@ try {
   await page.keyboard.press('e');
   await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-clue.png',timeout:60000});
+  await page.keyboard.down('a');
+  try{await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventurePlayerX)<-3.85,{},{timeout:15000});}
+  finally{await page.keyboard.up('a');}
+  await page.keyboard.down('w');
+  try{await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-halina',{},{timeout:20000});}
+  finally{await page.keyboard.up('w');}
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAction==='ROZMAWIAJ',{},{timeout:10000});
+  await clickVisible('loboAdventureInteract');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await page.screenshot({path:'/tmp/lobo-adventure-dialogue.png',timeout:60000});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
+
   await clickVisible('loboAdventureExit');await scene('production-selector');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');
@@ -133,6 +147,12 @@ try {
   await tap();await waitTouch('adventure-active');
   await touch.waitForFunction(()=>{const d=document.documentElement.dataset;return Number(d.loboAdventureExitX)>0&&Number(d.loboAdventureExitX)<1&&Number(d.loboAdventureExitY)>0&&Number(d.loboAdventureExitY)<1;},{},{timeout:20000});
   await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTouch==='1'&&Number(document.documentElement.dataset.loboAdventureMoveRadius)>0,{},{timeout:20000});
+  await touch.waitForFunction(()=>{const d=document.documentElement.dataset;return Number(d.loboAdventureMissionBottom)<.24&&Number(d.loboAdventurePromptTop)>.65&&d.loboAdventureCombat==='0'&&Number(d.loboAdventureTaskX)>0;},{},{timeout:20000});
+  await tap('loboAdventureTask');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTaskExpanded==='0'&&Number(document.documentElement.dataset.loboAdventureMissionBottom)<.18,{},{timeout:15000});
+  await tap('loboAdventureTask');
+  await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureTaskExpanded==='1',{},{timeout:15000});
+
   const cdp=await touch.context().newCDPSession(touch);
   const stick=async kind=>touch.evaluate(k=>{
     const d=document.documentElement.dataset,r=document.querySelector('#unity-canvas').getBoundingClientRect();
@@ -149,6 +169,9 @@ try {
   const stationary=Number(await touch.locator('html').getAttribute('data-lobo-adventure-player-z'));
   await touch.waitForTimeout(500);
   assert.ok(Math.abs(Number(await touch.locator('html').getAttribute('data-lobo-adventure-player-z'))-stationary)<.12,'released joystick must stop movement');
+  await touch.waitForFunction(()=>{const d=document.documentElement.dataset;return d.loboAdventureFocus==='estate-list'&&Number(d.loboAdventureInteractX)>0&&d.loboAdventureAction==='ZBADAJ';},{},{timeout:20000});
+  await tap('loboAdventureInteract');
+  await touch.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&1)===1,{},{timeout:15000});
   const lookPad=await stick('Look'),yaw=Number(await touch.locator('html').getAttribute('data-lobo-adventure-yaw'));
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:lookPad.x,y:lookPad.y}]});
   try{
