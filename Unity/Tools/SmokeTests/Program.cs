@@ -7,6 +7,22 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+var adventure = new LoboAdventureProgress();
+Check(LoboAdventureRules.Objective(adventure).Contains("bezpiecznik"), "adventure begins with the fuse objective");
+Check(!LoboAdventureRules.RestorePower(adventure), "adventure breaker rejects a missing fuse");
+Check(LoboAdventureRules.Collect(adventure, "fuse") && !LoboAdventureRules.Collect(adventure, "fuse"), "adventure clue can only be collected once");
+Check(!LoboAdventureRules.TuneRadio(adventure, 98.4f), "adventure radio is locked before power and both clues");
+Check(LoboAdventureRules.RestorePower(adventure), "adventure power can be restored after collecting the fuse");
+Check(!LoboAdventureRules.RestorePower(adventure), "adventure power restore cannot be repeated");
+Check(LoboAdventureRules.Collect(adventure, "maintenance-log"), "adventure maintenance log is collectible");
+Check(LoboAdventureRules.Collect(adventure, "cassette"), "adventure cassette is collectible");
+Check(LoboAdventureRules.ClueCount(adventure) == 3 && LoboAdventureRules.CanTuneRadio(adventure), "adventure radio unlocks only after all three prerequisites");
+Check(!LoboAdventureRules.TuneRadio(adventure, 97.0f), "adventure radio rejects the wrong frequency");
+Check(LoboAdventureRules.TuneRadio(adventure, 98.4f), "adventure radio accepts 98.4 MHz");
+Check(LoboAdventureRules.OpenArchive(adventure) && !LoboAdventureRules.OpenArchive(adventure), "adventure archive opens once after a successful tune");
+Check(LoboAdventureRules.Complete(adventure) && !LoboAdventureRules.Complete(adventure), "adventure finale can only complete once");
+Check(LoboAdventureRules.Objective(adventure).Contains("zamknięta"), "adventure save reports the completed chapter");
+
 var stops=LoboClientRules.CourierRoute("room-51");
 Check(stops.Distinct().Count()==4 && stops.SequenceEqual(LoboClientRules.CourierRoute("room-51")),"courier route consistent across clients");
 Check(LoboClientRules.RouteFits(stops,stops,false) && LoboClientRules.RouteFits(stops.Reverse().ToArray(),stops,true) &&
