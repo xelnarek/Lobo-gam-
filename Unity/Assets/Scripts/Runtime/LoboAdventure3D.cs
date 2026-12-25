@@ -84,7 +84,7 @@ namespace Lobo.UnityRuntime
     /// </summary>
     public sealed partial class LoboUnityShell
     {
-        private const string AdventureSaveKey = "lobo.adventure.v1";
+        private const string AdventureSaveKey = LoboAdventureRules.SaveKey;
         private const float AdventureWorldX = 220f;
         private const float AdventureUseDistance = 3.25f;
 
@@ -96,6 +96,7 @@ namespace Lobo.UnityRuntime
         private float _adventurePitch = 13f;
         private float _adventureFrequency = 94.0f;
         private float _adventureSaveAt;
+        private float _adventureVerticalVelocity;
         private readonly Dictionary<Color, Material> _adventureMaterials = new Dictionary<Color, Material>();
         private Vector2 _adventureMobileMove;
         private Vector2 _adventureMobileLook;
@@ -216,7 +217,7 @@ namespace Lobo.UnityRuntime
             Vector3 p = _adventurePlayer.transform.localPosition;
             _adventureProgress.playerX = Mathf.Clamp(p.x, -8.0f, 8.0f);
             _adventureProgress.playerY = 0f;
-            _adventureProgress.playerZ = Mathf.Clamp(p.z, -7.2f, 7.2f);
+            _adventureProgress.playerZ = Mathf.Clamp(p.z, -16.5f, 8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
             PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
             PlayerPrefs.Save();
@@ -438,7 +439,7 @@ namespace Lobo.UnityRuntime
             _adventurePlayer = new GameObject("Joanna / Player Controller");
             _adventurePlayer.transform.SetParent(_adventureRoot.transform, false);
             Vector3 spawn = new Vector3(_adventureProgress.playerX, .08f, _adventureProgress.playerZ);
-            if (spawn.z > -7f || spawn.z < -17f || Mathf.Abs(spawn.x) > 8f)
+            if (spawn.z > 8f || spawn.z < -17f || Mathf.Abs(spawn.x) > 8f)
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
@@ -668,13 +669,16 @@ namespace Lobo.UnityRuntime
 
             _adventureYaw += _adventureMobileLook.x * 95f * Time.unscaledDeltaTime;
             if (_office != null) _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0f, 0f);
+            if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
+            else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * Time.unscaledDeltaTime);
+
             if (move.sqrMagnitude > .001f)
             {
                 float speed = Input.GetKey(KeyCode.LeftShift) ? 5.1f : 2.8f;
                 Quaternion heading = Quaternion.Euler(0, _adventureYaw, 0);
                 Vector3 direction = heading * new Vector3(move.x, 0, move.y);
                 direction = Vector3.ClampMagnitude(direction, 1f);
-                _adventureController.Move(direction * speed * Time.unscaledDeltaTime);
+                _adventureController.Move((direction * speed + Vector3.up * _adventureVerticalVelocity) * Time.unscaledDeltaTime);
                 _adventurePlayer.transform.rotation = Quaternion.Euler(0, _adventureYaw, 0);
                 if (_adventureJoanna != null)
                 {
@@ -684,6 +688,7 @@ namespace Lobo.UnityRuntime
             }
             else
             {
+                _adventureController.Move(Vector3.up * _adventureVerticalVelocity * Time.unscaledDeltaTime);
                 var gait = _adventureJoanna != null ? _adventureJoanna.GetComponent<LoboAdventureHumanoidMotion>() : null;
                 if (gait != null) gait.SetSpeed(0);
             }
