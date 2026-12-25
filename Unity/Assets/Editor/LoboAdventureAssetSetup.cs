@@ -198,11 +198,8 @@ namespace Lobo.UnityEditor
 
         private static AnimatorController BuildDogController(AnimationClip[] clips)
         {
-            if (clips == null || clips.Length == 0)
-            {
-                Debug.LogWarning("[LOBO Adventure] Model Kluski nie zawiera klipów animacji. Sprawdź import animacji w FBX.");
-                return null;
-            }
+            if (clips == null) clips = Array.Empty<AnimationClip>();
+
 
             AnimationClip FindClip(params string[] keywords)
             {
@@ -214,7 +211,7 @@ namespace Lobo.UnityEditor
                 return null;
             }
 
-            AnimationClip idle = FindClip("idle", "breathing") ?? clips[0];
+            AnimationClip idle = FindClip("idle", "breathing") ?? (clips.Length > 0 ? clips[0] : null);
             AnimationClip walk = FindClip("walk", "walking", "move") ?? idle;
             AnimationClip run = FindClip("run", "running", "trot") ?? walk;
             if (File.Exists(KluskaController)) AssetDatabase.DeleteAsset(KluskaController);
@@ -226,7 +223,7 @@ namespace Lobo.UnityEditor
             idleState.motion = idle;
             machine.defaultState = idleState;
 
-            if (walk != idle)
+            if (walk != null && walk != idle)
             {
                 var walkState = machine.AddState("Walk");
                 walkState.motion = walk;
