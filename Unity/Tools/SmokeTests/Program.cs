@@ -106,6 +106,22 @@ var discoveries=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(
 Check(!LoboAdventureRules.RecordDiscovery(discoveries,-1)&&!LoboAdventureRules.RecordDiscovery(discoveries,6),"discovery bounds checked");
 for(int i=0;i<6;i++)Check(LoboAdventureRules.RecordDiscovery(discoveries,i)&&!LoboAdventureRules.RecordDiscovery(discoveries,i),"discovery collected once");
 Check(LoboAdventureRules.JournalEntries(discoveries).Length==6&&!discoveries.estateSolved,"discoveries persist without solving mystery");
+
+var ikar=new LoboAdventureProgress();LoboAdventureRules.InitializeEstate(ikar,false);
+Check(!LoboAdventureRules.CanTrackIkar(ikar)&&!LoboAdventureRules.SolveIkarCase(ikar,0),"Bulwar case requires a notice and witness before dog tracking or conclusion");
+Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarNotice)&&
+    LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarWitness)&&
+    LoboAdventureRules.CanTrackIkar(ikar),"Bulwar notice and witness unlock Kluska's scent investigation");
+ikar.trackingIkar=true;
+Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarScent)&&!ikar.trackingIkar,
+    "Kluska's recovered envelope closes the scent-tracking state");
+Check(LoboAdventureRules.RecordIkarClue(ikar,LoboAdventureRules.IkarRepair)&&
+    LoboAdventureRules.JournalEntries(ikar).Any(line=>line.Contains("Michał przyznał")),
+    "Bulwar repair evidence is recorded only after the inspection");
+Check(!LoboAdventureRules.SolveIkarCase(ikar,2)&&ikar.ikarMistakes==1&&!ikar.ikarSolved,
+    "wrong Bulwar deduction is rejected and counted");
+Check(LoboAdventureRules.SolveIkarCase(ikar,0)&&ikar.ikarSolved&&!LoboAdventureRules.SolveIkarCase(ikar,0),
+    "correct Bulwar deduction closes the optional case once");
 var migratedEstate=new LoboAdventureProgress{playerZ=2};LoboAdventureRules.InitializeEstate(migratedEstate,true);
 Check(migratedEstate.estateSolved&&migratedEstate.playerZ==2,"legacy station progress preserved");
 
