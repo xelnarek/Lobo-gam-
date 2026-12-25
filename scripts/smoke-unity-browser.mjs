@@ -37,11 +37,18 @@ try {
   // for the actual Unity UI to publish a laid-out local solo control.
   const scene=async name=>page.waitForFunction(value=>document.documentElement.dataset.loboScene===value||document.documentElement.dataset.loboFailed==='true',name,{timeout:180000});
   const clickVisible=async()=>{
+    await page.waitForFunction(()=>{
+      const d=document.documentElement.dataset;const x=Number(d.loboVisibleX),y=Number(d.loboVisibleY);
+      const c=document.querySelector('#unity-canvas')?.getBoundingClientRect();
+      return c&&c.width>0&&c.height>0&&Number.isFinite(x)&&Number.isFinite(y)&&x>0&&x<1&&y>0&&y<1;
+    },{},{timeout:30000});
     const coords=await page.evaluate(()=>{
       const d=document.documentElement.dataset;
-      const c=document.querySelector('canvas').getBoundingClientRect();
+      const c=document.querySelector('#unity-canvas').getBoundingClientRect();
       return {x:c.left+Number(d.loboVisibleX)*c.width,y:c.top+Number(d.loboVisibleY)*c.height};
     });
+    console.log('Clicking laid-out Unity control at',coords.x,coords.y);
+    assert.ok(Number.isFinite(coords.x)&&Number.isFinite(coords.y),'Unity control coordinates must be finite');
     await page.mouse.click(coords.x,coords.y);
   };
   await scene('night-home');

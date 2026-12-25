@@ -414,7 +414,15 @@ namespace Lobo.UnityRuntime
             if(_nightPublishedState==state)return;
             Button target=_page==NightPage.Home?_nightStartControl:_page==NightPage.Desk?_nightTags[CurrentNightZone*2]:null;
             float x=-1,y=-1;
-            if(target!=null){var b=target.worldBound;if(b.width<10 || b.height<10)return;x=b.center.x/Mathf.Max(1,NW);y=b.center.y/Mathf.Max(1,NH);if(x<=0||x>=1||y<=0||y>=1)return;}
+            if(_page==NightPage.Home || _page==NightPage.Desk)
+            {
+                if(target==null || target.panel==null)return;
+                var b=target.worldBound;
+                if(!(b.width>=10 && b.height>=10 && NW>0 && NH>0))return;
+                x=b.center.x/NW;y=b.center.y/NH;
+                // NaN fails every positive range test, unlike negative comparisons.
+                if(!(x>0 && x<1 && y>0 && y<1))return;
+            }
             _nightPublishedState=state;LoboWebSceneReady(state,x,y);
             #endif
         }
