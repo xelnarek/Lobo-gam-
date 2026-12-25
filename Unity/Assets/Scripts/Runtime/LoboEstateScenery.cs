@@ -265,14 +265,11 @@ namespace Lobo.UnityRuntime
             var coat=new Color(.025f,.032f,.041f);
             var seam=new Color(.10f,.12f,.14f);
             var hair=new Color(.025f,.022f,.027f);
-            // Long black overcoat layered over the existing rigged resident.
             TomaszPart(root,"Tomasz / czarny płaszcz",PrimitiveType.Capsule,new Vector3(0,.82f,0),new Vector3(.48f,.78f,.31f),coat);
             TomaszPart(root,"Tomasz / lewa poła płaszcza",PrimitiveType.Cube,new Vector3(-.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),seam);
             TomaszPart(root,"Tomasz / prawa poła płaszcza",PrimitiveType.Cube,new Vector3(.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),coat);
             TomaszPart(root,"Tomasz / kołnierz",PrimitiveType.Cube,new Vector3(0,1.47f,-.035f),new Vector3(.48f,.18f,.12f),seam);
-            for(int i=0;i<4;i++)
-                TomaszPart(root,"Tomasz / guzik",PrimitiveType.Sphere,new Vector3(.035f,1.18f-i*.17f,-.18f),new Vector3(.035f,.035f,.018f),new Color(.42f,.34f,.20f));
-            // Shoulder-length dark hair: cap, rear curtain and two side locks.
+            for(int i=0;i<4;i++)TomaszPart(root,"Tomasz / guzik",PrimitiveType.Sphere,new Vector3(.035f,1.18f-i*.17f,-.18f),new Vector3(.035f,.035f,.018f),new Color(.42f,.34f,.20f));
             TomaszPart(root,"Tomasz / włosy",PrimitiveType.Sphere,new Vector3(0,1.66f,.02f),new Vector3(.39f,.27f,.34f),hair);
             TomaszPart(root,"Tomasz / długie włosy tył",PrimitiveType.Capsule,new Vector3(0,1.39f,.16f),new Vector3(.30f,.44f,.14f),hair);
             TomaszPart(root,"Tomasz / włosy lewa strona",PrimitiveType.Capsule,new Vector3(-.25f,1.39f,.015f),new Vector3(.10f,.37f,.12f),hair);
