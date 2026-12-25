@@ -13,13 +13,13 @@ Unity-native game client for LOBO. Unity WebGL is the game client entry point; t
 
 - `Assets/Scripts/Runtime/LoboUnityShell.cs`: runtime UI Toolkit shell, responsive menu, case view, suspect/evidence panels, interrogations, scans, confrontations, action-scene choices, interrogation-round choices and server-scored verdict.
 - Investigation pacing: each case starts with **12 actions**. Revealing a new item of evidence, interrogating, scanning, confronting, requesting a twist, choosing an action-scene branch or using the desk dispatch spends one action. Already revealed evidence can be selected without a cost. Witness questions are capped at five per case and the current question is no longer duplicated in its own history.
-- `02:17 / Wątek poboczny`: Unity includes the mode-specific Night Shift riddle for noir, action, interrogation and local Pass & Play. It has a one-shot answer, optional hint and (for a correct answer) a press/seal ending. This side file does not alter the main case score or timer.
+- `02:17 / Wątek poboczny`: Unity includes the mode-specific Night Shift riddle for noir, action, interrogation and local Pass & Play. It has a one-shot answer, optional hint and (for a correct answer) a press/seal ending. A solved side case rewards score and reduces investigation pressure; a failed answer costs score, increases pressure and adds a time penalty. The result is recorded in the active investigation.
 - A generated 3D noir room: evidence desk, pinned board, red threads, paper files, amber point light, light flicker and floating dust.
 - `Assets/Scripts/Services/LoboContracts.cs`: typed C# payloads for existing intro/twist/finale/unseal endpoints.
 - `Assets/Scripts/Services/LoboApiClient.cs`: same-origin HTTP bridge to the existing Next.js API. No Gemini/OpenAI key or solution key is placed in the Unity player.
 - `Assets/Scripts/Services/LoboFirebaseClient.cs`: anonymous Firebase Identity Toolkit sessions for local Pass & Play seats. The existing `/api/gm/unseal` endpoint verifies each seat's own ID token before returning that seat's secret.
 - `Assets/Scripts/Services/LoboTtsClient.cs`: server-generated Polish Gemini TTS playback for case introductions, witness responses, twists and the finale. Voice/rate/subtitles controls are in the Unity menu.
-- Local Pass & Play supports separate identities, private role reveal and per-player votes. Remote Firestore rooms and online party modes still use the existing web client; their room/session transport has not yet been ported.
+- Local Pass & Play supports separate identities, private role reveal and per-player votes. Unity now includes an initial Firestore room lobby with create/join, roster and host-readiness checks. Full remote investigation-state synchronization, remote ballot tally/runoff and the nine specialized party modes still use the legacy web client.
 - Sample deterministic rule fixtures live only under `Tools/SmokeTests`; they are not in the Unity player and do not contain runtime answer keys.
 
 ## Build in Unity
