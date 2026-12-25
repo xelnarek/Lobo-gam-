@@ -184,8 +184,8 @@ namespace Lobo.UnityRuntime
                 _monitorScanLine.transform.position = p;
                 if (_monitorScanMaterial != null)
                 {
-                    float glow = _motionReduced ? .55f : .45f + Mathf.Sin(Time.unscaledTime * 1.4f) * .08f;
-                    _monitorScanMaterial.SetColor("_EmissionColor", new Color(.08f,.42f,.27f) * glow);
+                    float scanGlow = _motionReduced ? .55f : .45f + Mathf.Sin(Time.unscaledTime * 1.4f) * .08f;
+                    _monitorScanMaterial.SetColor("_EmissionColor", new Color(.08f,.42f,.27f) * scanGlow);
                 }
             }
         }
