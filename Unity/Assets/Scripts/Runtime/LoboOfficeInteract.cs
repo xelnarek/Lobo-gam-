@@ -809,7 +809,7 @@ namespace Lobo.UnityRuntime
             if (_mode != "pass_play" || _seats.Count == 0 || _currentSeatIndex < 0 || _currentSeatIndex >= _seats.Count)
                 return;
             var seat = _seats[_currentSeatIndex];
-            if (!LoboClientRules.CanUseRoleAbility(seat.AbilityUsed, _hardcoreFailed, true))
+            if (!_showSecret || _ballotOpen || !LoboClientRules.CanUseRoleAbility(seat.AbilityUsed, _hardcoreFailed, true))
             {
                 _status = "Zdolność roli została już wykorzystana.";
                 ShowGame();
@@ -817,7 +817,7 @@ namespace Lobo.UnityRuntime
             }
 
             seat.AbilityUsed = true;
-            var roleInfo = LoboClientRules.GetTableRole(seat.TableRole);
+
             switch (seat.TableRole)
             {
                 case LoboTableRoleKind.Investigator:
@@ -842,8 +842,8 @@ namespace Lobo.UnityRuntime
                     break;
             }
 
-            _actionNotes.Add("Rola " + roleInfo.Label + " (" + seat.Name + "): " + roleInfo.AbilityTitle + ".");
-            _status = seat.Name + " używa zdolności „" + roleInfo.AbilityTitle + "” (" + roleInfo.Label + ").";
+            _status = "Wykorzystano zdolność z prywatnej koperty.";
+            _actionNotes.Add(_status);
             _audio?.PlayStamp();
             ApplyThemePalette(_theme);
             ShowGame();

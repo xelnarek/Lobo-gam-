@@ -106,6 +106,9 @@ namespace Lobo.UnityRuntime
         public static bool CanScan(int used, bool enabled, bool failed)
             => enabled && !failed && used < ScanLimit;
 
+        public static bool PrivateMole(bool envelope, bool voting, LoboTableRoleKind role)
+            => envelope && !voting && role==LoboTableRoleKind.Mole;
+
         public static bool CanSabotage(int used, bool enabled, bool failed, bool hasActiveSeat)
             => enabled && !failed && hasActiveSeat && used < SabotageLimit;
 
@@ -344,7 +347,7 @@ namespace Lobo.UnityRuntime
                     result[i] = LoboTableRoleKind.Mole;
                     continue;
                 }
-                int pick = (s + i * 7 + i * i) % (pool.Count - 2);
+                int pick = (int)(((long)s + i * 7 + i * i) % (pool.Count - 2));
                 result[i] = pool[2 + pick];
             }
 

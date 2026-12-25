@@ -940,8 +940,16 @@ namespace Lobo.UnityRuntime
             });
         }
 
+        private bool CanUsePrivateSabotage()
+        {
+            return _mode=="pass_play" && _screen=="game" && !_busy && _currentSeatIndex>=0 && _currentSeatIndex<_seats.Count
+                && LoboClientRules.PrivateMole(_showSecret,_ballotOpen,_seats[_currentSeatIndex].TableRole)
+                && LoboClientRules.CanSabotage(_sabotageUsed,_settings.mechanics.silentSabotage,_hardcoreFailed,true);
+        }
+
         private void ExecuteSabotage(LoboSabotageKind kind)
         {
+            if(!CanUsePrivateSabotage())return;
             var outcome = LoboClientRules.ApplySabotage(kind, _sabotageUsed, _heat, _timePenaltySeconds, _settings.mechanics.silentSabotage, _hardcoreFailed);
             _sabotageHint = outcome.LogLine;
             if (outcome.Allowed)
@@ -950,7 +958,6 @@ namespace Lobo.UnityRuntime
                 _heat = outcome.NextHeat;
                 _timePenaltySeconds = outcome.NextTimePenaltySeconds;
                 _actionNotes.Add(outcome.LogLine);
-                _audio?.PlayAlert();
             }
             ShowGame();
         }
@@ -1036,16 +1043,6 @@ namespace Lobo.UnityRuntime
 
             if (!_ballotOpen && !string.IsNullOrEmpty(_sabotageHint))
                 Text(card, _sabotageHint, 12, true, new Color(0.95f, 0.48f, 0.36f));
-
-            if (!_ballotOpen && LoboClientRules.CanSabotage(_sabotageUsed, _settings.mechanics.silentSabotage, _hardcoreFailed, _seats.Count > 0))
-            {
-                var sabRow = new VisualElement();
-                sabRow.style.flexDirection = FlexDirection.Row;
-                sabRow.style.flexWrap = Wrap.Wrap;
-                card.Add(sabRow);
-                Action(sabRow, "SABOTAŻ: NAPIĘCIE +16%", () => ExecuteSabotage(LoboSabotageKind.HeatSpike));
-                Action(sabRow, "SABOTAŻ: CZAS +20 S", () => ExecuteSabotage(LoboSabotageKind.TimeDrain));
-            }
 
             if (_currentVoterIndex >= _seats.Count)
             {
@@ -1432,6 +1429,7 @@ namespace Lobo.UnityRuntime
                         "AKTYWNI  " + readiness.ActivePlayers + " / " + readiness.MinimumPlayers + "–" + readiness.MaximumPlayers
                         + "     OBSERWATORZY  " + readiness.Spectators,
                         13, true, readiness.CanStart ? new Color(.46f,.82f,.57f) : _amber);
+                    AddProgress(readyCard,"Wymagany skład",Math.Min(readiness.MinimumPlayers,readiness.ActivePlayers),readiness.MinimumPlayers,Ice);
                     Text(readyCard, readiness.Message, 12, false, _muted);
                     Text(readyCard, readiness.IsHost
                         ? "Masz uprawnienia gospodarza. Start odblokuje się po zebraniu wymaganego składu."

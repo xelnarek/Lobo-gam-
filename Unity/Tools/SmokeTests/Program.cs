@@ -148,6 +148,11 @@ Check(LoboClientRules.InterrogationSeconds(4) == 20 && LoboClientRules.Interroga
 
 // --- Merged sabotage, tie-breaker runoff, vote timers & tension audio/vignette ---
 Check(LoboClientRules.CanSabotage(0, true, false, true) && !LoboClientRules.CanSabotage(1, true, false, true), "sabotage is limited to one covert action");
+Check(LoboClientRules.PrivateMole(true,false,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(false,false,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(true,true,LoboTableRoleKind.Mole) &&
+    !LoboClientRules.PrivateMole(true,false,LoboTableRoleKind.Archivist),"only a private mole envelope exposes sabotage");
+Check(LoboClientRules.AssignTableRoles(5,int.MaxValue).Count(x=>x==LoboTableRoleKind.Mole)==1,"one mole at the table");
 var sab = LoboClientRules.ApplySabotage(LoboSabotageKind.TimeDrain, 0, 30, 0, true, false);
 Check(sab.Allowed && sab.NextSabotageUsed == 1 && sab.NextTimePenaltySeconds == 20 && sab.NextHeat == 38, "time-drain sabotage adds penalty and heat");
 var sabBlocked = LoboClientRules.ApplySabotage(LoboSabotageKind.HeatSpike, 1, 30, 0, true, false);

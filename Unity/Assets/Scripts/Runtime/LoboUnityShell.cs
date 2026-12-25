@@ -999,6 +999,13 @@ namespace Lobo.UnityRuntime
                 var skill = LoboClientRules.GetTableRole(current.TableRole);
                 Action(curtain, skill.Label + " / " + skill.AbilityTitle, ApplyTableRoleAbility)
                     .SetEnabled(!current.AbilityUsed && !_hardcoreFailed);
+                Text(curtain,skill.AbilitySummary,14,false,Ice);
+                if(CanUsePrivateSabotage())
+                {
+                    Text(curtain,"Twój cel poboczny • utrudnij naradę. Wybierz jeden sabotaż albo zachowaj go na później.",14,true,Gold);
+                    Action(curtain,"PODMIEŃ AKTA   +16 napięcia",()=>ExecuteSabotage(LoboSabotageKind.HeatSpike));
+                    Action(curtain,"ZGAŚ ŚWIATŁO   +20 s / +8 napięcia",()=>ExecuteSabotage(LoboSabotageKind.TimeDrain));
+                }
                 Text(curtain,"Po przeczytaniu ukryj rolę i przekaż urządzenie następnej osobie.",14,false,_muted);
                 Action(curtain,"ZAMKNIJ KOPERTĘ I PRZEKAŻ",()=>{ _showSecret=false; _currentSeatIndex=(_currentSeatIndex+1)%_seats.Count; ShowGame(); },true);
                 return;
@@ -1806,20 +1813,7 @@ namespace Lobo.UnityRuntime
             {
                 Seat current = _seats[Mathf.Clamp(_currentSeatIndex, 0, _seats.Count - 1)];
                 Text(card, "TERAZ: " + current.Name.ToUpperInvariant(), 13, true, _amber);
-                if (current.IsRevealed && _showSecret)
-                {
-                    var secret = Surface(card, "Koperta gracza — ukryj po przeczytaniu");
-                    Text(secret, current.RevealedRole, 13, true, _paper);
-                    Action(secret, "ZAMKNIJ KOPERTĘ", () =>
-                    {
-                        _showSecret = false;
-                        ShowGame();
-                    });
-                }
-                else
-                {
-                    Action(card, "ODSZYFRUJ MOJĄ ROLĘ", UnsealCurrentSeat, true);
-                }
+                Action(card,current.IsRevealed?"OTWÓRZ SWOJĄ KOPERTĘ":"ODSZYFRUJ MOJĄ ROLĘ",UnsealCurrentSeat,true);
             }
 
             if (!_showSecret) DrawBallot(card);
