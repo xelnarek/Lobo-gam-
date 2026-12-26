@@ -195,3 +195,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Uzupełnienie po screenie gracza 01:30: automatyczne czarne dymki w świecie usunięto całkowicie, nie tylko odwrócono. Rozmowy przypadkowe pozostają głosowe, a otwierane przez gracza panele dialogów, cele i napisy przerywników pozostają czytelne. Pasek „Napisy na żywo” Androida, który transkrybuje dźwięk odrębnie, jest funkcją systemową poza kontrolą WebGL; gracz otrzymał instrukcję wyłączenia.
 
 - CI #78 wykryło pozostawione odwołanie do usuniętego dymku przy starcie przerywnika (CS0103). Usunięto wyłącznie nieaktualną instrukcję i dodano regresję sprawdzającą obie części klasy. Ponowny WebGL musi potwierdzić kompilację.
+
+- Zrzut z prawdziwego WebGL #77 przy południowej granicy parku potwierdził: tył tablic jest niewidoczny, ale od przodu pływający tekst potrafił zasłaniać kamerę. Obie inskrypcje umieszczono na wewnętrznej powierzchni muru (z=-112.14, obrócone o 180°, oddzielne wysokości i mniejszy rozmiar); szyldy ukrywają się też w promieniu 1.5 m od kamery. Wymaga porównania na aktualnym buildzie.

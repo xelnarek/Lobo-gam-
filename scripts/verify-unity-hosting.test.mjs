@@ -209,3 +209,13 @@ test('ambient voice creates no automatic world subtitle panels',()=>{
   assert.doesNotMatch(adventure,/_socialBubble\b/);assert.doesNotMatch(social,/_socialBubble\b/);
   assert.ok(!social.includes('EnsureSocialBubble'));assert.ok(!social.includes('ambient dialogue bubble'));assert.match(social,/NightVoice\(line\)/);
 });
+
+// The two park inscriptions must be on the inner boundary wall rather than floating
+// where the third-person camera can pass through them.
+test('park wall inscriptions face the walkway and near-camera world signs disappear',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const park=runtime('LoboAdventurePark.cs'),estate=runtime('LoboAdventureEstate.cs');
+  assert.match(park,/ZAKAZ KARMIENIA KACZEK[^\n]*new Vector3\(0,1\.45f,-112\.14f\),\.065f,180\)/);
+  assert.match(park,/SEKTOR ZIELONY[^\n]*new Vector3\(0,1\.95f,-112\.14f\),\.075f,180\)/);
+  assert.match(estate,/delta\.sqrMagnitude>2\.25f&&delta\.sqrMagnitude<3600f&&Vector3\.Dot\(delta,-sign\.transform\.forward\)>0f/);
+});

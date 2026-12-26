@@ -686,7 +686,7 @@ namespace Lobo.UnityRuntime
                 _estateSignRefreshAt=Time.unscaledTime+.12f;
                 var eye=_office.transform.position;
                 foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
-                    sign.enabled=delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                    sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
                 }
             }
             UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
