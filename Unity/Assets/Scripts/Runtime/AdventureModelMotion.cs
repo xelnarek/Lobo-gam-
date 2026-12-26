@@ -30,6 +30,7 @@ namespace Lobo.UnityRuntime
         private float _sniffWeight,_restWeight;
         private Transform _footingModel;
         private Renderer _footingRenderer;
+        public bool OffscreenResident => !_alwaysFooting && _footingRenderer!=null && !_footingRenderer.isVisible;
         private Vector3 _footingRestPosition;
         private string _footingAsset;
         private float _footingHeight,_restGap,_terrainOffset,_nextTerrainProbe;
@@ -217,7 +218,7 @@ namespace Lobo.UnityRuntime
         }
         private void ApplyFooting(){
             if(_footingModel==null)return;
-            if(!_alwaysFooting&&_footingRenderer!=null&&!_footingRenderer.isVisible)return;
+            if(OffscreenResident)return;
             ProbeFootingTerrain();
             double time=_play.IsValid()?_play.GetTime():_legacy!=null&&_current!=null&&_legacy[_current.name]!=null?_legacy[_current.name].time:0;
             float gap=LoboAdventureFooting.Sample(_contactCurve,ClipPhase(_current,time,_loop));
@@ -684,6 +685,10 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(_activeSlot,alpha);
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
+            }
+            if(OffscreenResident && _reachTarget==null && _bagHandle==null && !_armOverride && _filmLookWeight<=.002f){
+                _hasYaw=false;_turnWeight=0f;
+                return;
             }
             ApplyFooting();
             if(_bagHandle!=null&&_grip!=null){

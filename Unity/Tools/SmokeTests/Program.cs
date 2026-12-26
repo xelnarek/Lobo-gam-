@@ -335,6 +335,21 @@ var resumedTide=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgres
 Check(LoboAdventureRules.TideValveClosed(resumedTide,3)&&LoboAdventureRules.TideValveClosed(resumedTide,1)&&!LoboAdventureRules.TideValveClosed(resumedTide,2)&&LoboAdventureRules.TurnTideValve(resumedTide,2)==3,"valves survive resume");
 Check(LoboAdventureRules.FinishTide(resumedTide,1)&&!LoboAdventureRules.FinishTide(resumedTide,2)&&resumedTide.estateClues==0&&resumedTide.finaleEnding==0,"seal is final and independent of campaign");
 Check(LoboAdventureRules.TurnTideValve(loadedCellar,2)==3&&LoboAdventureRules.FinishTide(loadedCellar,2)&&LoboAdventureRules.TideEntry(loadedCellar).Contains("domofonu"),"intercom route has separate epilogue");
+foreach(int rate in new[]{30,60})
+foreach(int slot in new[]{0,1,2,3})
+foreach(int metres in new[]{5,25,55}){
+    float pending=0f,total=0f;
+    int steps=0;
+    for(int frame=0;frame<rate;frame++){
+        float step=LoboAdventureRules.WalkerStep(ref pending,frame,slot,metres*metres,1f/rate);
+        if(step>0)steps++;
+        total+=step;
+    }
+    Check(Math.Abs(total+pending-1f)<.0001f && (metres==5?steps==rate:steps<=rate/2+1),
+        $"walker timing at {rate} Hz, slot {slot}, {metres} m");
+}
+float walkerDebt=.05f;
+Check(LoboAdventureRules.WalkerStep(ref walkerDebt,1,0,2500f,5f)==.10f&&walkerDebt==0f,"walker drops stall debt");
 var dogGuide=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(dogGuide,false);
 Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");
