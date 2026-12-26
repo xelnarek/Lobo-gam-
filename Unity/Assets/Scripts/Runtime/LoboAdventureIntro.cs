@@ -15,6 +15,7 @@ namespace Lobo.UnityRuntime
         private RenderTexture _adventureIntroTexture;
         private Label _adventureIntroStatus;
         private Button _adventureIntroSkip;
+        private VisualElement _adventureIntroProgress;
         private float _adventureIntroDeadline;
         private bool _adventureIntroStarted,_adventureIntroClosing,_adventureIntroFallback;
         #if UNITY_WEBGL && !UNITY_EDITOR
@@ -53,14 +54,17 @@ namespace Lobo.UnityRuntime
             var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;
             header.style.alignItems=Align.Center;header.style.paddingLeft=header.style.paddingRight=10;
             stage.Add(header);
-            var heading=Text(header,"LOBO / INTRO PRZYGODY 3D",IsCompactDevice?13:18,true,Gold);heading.style.flexGrow=1;
+            header.style.backgroundColor=new Color(.016f,.026f,.042f);
+            var heading=Text(header,"LOBO / PROLOG",IsCompactDevice?13:18,true,Gold);heading.style.flexGrow=1;heading.style.flexShrink=1;
             _adventureIntroSkip=Action(header,"POMIŃ INTRO",FinishAdventureIntro);_adventureIntroSkip.style.minHeight=44;
             var picture=new Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};
             picture.style.flexGrow=1;picture.style.flexShrink=1;picture.style.minHeight=0;picture.style.width=Length.Percent(100);
             stage.Add(picture);
             var foot=new VisualElement();foot.style.paddingLeft=foot.style.paddingRight=12;foot.style.paddingBottom=8;
-            stage.Add(foot);
-            _adventureIntroStatus=Text(foot,"Ładowanie filmu…",13,false,Ice);
+            foot.style.backgroundColor=new Color(.016f,.026f,.042f);stage.Add(foot);
+            var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.19f,.29f,.33f);foot.Add(track);
+            _adventureIntroProgress=new VisualElement();_adventureIntroProgress.style.height=3;_adventureIntroProgress.style.width=Length.Percent(0);_adventureIntroProgress.style.backgroundColor=Gold;track.Add(_adventureIntroProgress);
+            _adventureIntroStatus=Text(foot,"Wrocław / godzina 21:15",13,false,Ice);
             var play=Action(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared)_adventureIntroPlayer.Play();});
             play.style.minHeight=38;
             _adventureIntroTexture=new RenderTexture(720,1280,0,RenderTextureFormat.ARGB32);
@@ -112,6 +116,8 @@ namespace Lobo.UnityRuntime
             var v=_adventureIntroPlayer;
             bool playing=v!=null&&v.isPlaying&&v.time>.08;
             if(playing)_adventureIntroStarted=true;
+            if(v!=null&&v.isPrepared&&v.length>0&&_adventureIntroProgress!=null)
+                _adventureIntroProgress.style.width=Length.Percent(100*Mathf.Clamp01((float)(v.time/v.length)));
             if(!_adventureIntroStarted&&Time.unscaledTime>_adventureIntroDeadline)FallbackAdventureIntro();
             #if UNITY_WEBGL && !UNITY_EDITOR
             var point=ControlTarget(_adventureIntroSkip);
@@ -137,7 +143,7 @@ namespace Lobo.UnityRuntime
                 Destroy(_adventureIntroPlayer);_adventureIntroPlayer=null;
             }
             if(_adventureIntroTexture!=null){_adventureIntroTexture.Release();Destroy(_adventureIntroTexture);_adventureIntroTexture=null;}
-            _root.Clear();_adventureIntroStatus=null;_adventureIntroSkip=null;
+            _root.Clear();_adventureIntroStatus=null;_adventureIntroSkip=null;_adventureIntroProgress=null;
             EnterAdventure(false);
         }
     }

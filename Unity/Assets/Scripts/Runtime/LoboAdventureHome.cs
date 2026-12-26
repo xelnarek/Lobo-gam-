@@ -91,6 +91,9 @@ namespace Lobo.UnityRuntime
             // The door is distinct in the wide shots. Existing character rigs are reused as actors.
             HomePart("Drzwi / skrzydło",new Vector3(2.80f,1.13f,2.52f),new Vector3(.95f,2.26f,.13f),wood);
             HomePart("Klamka",new Vector3(2.46f,1.12f,2.42f),new Vector3(.18f,.035f,.11f),brass);
+            HomePart("Wycieraczka",new Vector3(2.66f,.02f,1.95f),new Vector3(.91f,.025f,.54f),dark);
+            HomePart("Zegar / tarcza",new Vector3(.05f,2.30f,2.48f),new Vector3(.38f,.04f,.38f),milk,PrimitiveType.Cylinder,new Vector3(90,0,0));
+            HomePart("Zegar / wskazówka",new Vector3(.02f,2.34f,2.43f),new Vector3(.025f,.12f,.018f),dark,PrimitiveType.Cube,new Vector3(0,0,28));
             // Small table, a real room arrangement, visible cups, plate, bread and phone.
             HomePart("Stół / blat",new Vector3(-.25f,.85f,-.05f),new Vector3(1.7f,.10f,.96f),wood);
             foreach(float x in new[]{-1.0f,.5f})foreach(float z in new[]{-.45f,.35f})HomePart("Noga stołu",new Vector3(x,.43f,z),new Vector3(.09f,.84f,.09f),wood);
@@ -100,6 +103,10 @@ namespace Lobo.UnityRuntime
             foreach(float x in new[]{-.85f,.55f}){
                 HomePart("Kubek",new Vector3(x,.985f,-.06f),new Vector3(.105f,.13f,.105f),milk,PrimitiveType.Cylinder);
                 HomePart("Herbata",new Vector3(x,1.055f,-.06f),new Vector3(.085f,.006f,.085f),new Color(.35f,.18f,.07f),PrimitiveType.Cylinder);
+            }
+            if(finale){
+                HomePart("Torba / zakupy",new Vector3(.37f,1.08f,.20f),new Vector3(.26f,.28f,.22f),new Color(.67f,.46f,.24f));
+                HomePart("Torba / zagięcie",new Vector3(.37f,1.23f,.20f),new Vector3(.27f,.045f,.22f),new Color(.48f,.33f,.19f));
             }
             _homePhone=HomePart("Telefon Piotra",new Vector3(.8f,1.098f,1.96f),new Vector3(.08f,.025f,.15f),dark).transform;
             HomePart("Ekran telefonu",new Vector3(0,.53f,0),new Vector3(.84f,.05f,.88f),new Color(.15f,.30f,.40f),PrimitiveType.Cube,null,_homePhone);
@@ -148,7 +155,7 @@ namespace Lobo.UnityRuntime
             if(beat!=_spoken){
                 _spoken=beat;bool asia=finale?beat==1||beat==3:beat!=1;
                 _speaker.text=(finale?"DOM / 23:17":"WSPOMNIENIE / 19:15")+"  ·  "+(asia?"ASIA":"PIOTR");
-                _subtitle.text=lines[beat];NightVoice(lines[beat]);
+                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat]);
                 var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);actor?.OneShot("wave",.9f);
                 if(beat==3)_homeDogMotion?.OneShot("wag-tail",1.6f);
                 _audio?.PlayPin();
@@ -160,7 +167,7 @@ namespace Lobo.UnityRuntime
             }
             if(beat>=2){var old=_homeDog.localPosition;var target=new Vector3(-.7f,0,-.90f);_homeDog.localPosition=Vector3.MoveTowards(old,target,Time.unscaledDeltaTime*.62f);_homeDogMotion?.MoveAt(Vector3.Distance(old,_homeDog.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),true);}
             if(!finale&&beat==2&&_homePhone!=null)_homePhone.GetChild(0).GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.82f,.48f,.25f));
-            if(_wash!=null){float fade=_motionReduced?0:Mathf.Max(Mathf.Clamp01(1-_filmTime/.65f),Mathf.Clamp01(1-(_homeBeatTimes[4]-_filmTime)/.65f));_wash.style.backgroundColor=new Color(.025f,.019f,.016f,fade); }
+            ApplyFilmFade(_homeBeatTimes[4]);
         }
         private void FrameHomeScene()
         {
@@ -183,12 +190,13 @@ namespace Lobo.UnityRuntime
             }
             eye+=new Vector3(t*.16f,0,t*.12f);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
-            _office.fieldOfView=lens;_office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
+            _office.fieldOfView=FilmLens(lens,beat==0||beat==3?39f:30f);_office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
         private void ClearHomeStage()
         {
             if(_homeStage!=null){_homeStage.SetActive(false);Destroy(_homeStage);}
             _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
+            _garageFilmMichal=_garageFilmPiotr=_garageFilmRadio=null;_garageMichalMotion=_garagePiotrMotion=null;_garageRadioLamp=null;
         }
     }
 }

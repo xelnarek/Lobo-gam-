@@ -824,6 +824,7 @@ namespace Lobo.UnityRuntime
                 });return true;
             }
             if(id=="estate-bombel"){
+                if(TryStartCharacterFilm(id))return true;
                 if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodBombel)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-bombel");
                 _estateActors[id].motion?.OneShot("wave",.8f);
                 OpenEstateDialogue("Bombel","Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
@@ -845,6 +846,7 @@ namespace Lobo.UnityRuntime
                 return true;
             }
             if(id=="estate-michal"){
+                if(TryStartCharacterFilm(id))return true;
                 if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodMichal)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-michal");
                 _estateActors[id].motion?.OneShot("clapping",.6f);
                 OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
