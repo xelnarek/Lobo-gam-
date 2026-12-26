@@ -730,7 +730,7 @@ namespace Lobo.UnityRuntime
                 _beforeLean=_chest.localRotation;_leanApplied=true;
                 _chest.localRotation=_beforeLean*Quaternion.Euler(_leanPitch,0,0);
             }
-            if(_head!=null&&_reachTarget==null){
+            if(_head!=null&&(_reachTarget==null||_filmLookWeight>.002f)){
                 _beforeLook=_head.localRotation;_lookApplied=true;
                 float nod=_idlePose?0:_speechWeight*2.7f*Mathf.Sin(Time.unscaledTime*6+_phase);
                 _head.rotation=Quaternion.AngleAxis(_eyeDrift+_turnWeight*9,Vector3.up)*
