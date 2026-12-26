@@ -132,6 +132,13 @@ namespace Lobo.UnityEditor
                     }
                 }
             }
+            var rafalInk=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/Rafal-ink.png");
+            if(rafalInk==null||rafalInk.width!=512||rafalInk.height!=256)
+                throw new BuildFailedException("Missing or invalid Rafał tattoo material atlas");
+            var rafal=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Rafal.glb");
+            if(rafal==null||!rafal.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>
+                r.sharedMaterials.Any(m=>m!=null&&m.name.StartsWith("Rafal_Ink",System.StringComparison.OrdinalIgnoreCase))))
+                throw new BuildFailedException("Rafał tattoo material slot not found");
             ValidateOfficeAssets();
             ValidateFieldAssets();
             foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
