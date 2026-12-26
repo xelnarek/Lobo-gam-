@@ -316,3 +316,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Nowe zachowania Zenka, teściowej i Ady na ich trasach. Stan obu zadań w zapisie v1. Lokalne testy domenowe 552 PASS. Do sprawdzenia w rozgrywce dostępność obiektów na trasach i kadry w pionie.
 
 - W połączonym buildzie z #95 ukryto komiksowy napis śpiącego grzyba podczas scenek filmowych, aby nie nachodził na bohaterów. Podczas eksploracji pozostaje dostępny.
+
+- Rzeczywisty przegląd ujawnił zasłonięty promień interakcji paczki przez szafkę. Przesunięto paczkę na wysuniętą półkę odbioru bez kolizji, zostawiając szafkę i drogę Zenka.
