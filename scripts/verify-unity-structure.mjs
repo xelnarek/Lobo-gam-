@@ -138,6 +138,7 @@ assert.ok(textures.includes("CreateEstateSurfaceDetail") && textures.includes("c
 assert.ok(textures.includes("CreateEstateSurfaceNormal") && textures.includes("TextureFormat.RGBA32, true, true"), "Adventure must generate linear mipmapped tangent-space normal maps");
 assert.ok(estateScenery.includes("EstateSurfaceNormalTexture") && estateScenery.includes('SetTexture("_BumpMap",normal)') && estateScenery.includes("_estateDetailNormalTextures.Clear()"), "estate materials must bind cached normal maps and release them with the scene");
 assert.ok(estateScenery.includes('EnableKeyword("_NORMALMAP")') && estateScenery.includes('SetFloat("_BumpScale"'), "Standard materials must enable and scale their tangent-space normal maps");
+assert.ok(estateScenery.includes("bool suppliedAlbedo=material.mainTexture!=null") && estateScenery.includes("if(normal==null)"), "normal relief must also be added to authored albedo materials without overwriting existing normal maps");
 assert.ok(adventure3d.includes("ApplyEstateMaterialDetail(material,color)") && adventure3d.includes("AdventureTextureSize(256)"), "Adventure blocks and large surfaces must use adaptive texture quality");
 assert.ok(adventure3d.includes("fogDensity = .0105f") && adventure3d.includes("ambientSkyColor=new Color(.50f,.58f,.72f)"), "Adventure lighting must preserve readable night contrast");
 assert.ok(adventureVisualFx.includes("_keyLight.intensity=1.04f") && adventureVisualFx.includes("_keyLight.shadowNormalBias=.16f"), "Adventure key light and shadow contact must stay tuned");
