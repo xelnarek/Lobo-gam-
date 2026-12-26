@@ -27,7 +27,7 @@ namespace Lobo.UnityRuntime
         };
 
         private GameObject ParkPart(Transform parent,string name,Vector3 position,Vector3 scale,
-            Color color,PrimitiveType shape=PrimitiveType.Cube)
+            Color color,PrimitiveType shape=PrimitiveType.Cube,bool solid=false)
         {
             var part=GameObject.CreatePrimitive(shape);
             part.name=name;
@@ -37,7 +37,7 @@ namespace Lobo.UnityRuntime
             var renderer=part.GetComponent<Renderer>();
             if(renderer!=null)renderer.sharedMaterial=EstateMaterial(color);
             var collider=part.GetComponent<Collider>();
-            if(collider!=null)collider.enabled=false;
+            if(collider!=null)collider.enabled=solid;
             return part;
         }
 
@@ -139,7 +139,7 @@ namespace Lobo.UnityRuntime
             bench.transform.localPosition=position;
             bench.transform.localRotation=Quaternion.Euler(0,yaw,0);
             foreach(var collider in bench.GetComponentsInChildren<Collider>(true))collider.enabled=false;
-            var solid=bench.AddComponent<BoxCollider>();solid.center=Vector3.up*.39f;solid.size=new Vector3(1.9f,.78f,.60f);
+            AddModeledObstacle(bench);
         }
 
         private void BuildParkDistrict()
@@ -212,7 +212,7 @@ namespace Lobo.UnityRuntime
                 {
                     var model=SpawnAdventureModel(lamp,_adventureRoot.transform,"Park / latarnia parkowa",3.9f);
                     model.transform.localPosition=pos;
-                    foreach(var collider in model.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                    AddLampObstacle(model);
                     // The park dressing supplies a single pooled light per pole.
                 }
             }
@@ -229,7 +229,7 @@ namespace Lobo.UnityRuntime
                 var store=SpawnAdventureModel(parkKiosk,_adventureRoot.transform,"Park / kiosk z ogłoszeniami",2.3f);
                 store.transform.localPosition=new Vector3(-15.1f,0,-82.4f);
                 store.transform.localRotation=Quaternion.Euler(0,90,0);
-                foreach(var collider in store.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                AddModeledObstacle(store);
                 EstateSign("KIOSK  /  BILETY  /  WNIOSKI",new Vector3(-16.55f,2.0f,-82.4f),.085f,90);
             }
             ParkPart(_adventureRoot.transform,"Park / tablica muralu",new Vector3(-17.9f,1.5f,-90.0f),
@@ -519,7 +519,7 @@ namespace Lobo.UnityRuntime
             Color stone=new Color(.37f,.40f,.39f);
             Color water=new Color(.15f,.35f,.39f);
             ParkPart(_adventureRoot.transform,"Fontanna / misa",new Vector3(-12.0f,.36f,-87.5f),
-                new Vector3(2.4f,.62f,2.4f),stone,PrimitiveType.Cylinder);
+                new Vector3(2.4f,.62f,2.4f),stone,PrimitiveType.Cylinder,solid:true);
             ParkPart(_adventureRoot.transform,"Fontanna / słup",new Vector3(-12.0f,.88f,-87.5f),
                 new Vector3(.42f,.65f,.42f),stone,PrimitiveType.Cylinder);
             ParkPart(_adventureRoot.transform,"Fontanna / woda",new Vector3(-12.0f,1.23f,-87.5f),
@@ -654,6 +654,22 @@ namespace Lobo.UnityRuntime
             return false;
         }
 
+        private readonly RaycastHit[] _foxPathHits=new RaycastHit[12];
+        private bool FoxPathClear(Transform fox,Vector3 direction,float reach)
+        {
+            int n=Physics.SphereCastNonAlloc(fox.position+Vector3.up*.36f,.25f,direction,_foxPathHits,reach,~0,QueryTriggerInteraction.Ignore);
+            if(n>=_foxPathHits.Length)return false;
+            for(int i=0;i<n;i++){
+                var hit=_foxPathHits[i].collider;
+                if(hit!=null&&!hit.transform.IsChildOf(fox))return false;
+            }
+            if(_adventureKluska!=null){
+                Vector3 gap=_adventureKluska.transform.position-fox.position;gap.y=0;
+                if(Vector3.Dot(gap,direction)>0&&(gap-direction*reach).sqrMagnitude<.36f)return false;
+            }
+            return true;
+        }
+
         private void UpdateParkLife()
         {
             float now=Time.unscaledTime;
@@ -704,10 +720,20 @@ namespace Lobo.UnityRuntime
             float speed=playerDistance<5.2f?2.45f:1.05f;
             if(distance>.03f)
             {
-                Vector3 direction=delta.normalized;
-                _parkFox.transform.localPosition=Vector3.MoveTowards(current,destination,speed*dt);
-                _parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,
-                    Quaternion.LookRotation(-direction,Vector3.up),Mathf.Clamp01(7f*dt));
+                Vector3 direction=delta.normalized;float stride=Mathf.Min(speed*dt,distance);
+                if(!FoxPathClear(_parkFox.transform,direction,stride+.10f)){
+                    Vector3 side=Vector3.Cross(Vector3.up,direction).normalized;
+                    if(!FoxPathClear(_parkFox.transform,side,stride+.18f))side=-side;
+                    if(!FoxPathClear(_parkFox.transform,side,stride+.18f)){
+                        direction=Vector3.zero;
+                        if(now>=_parkFoxWait){_parkFoxWaypoint=(_parkFoxWaypoint+1)%ParkFoxRoute.Length;_parkFoxWait=now+.70f;}
+                    }else direction=side;
+                }
+                if(direction.sqrMagnitude>.001f){
+                    _parkFox.transform.localPosition=current+direction*stride;
+                    _parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,
+                        Quaternion.LookRotation(-direction,Vector3.up),Mathf.Clamp01(7f*dt));
+                }
             }
             // A diagonal four-beat trot/quick walk; phase follows actual travelled distance.
             float travelled=Vector3.Distance(current,_parkFox.transform.localPosition);

@@ -248,7 +248,7 @@ namespace Lobo.UnityRuntime
                 halina.motion?.Acknowledge();halina.motion?.SpeakFor(5);
             }else _joannaMotion?.SpeakFor(5);
             SetAdventureStatus((heard?"Halina • ":"Asia • ")+line);
-            if(!_settings.subtitlesOnly)NightVoice(line,false,heard?"Halina":"Asia");
+            if(!_settings.subtitlesOnly)NightVoice(line,true);
             return true;
         }
 
@@ -356,9 +356,8 @@ namespace Lobo.UnityRuntime
             }
             if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
-            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform){NightVoice(line);return;}
-            string role=speaker.gameObject.name.Split('/')[0].Trim();
-            NightVoice(line,false,role);
+            // Ambient speech, like scripted scenes, uses prepared recordings only.
+            NightVoice(line,true);
         }
 
         private void EnsureKluskaBark()

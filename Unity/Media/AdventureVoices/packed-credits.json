@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-bf7a903ba63a.json",
+  "pack": "adventure-voice-pack-703c5e6e9a2d.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -544,113 +544,93 @@
     },
     {
       "speaker": "Piotr",
-      "voice": "normal",
       "line": "Schowaj kopię w skrzynce. Kupię chleb i pójdę odwołać zaginięcie.",
-      "sha256": "54875a251afabf7fca685388bad96b3ffe5a6ad317c2ac073f9e241f78516f3d",
-      "duration": 5.24775,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -7.0
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1fd2da663f4d47a3982c7999347836f9",
+      "duration": 4.632,
+      "sha256": "1071320ee667fdc0d44808f92530871d50b847aeaa4c7757d0fb31bb530af067"
     },
     {
       "speaker": "Pani Bułeczka",
-      "voice": "clear",
       "line": "Klient przede mną prosił o chleb na zakwasie i minutę ciszy.",
-      "sha256": "4bc2f24de41f9dac798f2e27a798136c220ab0a82cd4c14ec6b6b6d4f8088f48",
-      "duration": 4.321833,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -9.3
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3431463eb06d41d088d6937994704a91",
+      "duration": 3.984,
+      "sha256": "fd9cefcbfb43fb691a3b9019b88b69025e2a1f37f3996b95ea1083c919a76cbd"
     },
     {
       "speaker": "Joanna",
-      "voice": "clear",
       "line": "Ktoś umarł?",
-      "sha256": "7b9775a99cd7ae3ff613b420826201b5734bb4181972afe84a25d49ebd77ff46",
-      "duration": 1.311958,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -4.2
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=bd397c9feeeb415ba5560909d817654f",
+      "duration": 0.84,
+      "sha256": "31d8a73c6e3a02871f9ff6bbda619336f136bba9d78fa7d88c0d3612827cbbf6"
     },
     {
       "speaker": "Pani Bułeczka",
-      "voice": "clear",
       "line": "Nie. Kasa samoobsługowa przestała mówić. Wszyscy płakali.",
-      "sha256": "bcf97347b1a00c88b373614b5ba72fb284240b0a50d793fb1cfba75b0629315a",
-      "duration": 4.844,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -6.8
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=223e8082112349ff8e23e5d098338a2f",
+      "duration": 3.84,
+      "sha256": "e6dc634b5ebcf32ce58c33820aaec0f01195ca2a72763e5098b9dfcda1cbddc1"
     },
     {
       "speaker": "Wiesiek",
-      "voice": "deep",
       "line": "Nagrywam całą dobę. Wczoraj ukradli nam pięć minut.",
-      "sha256": "4a438d0b228305013f4d931bfd453b8fac60a974920dfbc555b3e38cf2580186",
-      "duration": 4.656125,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -7.5
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=515df84641444036999085386a4eca6e",
+      "duration": 3.624,
+      "sha256": "9427f936369edc84041fc1128fe2dae97375ce222ad37192a1c5d53549e4a031"
     },
     {
       "speaker": "Joanna",
-      "voice": "clear",
       "line": "Ma pan złodzieja na taśmie?",
-      "sha256": "a3c42633fa602ec957a65edd4376157d2410c6e76865a6acf524e97272b3d1ad",
-      "duration": 2.194292,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -7.6
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c11eaeea27d348a9913c2ad4006c8d39",
+      "duration": 1.896,
+      "sha256": "74a83817761dca2d5613a4610c007330990e58ff2c50e5f70b92d4d3865b2a1e"
     },
     {
       "speaker": "Wiesiek",
-      "voice": "deep",
       "line": "Mam. Przestawiam zegar. Spółdzielnia płaci mi od nadgodzin.",
-      "sha256": "b2a076c24065ea695102dcb75979089acc3f28cc560fcbd5745f816c27348c06",
-      "duration": 5.720375,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -6.5
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=ce53e44d69104768a28e3b1ddc12efdd",
+      "duration": 3.816,
+      "sha256": "09cc39d4e2d86ac0607eced0ed7a35d6b3ed41b031244700fa49d068e2ca7ea5"
     },
     {
       "speaker": "Sąsiad z góry",
-      "voice": "crisp",
       "line": "Wierciłem pod półkę. Sąsiad z dołu zaczął pukać.",
-      "sha256": "5a77d190a1eba332ce068697dc9a100955a9ea665c13a4d43fc4ea6bed9e8af6",
-      "duration": 3.355292,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -4.2
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0fe19f0dd2274954bc719d64e53a51ec",
+      "duration": 3.48,
+      "sha256": "b0240cd782a476e03c722355ac1694cfe041015bd805a9578568938c65d8245a"
     },
     {
       "speaker": "Joanna",
-      "voice": "clear",
       "line": "Przeszkadzał mu hałas?",
-      "sha256": "0f5bb1fcb29004de0203d735c7fd7c4fe7a5e89697279f1c443add75bc57e6b9",
-      "duration": 1.9505,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -6.5
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1840c98376a84dffa8295daef38f01cb",
+      "duration": 1.416,
+      "sha256": "ec244b067eb1e14fcca8d56ef168c9f43c674d9e5f96af55a52ea22d31ceb20d"
     },
     {
       "speaker": "Sąsiad z góry",
-      "voice": "crisp",
       "line": "Nie żyje od marca. Teraz pukam pierwszy. Tak mnie wychowali.",
-      "sha256": "bb60f4119b6d4cb9abcf74db6dbcbf4fb285c3b3b8e6a6dcbc3664ee14bed9d0",
-      "duration": 4.028667,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -3.8
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=952503fd427642bea25d627c9e2083ad",
+      "duration": 3.768,
+      "sha256": "fef9f4845ddc61b041330e80396c8da24018c6c46f0698aee4c416745ab297e4"
     },
     {
       "speaker": "Bombel",
@@ -676,47 +656,39 @@
     },
     {
       "speaker": "Bombel",
-      "voice": "normal",
       "line": "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek.",
-      "sha256": "567e7123243f5109cf4ab56e5747eac4f78764faa0f26c26de8aa699a27b18cd",
-      "duration": 6.200292,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -7.4
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=eccac89c77ff4dc4ac099f4c20bc9d64",
+      "duration": 5.064,
+      "sha256": "a07d3c66d8b2f091cccd214c0ee655a352655948e3d54aa22c9ffa84d2db7966"
     },
     {
       "speaker": "Felek",
-      "voice": "deep",
       "line": "Premiera: Ostatni na Księżyce. Tramwaj opóźniony z przyczyn kosmicznych.",
-      "sha256": "c5c6055ed60b285fd06cc4857b18179123601488725c26e12f916a87a3ebc99f",
-      "duration": 4.18425,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -3.0
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e860ddc5a9e040899ea82af5db1b02e4",
+      "duration": 4.464,
+      "sha256": "54e50a5601d4b630350a1d0ce160dc9c4d214674efe4b0c26ef5d3d2e46ac3bf"
     },
     {
       "speaker": "Radio",
-      "voice": "crisp",
       "line": "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
-      "sha256": "dcab83fb06d0d5921eeb512afe8b9ffcd69338fb2c595c24e2206d7a19e843a6",
-      "duration": 4.202833,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -3.0
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b975672c219f4317a61f8967ad56bad6",
+      "duration": 5.016,
+      "sha256": "e772df04cfae3f4134032d9ce5e749c6c00acce599aa19867271e768b9c25d91"
     },
     {
       "speaker": "Radio",
-      "voice": "crisp",
       "line": "Kontrola biletów. Księżyc jest już poza granicami Wrocławia.",
-      "sha256": "b77384997d99959e2af9e1a0f1c1f37e303756a48ccc515a42a56d88966f9907",
-      "duration": 3.633958,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -3.0
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0840536ad3c347c7a9298d3483e7acb9",
+      "duration": 4.056,
+      "sha256": "fd5aa7babf59cf48004ee5c51498aef7125843b3b3498f171d925f2c229e6dc9"
     },
     {
       "speaker": "Pan Wiesiek, dozorca",
@@ -966,9 +938,111 @@
       "duration": 6.048,
       "generator": "AI Voice Generator",
       "contextId": "9b371b6af5d1446ea079e416c26cda68"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Bombel, Piotr miał tylko kupić bułki. Minęły dwie godziny. Widziałeś go?",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8ebfbadbe7e84cf1a5154a90a6780701",
+      "duration": 4.992,
+      "sha256": "37d92054b0d122d2c33362388e966eada62647e419b78acdc05c1a1ec88b83cd"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Widziałem. Piotr mi mówi: Bombel, potrzymaj mi miejsce w kolejce, tylko na chwilę.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0a119fafb1214df08b7fd9669798d071",
+      "duration": 5.136,
+      "sha256": "9d895a4c32ca50d65b5db2db8102150263e1b18068a41d063fe6cab1301a8a9c"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "I trzymałeś? Dwie godziny?",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1b66ddfaff294be0a71397892b8e4216",
+      "duration": 1.776,
+      "sha256": "bd93a1141fd814202797ffb6bad4ec54408d6068059d5d5f3eac180d1045e7f6"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Dobra, a gdzie poszedł po tym wszystkim?",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=72431be912994cbd9bb04608f51bb3ed",
+      "duration": 2.568,
+      "sha256": "c438d03470208bfecb6c0dcee5226dd112fa3cfa3e83e479b2bfa434b288d491"
+    },
+    {
+      "speaker": "Bombel",
+      "line": "Skręcił do Michała, do garażu za rogiem. Ja zostałem z numerkiem. Chyba dopiszę go do testamentu.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7de6c3be62c8497890aadae25d513453",
+      "duration": 6.48,
+      "sha256": "4c3cfc1e09aecd2bfcb75f7dd7f7f092f71f6178cdfb667158d95b40a85f18c7"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Asiu! Na mojej ziemi nikt mi nie będzie mówił, co mam robić.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c2b20ed435bd48fdafa3b7499b16d259",
+      "duration": 3.96,
+      "sha256": "1613f638f9b184ffc7fa44289f8328a326b608134067ea2a951f1557ff25bf81"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Rafał, kapibara siedzi na twoim krześle.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f196bc9d736d406e9e336c9b859627c5",
+      "duration": 2.616,
+      "sha256": "34436f239fba4306f0d44f3a3b8f21cde1f324f214fc1179255a2091393476b4"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Bo jest przewodniczącą. Ja jestem naród.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0a291d6a8b024fc5ae32584cc8c80695",
+      "duration": 2.688,
+      "sha256": "87bc160940ba70e68dc69cce92411680f77d817af6311533377ece2b00bb20c4"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "A Piotr? Mówił, że idzie tylko po zakupy.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e6409498d2a44a8597d13d07dbe68e1c",
+      "duration": 2.64,
+      "sha256": "0e8f86008aeda335d73f613ecf52e54e7ad89a5f567a416d1661c3a3e790b01b"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Poszedł za pieczątką. Bez niej nawet koń nie może przejść na emeryturę.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=da7375fd719e481d934b0e9d299011f7",
+      "duration": 5.112,
+      "sha256": "1e63bca6b0a641ed39bf530a9925c775ffa119e3298f97e547aeef5fb87fc46d"
+    },
+    {
+      "speaker": "estate-halina",
+      "line": "Bombel, masz minutkę?",
+      "voice": "delicate",
+      "sha256": "77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe",
+      "generator": "AI Voice Generator",
+      "duration": 1.32
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
+  ],
+  "packs": [
+    "adventure-voice-pack-703c5e6e9a2d.json",
+    "adventure-voice-pack-a3372948118a.json"
   ]
 }

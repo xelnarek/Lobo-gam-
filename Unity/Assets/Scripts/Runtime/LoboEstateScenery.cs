@@ -226,13 +226,13 @@ namespace Lobo.UnityRuntime
             FacadeBatch("Osiedle / ręczniki na poręczach",cube,laundryColor,new Color(.31f,.43f,.58f));
         }
 
-        private GameObject EstatePipe(Transform parent,string name,Vector3 a,Vector3 b,float radius,Color color)
+        private GameObject EstatePipe(Transform parent,string name,Vector3 a,Vector3 b,float radius,Color color,bool solid=false)
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);go.name=name;go.transform.SetParent(parent,false);
             go.transform.localPosition=(a+b)*.5f;go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
             go.transform.localScale=new Vector3(radius*2,(b-a).magnitude*.5f,radius*2);
             go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color,1);
-            var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
+            var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=solid;
             return go;
         }
 
@@ -243,29 +243,29 @@ namespace Lobo.UnityRuntime
             var swing=new GameObject("Plac zabaw / huśtawka");swing.transform.SetParent(_adventureRoot.transform,false);swing.transform.localPosition=new Vector3(3.8f,0,-35.3f);
             for(int side=-1;side<=1;side+=2)
             {
-                EstatePipe(swing.transform,"Huśtawka / noga",new Vector3(side*1.35f,0,-.8f),new Vector3(side*1.35f,2.3f,0),.055f,paint);
-                EstatePipe(swing.transform,"Huśtawka / noga",new Vector3(side*1.35f,0,.8f),new Vector3(side*1.35f,2.3f,0),.055f,paint);
+                EstatePipe(swing.transform,"Huśtawka / noga",new Vector3(side*1.35f,0,-.8f),new Vector3(side*1.35f,2.3f,0),.055f,paint,solid:true);
+                EstatePipe(swing.transform,"Huśtawka / noga",new Vector3(side*1.35f,0,.8f),new Vector3(side*1.35f,2.3f,0),.055f,paint,solid:true);
             }
             EstatePipe(swing.transform,"Huśtawka / belka",new Vector3(-1.43f,2.3f,0),new Vector3(1.43f,2.3f,0),.065f,paint);
             _estateSwing=new GameObject("Huśtawka / zawiesie").transform;_estateSwing.SetParent(swing.transform,false);_estateSwing.localPosition=new Vector3(0,2.3f,0);
             for(int side=-1;side<=1;side+=2)EstatePipe(_estateSwing,"Huśtawka / łańcuch",new Vector3(side*.27f,0,0),new Vector3(side*.27f,-1.85f,0),.018f,metal);
             var seat=GameObject.CreatePrimitive(PrimitiveType.Cube);seat.name="Huśtawka / siedzisko";seat.transform.SetParent(_estateSwing,false);
             seat.transform.localPosition=new Vector3(0,-1.85f,0);seat.transform.localScale=new Vector3(.62f,.09f,.34f);seat.GetComponent<Renderer>().sharedMaterial=EstateMaterial(wood,2);
-            seat.GetComponent<Collider>().enabled=false;
+            seat.GetComponent<Collider>().enabled=true;
             // Small readable, physically approachable observation marker beside the playground.
             AdventureTarget("Zegar przy placu","estate-clock","Zegar przy placu zabaw. Porównaj z zegarem monitoringu.",
                 new Vector3(1.8f,1.07f,-34.9f),new Vector3(.32f,.32f,.14f),new Color(.78f,.69f,.48f));
             EstateSign("19:10",new Vector3(1.8f,1.07f,-34.99f),.08f);
             // Familiar Polish clothes-beating frame, now a physical landmark for Kluska's scent clue.
             var rack=new GameObject("Osiedle / trzepak");rack.transform.SetParent(_adventureRoot.transform,false);rack.transform.localPosition=new Vector3(-6.3f,0,-22.5f);
-            for(int side=-1;side<=1;side+=2)EstatePipe(rack.transform,"Trzepak / słup",new Vector3(side*1.1f,0,0),new Vector3(side*1.1f,2.2f,0),.045f,metal);
+            for(int side=-1;side<=1;side+=2)EstatePipe(rack.transform,"Trzepak / słup",new Vector3(side*1.1f,0,0),new Vector3(side*1.1f,2.2f,0),.045f,metal,solid:true);
             EstatePipe(rack.transform,"Trzepak / górna poprzeczka",new Vector3(-1.1f,2.15f,0),new Vector3(1.1f,2.15f,0),.045f,paint);
-            EstatePipe(rack.transform,"Trzepak / dolna poprzeczka",new Vector3(-1.1f,1.10f,0),new Vector3(1.1f,1.10f,0),.038f,paint);
+            EstatePipe(rack.transform,"Trzepak / dolna poprzeczka",new Vector3(-1.1f,1.10f,0),new Vector3(1.1f,1.10f,0),.038f,paint,solid:true);
             void Place(string asset,Vector3 pos,float scale,float yaw)
             {
                 var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
                 var go=SpawnAdventureModel(prefab,_adventureRoot.transform,asset,scale);
-                go.transform.localPosition=pos;go.transform.localRotation=Quaternion.Euler(0,yaw,0);
+                go.transform.localPosition=pos;go.transform.localRotation=Quaternion.Euler(0,yaw,0);AddModeledObstacle(go);
             }
             Place("ParkBench",new Vector3(5.8f,0,-34.0f),.85f,90);
             Place("ParkBench",new Vector3(-6.8f,0,-30.5f),.85f,90);
@@ -869,16 +869,16 @@ namespace Lobo.UnityRuntime
             var bench=LoadAdventureCharacter("ParkBench");
             if(bench!=null)for(int side=-1;side<=1;side+=2){
                 var go=SpawnAdventureModel(bench,_adventureRoot.transform,"Bulwar Ikara / ławka",.85f);
-                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,side*90,0);
+                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,side*90,0);AddModeledObstacle(go);
             }
             var lamp=LoadAdventureCharacter("Lamp");
             if(lamp!=null)for(int i=0;i<3;i++){
                 var go=SpawnAdventureModel(lamp,_adventureRoot.transform,"Bulwar Ikara / latarnia",4.1f);
-                go.transform.localPosition=new Vector3(i%2==0?4:-4,0,-43-i*11);
+                go.transform.localPosition=new Vector3(i%2==0?4:-4,0,-43-i*11);AddLampObstacle(go);
                 // Light supplied by the distance-managed Ikara lamp pool.
             }
             var trash=LoadAdventureCharacter("TrashBin");
-            if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);}
+            if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);AddModeledObstacle(bin);}
             if((_adventureProgress.neighborhoodDiscoveries&32)==0)
                 AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
             BuildIkarLife();

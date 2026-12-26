@@ -58,14 +58,33 @@ test('Adventure: previews remain manually readable when Polish audio is disabled
   assert.match(journal,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMoralLine:""\)/);
   assert.doesNotMatch(journal,/moral\.SetEnabled\(NarrationAllowed\(\)\)/);
 });
-test('resident slots prefer Polish offline voices and preserve pitch with one voice',()=>{
- const other={...local,name:'Drugi'};
- const f=fixture([remote,local,english,other]);
- f.window.loboSpeakPolish('Bombel',1,.93,true,false,1,.83);
- assert.equal(f.spoken[0].voice,other);
- assert.equal(f.spoken[0].pitch,.83);
- f.synth.voices=[remote,local];
- f.window.loboSpeakPolish('Michał',1,1.07,false,false,3,.96);
- assert.equal(f.spoken[1].voice,local);
- assert.equal(f.spoken[1].pitch,.96);
+
+// The production Adventure must never substitute local device speech for a missing recording.
+test('Adventure dialogue uses prepared recordings rather than resident device speech',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboNightView.cs',import.meta.url),'utf8');
+ assert.match(src,/bool adventure=_adventureActive\|\|\(_screen\?\.StartsWith\("adventure",StringComparison\.Ordinal\)\?\?false\)/);
+ assert.match(src,/recordedOnly\|=adventure;/);
+ assert.match(src,/recordedOnly\?2:/);
+ assert.match(src,/LoboDeviceVoice\(line,_narrationVolume,_settings\.speechRate,recordedOnly\?2:/);
+ assert.doesNotMatch(src,/DialogueVoice|voiceSlot|profile\.pitch/);
+ assert.doesNotMatch(source,/voiceSlot|item\.slot|item\.pitch/);
+ const estate=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs',import.meta.url),'utf8');
+ assert.match(estate,/NightVoice\(line,recordedOnly\)/);
+ assert.match(estate,/NightVoice\(response,recordedOnly\)/);
+ const f=fixture([local]);
+ f.window.loboSpeakPolish('Brak nagrania w Adventure',1,1,false,true);
+ assert.equal(f.spoken.length,0);
+});
+
+test('ambient Adventure dialogue uses the two-argument recorded-only voice bridge',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const ambient=social.slice(social.indexOf('private void ShowAmbientLine('),social.indexOf('private void EnsureKluskaBark('));
+ assert.match(ambient,/NightVoice\(line,true\);/);
+ assert.equal((ambient.match(/NightVoice\(/g)||[]).length,1);
+});
+
+test('all Adventure social speech stays on the recorded-only bridge including mailboxes',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ assert.match(social,/if\(!_settings.subtitlesOnly\)NightVoice\(line,true\);/);
+ assert.doesNotMatch(social,/NightVoice\([^;\n]*,[^;\n]*,[^;\n]*\)/);
 });

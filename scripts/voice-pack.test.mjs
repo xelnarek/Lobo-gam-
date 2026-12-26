@@ -27,14 +27,18 @@ test('all indexed Adventure voice files are local, exact content-addressed OGGs 
  assert.ok(index['Wrocław: człowiek wybiera tramwaj, a tramwaj wybiera człowieka.']);
 });
 
-const packedFiles=readdirSync(bundle).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
+const packedFiles=readdirSync(bundle).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n)).sort();
+function readPacked(){
+ const result=Object.create(null);
+ for(const name of packedFiles){const part=JSON.parse(readFileSync(new URL(name,bundle),'utf8'));for(const [line,clip] of Object.entries(part)){assert.ok(!Object.hasOwn(result,line),'Duplicate packed line: '+line);result[line]=clip;}}
+ return result;
+}
 test('new AI voice lines are bundled with content hashes, no extra WebGL data or duplicates',()=>{
- assert.equal(packedFiles.length,1);
- const data=readFileSync(new URL(packedFiles[0],bundle));
- assert.ok(data.length<4*1024*1024);assert.ok(createHash('sha256').update(data).digest('hex').startsWith(packedFiles[0].match(/pack-([a-f0-9]{12})/)[1]));
- const pack=JSON.parse(data),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ assert.ok(packedFiles.length>=1&&packedFiles.length<=2);
+ for(const name of packedFiles){const data=readFileSync(new URL(name,bundle));assert.ok(data.length<4*1024*1024);assert.ok(createHash('sha256').update(data).digest('hex').startsWith(name.match(/pack-([a-f0-9]{12})/)[1]));}
+ const pack=readPacked(),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
- assert.equal(credits.pack,packedFiles[0]);assert.equal(credits.generator,'AI Voice Generator');assert.equal(Object.keys(pack).length,credits.clips.length);
+ assert.deepEqual((credits.packs??[credits.pack]).sort(),packedFiles);assert.equal(credits.generator,'AI Voice Generator');assert.equal(Object.keys(pack).length,credits.clips.length);
  for(const c of credits.clips){assert.ok(!Object.hasOwn(index,c.line));const ogg=Buffer.from(pack[c.line],'base64');assert.equal(ogg.subarray(0,4).toString(),'OggS');assert.equal(createHash('sha256').update(ogg).digest('hex'),c.sha256)}
  assert.ok(Object.hasOwn(pack,'Bączek kręci się na placu przed kościołem.'));
  assert.ok(Object.hasOwn(pack,'Czerwony telefon został na klatce 7C.'));
@@ -51,7 +55,7 @@ test('packed dialogue fetch is version-pinned; previously recorded voice and mis
 });
 test('late packed voice does not play after cancellation',async()=>{
  let resolvePack;const f=fixture({loboAdventurePackedFile:packedFiles[0],fetch:()=>new Promise(r=>resolvePack=r)});
- const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));f.window.loboSpeakPolish(Object.keys(pack)[0],1,1,false);f.window.loboSpeakPolish('',1,1,false);
+ const pack=readPacked();f.window.loboSpeakPolish(Object.keys(pack)[0],1,1,false);f.window.loboSpeakPolish('',1,1,false);
  resolvePack({ok:true,json:async()=>pack});await new Promise(r=>setImmediate(r));assert.equal(f.played.length,0);assert.equal(f.spoken.length,0);
 });
 
@@ -91,9 +95,10 @@ test('ambient life rotates the actual resolved lines and preserves speaker pairi
 // Moving a single existing clip into the pack frees one archive entry for the original prologue without dropping audio.
 test('original dialogue is preserved byte for byte while adding a second video',()=>{
  const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
- const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ const pack=readPacked();
  assert.ok(!Object.hasOwn(index,'Gramy kolejny numer?'));
  assert.equal(createHash('sha256').update(Buffer.from(pack['Gramy kolejny numer?'],'base64')).digest('hex').slice(0,12),'b75bc8d574a2');
+ if(packedFiles.length===2){assert.ok(!Object.hasOwn(index,'Bombel, masz minutkę?'));assert.equal(createHash('sha256').update(Buffer.from(pack['Bombel, masz minutkę?'],'base64')).digest('hex'),'77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe');}
  assert.ok(Object.keys(index).length+Object.keys(pack).length>=230);
 });
 
@@ -103,7 +108,7 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
  const indexedCredits=JSON.parse(readFileSync(new URL('credits.json',bundle),'utf8'));
  const filmCredit=line=>credits.clips.find(x=>x.line===line)||indexedCredits.clips.find(x=>x.line===line);
- const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ const pack=readPacked();
  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
  const shell=runtime('LoboAdventure3D'),films=runtime('LoboAdventureFilmScenes'),home=runtime('LoboAdventureHome');
  const array=(s,n)=>s.match(new RegExp('\\b'+n+'\\s*=\\s*\\{([\\s\\S]*?)\\};'))[1];
@@ -111,23 +116,24 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  const ticks=(s,n)=>[...array(s,n).matchAll(/\d+(?:\.\d+)?f?/g)].map(m=>Number(m[0].replace('f','')));
  const homeLines=[...home.match(/private string HomeFinaleLine\([^]*?\n        private readonly float/)[0].matchAll(/"([^"\n]+)"/g)].map(m=>m[1]);
  const groups=[['reunion',lines(shell,'Reunion')],['home',homeLines],['garage',lines(films,'GarageFilmLines')],['witness',lines(films,'WitnessReels')],['bombel',lines(films,'BombelFilmLines')],['cinema',lines(films,'CinemaFilmLines')]];
- for(const [scene,dialogue] of groups)for(const line of dialogue){assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),scene+' missing voice: '+line);const c=filmCredit(line);assert.ok(c&&c.duration>0,'Missing measured duration: '+line);assert.ok(['AI Voice Generator','Piper TTS'].includes(c.generator),'Missing audio origin: '+line);}
+ for(const [scene,dialogue] of groups)for(const line of dialogue){assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),scene+' missing voice: '+line);const c=filmCredit(line);assert.ok(c&&c.duration>0,'Missing measured duration: '+line);assert.equal(c.generator,'AI Voice Generator','Film voice must be AI Voice Generator: '+line);}
  const check=(dialogue,timing)=>{assert.equal(timing.length,dialogue.length+1);for(let i=0;i<dialogue.length;i++){const c=filmCredit(dialogue[i]);assert.ok(timing[i+1]-timing[i]>=c.duration+.25,'Audio cut off: '+c.line)}};
  check(groups[0][1],ticks(shell,'ReunionFilmTimes'));check(groups[2][1],ticks(films,'GarageFilmTimes'));check(groups[4][1],ticks(films,'BombelFilmTimes'));check(groups[5][1],ticks(films,'CinemaFilmTimes'));
  const witnessTimes=[...array(films,'WitnessFilmTimes').matchAll(/new\[\]\{([^}]+)\}/g)].map(m=>[...m[1].matchAll(/\d+(?:\.\d+)?f?/g)].map(x=>Number(x[0].replace('f',''))));assert.equal(witnessTimes.length,3);for(let i=0;i<3;i++)check(groups[3][1].slice(3*i,3*i+3),witnessTimes[i]);
  const homeTimes=ticks(home,'HomeFinaleVoiceDurations');const max=(xs)=>Math.max(...xs.map(line=>filmCredit(line).duration));const homeBeats=[[homeLines[0]],[homeLines[1]],homeLines.slice(2,5),[homeLines[5]],homeLines.slice(6)];for(let i=0;i<5;i++)assert.ok(homeTimes[i]+.85>=max(homeBeats[i])+.25,'Home beat can truncate speech');
- const filmKeys=new Set(groups.flatMap(g=>g[1]));const added=credits.clips.filter(c=>c.generator==='Piper TTS'&&filmKeys.has(c.line));assert.equal(added.length,13);assert.ok(added.every(c=>/^pl_PL-(gosia|darkman|mc_speech)-medium$/.test(c.model)&&c.license==='CC0'));
- assert.equal([...credits.clips,...indexedCredits.clips].filter(c=>c.generator==='AI Voice Generator'&&filmKeys.has(c.line)).length,25);
- assert.ok(groups[4][1].every(line=>filmCredit(line).generator==='AI Voice Generator'));
- assert.equal(filmCredit(groups[4][1][0]).voice,'normal');assert.equal(filmCredit(groups[4][1][1]).voice,'clear');assert.equal(filmCredit(groups[4][1][2]).voice,'normal');
- assert.equal(Object.keys(index).length+Object.keys(pack).length,291);
+ const filmKeys=new Set(groups.flatMap(g=>g[1]));
+ assert.ok([...filmKeys].every(line=>filmCredit(line)?.generator==='AI Voice Generator'));
+ assert.equal(groups[4][1].length,6);
+ groups[4][1].forEach((line,i)=>assert.equal(filmCredit(line).voice,i%2===0?'clear':'normal'));
+ assert.ok(Object.keys(index).length+Object.keys(pack).length >=301,'Preserve 291 recordings and add five distinct Bombel and five Ranch keys');
+
 });
 
 
 // Additional previously unvoiced investigation and ambient dialogue, exact runtime keys.
 test('key investigation responses and resident exchanges use local recordings',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
- const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ const pack=readPacked();
  const expected=[{"line":"Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.","source":"LoboAdventureEstate.cs","speaker":"Pan Wiesiek, dozorca"},{"line":"Sąsiad: parter to plus, piąte piętro to minus. W windzie mówię tylko co trzeci wyraz, bo ściany mają Bluetooth. Zrozumie mnie pani za siedem remontów.","source":"LoboEstateScenery.cs","speaker":"Sąsiad z góry"},{"line":"Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.","source":"LoboEstateScenery.cs","speaker":"Michał"},{"line":"Cały blok odzyskał godzinę. Piotr wrócił do domu.","source":"LoboAdventureFinale.cs","speaker":"narrator"},{"line":"W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Mechanizm działa. W urzędzie zażądaj zwrotu.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Zenek: kluczyk wypadł mi na północnym skraju parku, na wschód od alei.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Nagranie pokazuje 19:15. Przywróć faktyczną godzinę przejścia Piotra.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Urząd naliczył odsetki od spóźnienia. Odejmij błąd kamery.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Zegar wskazuje szafkę Zenka na zachodzie, przy garażach.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Zegar działa. Michał daje gwarancję do wczoraj.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Pani Halino, chleb mam krojony.","source":"LoboAdventureSocialLife.cs","speaker":"Pani Bułeczka"},{"line":"To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.","source":"LoboAdventureSocialLife.cs","speaker":"Pani Halina"},{"line":"Kto zabrał ostatni koszyk?","source":"LoboAdventureSocialLife.cs","speaker":"Pani Bułeczka"},{"line":"Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.","source":"LoboAdventureSocialLife.cs","speaker":"Pan Wiesiek, dozorca"},{"line":"Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zdzisiu, co ci różdżka pokazuje?","source":"LoboAdventureSocialLife.cs","speaker":"Bombel"},{"line":"Pół litra czystej. Albo ci rura w kieszeni pękła.","source":"LoboAdventureSocialLife.cs","speaker":"Dziadek Zdzisław"}];
  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');const resources=rules.match(/public static string AdventureNarrationResource\([^]*?\n        };\n/)[0];for(const row of expected)assert.ok(!resources.includes('\"'+row.line+'\"=>'), 'Already has Unity Resources recording: '+row.line);
  for(const row of expected){const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+row.source,import.meta.url),'utf8');assert.ok(src.includes(row.line),'Stale runtime key: '+row.line);assert.ok(Object.hasOwn(pack,row.line),'Unrecorded: '+row.line);const c=credits.clips.find(x=>x.line===row.line);assert.equal(c?.generator,'Piper TTS');assert.equal(c?.speaker,row.speaker);assert.ok(c?.duration>0);}
@@ -150,4 +156,33 @@ test('cellar opening and complete first answer are AI Voice Generator recordings
  const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,2);
  assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
  assert.equal([...scenery.matchAll(/recordedOnly:true/g)].length,3);
+});
+
+test('two pinned dialogue packs remain independently available when one request fails',async()=>{
+ const names=['adventure-voice-pack-111111111111.json','adventure-voice-pack-222222222222.json'];
+ const real=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ const keys=Object.keys(real).slice(0,2);const seen=[];
+ const f=fixture({loboAdventurePackedFiles:names,fetch:async url=>{
+   seen.push(url);const n=names.findIndex(x=>url.includes(x));return {ok:true,json:async()=>({[keys[n]]:real[keys[n]]})};
+ }});
+ await new Promise(r=>setImmediate(r));
+ f.window.loboSpeakPolish(keys[0],1,1,false,true);
+ f.window.loboSpeakPolish(keys[1],1,1,false,true);
+ assert.equal(f.played.length,2);
+ assert.deepEqual(seen,names.map(n=>'Build/'+n+'?v='+'a'.repeat(40)));
+ const partial=fixture({loboAdventurePackedFiles:names,fetch:async url=>url.includes(names[0])?{ok:true,json:async()=>({[keys[0]]:real[keys[0]]})}:{ok:false}});
+ await new Promise(r=>setImmediate(r));partial.window.loboSpeakPolish(keys[0],1,1,false,true);
+ assert.equal(partial.played.length,1);assert.equal(partial.spoken.length,0);
+});
+
+// The new Ranch scene must not use a device voice or guessed timing.
+test('Rafał cinematic has five exact AI recordings and timing fits every line',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanch.cs',import.meta.url),'utf8');
+ const lines=Array.from(src.match(/RanchLines\s*=\s*\{([\s\S]*?)\};/)[1].matchAll(/"([^"\n]+)"/g),m=>m[1]);
+ const times=Array.from(src.match(/RanchFilmTimes\s*=\s*\{([\s\S]*?)\};/)[1].matchAll(/([\d.]+)f/g),m=>Number(m[1]));
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const pack=readPacked();
+ assert.equal(lines.length,5);assert.equal(times.length,6);
+ for(let i=0;i<lines.length;i++){const c=credits.clips.find(x=>x.line===lines[i]);assert.ok(c&&pack[lines[i]]);assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,i%2===0?'deep':'clear');assert.ok(times[i+1]-times[i]>=c.duration+.25);}
+ assert.match(src,/NightVoice\(RanchLines\[beat\],true\)/);
 });

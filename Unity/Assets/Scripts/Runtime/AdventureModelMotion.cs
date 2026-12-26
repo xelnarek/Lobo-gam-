@@ -29,7 +29,7 @@ namespace Lobo.UnityRuntime
             var detail=Instantiate(face,_head,false);
             _portrait=detail.GetComponentInChildren<SkinnedMeshRenderer>(true);
             var mesh=_portrait!=null?_portrait.sharedMesh:null;
-            if(mesh==null||mesh.blendShapeCount!=2)return;
+            if(mesh==null||mesh.blendShapeCount!=2){Destroy(detail.gameObject);_portrait=null;return;}
             _blink=mesh.GetBlendShapeIndex("Blink");
             _speech=mesh.GetBlendShapeIndex("Speech");
             // Some glTF importers retain only the morph indices.
@@ -55,7 +55,7 @@ namespace Lobo.UnityRuntime
         }
 
         private Transform _filmLookTarget;
-        private Vector3 _filmLookPoint;
+        private Vector3 _filmLookPoint,_filmLookOffset;
         private float _filmLookTargetWeight,_filmLookWeight;
         private bool _filmLookPointValid;
         private Quaternion _beforeLean;
@@ -95,11 +95,13 @@ namespace Lobo.UnityRuntime
 
         // Film doubles keep their body animation; only the head receives a small,
         // eased gaze correction so dialogue feels directed rather than mannequin-still.
-        public void FilmLookAt(Transform target,float weight=.56f)
+        public void FilmLookAt(Transform target,float weight=.56f,Vector3? offset=null)
         {
-            var partner=target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
+            // Explicit world offsets from authored shots win; otherwise use the actual partner head.
+            var partner=!offset.HasValue&&target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
             _filmLookTarget=partner==null?target:partner._head!=null?partner._head:
                 partner._dogHead!=null?partner._dogHead:target;
+            _filmLookOffset=offset??Vector3.zero;
             _filmLookPointValid=false;
             _filmLookTargetWeight=target!=null?Mathf.Clamp01(weight):0f;
         }
@@ -856,7 +858,7 @@ namespace Lobo.UnityRuntime
             var pivot=_head!=null?_head:_dogHead;
             float desiredYaw=0,desiredPitch=0;
             if(pivot!=null&&filmWeightTarget>0){
-                var point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
+                var point=_filmLookTarget!=null?_filmLookTarget.position+_filmLookOffset:_filmLookPoint;
                 Vector3 local=transform.InverseTransformDirection((point-pivot.position).normalized);
                 if(local.z>-.7f){
                     desiredYaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-36,36)*_filmLookWeight;
