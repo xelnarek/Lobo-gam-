@@ -19,6 +19,41 @@ namespace Lobo.UnityRuntime
         private float _eyeDrift,_lastYaw,_turnWeight,_speechWeight,_gaze,_nextLook;
         private bool _hasYaw,_lookApplied;
         private Quaternion _beforeLook;
+        private SkinnedMeshRenderer _portrait;
+        private int _blink=-1,_speech=-1;
+        private float _nextBlink,_filmYaw,_filmPitch;
+        public void Acknowledge()=>_gestureStart=Time.unscaledTime;
+
+        private void AttachPortrait(Transform face)
+        {
+            var detail=Instantiate(face,_head,false);
+            _portrait=detail.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var mesh=_portrait!=null?_portrait.sharedMesh:null;
+            if(mesh==null||mesh.blendShapeCount!=2)return;
+            _blink=mesh.GetBlendShapeIndex("Blink");
+            _speech=mesh.GetBlendShapeIndex("Speech");
+            // Some glTF importers retain only the morph indices.
+            if(_blink<0)_blink=_speech==0?1:0;
+            if(_speech<0)_speech=1-_blink;
+            _nextBlink=Time.unscaledTime+2.6f+Mathf.Sin(_phase);
+        }
+
+        private void AnimatePortrait(float now)
+        {
+            if(_portrait==null||_blink<0||!_portrait.isVisible)return;
+            float t=now-_nextBlink;
+            if(t>=0){
+                float closure=t<.065f?t/.065f:1-(t-.065f)/.115f;
+                _portrait.SetBlendShapeWeight(_blink,100*Mathf.SmoothStep(0,1,closure));
+                if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
+            }
+            if(_speechWeight>0||_portrait.GetBlendShapeWeight(_speech)>0){
+                float phase=now*23+_phase;
+                float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
+                _portrait.SetBlendShapeWeight(_speech,92*_speechWeight*syllable);
+            }
+        }
+
         private Transform _filmLookTarget;
         private Vector3 _filmLookPoint;
         private float _filmLookTargetWeight,_filmLookWeight;
@@ -30,6 +65,7 @@ namespace Lobo.UnityRuntime
         private float _sniffWeight,_restWeight;
         private Transform _footingModel;
         private Renderer _footingRenderer;
+        public bool OffscreenResident => !_alwaysFooting && _footingRenderer!=null && !_footingRenderer.isVisible;
         private Vector3 _footingRestPosition;
         private string _footingAsset;
         private float _footingHeight,_restGap,_terrainOffset,_nextTerrainProbe;
@@ -47,6 +83,7 @@ namespace Lobo.UnityRuntime
         }
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
+            RestoreShowingArm();
             if(_lookApplied&&_head!=null)_head.localRotation=_beforeLook;
             _lookApplied=false;
             if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
@@ -60,7 +97,9 @@ namespace Lobo.UnityRuntime
         // eased gaze correction so dialogue feels directed rather than mannequin-still.
         public void FilmLookAt(Transform target,float weight=.56f)
         {
-            _filmLookTarget=target;
+            var partner=target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
+            _filmLookTarget=partner==null?target:partner._head!=null?partner._head:
+                partner._dogHead!=null?partner._dogHead:target;
             _filmLookPointValid=false;
             _filmLookTargetWeight=target!=null?Mathf.Clamp01(weight):0f;
         }
@@ -93,7 +132,7 @@ namespace Lobo.UnityRuntime
             else if(_gaitState=="run"&&_stride<runAt-.35f)_gaitState="walk";
             else if(_gaitState=="walk"&&_stride>runAt)_gaitState="run";
             string gait=_gaitState;
-            Locomotion(gait);
+            Play(gait,true);
             if(gait=="idle"||_current==null)return;
             float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
             float speed=Mathf.Clamp(_stride/reference,dog ? .48f : .28f,1.48f);
@@ -147,7 +186,7 @@ namespace Lobo.UnityRuntime
             if(motion._head!=null){
                 motion._headRest=motion._head.localRotation;
                 var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
-                if(face!=null&&!civilianVariant)Instantiate(face,motion._head,false);
+                if(face!=null&&!civilianVariant)motion.AttachPortrait(face);
             }
             if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
@@ -161,10 +200,12 @@ namespace Lobo.UnityRuntime
             } else if (resource == "AdventureCC0/Kluska") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
+                motion.WearDetail(motion._dogHead,"KluskaEyes");
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
                        resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
                 motion.AddResidentAccessories(model, resource);
+                if(!civilianVariant&&resource=="AdventureCC0/Piotr")motion.WearDetail(motion._chest,"PiotrChain");
             }
             if(motion._grip!=null&&!civilianVariant)motion.AddShoppingBag();
             return motion;
@@ -217,7 +258,7 @@ namespace Lobo.UnityRuntime
         }
         private void ApplyFooting(){
             if(_footingModel==null)return;
-            if(!_alwaysFooting&&_footingRenderer!=null&&!_footingRenderer.isVisible)return;
+            if(OffscreenResident)return;
             ProbeFootingTerrain();
             double time=_play.IsValid()?_play.GetTime():_legacy!=null&&_current!=null&&_legacy[_current.name]!=null?_legacy[_current.name].time:0;
             float gap=LoboAdventureFooting.Sample(_contactCurve,ClipPhase(_current,time,_loop));
@@ -244,6 +285,7 @@ namespace Lobo.UnityRuntime
             var materials=new Dictionary<Material,Material>();
             Material fallback=null;
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                if(renderer==_portrait)continue;
                 var slots=renderer.sharedMaterials;
                 for(int i=0;i<slots.Length;i++){
                     var original=slots[i];
@@ -302,10 +344,15 @@ namespace Lobo.UnityRuntime
             return go;
         }
 
+        private void WearDetail(Transform joint,string part){
+            if(joint==null)return;
+            Transform detail=FilmPart("CastDetails",part);
+            if(detail!=null)Instantiate(detail,joint,false);
+        }
+
         private void AddJoannaAccessories(GameObject model)
         {
-            var scarfMat = MakeAccessoryMaterial("scarf", new Color(0.72f, 0.16f, 0.14f), 0f, 0.12f);
-            var hatMat = MakeAccessoryMaterial("beret", new Color(0.18f, 0.13f, 0.10f), 0f, 0.18f);
+            WearDetail(_chest,"AsiaCowl");
             var leather = MakeAccessoryMaterial("satchel", new Color(0.32f, 0.18f, 0.09f), 0.05f, 0.32f);
             var brass = MakeAccessoryMaterial("brass", new Color(0.84f, 0.62f, 0.22f), 0.78f, 0.65f);
             var torchMetal = MakeAccessoryMaterial("torch", new Color(0.12f, 0.14f, 0.16f), 0.72f, 0.45f);
@@ -313,21 +360,6 @@ namespace Lobo.UnityRuntime
             torchLens.EnableKeyword("_EMISSION");
             torchLens.SetColor("_EmissionColor", new Color(1f, 0.86f, 0.55f) * 1.4f);
 
-            // Warm crimson detective scarf wrapped around neck/shoulders
-            Transform neck = FindBone(model.transform, "Neck") ?? FindBone(model.transform, "Spine02");
-            if (neck != null)
-            {
-                AccPart(neck, "Joanna / szalik obręcz", PrimitiveType.Cylinder, new Vector3(0, 0.01f, 0), new Vector3(0.18f, 0.045f, 0.18f), scarfMat);
-                AccPart(neck, "Joanna / szalik koniec L", PrimitiveType.Cube, new Vector3(-0.05f, -0.14f, 0.10f), new Vector3(0.055f, 0.22f, 0.025f), scarfMat, new Vector3(12, 0, 8));
-                AccPart(neck, "Joanna / szalik koniec P", PrimitiveType.Cube, new Vector3(0.05f, -0.10f, 0.10f), new Vector3(0.05f, 0.15f, 0.025f), scarfMat, new Vector3(8, 0, -6));
-            }
-            // Stylish tilted detective beret
-            Transform head = FindBone(model.transform, "Head");
-            if (head != null)
-            {
-                AccPart(head, "Joanna / beret detektywki", PrimitiveType.Sphere, new Vector3(0.02f, 0.15f, -0.01f), new Vector3(0.24f, 0.08f, 0.24f), hatMat, new Vector3(6, 0, -14));
-                AccPart(head, "Joanna / przypinka beretu", PrimitiveType.Sphere, new Vector3(0.08f, 0.16f, 0.08f), new Vector3(0.032f, 0.032f, 0.02f), brass);
-            }
             // Crossbody leather satchel on hip
             Transform hips = FindBone(model.transform, "Hips") ?? FindBone(model.transform, "Spine");
             if (hips != null)
@@ -342,6 +374,42 @@ namespace Lobo.UnityRuntime
                 AccPart(rHand, "Joanna / latarka", PrimitiveType.Cylinder, new Vector3(0, 0.05f, 0.04f), new Vector3(0.042f, 0.095f, 0.042f), torchMetal, new Vector3(90, 0, 0));
                 AccPart(rHand, "Joanna / soczewka", PrimitiveType.Sphere, new Vector3(0, 0.05f, 0.14f), new Vector3(0.046f, 0.046f, 0.025f), torchLens);
             }
+        }
+
+        public void DressResident(string id)
+        {
+            if(_head==null)return;
+            // Parts follow the existing head joint. Dimensions are in metres.
+            if(id=="estate-park-mirek"||id=="estate-park-ada"){
+                var band=MakeAccessoryMaterial("słuchawki",new Color(.045f,.058f,.082f));
+                var trim=MakeAccessoryMaterial("muszle",id=="estate-park-ada"?new Color(.83f,.34f,.18f):new Color(.09f,.48f,.5f));
+                for(int side=-1;side<=1;side+=2){
+                    AccPart(_head,"Słuchawki / ramię",PrimitiveType.Capsule,new Vector3(side*.096f,.106f,0),new Vector3(.016f,.062f,.027f),band,new Vector3(0,0,side*10));
+                    AccPart(_head,"Słuchawki / poduszka",PrimitiveType.Sphere,new Vector3(side*.103f,.055f,0),new Vector3(.054f,.09f,.077f),band);
+                    AccPart(_head,"Słuchawki / emalia",PrimitiveType.Sphere,new Vector3(side*.126f,.055f,0),new Vector3(.018f,.062f,.054f),trim);
+                }
+                AccPart(_head,"Słuchawki / pałąk",PrimitiveType.Sphere,new Vector3(0,.162f,0),new Vector3(.189f,.028f,.034f),band);
+                return;
+            }
+            Color cloth;
+            switch(id){
+                case "estate-courier":cloth=new Color(.12f,.29f,.58f);break;
+                case "estate-park-waldek":cloth=new Color(.5f,.14f,.09f);break;
+                case "estate-marek15":cloth=new Color(.24f,.27f,.15f);break;
+                case "estate-zdzislaw":cloth=new Color(.34f,.22f,.13f);break;
+                case "estate-park-leon":cloth=new Color(.16f,.12f,.19f);break;
+                default:return;
+            }
+            var crown=MakeAccessoryMaterial("wełna",cloth);
+            var brim=MakeAccessoryMaterial("lamówka",Color.Lerp(cloth,Color.black,.35f));
+            bool flat=id=="estate-zdzislaw"||id=="estate-park-leon";
+            AccPart(_head,"Czapka / otok",PrimitiveType.Cylinder,new Vector3(0,.109f,0),new Vector3(.217f,.014f,.222f),brim);
+            AccPart(_head,"Czapka / korona",PrimitiveType.Sphere,new Vector3(flat?.014f:0,.14f,0),
+                flat?new Vector3(.248f,.077f,.237f):new Vector3(.222f,.135f,.23f),crown,new Vector3(0,0,flat?-9:0));
+            if(id=="estate-courier"||flat)
+                AccPart(_head,"Czapka / daszek",PrimitiveType.Sphere,new Vector3(0,.108f,.094f),new Vector3(.18f,.015f,flat?.105f:.173f),brim,new Vector3(6,0,0));
+            if(id=="estate-marek15")
+                AccPart(_head,"Czapka / pompon",PrimitiveType.Sphere,new Vector3(0,.215f,0),Vector3.one*.047f,brim);
         }
 
         private void AddResidentAccessories(GameObject model, string resource)
@@ -545,6 +613,7 @@ namespace Lobo.UnityRuntime
         public void Locomotion(string id)
         {
             if(Time.unscaledTime<_oneShotUntil)return;
+            if(id=="idle"){_stride=_leanPitch=0;_gaitState="idle";}
             Play(id,true);
         }
         public void OneShot(string id,float seconds)
@@ -640,12 +709,62 @@ namespace Lobo.UnityRuntime
             _mixer.SetInputWeight(_activeSlot,0f);
             _blendStart=Time.unscaledTime;
         }
+        // A separate target avoids parenting an IK objective to the moving hand.
+        private Transform _shownProp;
+        private float _showStart,_showLength;
+        private bool _phonePose;
+        private Quaternion _beforeUpper,_beforeLower;
+        private bool _showApplied;
+
+        public void PresentToNeighbour(Transform prop,float seconds,bool phone)
+        {
+            if(prop==null||_reachTarget!=null)return;
+            _reachUpper=_rightArm!=null?_rightArm:FindBone(transform,"UpperArm.R");
+            _reachLower=_rightFore!=null?_rightFore:FindBone(transform,"LowerArm.R");
+            _reachHand=FindBone(transform,"RightHand")??FindBone(transform,"Wrist.R")??FindBone(transform,"MiddleHand.R");
+            if(_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            _shownProp=prop;_phonePose=phone;
+            _showStart=Time.unscaledTime;_showLength=Mathf.Max(1,seconds);
+            prop.gameObject.SetActive(true);
+        }
+
+        public void FinishExchange()
+        {
+            if(_shownProp!=null)_shownProp.gameObject.SetActive(false);
+            _shownProp=null;_talkUntil=0;
+            FilmLookRelease();
+        }
+
+        private void RestoreShowingArm()
+        {
+            if(!_showApplied)return;
+            if(_reachUpper!=null)_reachUpper.localRotation=_beforeUpper;
+            if(_reachLower!=null)_reachLower.localRotation=_beforeLower;
+            _showApplied=false;
+        }
+
+        private void ShowNeighbourProp()
+        {
+            float t=Time.unscaledTime-_showStart;
+            if(t>=_showLength){_shownProp.gameObject.SetActive(false);_shownProp=null;return;}
+            float amount=Mathf.SmoothStep(0,1,Mathf.Min(t,_showLength-t)/.52f);
+            float turn=Mathf.SmoothStep(0,1,(t-.72f)/.65f);
+            var point=_reachUpper.position+transform.forward*(_phonePose?.30f:.43f)
+                +transform.right*Mathf.Lerp(-.09f,.04f,turn)
+                +Vector3.up*((_phonePose?-.075f:-.23f)+.024f*Mathf.Sin(4*t));
+            _beforeUpper=_reachUpper.localRotation;_beforeLower=_reachLower.localRotation;_showApplied=true;
+            SolveArm(point,amount);
+            _shownProp.SetPositionAndRotation(_reachHand.position+transform.forward*.048f+Vector3.up*.053f,
+                transform.rotation*Quaternion.Euler(_phonePose?16:6,Mathf.Lerp(-145,-15,turn),6*Mathf.Sin(3*t)));
+        }
+
         // Only used on isolated film doubles. The animator continues to drive the torso.
         private Transform _reachUpper,_reachLower,_reachHand,_reachTarget;
         private float _reachWeight;private bool _reachReleasing;
         private Vector3 _graspOffset;
         public void FilmGrip(Transform prop, Vector3 offset, bool mechanic)
         {
+            RestoreShowingArm();
             if(_bagHandle!=null)_bagHandle.gameObject.SetActive(false);
             _reachTarget=prop;_graspOffset=offset;_reachReleasing=false;
             _reachUpper=FindBone(transform,mechanic?"UpperArm.R":"RightArm");
@@ -660,8 +779,13 @@ namespace Lobo.UnityRuntime
             if(!_reachTarget.gameObject.activeInHierarchy){_reachWeight=0f;return;}
             _reachWeight=Mathf.MoveTowards(_reachWeight,_reachReleasing?0f:1f,Mathf.Min(.08f,Time.unscaledDeltaTime)*5f);
             if(_reachReleasing&&_reachWeight<=.001f){_reachTarget=null;return;}
+            SolveArm(_reachTarget.TransformPoint(_graspOffset),_reachWeight);
+        }
+
+        private void SolveArm(Vector3 point,float weight)
+        {
             var shoulder=_reachUpper.position;
-            var delta=_reachTarget.TransformPoint(_graspOffset)-shoulder;
+            var delta=point-shoulder;
             float a=Vector3.Distance(shoulder,_reachLower.position),b=Vector3.Distance(_reachLower.position,_reachHand.position);
             if(a<.01f||b<.01f||delta.sqrMagnitude<.0001f)return;
             float d=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
@@ -670,9 +794,9 @@ namespace Lobo.UnityRuntime
             var pole=Vector3.ProjectOnPlane(transform.right*.64f-Vector3.up,axis).normalized;
             var elbow=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
             var upper=_reachUpper.rotation;
-            _reachUpper.rotation=Quaternion.Slerp(upper,Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*upper,_reachWeight);
+            _reachUpper.rotation=Quaternion.Slerp(upper,Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*upper,weight);
             var lower=_reachLower.rotation;var targetHand=shoulder+axis*d;
-            _reachLower.rotation=Quaternion.Slerp(lower,Quaternion.FromToRotation(_reachHand.position-_reachLower.position,targetHand-_reachLower.position)*lower,_reachWeight);
+            _reachLower.rotation=Quaternion.Slerp(lower,Quaternion.FromToRotation(_reachHand.position-_reachLower.position,targetHand-_reachLower.position)*lower,weight);
         }
 
         private void LateUpdate()
@@ -684,6 +808,10 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(_activeSlot,alpha);
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
+            }
+            if(OffscreenResident && _reachTarget==null && _bagHandle==null && !_armOverride && _filmLookWeight<=.002f){
+                _hasYaw=false;_turnWeight=0f;
+                return;
             }
             ApplyFooting();
             if(_bagHandle!=null&&_grip!=null){
@@ -713,6 +841,7 @@ namespace Lobo.UnityRuntime
                 _turnWeight=Mathf.Lerp(_turnWeight,target,1-Mathf.Exp(-8*dt));
                 float now=Time.unscaledTime;
                 _speechWeight=Mathf.MoveTowards(_speechWeight,now<_talkUntil?1:0,dt*6);
+                AnimatePortrait(now);
                 if(now>=_nextLook){
                     _nextLook=now+2.6f+1.25f*Mathf.Sin(now+_phase);
                     _gaze=6f*Mathf.Sin(_phase+now*1.7f);
@@ -723,6 +852,24 @@ namespace Lobo.UnityRuntime
             float filmDt=Mathf.Min(.08f,Time.unscaledDeltaTime);
             float filmWeightTarget=(_filmLookTarget!=null||_filmLookPointValid)?_filmLookTargetWeight:0f;
             _filmLookWeight=Mathf.MoveTowards(_filmLookWeight,filmWeightTarget,filmDt*3.6f);
+            // Dampen the actual angles, including changes between two live targets.
+            var pivot=_head!=null?_head:_dogHead;
+            float desiredYaw=0,desiredPitch=0;
+            if(pivot!=null&&filmWeightTarget>0){
+                var point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
+                Vector3 local=transform.InverseTransformDirection((point-pivot.position).normalized);
+                if(local.z>-.7f){
+                    desiredYaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-36,36)*_filmLookWeight;
+                    desiredPitch=Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y,-1,1))*Mathf.Rad2Deg,-23,23)*_filmLookWeight;
+                }
+            }
+            float settle=1-Mathf.Exp(-9*filmDt);
+            _filmYaw=Mathf.Lerp(_filmYaw,desiredYaw,settle);
+            _filmPitch=Mathf.Lerp(_filmPitch,desiredPitch,settle);
+            if(_dogHead!=null&&Mathf.Abs(_filmPitch)+Mathf.Abs(_filmYaw)>.01f){
+                if(!_nodding){_beforeNod=_dogHead.localRotation;_nodding=true;}
+                _dogHead.rotation=Quaternion.AngleAxis(_filmYaw,Vector3.up)*Quaternion.AngleAxis(_filmPitch,transform.right)*_dogHead.rotation;
+            }
             if(_idlePose && _head!=null && _chest!=null){
                 float phase=Time.unscaledTime+_phase;
                 float breath=Mathf.Sin(phase*1.72f);
@@ -739,21 +886,14 @@ namespace Lobo.UnityRuntime
             if(_head!=null&&(_reachTarget==null||_filmLookWeight>.002f)){
                 _beforeLook=_head.localRotation;_lookApplied=true;
                 float nod=_idlePose?0:_speechWeight*2.7f*Mathf.Sin(Time.unscaledTime*6+_phase);
-                _head.rotation=Quaternion.AngleAxis(_eyeDrift+_turnWeight*9,Vector3.up)*
-                    Quaternion.AngleAxis(nod,transform.right)*_head.rotation;
+                float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/.85f);
+                if(!_idlePose)nod+=6*Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*2);
+                _head.rotation=Quaternion.AngleAxis(_filmYaw+_eyeDrift*(1-_filmLookWeight)+_turnWeight*9,Vector3.up)*
+                    Quaternion.AngleAxis(nod+_filmPitch,transform.right)*_head.rotation;
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
-                if(_filmLookWeight>.002f&&(_filmLookTarget!=null||_filmLookPointValid)){
-                    Vector3 point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
-                    Vector3 direction=point-_head.position;
-                    if(direction.sqrMagnitude>.0001f){
-                        Vector3 local=_head.parent!=null?_head.parent.InverseTransformDirection(direction.normalized):direction.normalized;
-                        float yaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-27f,27f);
-                        float pitch=Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y,-1f,1f))*Mathf.Rad2Deg,-15f,15f);
-                        _head.localRotation=_head.localRotation*Quaternion.Euler(pitch*_filmLookWeight,yaw*_filmLookWeight,0f);
-                    }
-                }
             }
             // The film gaze must still run while a character's hand is held on a prop.
+            if(_shownProp!=null&&_reachTarget==null)ShowNeighbourProp();
             if(_reachTarget!=null)ReachForProp();
             if(_reachTarget!=null)return;
             if(!_armOverride)return;

@@ -91,6 +91,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.Witness:return WitnessTitles[_witnessReel];
                 case Interlude.GarageFlashback:return "GARAŻ MICHAŁA / 18:57";
                 case Interlude.BombelBriefing:return "BULWAR IKARA / ŚWIADEK 05";
+                case Interlude.Ranch:return "RANCZO RAFAŁA / PIECZĘĆ NARODU";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
                 case Interlude.Reunion:return "URZĄD RZECZY ZAGINIONYCH / NUMER 217";
@@ -106,6 +107,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.GarageFlashback:return GarageFilmTimes[GarageFilmTimes.Length-1];
                 case Interlude.Witness:return WitnessFilmTimes[_witnessReel][3];
                 case Interlude.BombelBriefing:return BombelFilmTimes[3];
+                case Interlude.Ranch:return 22f;
                 case Interlude.Cinema:return CinemaFilmTimes[3];
                 case Interlude.Whistler:return 25.6f;
                 case Interlude.Reunion:return ReunionFilmTimes[ReunionFilmTimes.Length-1];
@@ -278,9 +280,24 @@ namespace Lobo.UnityRuntime
         {
             if(_office==null)return;
             int beat=Mathf.Max(0,_spoken);
+            // Inserts can start in the middle of a line.
+            if(_shot==Interlude.Witness||_shot==Interlude.BombelBriefing)
+                beat=beat*3+(_filmTime<1.6f?0:_filmTime>FilmLength()-2.4f?2:1);
+            if(_shot==Interlude.GarageFlashback)
+                beat=beat*2+((beat==0&&_filmTime>3.1f||beat==1&&_filmTime>7.45f||beat==7&&_filmTime>38.7f)?1:0);
             Vector3 targetPosition=_office.transform.position;
             Quaternion targetRotation=_office.transform.rotation;
             float targetLens=_office.fieldOfView;
+            // Recompose around the unobscured picture, including wrapped subtitles.
+            if(_shot!=Interlude.HomeMemory&&_wash!=null&&NH>0){
+                Rect frame=_wash.worldBound;
+                if(frame.height>1&&frame.height<=NH){
+                    float shift=Mathf.Clamp(.5f-frame.center.y/NH,-.18f,.18f);
+                    float half=Mathf.Tan(targetLens*.5f*Mathf.Deg2Rad)*Mathf.Clamp(.78f*NH/frame.height,1,1.35f);
+                    targetLens=Mathf.Min(89,2*Mathf.Atan(half)*Mathf.Rad2Deg);
+                    targetRotation*=Quaternion.Euler(Mathf.Atan(2*shift*half)*Mathf.Rad2Deg,0,0);
+                }
+            }
             float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             if(beat!=_filmCameraBeat){
                 // First shot may be in an entirely separate film set. Cut to the authored
@@ -290,6 +307,10 @@ namespace Lobo.UnityRuntime
                 _filmCameraFromRotation=_filmCameraLastRotation;
                 _filmCameraFromLens=_filmCameraLastLens;
                 _filmCameraBlendStart=Time.unscaledTime-(firstShot?duration:0f);
+                if(!firstShot&&_shot!=Interlude.HomeMemory&&
+                   (Vector3.Distance(targetPosition,_filmCameraFromPosition)>2.7f||
+                    Quaternion.Angle(targetRotation,_filmCameraFromRotation)>66f))
+                    _filmCameraBlendStart-=duration;
                 _filmCameraBeat=beat;
             }
             float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_filmCameraBlendStart)/duration));
@@ -305,8 +326,7 @@ namespace Lobo.UnityRuntime
                 for(int i=0;i<hits&&!obstructed;i++){
                     var collider=_filmCameraHits[i].collider;
                     if(collider==null)continue;
-                    if(_adventurePlayer!=null&&collider.transform.IsChildOf(_adventurePlayer.transform))continue;
-                    if(_subject!=null&&collider.transform.IsChildOf(_subject))continue;
+                    // Crossing either actor also calls for a cut.
                     obstructed=true;
                 }
                 if(obstructed){
@@ -377,11 +397,11 @@ namespace Lobo.UnityRuntime
                 float duration=(ReunionFilmTimes[beat+1]-ReunionFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
                 Transform focus=beat==4&&_adventureKluska!=null?_adventureKluska.transform:_subject;
                 if(asia){
-                    _joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);
+                    _joannaMotion?.SpeakFor(duration);_joannaMotion?.Acknowledge();
                     _joannaMotion?.FilmLookAt(focus,.62f);
                 }
                 else if(_estateActors.TryGetValue("office-piotr",out var piotr)){
-                    piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);
+                    piotr.motion?.SpeakFor(duration);piotr.motion?.Acknowledge();
                     piotr.motion?.FilmLookAt(_adventurePlayer.transform,.60f);
                 }
                 _kluskaMotion?.FilmLookAt(asia?_subject:_adventurePlayer.transform,.36f);
@@ -499,9 +519,23 @@ namespace Lobo.UnityRuntime
             print.text="KAKTUS\n200 ml";print.characterSize=.0028f;print.fontSize=44;print.anchor=TextAnchor.MiddleCenter;
             print.alignment=TextAlignment.Center;print.color=dark;
             _sok.gameObject.SetActive(false);
-            _carbonSlip=HomePart("Wezwanie",Vector3.zero,new Vector3(.245f,.147f,.004f),cream).transform;
-            for(int i=0;i<4;i++)HomePart("Maszynopis",new Vector3(-.035f,.04f-i*.023f,-.003f),new Vector3(.125f,.006f,.002f),dark,PrimitiveType.Cube,null,_carbonSlip);
-            HomePart("Pieczęć",new Vector3(.064f,-.015f,-.004f),new Vector3(.065f,.002f,.065f),rust,PrimitiveType.Cylinder,new Vector3(90,0,0),_carbonSlip);
+            // Unit-scale pivot keeps the print, stamp and gripping hand in metres.
+            _carbonSlip=new GameObject("Wezwanie").transform;
+            _carbonSlip.SetParent(set,false);
+            HomePart("Kalka",Vector3.zero,new Vector3(.245f,.147f,.001f),cream,PrimitiveType.Cube,null,_carbonSlip);
+            HomePart("Nagłówek",new Vector3(0,.028f,-.0009f),new Vector3(.21f,.0016f,.0004f),rust,PrimitiveType.Cube,null,_carbonSlip);
+            void PrintSlip(string text,float x,float y,float size,Color ink,float tilt=0){
+                var row=new GameObject("Druk").AddComponent<TextMesh>();
+                row.transform.SetParent(_carbonSlip,false);
+                row.transform.localPosition=new Vector3(x,y,-.0015f);
+                row.transform.localRotation=Quaternion.Euler(0,0,tilt);
+                row.font=print.font;row.GetComponent<MeshRenderer>().sharedMaterial=print.font.material;
+                row.fontSize=44;row.characterSize=size;row.anchor=TextAnchor.MiddleCenter;
+                row.alignment=TextAlignment.Center;row.color=ink;row.text=text;
+            }
+            PrintSlip("URZĄD RZECZY ZAGINIONYCH",0,.048f,.0026f,dark);
+            PrintSlip("WEZWANIE   /   217\nPIOTR    19:10",-.032f,-.006f,.0032f,dark);
+            PrintSlip("WPŁYNĘŁO",.064f,-.038f,.003f,rust,-12);
             _carbonSlip.gameObject.SetActive(false);
             HomeCaption("CZĘŚCI DOBRE",new Vector3(-2.51f,1.41f,1.28f),.018f,cream);
             HomeCaption("CZĘŚCI BYŁE",new Vector3(2.4f,1.41f,1.28f),.018f,cream);
@@ -512,6 +546,9 @@ namespace Lobo.UnityRuntime
             _garageRadioLamp=HomePart("Radio / święcąca skala",new Vector3(-.10f,.072f,-.148f),new Vector3(.28f,.034f,.009f),glow,PrimitiveType.Cube,null,_garageFilmRadio).GetComponent<Renderer>();
             for(int i=0;i<5;i++)HomePart("Radio / głośnik",new Vector3(.14f+i*.026f,-.025f,-.137f),new Vector3(.012f,.18f,.014f),steel,PrimitiveType.Cube,null,_garageFilmRadio);
             HomePart("Radio / pokrętło",new Vector3(-.20f,-.10f,-.145f),new Vector3(.080f,.025f,.080f),cream,PrimitiveType.Cylinder,new Vector3(90,0,0),_garageFilmRadio);
+            for(int i=0;i<15;i++)
+                HomePart("Podziałka",new Vector3(-.226f+i*.018f,.072f,-.154f),new Vector3(.002f,i%5==0?.028f:.012f,.002f),dark,PrimitiveType.Cube,null,_garageFilmRadio);
+            HomePart("Wskazówka",new Vector3(-.074f,.072f,-.156f),new Vector3(.005f,.048f,.002f),rust,PrimitiveType.Cube,null,_garageFilmRadio);
             HomePart("Radio / antena",new Vector3(.25f,.30f,0),new Vector3(.022f,.35f,.022f),cream,PrimitiveType.Cylinder,new Vector3(0,0,-12),_garageFilmRadio);
             HomePart("Półka / puszki",new Vector3(1.70f,1.54f,2.12f),new Vector3(1.25f,.075f,.40f),timber);
             for(int i=0;i<3;i++)HomePart("Puszka oleju",new Vector3(1.35f+i*.35f,1.70f,2.10f),new Vector3(.20f,.22f,.20f),i%2==0?rust:steel,PrimitiveType.Cylinder);
@@ -579,10 +616,10 @@ namespace Lobo.UnityRuntime
             if(_filmTime>=3.9f&&beat==0)_garageMichalMotion.FilmRelease();
             _benchMotor.localRotation=Quaternion.Euler(0,fit*140+FilmEase(20,21)*500,0);
             _sok.gameObject.SetActive(beat>=1);
-            // Bottle rests on the table from the reveal until the end. The short touch
-            // is on the outside of its radius, not the centre of the bottle.
             _sok.localPosition=new Vector3(.79f,1.08f,1.46f);
-            _sok.localRotation=Quaternion.Euler(0,18f,0);
+            float place=FilmEase(5.9f,7.44f);
+            if(beat==1)_sok.localPosition=FilmLiftAndPlace(new Vector3(.54f,1.01f,.89f),_sok.localPosition,place,1.27f);
+            _sok.localRotation=Quaternion.Euler(0,18f,(1-place)*-12f);
             if(beat>=4){
                 _carbonSlip.gameObject.SetActive(true);
                 float fly=FilmEase(20.6f,22);

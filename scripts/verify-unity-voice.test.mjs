@@ -58,3 +58,14 @@ test('Adventure: previews remain manually readable when Polish audio is disabled
   assert.match(journal,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMoralLine:""\)/);
   assert.doesNotMatch(journal,/moral\.SetEnabled\(NarrationAllowed\(\)\)/);
 });
+test('resident slots prefer Polish offline voices and preserve pitch with one voice',()=>{
+ const other={...local,name:'Drugi'};
+ const f=fixture([remote,local,english,other]);
+ f.window.loboSpeakPolish('Bombel',1,.93,true,false,1,.83);
+ assert.equal(f.spoken[0].voice,other);
+ assert.equal(f.spoken[0].pitch,.83);
+ f.synth.voices=[remote,local];
+ f.window.loboSpeakPolish('Michał',1,1.07,false,false,3,.96);
+ assert.equal(f.spoken[1].voice,local);
+ assert.equal(f.spoken[1].pitch,.96);
+});

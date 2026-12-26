@@ -7,6 +7,25 @@ using UnityEngine;
 
 namespace Lobo.UnityEditor
 {
+    // Keep the 1K menu paintings at native size. Crunch affects transfer/storage
+    // only, and is restricted to opaque WebGL backgrounds, never readable atlases.
+    internal sealed class LoboBackgroundImport : AssetPostprocessor
+    {
+        private void OnPreprocessTexture()
+        {
+            if(!assetPath.StartsWith("Assets/Resources/Art/theme_",System.StringComparison.Ordinal)
+                || !assetPath.EndsWith(".jpg",System.StringComparison.Ordinal))return;
+            var importer=(TextureImporter)assetImporter;
+            var web=importer.GetPlatformTextureSettings("WebGL");
+            web.name="WebGL";
+            web.overridden=true;
+            web.format=TextureImporterFormat.DXT1Crunched;
+            web.crunchedCompression=true;
+            web.compressionQuality=80;
+            importer.SetPlatformTextureSettings(web);
+        }
+    }
+
     public static class LoboBuild
     {
         private static void ValidateOfficeAssets()
@@ -91,9 +110,20 @@ namespace Lobo.UnityEditor
                 }
             }
             AssetDatabase.SaveAssets();
+            var costume=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/CastDetails.glb");
+            foreach(string part in new[]{"AsiaCowl","PiotrChain","KluskaEyes"})
+                if(costume==null||!costume.GetComponentsInChildren<Transform>(true).Any(t=>t.name==part&&t.GetComponentInChildren<Renderer>(true)!=null))
+                    throw new BuildFailedException("Missing costume geometry: "+part);
+            var portraits=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Portraits.glb");
+            foreach(string role in new[]{"Michal","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
+                var face=portraits==null?null:portraits.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==role);
+                var skin=face==null?null:face.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if(skin==null||skin.sharedMesh==null||skin.sharedMesh.blendShapeCount!=2)
+                    throw new BuildFailedException("Missing blink/speech morphs for "+role);
+            }
             ValidateOfficeAssets();
             ValidateFieldAssets();
-            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr"})
+            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
                 if(new[]{"Joanna","Kluska","Halina","Sprzedawczyni","Dozorca","Tesciowa","Piotr"}.Contains(model) &&
@@ -102,7 +132,7 @@ namespace Lobo.UnityEditor
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
-                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
+                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))

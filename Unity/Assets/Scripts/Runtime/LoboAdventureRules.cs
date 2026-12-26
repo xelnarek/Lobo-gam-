@@ -108,6 +108,9 @@ namespace Lobo.UnityRuntime
         // A legacy save with the figurine already collected begins at the stone.
         public bool tideInscription;
         public int tideValves,tideEnding;
+        public int tramBellStage,streetReels;
+        public bool ranchMet;
+        public int ranchClues,ranchVerdict;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -277,6 +280,19 @@ namespace Lobo.UnityRuntime
         public const float FrequencyTolerance = 0.06f;
 
         // A HUD cap independent of renderer pixel density and large menu presets.
+        // Vertical FOV is independent of render resolution. Blend through square viewports.
+        public static float StreetLens(float aspect)
+        {
+            float t=Math.Max(0f,Math.Min(1f,(aspect-.52f)/.92f));
+            return 76f-12f*t*t*(3f-2f*t);
+        }
+
+        public static float CameraBoom(float previous,float clear,float dt)
+        {
+            if(previous<=0||clear<=previous)return clear;
+            return previous+(clear-previous)*(1f-(float)Math.Exp(-7*AdventureFrameStep(dt)));
+        }
+
         public static float HudScale(float cssWidth,float cssHeight)
         {
             return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
@@ -285,6 +301,19 @@ namespace Lobo.UnityRuntime
         // A browser loading stall must never become a single huge physics step.
         public static float AdventureFrameStep(float elapsed)
             => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
+
+        // Spread distant collision probes across frames. Never bank time across a stall.
+        public static float WalkerStep(ref float pending,int frame,int slot,float distanceSq,float elapsed)
+        {
+            int interval=distanceSq<400f?1:distanceSq<1600f?2:4;
+            float dt=AdventureFrameStep(elapsed);
+            if(dt<=0f){pending=0f;return 0f;}
+            pending+=dt;
+            if((frame+slot)%interval!=0 && pending+dt<=.10f)return 0f;
+            float step=Math.Min(.10f,pending);
+            pending=0f;
+            return step;
+        }
 
         // Preserve the established station/first courtyard limits and allow
         // wider saved positions only where the new courtyard actually has floor.
@@ -323,6 +352,32 @@ namespace Lobo.UnityRuntime
             if(p.tideValves==3)return "Zaległy przypływ • Wróć do Marka i zdecyduj, co zrobić z głosem w rurach.";
             return "Zaległy przypływ • Zawory w piwnicy Ikara 15 ("+p.tideValves+"/3). "+TideClue;
         }
+        public static bool InRanch(float x,float z)=>x>18f&&x<49f&&z> -104f&&z< -80f&&
+            (x>=18.9f||Math.Abs(z+92f)<2.05f);
+        public static string RanchGoal(LoboAdventureProgress p){
+            if(!p.ranchMet)return "Porozmawiaj z Rafałem przy bramie rancza.";
+            if(p.ranchVerdict!=0)return "Zebranie zakończone. Wróć przez zachodnią bramę do parku.";
+            if((p.ranchClues&1)==0)return "Sprawdź poidło kapibar przy pierwszej zagrodzie.";
+            if((p.ranchClues&2)==0)return "Obejrzyj ślady przy koniach naprzeciwko kapibar.";
+            if((p.ranchClues&4)==0)return "Zbadaj paśnik lam w głębi rancza.";
+            if((p.ranchClues&8)==0)return "Przyprowadź Kluskę do królików. Sprawdź tunel przy ogrodzeniu.";
+            return "Powiedz Rafałowi, kto wyniósł pieczątkę i co z nią zrobić.";
+        }
+        public static readonly string[] RanchFindings={
+            "Kapibary • Na mokrym brzegu jest odbitka pieczęci. W środku odciśnięty długi siekacz.",
+            "Konie • Błoto nietknięte. Pod dolną belką płotu ktoś przeciągnął czerwony sznurek.",
+            "Lamy • Na końcu sznurka wisi kępka szarego puchu. Lamy są kremowe i demonstracyjnie obrażone.",
+            "Króliki • Kluska wywęszyła pieczątkę w norze. Na drewnianej rączce ktoś wygryzł dwa uszy."
+        };
+        public static bool RanchEvidence(LoboAdventureProgress p,int pen,bool dog){
+            if(p==null||!p.ranchMet||p.finaleStarted||p.ranchVerdict!=0||pen<0||pen>3||
+                (pen==3&&!dog)||(p.ranchClues&(1<<pen))!=0)return false;
+            p.ranchClues|=1<<pen;return true;
+        }
+        public static bool DecideRanch(LoboAdventureProgress p,int choice){
+            if(p==null||p.finaleStarted||!p.ranchMet||p.ranchClues!=15||p.ranchVerdict!=0||choice<1||choice>2)return false;
+            p.ranchVerdict=choice;return true;
+        }
         public static float AdventureSaveXLimit(float z,bool finale)
             => finale?6.5f:z < -37.4f?18f:8f;
 
@@ -355,6 +410,32 @@ namespace Lobo.UnityRuntime
         public const string BreadWatchLine="Kolejka numer dwieście siedemnaście. System działa, tylko człowieka nie ma. Proszę nie zadawać trudnych pytań.";
         public const string FieldMenuLine="W Polsce po bułki wychodzi się na chwilę, wraca się po dwóch godzinach, a GPS mówi, że człowiek dojechał. Piotr zniknął. Joanna rusza z Kluską. Morał? Nie ufaj słowu „zaraz”, zwłaszcza gdy mówi je człowiek z siatką na zakupy.";
         public const string FieldMoralLine="W narodzie, w którym każdy zna się na wszystkim, najwięcej pracy ma ten, kto naprawdę sprawdza fakty. Kluska nie czyta komentarzy. Węszy. I jako jedyna nie twierdzi, że jej szwagier zrobiłby to taniej.";
+        public static (int slot,float pitch,float rate) DialogueVoice(string speaker)
+        {
+            if(string.IsNullOrEmpty(speaker))return (0,1f,1f);
+            int split=speaker.IndexOf(" /",StringComparison.Ordinal);
+            string name=split<0?speaker:speaker.Substring(0,split);
+            return name switch {
+                "Rafał" => (3,.81f,1.04f),
+                "Bombel" => (1,.83f,.93f),
+                "Michał" => (3,.96f,1.07f),
+                "Pani Halina" or "Halina" => (2,1.08f,.94f),
+                "Pan Marek • tata Asi" or "Marek i głos z rur" => (1,.78f,.87f),
+                "Ada" => (0,1.13f,1.08f),
+                "Irena" => (2,.98f,.90f),
+                "Mirek" => (1,1.04f,1.08f),
+                "Zenek" or "Kurier Zenek" or "Zenek • reklamacje" => (3,1.02f,1.12f),
+                "Pani Bułeczka" => (2,1.14f,1.06f),
+                "Sąsiad z góry" => (3,1.12f,.96f),
+                "Pan Wiesiek, dozorca" => (1,.89f,1.02f),
+                "Piotr" => (3,.92f,.98f),
+                "Teściowa Joanny" => (0,.94f,1.06f),
+                "Tomasz C." => (1,.88f,1.09f),
+                "Domofon • mieszkanie poniżej zera" => (1,.66f,.81f),
+                _ => (0,1f,1f)
+            };
+        }
+
         public static string AdventureNarrationResource(string line)=>line switch {
             FieldMenuLine=>"Narration/Adventure/field_menu",
             FieldMoralLine=>"Narration/Adventure/field_moral",
@@ -700,21 +781,47 @@ namespace Lobo.UnityRuntime
             if((p.extraDwarvesMask&DwarfZaginionek)!=0)n++;
             return n;
         }
+        public static bool AdvanceBell(LoboAdventureProgress p,int step)
+        {
+            if(p==null||p.finaleStarted||step<1||step>3||p.tramBellStage!=step-1)return false;
+            p.tramBellStage=step;
+            return true;
+        }
+
+        private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
+            ("Ranczo • Pieczęć narodu",p=>p.ranchVerdict!=0),("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
+            ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
+            ("Tomasz",p=>p.tomaszQuestDone),("Bułka",p=>p.breadLeadStage==3),
+            ("Grażyna",p=>p.grazynaDone),("Zdzisław",p=>p.zdzislawDone),
+            ("Damian",p=>p.damianDone),("Nocny dyżur",p=>p.parishDecision!=0),
+            ("List do Haliny",p=>p.letterStage==2||p.letterStage==3),
+            ("Cisza w słoiku",p=>p.jarStage==2),("Paczka Zenka",p=>p.parcelChoice==1||p.parcelChoice==2),
+            ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2)
+        };
+        public static int SideQuestCount=>SideCases.Length;
+        public static readonly string[] StreetReels={
+            "Powrót na pętlę • Linia 88 przyjeżdża wczoraj. Skasuj bilet, zanim go kupisz.",
+            "Autostopem przez Gądów • Odpowiedź brzmi 42. Pytanie zaginęło w administracji.",
+            "Matriks na gabarytach • Czerwony pilot pokazuje prawdę o czynszu. Niebieski włącza telezakupy.",
+            "Sokół podwórkowy • Inspektor Gołąb pokonał trasę do piekarni w dwanaście paragonów."
+        };
+        public static bool RecordStreetReel(LoboAdventureProgress p,int n){
+            if(p==null||n<0||n>=StreetReels.Length||(p.streetReels&(1<<n))!=0)return false;
+            p.streetReels|=1<<n;return true;
+        }
+        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+StreetReels.Length+3; // drain, projection, verdict
         public static int TotalSideQuestsDone(LoboAdventureProgress p)
         {
             if(p==null)return 0;
             int n=0;
-            if(p.ikarSolved)n++;
-            if(p.depositQuestDone)n++;
-            if(p.holidayLightsFixed)n++;
-            if(p.parkGoblinRevealed)n++;
-            if(p.tomaszQuestDone)n++;
-            if(p.breadLeadStage==3)n++;
-            if(p.grazynaDone)n++;
-            if(p.zdzislawDone)n++;
-            if(p.damianDone)n++;
-            if(p.parishDecision!=0)n++;
+            foreach(var entry in SideCases)if(entry.done(p))n++;
             return n;
+        }
+        public static string CompletedSideCases(LoboAdventureProgress p)
+        {
+            var names=new System.Collections.Generic.List<string>();
+            if(p!=null)foreach(var entry in SideCases)if(entry.done(p))names.Add(entry.title);
+            return string.Join(" · ",names);
         }
         public static readonly string[] CinemaNames={"Kaseta VHS","Bączek","Czerwony telefon"};
         public static readonly string[] CinemaNotes={
@@ -758,6 +865,7 @@ namespace Lobo.UnityRuntime
             if(p==null)return 0;
             int n=0;
             for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
+            for(int i=0;i<StreetReels.Length;i++)if((p.streetReels&(1<<i))!=0)n++;
             if(p.parkDrainFound)n++;
             for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
             if(p.cinemaShown)n++;
@@ -855,6 +963,10 @@ namespace Lobo.UnityRuntime
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
             if(progress.cellarRelic)entries.Add(TideEntry(progress));
+            if(progress.ranchMet){
+                entries.Add("Pieczęć narodu • Ranczo na wschód od parku. "+(progress.ranchVerdict==1?"Rafał odzyskał pieczęć. Piotr zostawił kopię kwitu u Michała.":progress.ranchVerdict==2?"Kapibara została prezeską. Piotr zostawił kopię kwitu u Michała.":RanchGoal(progress)));
+                for(int pen=0;pen<4;pen++)if((progress.ranchClues&(1<<pen))!=0)entries.Add(RanchFindings[pen]);
+            }
             if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");
             if(progress.parkMusicChoice!=0)entries.Add(progress.parkMusicChoice==1?"Parkowy duet Leona i Marka: pięć złotych za koncert, bis dla Kluski.":"Parkowy duet: Asia wytańczyła bis, Kluska została krytyczką muzyczną.");
             if(progress.parkScuffleState==2)entries.Add("Spór o siatkę z bułkami zakończony. Było więcej emocji niż chleba.");
@@ -937,6 +1049,11 @@ namespace Lobo.UnityRuntime
             if((progress.finaleClues&FinaleRule)!=0)entries.Add("Instrukcja urzędu: formularz R-60 dotyczy odzyskania jednej godziny.");
             if((progress.finaleClues&FinaleScent)!=0)entries.Add("Kluska rozpoznała szalik Piotra. Właściciel czeka za bramką poczekalni.");
             if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
+            for(int i=0;i<StreetReels.Length;i++)
+                if((progress.streetReels&(1<<i))!=0)entries.Add(StreetReels[i]);
+            if(progress.tramBellStage==1)entries.Add("Ostatni kurs • Ada słyszała tramwaj w parku. Zapytaj Mirka ze słuchawkami, co nagrał na spacerze.");
+            if(progress.tramBellStage==2)entries.Add("Ostatni kurs • Dwa dzwonki i szczeknięcie. Poproś Irenę w parku, żeby rozpoznała sygnał.");
+            if(progress.tramBellStage==3)entries.Add("Ostatni kurs • Piotr przykręcił dzwonek do balkonika pana Jurka. Przy wschodniej alejce od strony garaży wypadł kluczyk do zegara.");
             if(progress.jarStage==1)entries.Add("Cisza w słoiku. Oddaj ją do skrzynki pod numerem 7C w piwnicy, obok wejścia.");
             if(progress.jarStage==2)entries.Add("Cisza doręczona. Mieszkańcy 7C po raz pierwszy usłyszeli własne myśli.");
             if(progress.parcelChoice==1)entries.Add("Paczka Zenka oddana lokatorom. Do zwrotu potrzebny jest sprawny zegar w garażu. Kluczyka szukaj na wschodniej alejce parku.");

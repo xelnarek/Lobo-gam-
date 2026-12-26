@@ -22,6 +22,9 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string,float> _ambientLastPlayed=new Dictionary<string,float>();
         private bool CanSpeakAmbient(string line,float now)=>LoboAdventureRules.CanSpeakAmbientLine(_ambientLastPlayed,line,now);
         private static readonly string[] JoannaQuips={
+            "Kluska, ten sam czarny kot przeszedł drugi raz. Albo coś zmienili w Matriksie, albo znowu otworzyli rybny.",
+            "Na klatce napisali, że zima nadchodzi. Pod spodem termin wymiany kaloryferów. Marzec.",
+            "Jedna obrączka, żeby nimi rządzić. A u nas do otwarcia śmietnika trzeba trzech kluczy.",
             "Kluska, dziś jesteś szefem zmiany. Ja tylko noszę torbę.",
             "Piotr po zakupy, a ja po niego. Promocja dwa w jednym.",
             "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
@@ -37,6 +40,16 @@ namespace Lobo.UnityRuntime
             "Piotr ma GPS w telefonie. Szkoda, że zakupy robi na trybie samolotowym."
         };
         private static readonly string[,] ResidentPairs={
+            {"estate-halina","estate-watch","Panie Wiesiu, mam nagranie sprawcy. Wynosi gruz do papieru.","To ja, pani Halino. W kartonach był regulamin segregacji."},
+            {"estate-courier","estate-michal","Mam dla pana polecony. Proszę powiedzieć, czy pan tu mieszka.","Zależy, czy od skarbówki. Jak od żony, to mnie pan w ogóle nie widział."},
+            {"estate-shop","estate-halina","Ten bochenek waży już tylko trzysta gramów.","To ja poproszę pół kilo. Doklei mi pani piętkę od innego?"},
+            {"estate-park-ada","estate-park-mirek","Panie Mirku, nagrał pan ten huk?","Tak. To spadła wartość mieszkania, jak im pod oknem otworzyli kebab."},
+            {"estate-park-ada","estate-park-mirek","Mirek, co ty tam nagrywasz?","Ciszę. Jak się wyprowadzę, puszczę sąsiadom na pożegnanie."},
+            {"estate-park-irena","estate-park-ada","Pani też na ostatni kurs?","Ja na pierwszy. Tak długo już stoję."},
+            {"estate-park-leon","estate-park-marek","Jak nazwiemy naszą trasę koncertową?","Od śmietnika do śmietnika. Będzie można oddać bilet z butelkami."},
+            {"estate-michal","estate-courier","Zenek, silnik do odkurzacza przyszedł?","Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru."},
+            {"estate-ikar-watch","estate-courier","Do kogo ta wielka paczka?","Do sąsiada z góry. Zamówił matę wyciszającą. Pobudka jutro o szóstej, będzie przybijał."},
+            {"estate-shop","estate-halina","Pani Halino, ten chleb jest z wczoraj.","To niech pani jutro odłoży mi ten z dzisiaj."},
             {"estate-shop","estate-halina","Pani Halino, chleb mam krojony.","To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam."},
             {"estate-shop","estate-watch","Kto zabrał ostatni koszyk?","Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę."},
             {"estate-bombel","estate-zdzislaw","Zdzisiu, co ci różdżka pokazuje?","Pół litra czystej. Albo ci rura w kieszeni pękła."},
@@ -48,7 +61,7 @@ namespace Lobo.UnityRuntime
             {"estate-park-marek","estate-park-ada","Zaśpiewać coś na drogę?","Proszę zaśpiewać na chodnik. Droga już jest po remoncie."},
             {"estate-park-bombel","estate-park-irena","Pani Irenko, a sklep dziś otwarty?","Dla pana tak. Z drugiej strony drzwi."},
             {"estate-park-irena","estate-park-shop","Jolu, ile mamy na kasie?","Jedną ćmę i czyjś ślubny pierścionek. Wszystko na minusie."},
-            {"estate-park-mirek","estate-park-michal","Rafał, kto dzwonił na mszę?","Automat. Jak człowiek dzwoni, ksiądz odbiera."},
+            {"estate-park-mirek","estate-park-michal","Radek, kto dzwonił na mszę?","Automat. Jak człowiek dzwoni, ksiądz odbiera."},
             {"estate-park-neighbor","estate-park-irena","Gdzie pani idzie o tej porze?","Do pracy. Jak pan chce plotkować, niech pan wymyśli coś lepszego."},
             {"estate-bronka","estate-lidka","Lidka, duch z siódemki znowu chodzi po nocy.","Dostał rozliczenie ogrzewania. Przewraca się w grobie."},
             {"estate-cine-operator","estate-cine-usher","Polu, dlaczego na komedii nikt się nie śmieje?","Bo puściłeś zapis zebrania. Połowa sali się rozpoznała."},
@@ -166,8 +179,145 @@ namespace Lobo.UnityRuntime
                 });return true;
         }
 
+        // Only combine static leaves; pivots, interaction volumes and signs stay separate.
+        private void BatchNeighbourDetail(Transform root)
+        {
+            var groups=new Dictionary<Material,List<CombineInstance>>();
+            var leaves=new List<GameObject>();
+            for(int i=0;i<root.childCount;i++){
+                var child=root.GetChild(i);
+                if(child.childCount!=0||!child.TryGetComponent<MeshFilter>(out var filter)||
+                   !child.TryGetComponent<MeshRenderer>(out var renderer)||renderer.sharedMaterial==null||
+                   filter.sharedMesh==null||!filter.sharedMesh.isReadable)continue;
+                if(!groups.TryGetValue(renderer.sharedMaterial,out var items))
+                    groups[renderer.sharedMaterial]=items=new List<CombineInstance>();
+                items.Add(new CombineInstance{mesh=filter.sharedMesh,transform=root.worldToLocalMatrix*child.localToWorldMatrix});
+                leaves.Add(child.gameObject);
+            }
+            foreach(var pair in groups){
+                var mesh=new Mesh{name=root.name+" / stałe detale"};
+                mesh.CombineMeshes(pair.Value.ToArray());_estateMeshes.Add(mesh);
+                var go=new GameObject(mesh.name);go.transform.SetParent(root,false);
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            }
+            foreach(var leaf in leaves){leaf.SetActive(false);Destroy(leaf);}
+        }
+
+        private Transform _postSlip;
+        private float _slipOutUntil,_slipAmount;
+        private void BuildLandingPost()
+        {
+            var root=new GameObject("Klatka 4 / skrzynki na listy").transform;
+            root.SetParent(_adventureRoot.transform,false);
+            root.localPosition=new Vector3(-8.68f,1.23f,-29.77f);
+            root.localRotation=Quaternion.Euler(0,90,0);
+            var steel=new Color(.18f,.31f,.34f);
+            var paper=new Color(.91f,.82f,.62f);
+            var rubber=new Color(.055f,.077f,.094f);
+            ParkPart(root,"Kaseta",Vector3.zero,new Vector3(1.05f,.88f,.18f),rubber);
+            for(int i=0;i<12;i++){
+                var pos=new Vector3((i%3-1)*.34f,.315f-i/3*.21f,.1f);
+                ParkPart(root,"Drzwiczki",pos,new Vector3(.33f,.2f,.032f),steel);
+                ParkPart(root,"Wrzut",pos+new Vector3(0,.045f,.017f),new Vector3(.245f,.024f,.008f),rubber);
+                ParkPart(root,"Lokator",pos+new Vector3(-.052f,-.044f,.017f),new Vector3(.13f,.043f,.009f),paper);
+                ParkPart(root,"Zamek",pos+new Vector3(.102f,-.043f,.02f),new Vector3(.028f,.028f,.012f),rubber);
+            }
+            BatchNeighbourDetail(root);
+            _postSlip=ParkPart(root,"Awizo",new Vector3(0,.102f,.148f),new Vector3(.19f,.104f,.006f),paper).transform;
+            _postSlip.localRotation=Quaternion.Euler(-22,0,0);
+            _slipOutUntil=_slipAmount=0;
+            var col=root.gameObject.AddComponent<BoxCollider>();col.size=new Vector3(1.05f,.88f,.245f);
+            var tag=root.gameObject.AddComponent<LoboAdventureInteractable>();tag.Id="estate-letterbox";
+            tag.Prompt="Sprawdź awizo";
+        }
+
+        private bool CheckLetterbox()
+        {
+            CancelAmbientConversation();
+            _slipOutUntil=Time.unscaledTime+4f;
+            _audio?.PlayPaperFlip();
+            bool heard=_estateActors.TryGetValue("estate-halina",out var halina)&&halina.root!=null&&
+                CanHear(_adventurePlayer.transform,halina.root.transform,7);
+            string line=_adventureProgress.metPiotr?"Piotr już wrócił. Polecony z informacją, że zaginął, wciąż jest w drodze.":
+                _adventureProgress.garageProof?"Wezwanie dla Piotra. Data odbioru jest wczorajsza. Atrament jeszcze brudzi palce.":
+                "Na kopercie jest nazwisko Piotra. Zamiast adresu zwrotnego ktoś narysował odkurzacz.";
+            if(heard){
+                line=_adventureProgress.metPiotr?"Proszę mi go już nie zgłaszać. Ja mam w wizjerze inne sprawy.":
+                    "Asiu, chłop poszedł do Michała. Człowieka nie ma, a awizo ma panienka od ręki.";
+                halina.motion?.Acknowledge();halina.motion?.SpeakFor(5);
+            }else _joannaMotion?.SpeakFor(5);
+            SetAdventureStatus((heard?"Halina • ":"Asia • ")+line);
+            if(!_settings.subtitlesOnly)NightVoice(line,false,heard?"Halina":"Asia");
+            return true;
+        }
+
+        private Transform _bookDoor;
+        private float _bookAngle,_bookOpenUntil;
+        private int _bookPage;
+        private void BuildParkLibrary()
+        {
+            var wood=new Color(.45f,.23f,.10f);
+            var moss=new Color(.08f,.27f,.26f);
+            var ivory=new Color(.9f,.77f,.51f);
+            var root=new GameObject("Bulwar Ikara / Biblioteka pod chmurką").transform;
+            root.SetParent(_adventureRoot.transform,false);
+            root.localPosition=new Vector3(15,0,-74.7f);
+            root.localRotation=Quaternion.Euler(0,-90,0);
+            ParkPart(root,"Słupek",new Vector3(0,.84f,0),new Vector3(.12f,.41f,.12f),wood);
+            ParkPart(root,"Plecy",new Vector3(0,1.3f,-.135f),new Vector3(.84f,.58f,.05f),moss);
+            ParkPart(root,"Półka",new Vector3(0,1.005f,0),new Vector3(.92f,.065f,.40f),wood);
+            foreach(int side in new[]{-1,1}){
+                ParkPart(root,"Rama",new Vector3(.404f*side,1.3f,0),new Vector3(.05f,.56f,.31f),wood);
+                ParkPart(root,"Daszek",new Vector3(.236f*side,1.656f,0),new Vector3(.55f,.054f,.49f),moss).transform.localRotation=Quaternion.Euler(0,0,-side*21);
+            }
+            // Only the cabinet has a collider. The animated door cannot trap the dog.
+            var target=root.gameObject.AddComponent<BoxCollider>();target.center=new Vector3(0,1.32f,0);target.size=new Vector3(.91f,.66f,.39f);
+            var tag=root.gameObject.AddComponent<LoboAdventureInteractable>();tag.Id="estate-lending";
+            tag.Prompt="Biblioteczka • zajrzyj do środka";
+            for(int i=0;i<8;i++){
+                float h=.24f+.04f*((i*7)%5);
+                var tint=i%3==0?moss:i%3==1?new Color(.63f,.19f,.12f):new Color(.32f,.34f,.52f);
+                var spine=new Vector3(-.319f+.09f*i,1.038f+h*.5f,.021f);
+                ParkPart(root,"Tom",spine,new Vector3(.082f,h,.21f),tint);
+                ParkPart(root,"Złocenie",spine+new Vector3(0,h*.25f,.107f),new Vector3(.062f,.018f,.006f),ivory);
+            }
+            BatchNeighbourDetail(root);
+            _bookDoor=new GameObject("Drzwiczki").transform;_bookDoor.SetParent(root,false);
+            _bookDoor.localPosition=new Vector3(-.42f,1.304f,.186f);
+            ParkPart(_bookDoor,"Front",Vector3.right*.42f,new Vector3(.84f,.54f,.043f),moss);
+            ParkPart(_bookDoor,"Uchwyt",new Vector3(.755f,0,.053f),new Vector3(.053f,.053f,.077f),ivory,PrimitiveType.Sphere);
+            ParkPart(_bookDoor,"Grzbiet",new Vector3(.42f,0,.026f),new Vector3(.014f,.19f,.009f),ivory);
+            foreach(int side in new[]{-1,1})
+                ParkPart(_bookDoor,"Kartka",new Vector3(.42f+.082f*side,0,.027f),new Vector3(.14f,.177f,.009f),ivory).transform.localRotation=Quaternion.Euler(0,0,side*7);
+            _bookAngle=_bookOpenUntil=0;_bookPage=0;
+        }
+
+        private bool OpenParkBook()
+        {
+            if(_bookDoor==null)return false;
+            CancelAmbientConversation();
+            _audio?.PlayPaperFlip();_joannaMotion?.Acknowledge();
+            _bookOpenUntil=Time.unscaledTime+6;
+            bool dog=_adventureKluska!=null&&CanHear(_adventurePlayer.transform,_adventureKluska.transform,3.8f)
+                &&!_adventureProgress.dogCarrying&&!_adventureProgress.dogStay;
+            string line;
+            if(dog&&_bookPage%3==0){
+                _kluskaMotion?.OneShot("wag-tail",1.3f);
+                line="Kluska wybrała „W poszukiwaniu straconej kości”. Na karcie zwrotu odciski łap. Wszystkie jej.";
+            }else line=(_bookPage%3) switch {
+                0=>"„Sto lat samotności”. W środku rachunek za jednoosobowe mieszkanie i sześciu współlokatorów.",
+                1=>"„Proces”. Ktoś dopisał ołówkiem sygnaturę sprawy i godziny przyjęć prezesa.",
+                _=>_adventureProgress.metPiotr?"Piotr oddał „Odyseję”. W rubryce „uwagi” napisał tylko „znam krótszą drogę”.":"Zakładka Piotra w „Odysei”. Na odwrocie lista zakupów. Zaczynam się martwić długością powrotu."};
+            _bookPage=(_bookPage+1)%3;
+            SetAdventureStatus(line);
+            if(!_settings.subtitlesOnly)NightVoice(line);
+            return true;
+        }
+
         private void BuildDistributedEstateProps()
         {
+            BuildParkLibrary();BuildLandingPost();
             Color enamel=new Color(.13f,.19f,.20f);
             Color concrete=new Color(.34f,.35f,.32f);
             Color amber=new Color(.58f,.33f,.12f);
@@ -206,7 +356,9 @@ namespace Lobo.UnityRuntime
             }
             if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
-            NightVoice(line);
+            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform){NightVoice(line);return;}
+            string role=speaker.gameObject.name.Split('/')[0].Trim();
+            NightVoice(line,false,role);
         }
 
         private void EnsureKluskaBark()
@@ -346,7 +498,13 @@ namespace Lobo.UnityRuntime
         }
         private void LocalExchange(string id,string replyId,ref string first,ref string reply){
             var p=_adventureProgress;
-            if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
+            if(id=="estate-park-ada"&&replyId=="estate-park-mirek"&&p.tramBellStage>=2){
+                first="Mirek, ten dzwonek już mi się śni.";
+                reply=p.tramBellStage==3?"Pan Jurek dołożył kasownik. Teraz nawet na ławce trzeba mieć bilet.":"Irena wie, czyj to dzwonek. Tylko spytaj, zanim skończy zmianę.";
+            }else if(id=="estate-park-irena"&&replyId=="estate-park-ada"&&(p.streetReels&1)!=0){
+                first="Linia osiemdziesiąt osiem odjechała wczoraj.";
+                reply="Wiem, wsiadłam pojutrze. Kontroler jeszcze chodzi do podstawówki.";
+            }else if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
                 first=p.parcelChoice==1?"Zenek, moje minuty też tam są?":"Asia śpi, a kto będzie rządził spółdzielnią?";
                 reply=p.parcelChoice==1?"Są. Tylko proszę je odebrać osobiście między trzynastą a trzynastą.":"Nadal Asia. Zmiany będą niezauważalne.";
             }else if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
@@ -366,6 +524,60 @@ namespace Lobo.UnityRuntime
                 reply="Bombel, ja to z balkonu wyczuwam. A mam katar.";
             }
         }
+        private Transform _evidencePhone,_counterLoaf,_registeredLetter;
+        private AdventureModelMotion _socialLeadMotion,_socialReplyMotion;
+        private Transform ConversationObject(int kind)
+        {
+            Transform root=kind==1?_counterLoaf:kind==2?_registeredLetter:_evidencePhone;
+            if(root!=null)return root;
+            root=new GameObject("Osiedle / rekwizyt rozmowy").transform;
+            root.SetParent(_adventureRoot.transform,false);
+            var paper=new Color(.94f,.87f,.68f);
+            var ink=new Color(.08f,.12f,.16f);
+            if(kind==1){
+                _counterLoaf=root;
+                ParkPart(root,"Żytni",Vector3.zero,new Vector3(.255f,.122f,.142f),new Color(.72f,.35f,.09f),PrimitiveType.Sphere);
+                for(int i=-1;i<=1;i++)
+                    ParkPart(root,"Nacięcie",new Vector3(i*.057f,.044f,.017f),new Vector3(.017f,.027f,.084f),paper,PrimitiveType.Sphere).transform.localRotation=Quaternion.Euler(16,26,0);
+            }else if(kind==2){
+                _registeredLetter=root;
+                ParkPart(root,"Polecony",Vector3.zero,new Vector3(.215f,.123f,.007f),paper);
+                ParkPart(root,"Znaczek",new Vector3(-.077f,.033f,.005f),new Vector3(.034f,.038f,.002f),new Color(.69f,.19f,.15f));
+                for(int i=0;i<3;i++)
+                    ParkPart(root,"Adres",new Vector3(.018f,-i*.012f,.005f),new Vector3(.104f-i*.013f,.004f,.002f),ink);
+            }else{
+                _evidencePhone=root;
+                ParkPart(root,"Dyktafon",Vector3.zero,new Vector3(.079f,.151f,.014f),ink);
+                ParkPart(root,"Ekran",Vector3.forward*.008f,new Vector3(.069f,.128f,.003f),new Color(.13f,.61f,.72f));
+                ParkPart(root,"REC",new Vector3(0,-.041f,.011f),new Vector3(.021f,.021f,.005f),new Color(.95f,.11f,.05f),PrimitiveType.Sphere);
+            }
+            root.gameObject.SetActive(false);
+            return root;
+        }
+
+        private void ActExchange(string id,AdventureModelMotion actor,AdventureModelMotion listener,
+            Transform partner,float length)
+        {
+            if(actor==null)return;
+            actor.FilmLookAt(partner,.77f);
+            actor.SpeakFor(length);
+            int kind=id=="estate-shop"||id=="estate-park-shop"?1:
+                id=="estate-courier"||id=="estate-mother"?2:
+                id=="estate-park-mirek"||id=="estate-neighbor"||id=="estate-halina"?0:-1;
+            if(kind>=0){
+                var prop=ConversationObject(kind);
+                actor.PresentToNeighbour(prop,length,kind==0);
+                if(prop.gameObject.activeSelf)listener?.FilmLookAt(prop,.85f);
+            }else actor.Acknowledge();
+            listener?.Acknowledge();
+        }
+
+        private void EndExchangePose()
+        {
+            _socialLeadMotion?.FinishExchange();_socialReplyMotion?.FinishExchange();
+            _socialLeadMotion=_socialReplyMotion=null;
+        }
+
         private bool TryStartResidentConversation(){
             if(_settings.subtitlesOnly?Time.unscaledTime<_adventureToastUntil:!NarrationAllowed())return false;
             int start=UnityEngine.Random.Range(0,ResidentPairs.GetLength(0));
@@ -384,7 +596,9 @@ namespace Lobo.UnityRuntime
                 _ambientLastPlayed[first]=now;
                 if(first=="Czy ten pies wyczuje, co mam w kieszeni?")_kluskaMotion?.OneShot("wag-tail",.9f);
                 float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
-                a.motion?.OneShot("wave",.65f);a.motion?.SpeakFor(seconds);
+                _socialLeadMotion=a.motion;_socialReplyMotion=b.motion;
+                b.motion?.FilmLookAt(one);
+                ActExchange(ResidentPairs[i,0],a.motion,b.motion,two,seconds);
                 ShowAmbientLine(one,first,seconds,true);
                 _socialReplyAt=Time.unscaledTime+seconds;
                 if(_settings.subtitlesOnly)_socialReplyAt=Mathf.Max(_adventureToastUntil+.1f,_socialReplyAt);
@@ -397,6 +611,16 @@ namespace Lobo.UnityRuntime
         private void UpdateAmbientSocialLife(){
             if(!_adventureActive||_adventurePlayer==null)return;
             float now=Time.unscaledTime;
+            if(_postSlip!=null&&(_slipAmount>0||now<_slipOutUntil)){
+                _slipAmount=Mathf.MoveTowards(_slipAmount,now<_slipOutUntil?1:0,Time.deltaTime*2.7f);
+                float show=Mathf.SmoothStep(0,1,_slipAmount);
+                _postSlip.localPosition=new Vector3(0,.102f+show*.043f,.148f+.105f*show);
+                _postSlip.localRotation=Quaternion.Euler(-22f+show*18f,0,show*9);
+            }
+            if(_bookDoor!=null&&(_bookAngle>0||now<_bookOpenUntil)){
+                _bookAngle=Mathf.MoveTowards(_bookAngle,now<_bookOpenUntil?1:0,Time.deltaTime*1.6f);
+                _bookDoor.localRotation=Quaternion.Euler(0,-105*Mathf.SmoothStep(0,1,_bookAngle),0);
+            }
             if(_adventureRadioOpen||_adventureEnding||_parkFightActive){
                 if(_socialFirst!=null)CancelAmbientConversation();
                 return;
@@ -410,6 +634,7 @@ namespace Lobo.UnityRuntime
             }
             if(_socialFirst!=null&&_socialReplySpeaker!=null){
                 if(now>=_conversationUntil){
+                    EndExchangePose();
                     _socialFirst=_socialReplySpeaker=null;_socialReplyLine=null;
                 }else{
                     FaceListener(_socialFirst,_socialReplySpeaker);FaceListener(_socialReplySpeaker,_socialFirst);
@@ -420,8 +645,8 @@ namespace Lobo.UnityRuntime
                         }
                     }
                     if(_socialReplyLine!=null&&now>=_socialReplyAt){
-                        var motion=_socialReplySpeaker.GetComponent<AdventureModelMotion>();
-                        motion?.OneShot("wave",.7f);motion?.SpeakFor(_conversationUntil-now);
+                        _socialLeadMotion?.FilmLookAt(_socialReplySpeaker);
+                        ActExchange(ResidentPairs[_lastSocialExchange,1],_socialReplyMotion,_socialLeadMotion,_socialFirst,_conversationUntil-now);
                         _ambientLastPlayed[_socialReplyLine]=now;
                         ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,_conversationUntil-now,true);
                         _socialReplyLine=null;
@@ -482,6 +707,7 @@ namespace Lobo.UnityRuntime
         }
 
         private void CancelAmbientConversation(){
+            EndExchangePose();
             if(_socialFirst!=null||_socialReplySpeaker!=null)NightVoice();
             _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_socialReplyAt=_conversationUntil=0;
             _socialNextAt=Time.unscaledTime+15f;
@@ -489,6 +715,8 @@ namespace Lobo.UnityRuntime
 
         private void ClearAdventureSocialLife()
         {
+            EndExchangePose();
+            _postSlip=_bookDoor=_evidencePhone=_counterLoaf=_registeredLetter=null;
             if(_kluskaBarkSource!=null)_kluskaBarkSource.Stop();
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;

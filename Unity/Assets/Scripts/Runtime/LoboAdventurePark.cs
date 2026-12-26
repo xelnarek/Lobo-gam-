@@ -175,13 +175,15 @@ namespace Lobo.UnityRuntime
             // The new area is bounded by collidable fences, not by decorative walls.
             _adventureCreateBlock("Park / ogrodzenie zachodnie",new Vector3(-18.65f,1.30f,-91.5f),
                 new Vector3(.35f,2.6f,42.2f),kerb);
-            _adventureCreateBlock("Park / ogrodzenie wschodnie",new Vector3(18.65f,1.30f,-91.5f),
-                new Vector3(.35f,2.6f,42.2f),kerb);
+            _adventureCreateBlock("Park / brama północ",new Vector3(18.65f,1.30f,-103.3f),new Vector3(.35f,2.6f,18.6f),kerb);
+            _adventureCreateBlock("Park / brama południe",new Vector3(18.65f,1.30f,-80.2f),new Vector3(.35f,2.6f,19.6f),kerb);
+            BuildRanch();
             for(int i=0;i<15;i++)
             {
                 float z=-72.8f-i*2.65f;
                 _adventureCreateBlock("Park / słupek ogrodzenia",new Vector3(-18.4f,.55f,z),
                     new Vector3(.20f,1.1f,.20f),new Color(.15f,.19f,.19f),false);
+                if(Mathf.Abs(z+92f)<2f)continue;
                 _adventureCreateBlock("Park / słupek ogrodzenia",new Vector3(18.4f,.55f,z),
                     new Vector3(.20f,1.1f,.20f),new Color(.15f,.19f,.19f),false);
             }
@@ -655,6 +657,7 @@ namespace Lobo.UnityRuntime
         private void UpdateParkLife()
         {
             float now=Time.unscaledTime;
+            UpdateRanch(now);
             UpdateParkDrain(now);
             if(_parkGoblin!=null&&_parkGoblin.activeInHierarchy)
             {

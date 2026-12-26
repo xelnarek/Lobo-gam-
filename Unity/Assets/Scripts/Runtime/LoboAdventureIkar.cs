@@ -105,14 +105,45 @@ namespace Lobo.UnityRuntime
             switch(id)
             {
                 case "estate-park-ada":
-                    OpenEstateDialogue("Ada","Wyszłam z pracy o siedemnastej. Na końcu ulicy nadal stoję w korku, tylko teraz pieszo.",
-                        new[]{"W którą stronę jest klatka Piotra?","Jak się dziś wraca?"},choice=>{
-                            SetAdventureStatus(choice==0?"Wracaj główną aleją z parku na Bulwar, potem przejdź przez przerwę w murze.":"Wrocław: człowiek wybiera tramwaj, a tramwaj wybiera człowieka.");return false;});return true;
+                    OpenEstateDialogue("Ada",_adventureProgress.tramBellStage==3?
+                        "Widziałam dziś pana Jurka na pętli. Wreszcie ktoś we Wrocławiu trzyma się rozkładu.":
+                        "Na tej alejce zadzwonił tramwaj. Odruchowo skasowałam bilet. Asiu, tu od wojny nie ma torów.",
+                        new[]{"Jak wrócić pod blok Piotra?","Kto jeszcze słyszał ten dzwonek?","Złożyłaś reklamację?"},choice=>{
+                            if(choice==1)LoboAdventureRules.AdvanceBell(_adventureProgress,1);
+                            SetAdventureStatus(choice==0?"Idź główną aleją na Bulwar. Za przerwą w murze zobaczysz podwórko Piotra.":
+                                choice==2?"Tak. Zwrócą mi cztery pięćdziesiąt, jak podam numer boczny drzewa.":
+                                _adventureProgress.tramBellStage>=2?"Mirek już mi puścił nagranie. Dwa razy dzyń, raz hau. Irena zna ten kurs.":
+                                "Mirek nagrywa spacery, bo mu żona nie wierzy. Ten w turkusowych słuchawkach. Zapytaj go o ostatni kurs.");
+                            return false;});return true;
                 case "estate-park-mirek":
-                    OpenEstateDialogue("Mirek","Miałem zrobić wieczorem dziesięć tysięcy kroków. Zrobiłem dziewięć, bo jeden to była wycieczka do lodówki.",
-                        new[]{"Gdzie widziałeś garaże?","Co Kluska tak węszy?"},choice=>{
-                            SetAdventureStatus(choice==0?"Wróć na pierwsze podwórze. Garaż Michała jest po prawej od starej bramy.":"Pies ma przynajmniej konkretny cel. Ja od roku próbuję znaleźć sens w liczniku kroków.");return false;});return true;
+                    OpenEstateDialogue("Mirek","Żona dała mi krokomierz. Przypiąłem go psu. Wczoraj lekarz pogratulował mi kondycji i spytał, czemu o trzeciej w nocy gonię listonosza.",
+                        new[]{"Gdzie są garaże?","Czego Kluska szuka w trawie?","Puścisz nam nagranie ze spaceru?"},choice=>{
+                            if(choice==2&&_adventureProgress.tramBellStage==0){
+                                SetAdventureStatus("Najpierw zapytaj Adę, co tu wczoraj jeździło. Potem ci puszczę. Nie chcę sugerować zeznań.");return false;
+                            }
+                            if(choice==2){
+                                LoboAdventureRules.AdvanceBell(_adventureProgress,2);
+                                _audio?.PlayPin();
+                                bool near=_adventureKluska!=null&&(_adventureKluska.transform.position-_adventurePlayer.transform.position).sqrMagnitude<16f;
+                                if(near){
+                                    _kluskaMotion?.SpeakFor(.8f);_kluskaMotion?.OneShot("wag-tail",1);
+                                    EnsureKluskaBark();
+                                    if(_sfxEnabled&&_kluskaBarkSource!=null&&_kluskaBarkClip!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.45f*_settings.sfxVolume);
+                                }
+                                SetAdventureStatus(near?"Słyszysz? Dwa dzwonki. Szczeknięcie było na żywo. Irena wie, kto tu jeździ po zmroku.":"Dwa dzwonki, potem szczeknięcie. Irena z parku zna ten sygnał. Mówi, że to ostatni kurs.");return false;
+                            }
+                            SetAdventureStatus(choice==0?"Wróć na pierwsze podwórze. Garaż Michała jest po prawej od starej bramy.":
+                                _adventureProgress.foundWinder?"Już masz kluczyk. Teraz ona szuka mojej kanapki.":"Zenek zgubił coś w trawie przy wschodniej alejce. Od strony garaży, tam gdzie zawraca.");return false;});return true;
                 case "estate-park-irena":
+                    if(_adventureProgress.tramBellStage==2){
+                        OpenEstateDialogue("Irena","Dwa dzwonki? To pan Jurek. Czterdzieści lat woził ludzi na Pilczyce. Teraz do ławki ma trzy przystanki.",
+                            new[]{"A co ma z tym wspólnego Piotr?","Dlaczego akurat dwa?"},choice=>{
+                                if(choice==1){SetAdventureStatus("Jeden znaczy, że wsiadamy. Dwa, że rusza. Trzy, że na chodniku znów stoi czyjeś audi.");return false;}
+                                LoboAdventureRules.AdvanceBell(_adventureProgress,3);
+                                SetAdventureStatus(_adventureProgress.foundWinder?"Piotr zamontował mu dzwonek na balkoniku. A ten kluczyk, co znalazłaś, pasuje do zegara u Michała.":
+                                    "Piotr zamontował mu dzwonek na balkoniku. Jurek widział, jak Zenek zgubił kluczyk do zegara przy wschodniej alejce, od strony garaży.");
+                                return true;});return true;
+                    }
                     if(_adventureProgress.parishEvidence!=0){
                         ShowAmbientLine(_adventureFocus.transform,_adventureProgress.parishDecision switch {
                             1=>"Piotr żyje? Zaraz odwołam stypę. Sałatkę, niestety, już wymieszałam.",
@@ -265,7 +296,7 @@ namespace Lobo.UnityRuntime
         }
 
         private static readonly string[] PromenadeIds={"estate-park-bombel","estate-park-shop","estate-park-neighbor","estate-park-michal"};
-        private static readonly string[] PromenadeNames={"Krzysiek / ostatni w kolejce","Jola / zmiana nocna","Marian / przewodnik","Rafał / złota rączka"};
+        private static readonly string[] PromenadeNames={"Krzysiek / ostatni w kolejce","Jola / zmiana nocna","Marian / przewodnik","Radek / złota rączka"};
         private static readonly string[] PromenadeModels={"Bombel","Sprzedawczyni","Sasiad","Michal"};
         private static readonly float[] PromenadeHeight={1.79f,1.69f,1.77f,1.81f};
         private static readonly Vector3[][] Promenades={
@@ -354,12 +385,16 @@ namespace Lobo.UnityRuntime
         {
             if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.motion?.Locomotion("idle");return;}
-            if((t.position-_adventurePlayer.transform.position).sqrMagnitude<6.25f)
+            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            float distanceSq=(t.position-_adventurePlayer.transform.position).sqrMagnitude;
+            if(distanceSq<6.25f)
             {
-                GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
+                actor.walkElapsed=0;GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
             }
-            if(Time.unscaledTime<wait){actor.motion?.Locomotion("idle");return;}
+            if(Time.unscaledTime<wait){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            bool distant=distanceSq>=400f&&actor.motion!=null&&actor.motion.OffscreenResident;
+            float dt=LoboAdventureRules.WalkerStep(ref actor.walkElapsed,Time.frameCount,actor.walkSlot,distant?distanceSq:0f,Time.unscaledDeltaTime);
+            if(dt<=0f)return;
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
@@ -411,7 +446,6 @@ namespace Lobo.UnityRuntime
                 }
                 actor.motion?.Locomotion("idle");return;
             }
-            float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             Vector3 old=t.localPosition;
             Vector3 heading=Time.unscaledTime<actor.detourUntil?actor.detour:delta.normalized;
             float stride=Mathf.Min(speed*dt,delta.magnitude);

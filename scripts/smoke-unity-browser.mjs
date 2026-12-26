@@ -97,6 +97,12 @@ try {
   await clickVisible('loboAdventureInteract');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
   await clickVisible('loboAdventureAnswer');
+  await clickVisible('loboAdventureUndo');
+  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)<0,{},{timeout:10000});
+  if(await page.evaluate(()=>Number(document.documentElement.dataset.loboEstateClues)&2))throw new Error('Cancel committed Halina clue');
+  await clickVisible('loboAdventureAnswer');
+  await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)>0,{},{timeout:10000});
+  await clickVisible('loboAdventureAnswer');
   await page.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&2)===2,{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-dialogue.png',timeout:60000});
   await page.keyboard.press('Escape');
@@ -203,6 +209,13 @@ try {
   await walkTouch(0,-1,()=>document.documentElement.dataset.loboAdventureFocus==='estate-halina');
   await tap('loboAdventureInteract');
   await touch.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await tap('loboAdventureAnswer');
+  await touch.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)>0,{},{timeout:10000});
+  await tap('loboAdventureUndo');
+  await touch.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)<0,{},{timeout:10000});
+  if(await touch.evaluate(()=>Number(document.documentElement.dataset.loboEstateClues)&2))throw new Error('Touch cancel committed Halina clue');
+  await tap('loboAdventureAnswer');
+  await touch.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)>0,{},{timeout:10000});
   await tap('loboAdventureAnswer');
   await touch.waitForFunction(()=>(Number(document.documentElement.dataset.loboEstateClues)&2)===2,{},{timeout:15000});
   await touch.screenshot({path:'/tmp/lobo-adventure-mobile-dialogue.png',timeout:60000});
