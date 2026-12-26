@@ -224,7 +224,7 @@ test('park wall inscriptions face the walkway and near-camera world signs disapp
 test('park fox has continuous loft meshes and articulated motion, drain has a saved discovery',()=>{
   const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
   const park=runtime('LoboAdventurePark.cs'),estate=runtime('LoboAdventureEstate.cs'),scenery=runtime('LoboEstateScenery.cs'),rules=runtime('LoboAdventureRules.cs');
-  assert.match(park,/FoxLoft\(_foxVisual,"Lis \/ anatomia"/);assert.match(park,/_foxLegs\[i\]\.localRotation/);
+  assert.match(park,/FoxLoft\(_foxVisual,"Lis \/ anatomia"/);assert.match(park,/_foxLegs\[i\]\.localRotation/);assert.match(park,/_parkFoxAlertUntil=now\+1\.35f;_parkFoxNextAlertAt=now\+5\.5f/);
   assert.match(park,/BuildParkDrainSecret\(\);/);assert.match(park,/UpdateParkDrain\(now\)/);
   assert.match(park,/target.Id="estate-park-drain-secret"/);assert.match(park,/DiscoverParkDrain\(_adventureProgress\)/);
   assert.match(rules,/public bool parkDrainFound/);assert.match(rules,/p.parkDrainFound=true;return true/);

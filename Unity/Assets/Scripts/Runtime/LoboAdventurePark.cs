@@ -16,7 +16,7 @@ namespace Lobo.UnityRuntime
         private Vector3 _parkGoblinHome;
         private GameObject _parkKrasnal;
         private int _parkFoxWaypoint = 1;
-        private float _parkFoxWait;
+        private float _parkFoxWait,_parkFoxAlertUntil,_parkFoxNextAlertAt;
         private static readonly Vector3[] ParkFoxRoute =
         {
             new Vector3(11.7f,0,-80.8f),
@@ -425,7 +425,7 @@ namespace Lobo.UnityRuntime
                 new[]{new Vector2(.059f,.068f),new Vector2(.11f,.115f),new Vector2(.155f,.145f),new Vector2(.16f,.136f),new Vector2(.122f,.105f),new Vector2(.065f,.071f),new Vector2(.008f,.009f)},coat,(ring,s)=>ring>=4?1:sectorBack(s)?2:0);
             var capsule=root.AddComponent<CapsuleCollider>();capsule.center=new Vector3(0,.36f,0);capsule.height=.84f;capsule.radius=.29f;
             var tag=root.AddComponent<LoboAdventureInteractable>();tag.Id="estate-park-fox";tag.Prompt="Spróbuj złapać lisa. Nie wygląda na zainteresowanego współpracą.";
-            _parkFox=root;_parkFoxWaypoint=1;_parkFoxWait=Time.unscaledTime+1f;_foxStridePhase=0;
+            _parkFox=root;_parkFoxWaypoint=1;_parkFoxWait=Time.unscaledTime+1f;_foxStridePhase=0;_parkFoxAlertUntil=0;_parkFoxNextAlertAt=0;
             if(_adventureProgress.parkFoxCaught)_parkFox.SetActive(false);
         }
         private static bool sectorBack(int s)=>s>=3&&s<=5;
@@ -669,6 +669,19 @@ namespace Lobo.UnityRuntime
             Vector3 current=_parkFox.transform.localPosition;
             Vector3 player=_adventurePlayer.transform.localPosition;
             float playerDistance=Vector3.Distance(current,player);
+            // A startled fox briefly plants its paws and checks the approaching person.
+            // The one-shot reaction also gives touch players a fair visible interaction window.
+            if(playerDistance<3.6f&&_adventureFocus!=null&&_adventureFocus.Id=="estate-park-fox"&&now>=_parkFoxNextAlertAt){
+                _parkFoxAlertUntil=now+1.35f;_parkFoxNextAlertAt=now+5.5f;
+            }
+            if(now<_parkFoxAlertUntil){
+                Vector3 toward=player-current;toward.y=0f;
+                if(toward.sqrMagnitude>.01f)_parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,Quaternion.LookRotation(-toward.normalized,Vector3.up),Mathf.Clamp01(8f*dt));
+                if(_foxVisual!=null)_foxVisual.localPosition=Vector3.Lerp(_foxVisual.localPosition,Vector3.zero,Mathf.Clamp01(12f*dt));
+                for(int i=0;i<_foxLegs.Length;i++)if(_foxLegs[i]!=null)_foxLegs[i].localRotation=Quaternion.Slerp(_foxLegs[i].localRotation,Quaternion.identity,Mathf.Clamp01(12f*dt));
+                if(_parkFoxTail!=null)_parkFoxTail.localRotation=Quaternion.Euler(0,Mathf.Sin(now*2.7f)*7f,0);
+                return;
+            }
             if(playerDistance<5.2f && Time.unscaledTime>=_parkFoxWait)
             {
                 _parkFoxWaypoint=(_parkFoxWaypoint+1)%ParkFoxRoute.Length;
