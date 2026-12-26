@@ -28,12 +28,17 @@ namespace Lobo.UnityRuntime
             "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
         };
         private static readonly string[,] ResidentPairs={
+            {"estate-watch","estate-halina","Pani Halino, podobno na Gądowie ma być monitoring.","A co, mam już nie wychodzić na balkon?"},
+            {"estate-mother","estate-bombel","Bombel, po co pan z krzesłem na przystanku?","W aplikacji pisze, że tramwaj stoi na Legnickiej. To ja też nie będę stał."},
+            {"estate-ikar-neighbor","estate-michal","Michał, czemu pan zaznaczył kopertę pod garażem?","Listonosz mi wczoraj zostawił awizo na masce. Teraz czekam na samochód."},
+            {"estate-cine-usher","estate-cine-operator","Felku, widzę podwójnie. To ten nowy format?","Nie. To sąsiad z szóstego też włączył projektor."},
             {"estate-mother","estate-bombel","Bombel, masz minutkę?","Mam. Jak pani zdąży, zanim wygada się na piętnaście."},
             {"estate-ikar-neighbor","estate-michal","Widziałem UFO nad garażem.","To suszarka na balkonie. Wiem, bo moja."},
             {"estate-bombel","estate-mother","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
             {"estate-park-bombel","estate-park-shop","Poproszę bułkę, ale taką, po której nie trzeba wracać.","To proszę kupić dwie. Druga na drogę do pierwszej."},
             {"estate-park-neighbor","estate-park-michal","W fontannie wody nie ma, ale zdjęcie wychodzi.","Wystarczy. W internecie każdy ma wodę."},
             {"estate-park-ada","estate-park-neighbor","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
+            {"estate-park-mirek","estate-park-irena","Irenko, czemu znicz ma datę ważności?","Bo wieczny jest odpoczynek. Wkład na dwa dni."},
             {"estate-park-mirek","estate-park-irena","Zrobiłem dziś prawie dziesięć tysięcy kroków.","A ile razy do lodówki? Tego zegarek nie liczy?"},
             {"estate-park-leon","estate-park-marek","Gramy kolejny numer?","Tylko bez solówki na akordeonie. Pies się zagapił."},
             {"estate-watch","estate-halina","Halo, szanowna pani, to nie kolejka, to ławka.","Wszędzie jest kolejka, jeśli usiądzie się na końcu."},
@@ -121,6 +126,90 @@ namespace Lobo.UnityRuntime
             _kluskaBarkClip.SetData(data,0);
             _kluskaBarkSource.clip=null;
             _kluskaBarkSource.volume=.72f;
+        }
+
+        private readonly GameObject[] _cinemaProps=new GameObject[3];
+        private Transform _moonTram;
+        private float _screening;
+        private int _usherStop,_operatorStop;
+        private float _usherWait,_operatorWait;
+        private static readonly Vector3[] UsherRoute={new Vector3(3,0,-148),new Vector3(3,0,-155),new Vector3(5,0,-155),new Vector3(5,0,-148)};
+        private static readonly Vector3[] OperatorRoute={new Vector3(12,0,-156),new Vector3(12,0,-151),new Vector3(10,0,-151),new Vector3(10,0,-156)};
+        private void BuildCourtyardCinema(){
+            EstateActorAt("Sprzedawczyni","estate-cine-usher","Pola • bileterka",UsherRoute[0],1.62f);
+            EstateActorAt("Sasiad","estate-cine-operator","Felek • kinooperator",OperatorRoute[0],1.84f);
+            _usherStop=_operatorStop=1;_usherWait=_operatorWait=0;_screening=0;
+            var gold=new Color(1,.74f,.25f);var blue=new Color(.07f,.22f,.43f);
+            var night=new Color(.024f,.05f,.105f);var red=new Color(.72f,.09f,.08f);
+            _adventureCreateBlock("Kino • ściana szczytowa",new Vector3(8,3,-163),new Vector3(13,6,.45f),new Color(.38f,.34f,.3f));
+            _adventureCreateBlock("Ekran",new Vector3(8,3.2f,-162.72f),new Vector3(10,4,.06f),night,false);
+            EstateSign("KINO POD BLOKIEM     /     OSTATNI NA KSIĘŻYCE",new Vector3(8,5.55f,-162.7f),.15f,180);
+            var projector=AdventureTarget("Projektor","estate-cine-show","Projektor • seans",new Vector3(8,.72f,-157),new Vector3(.66f,1.44f,.72f),blue);
+            foreach(int s in new[]{-1,1})
+                ParkPart(projector.transform,"Szpula",new Vector3(0,.6f,s*.27f),new Vector3(.57f,.055f,.53f),gold,PrimitiveType.Cylinder).transform.localRotation=Quaternion.Euler(0,0,90);
+            ParkPart(_adventureRoot.transform,"Księżyc",new Vector3(10,4,-162.60f),new Vector3(1.7f,1.7f,.08f),gold,PrimitiveType.Sphere);
+            var tram=new GameObject("Tramwaj • kurs międzyplanetarny");
+            _moonTram=tram.transform;_moonTram.SetParent(_adventureRoot.transform,false);
+            ParkPart(_moonTram,"Wagon",Vector3.zero,new Vector3(2,.73f,.12f),blue);
+            for(int i=0;i<5;i++)ParkPart(_moonTram,"Okno",new Vector3(-.8f+i*.4f,.12f,.09f),new Vector3(.28f,.3f,.03f),gold);
+            foreach(int s in new[]{-1,1})
+                ParkPart(_moonTram,"Koło",new Vector3(.64f*s,-.38f,0),new Vector3(.32f,.32f,.13f),red,PrimitiveType.Sphere);
+            tram.SetActive(false);
+            for(int i=0;i<3;i++){
+                _cinemaProps[i]=null;
+                if((_adventureProgress.cinemaBits&(1<<i))!=0)continue;
+                Vector3 pos=i==0?new Vector3(-11,.83f,-125):i==1?new Vector3(12,.83f,-128):new Vector3(-5,.83f,-152);
+                _adventureCreateBlock("Skrzynka kinowa",pos-Vector3.up*.48f,new Vector3(.85f,.7f,.65f),blue);
+                var prop=AdventureTarget("Rekwizyt • "+LoboAdventureRules.CinemaNames[i],"estate-cine-"+i,LoboAdventureRules.CinemaNames[i],pos,
+                    i==0?new Vector3(.55f,.13f,.4f):new Vector3(.38f,.16f,.38f),i==0?night:i==1?gold:red,i==0?PrimitiveType.Cube:PrimitiveType.Cylinder);
+                _cinemaProps[i]=prop;
+                if(i==0)foreach(int side in new[]{-1,1})
+                    ParkPart(prop.transform,"Rolka VHS",new Vector3(side*.22f,.5f,0),new Vector3(.22f,.07f,.29f),gold,PrimitiveType.Cylinder);
+                if(i==1)ParkPart(prop.transform,"Trzpień",new Vector3(0,1.64f,0),new Vector3(.2f,.8f,.2f),blue,PrimitiveType.Cylinder);
+                if(i==2)ParkPart(prop.transform,"Słuchawka",new Vector3(0,1.3f,0),new Vector3(1.65f,.56f,.44f),red,PrimitiveType.Sphere);
+            }
+        }
+        private void TickCinema(){
+            if(_moonTram==null||_adventureProgress.finaleStarted)return;
+            if(_adventurePlayer.transform.position.z> -98&&_screening<=0)return;
+            UpdateIkarWalker("estate-cine-usher",UsherRoute,ref _usherStop,ref _usherWait,.8f);
+            UpdateIkarWalker("estate-cine-operator",OperatorRoute,ref _operatorStop,ref _operatorWait,1.03f);
+            if(_cinemaProps[1]!=null&&!_motionReduced)_cinemaProps[1].transform.Rotate(0,Time.deltaTime*130,0);
+            if(_screening<=0)return;
+            _screening=Mathf.Max(0,_screening-Time.deltaTime);
+            float t=1-_screening/10;
+            _moonTram.localPosition=new Vector3(4+6*t,2+1.95f*t*t,-162.43f);
+            _moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30*t);
+            if(_screening==0){
+                SetAdventureStatus("Koniec trasy. Wysiadać! Dalej jest już druga strefa.");
+                _adventureProgress.cinemaShown=true;SaveAdventureProgress();
+            }
+        }
+        private bool TryCinema(string id){
+            if(!id.StartsWith("estate-cine-"))return false;
+            var p=_adventureProgress;
+            if(id=="estate-cine-usher"||id=="estate-cine-operator"){
+                bool pola=id=="estate-cine-usher";
+                OpenEstateDialogue(pola?"Pola":"Felek",p.cinemaShown?
+                    "Krytyka wyszła przed końcem. Ale to dlatego, że ostatni autobus mieli wcześniej.":pola?
+                    "Bilet ulgowy dla psa? Oczywiście. A pani z jakiego tytułu jest osobą towarzyszącą?":
+                    "Kręciliśmy film o pierwszym tramwaju na Księżyc. Po trzech dniach zdjęć dopiero zjechał z Legnickiej.",
+                    new[]{"Gdzie są rekwizyty?","A jaki jest repertuar?"},choice=>{
+                        SetAdventureStatus(choice==0?LoboAdventureRules.CinemaHint(p):pola?
+                            "W samo południe • o osiemnastej. W samo południe sala jest zajęta przez zarząd.":
+                            "Powrót do przeszłości. Wystarczy wejść do windy i nacisnąć guzik z napisem „remont 1994”.");return false;
+                    });return true;
+            }
+            if(id=="estate-cine-show"){
+                if(p.cinemaBits!=7){SetAdventureStatus(LoboAdventureRules.CinemaHint(p));return true;}
+                _screening=10;_moonTram.gameObject.SetActive(true);_audio?.PlayStamp();
+                SetAdventureStatus("Premiera • Ostatni na Księżyce. Prosimy skasować bilety przed startem.");return true;
+            }
+            if(int.TryParse(id.Substring("estate-cine-".Length),out int i)&&LoboAdventureRules.CollectCinema(p,i)){
+                _cinemaProps[i].SetActive(false);_audio?.PlayPaperFlip();
+                SetAdventureStatus(LoboAdventureRules.CinemaNotes[i]);
+            }
+            return true;
         }
 
         private bool TryStartResidentConversation()

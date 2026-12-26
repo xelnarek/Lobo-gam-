@@ -147,13 +147,192 @@ namespace Lobo.UnityRuntime
             Place("TrashBin",new Vector3(-7.3f,0,-36.0f),.9f,0);
         }
 
+        private GameObject _parishShelf,_parishKey,_parishDoor;
+        private float _warnAt;
+        private static readonly Vector3 KeyNiche=new Vector3(-10,.1f,-140);
+        private void BuildParish(){
+            Color brick=new Color(.42f,.22f,.17f),stone=new Color(.38f,.4f,.42f),iron=new Color(.12f,.18f,.21f),
+                pine=new Color(.37f,.22f,.11f),honey=new Color(1,.65f,.2f),glass=new Color(.18f,.48f,.57f);
+            GameObject Wall(string label,float x,float y,float z,float w,float h,float d,Color c)
+                =>_adventureCreateBlock(label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+            var ground=Wall("Plac św. Judy",0,-.2f,-139.25f,38,.4f,53.5f,new Color(.20f,.30f,.19f));
+            var cube=ground.GetComponent<MeshFilter>().sharedMesh;
+            var details=new Dictionary<Color,List<Matrix4x4>>();
+            void Part(Color c,float x,float y,float z,float w,float h,float d,float tilt=0){
+                if(!details.TryGetValue(c,out var list))details[c]=list=new List<Matrix4x4>();
+                list.Add(Matrix4x4.TRS(new Vector3(x,y,z),Quaternion.Euler(0,0,tilt),new Vector3(w,h,d)));
+            }
+            GameObject Clue(string id,string label,float x,float y,float z,float w,float h,float d,Color c){
+                var obj=AdventureTarget(label,"estate-par-"+id,label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+                _adventureClueTargets.Add(obj.GetComponent<LoboAdventureInteractable>());
+                return obj;
+            }
+            foreach(int s in new[]{-1,1}){
+                Wall("Mur parafialny",s*18.7f,1,-139, .5f,2,54,brick);
+                for(int i=0;i<5;i++)ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
+            }
+            Wall("Mur za zakrystią",0,1,-165.8f,38,2,.4f,brick);
+            Part(stone,0,.008f,-139,4,.015f,53);
+            foreach(float z in new[]{-116,-130,-146})Part(stone,0,.016f,z,28,.02f,3);
+            EstateSign("SKLEP   •   KOŚCIÓŁ   •   7C",new Vector3(9.8f,1.52f,-112.14f),.12f,180);
+            void Room(string name,float x,float z,float width,float depth,float height,Color c){
+                float front=z+depth/2;
+                foreach(int s in new[]{-1,1}){
+                    Wall(name,x+s*width/2,height/2,z,.24f,height,depth,c);
+                    Wall(name,x+s*(width+2.8f)/4,height/2,front,(width-2.8f)/2,height,.24f,c);
+                }
+                Wall(name,x,height/2,z-depth/2,width,height,.24f,c);
+                Wall(name,x,height-.36f,front,2.85f,.72f,.24f,c);
+                Part(stone,x,.016f,z,width,.03f,depth);
+                Part(iron,x,height+.06f,z,width+.5f,.15f,depth+.5f);
+                EstateSign(name,new Vector3(x,height-.35f,front+.16f),.115f,180);
+                AddAdventureLight(new Vector3(x,2.7f,z),new Color(1,.72f,.48f),1.35f,9);
+            }
+            Room("SPOŻYWCZY • U IRENY",-9,-122,10,8,3.8f,stone);
+            for(int i=0;i<4;i++){
+                Part(pine,-13, .45f+i*.45f,-122,1,.08f,6);
+                for(int j=0;j<14;j++)Part((j+i)%2==0?glass:brick,-12.8f,.64f+i*.45f,-119.4f-j*.4f,.26f,.33f,.28f);
+            }
+            Wall("Regał przetworów",-13,.22f,-122,1,.44f,6,pine);
+            Wall("Lada",-7,.45f,-123,3,.9f,1,pine);
+            Clue("till","Rolka kasy • ostatni klient",-7,1.09f,-122.55f,.65f,.38f,.52f,iron);
+            Part(honey,-7,1.27f,-122.26f,.45f,.12f,.03f);
+            Room("ŚW. JUDA • PATRON SPRAW BEZNADZIEJNYCH",8,-138,11,14,5,brick);
+            foreach(int s in new[]{-1,1}){
+                Part(iron,8+s*2.9f,6.42f,-138,6.65f,.29f,14.7f,-s*26);
+                for(int i=0;i<4;i++){
+                    Wall("Ławka",8+s*3,.32f,-134-i*2,2.6f,.63f,.55f,pine);
+                    Part(pine,8+s*3,.76f,-133.75f-i*2,2.6f,.45f,.08f);
+                    Part(i%2==0?honey:glass,8+s*5.36f,2.8f,-134-i*2,.05f,2.7f,.73f);
+                }
+                Part(glass,8+s*3,2.8f,-130.84f,1,3,.08f);
+            }
+            Part(brick,8,6,-131,2.7f,4.2f,2.5f);
+            Part(honey,8,8.85f,-131,.12f,2,.14f);Part(honey,8,9.1f,-131,1.12f,.13f,.14f);
+            Part(honey,8,3,-144.8f,.12f,2.6f,.08f);Part(honey,8,3.42f,-144.8f,1.25f,.12f,.08f);
+            Wall("Pulpit",8,.5f,-143,.8f,1,.64f,pine);
+            Clue("book","Księga dyżurów",8,1.07f,-142.78f,.8f,.14f,.57f,honey);
+            for(int row=0;row<3;row++)foreach(int s in new[]{-1,1}){
+                float x=-10+s*3,z=-133-row*4;
+                Wall("Nagrobek",x,.24f,z,1.65f,.48f,2.5f,stone);
+                Part(iron,x,.76f,z-1,1.42f,1.1f,.25f);
+                Part(honey,x,.93f,z-.86f,.07f,.45f,.025f);Part(honey,x,1,z-.86f,.28f,.06f,.025f);
+                Part(honey,x+.5f,.59f,z+.75f,.15f,.22f,.15f);
+            }
+            EstateSign("CMENTARZ  •  CISZA, TU SIĘ NIE PRZEDAWNIA",new Vector3(-10,2.25f,-131),.11f,0,true);
+            foreach(int s in new[]{-1,1}){
+                Wall("Furtka",-10+s*2,1.2f,-131,.23f,2.4f,.23f,iron);
+                Wall("Krypta",-10+s*1.35f,.86f,-140,.25f,1.72f,4,stone);
+            }
+            Wall("Krypta",-10,.86f,-142,2.7f,1.72f,.25f,stone);
+            Wall("Krypta",-10,1.78f,-140,3,.18f,4.3f,stone);
+            Clue("grate","Krypta • szczelina dla Kluski",-10,1.23f,-138,2.65f,1,.18f,iron);
+            for(int i=0;i<8;i++)Part(stone,-11.1f+i*.31f,1.22f,-137.89f,.045f,.95f,.045f);
+            _parishKey=Clue("key","Klucz z mosiądzu",KeyNiche.x,KeyNiche.y,KeyNiche.z,.22f,.08f,.095f,honey);
+            _parishKey.GetComponent<Collider>().isTrigger=true;
+            _parishKey.SetActive((_adventureProgress.parishEvidence&LoboAdventureRules.BrassKey)==0);
+            Room("KLATKA 7C • PIWNICE",-9,-156,12,16,4,stone);
+            for(int i=0;i<7;i++){
+                float h=.16f*(i+1);
+                Wall("Schody na półpiętro",-13,h/2,-150-i*.49f,2.4f,h,.49f,pine);
+            }
+            Wall("Półpiętro",-13,.56f,-154.1f,2.4f,1.12f,1.86f,pine);
+            Clue("notice","Ogłoszenie zarządcy",-14.8f,2.24f,-154,.09f,.76f,.58f,honey);
+            for(int i=0;i<6;i++)Part(iron,-4.75f+i*.39f,1.42f,-148.16f,.34f,.48f,.1f);
+            _parishDoor=Clue("door","Drzwi klatki 7C",-9,1.42f,-148,2.78f,2.84f,.18f,pine);
+            _parishDoor.SetActive(!_adventureProgress.parishDoor);
+            foreach(int s in new[]{-1,1})Wall("Przepierzenie",-9+s*3.75f,1.95f,-157,4.5f,3.9f,.26f,brick);
+            _parishShelf=Wall("Przesuwany regał",_adventureProgress.parishOpen?-5.9f:-9,1.55f,-157,3,3.1f,.52f,pine);
+            Clue("lock","Zamek • czas oczekiwania",-11.1f,1.26f,-156.75f,.44f,.56f,.2f,iron);
+            Clue("file","Szafka • kopia protokołu",-9,.92f,-162.6f,1.54f,1.84f,.74f,iron);
+            Part(honey,-9,1.26f,-162.21f,.54f,.18f,.05f);
+            AddAdventureLight(new Vector3(-9,2.55f,-161),glass,1.35f,7);
+            foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
+        }
+        private void AskForKey(){
+            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.position.z>-138&&Vector3.Distance(_adventurePlayer.transform.position,KeyNiche)<4.9f)){
+                SetAdventureStatus((_adventureProgress.parishEvidence&4)!=0?"Klucz 7C jest w torbie.":"Podejdź do kraty między grobami i zawołaj Kluskę.");return;
+            }
+            SetAdventureStatus("Kluska, pod kratą! Zostaw jej miejsce na powrót.");
+        }
+        private void TickParish(){
+            var p=_adventureProgress;
+            if(_parishShelf==null||p.finaleStarted)return;
+            if(p.parishOpen&&_parishShelf.transform.localPosition.x< -5.9f){
+                var t=_parishShelf.transform;
+                t.localPosition=Vector3.MoveTowards(t.localPosition,new Vector3(-5.9f,1.55f,-157),Time.deltaTime*2);
+            }
+            if(_adventureRadioOpen||_adventureKluska==null)return;
+            var dog=_adventureKluska.transform;
+            if(p.dogFetch||p.dogCarrying){
+                if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.position,KeyNiche)<1.02f,
+                    Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.position.z>-137.95f)){
+                    _kluskaMotion?.OneShot(p.dogCarrying?"eat":"wag-tail",1);
+                    _parishKey.SetActive(p.dogCarrying);
+                    SetAdventureStatus(p.dogCarrying?"Ma go! Poczekaj przed kratą.":"Klucz 7C • na breloku „Czas oczekiwania w minutach”.");
+                    SaveAdventureProgress();
+                }
+                if(p.dogCarrying)_parishKey.transform.position=dog.position+dog.forward*.43f+Vector3.up*.29f;
+            }
+            if(p.dogWarn&&Time.unscaledTime>=_warnAt&&Vector3.Distance(_adventurePlayer.transform.position,dog.position)<6){
+                bool grate=(p.parishEvidence&4)==0&&Vector3.Distance(dog.position,KeyNiche)<5;
+                bool shelf=!p.parishOpen&&Vector3.Distance(dog.position,_parishShelf.transform.position)<4;
+                if(!grate&&!shelf)return;
+                _warnAt=Time.unscaledTime+22;
+                EnsureKluskaBark();_kluskaMotion?.SpeakFor(.75f);
+                if(_sfxEnabled&&_kluskaBarkClip!=null&&_kluskaBarkSource!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.6f*_settings.sfxVolume);
+                SetAdventureStatus(grate?"Kluska drapie kratę. Coś błyszczy w środku.":"Kluska czuje przeciąg za regałem. Sprawdź zamek po lewej.");
+            }
+        }
+        private bool TryParish(string id){
+            var p=_adventureProgress;
+            switch(id){
+                case "estate-par-door":
+                    p.parishDoor=true;_parishDoor.SetActive(false);_audio?.PlayStamp();
+                    SetAdventureStatus("Na półpiętrze ogłoszenie. Za regałem coś szura.");break;
+                case "estate-par-notice":
+                    OpenEstateDialogue("Spółdzielnia • Gądów","W związku z plagą anonimów uprasza się o podpisywanie donosów. Zarząd, podpis nieczytelny.",
+                        new[]{"Jak otworzyć regał?","Kto ukradł czas?","Skarga na psa"},i=>{
+                            SetAdventureStatus(i==0?"Od wpisu w kościele odejmij godzinę zakupu. Godzina ma 60 minut, również po waloryzacji.":i==1?
+                                "Czasu nikt nie ukradł. Przeniesiono go z funduszu remontowego na poczet zaległego wczoraj.":
+                                "Kluska wyje, gdy jedzie tramwaj. Wniosek oddalony. Na Gądowie takiej częstotliwości kursów nie stwierdzono.");
+                            return false;
+                        });return true;
+                case "estate-par-till":
+                    p.parishEvidence|=LoboAdventureRules.Till;
+                    SetAdventureStatus("19:51. Chleb i znicz. Na odwrocie Piotr napisał „Na moje nazwisko”. Sprawdź księgę w kościele.");break;
+                case "estate-par-book":
+                    p.parishEvidence|=LoboAdventureRules.Register;
+                    SetAdventureStatus("20:08. P. odebrał znicz. To lista dyżurów! Przy nazwisku rysunek klucza pod kratą na cmentarzu.");break;
+                case "estate-par-grate":AskForKey();return true;
+                case "estate-par-lock":
+                    if(p.parishOpen||(p.parishEvidence&7)!=7){SetAdventureStatus(LoboAdventureRules.ParishGoal(p));return true;}
+                    OpenEstateDialogue("Zamek 7C","Kasa 19:51. Księga 20:08. Ile minut zabrano Piotrowi?",
+                        p.garageProof?new[]{"43 min","17 min","57 min","Przyłóż kalkę Michała"}:new[]{"43 min","17 min","57 min"},i=>{
+                            bool ok=LoboAdventureRules.UnlockParish(p,new[]{43,17,57,-1}[i]);
+                            if(ok)_audio?.PlayStamp();
+                            SetAdventureStatus(ok?"Regał odjeżdża. Wejdź do piwnicy.":"Rygiel ani drgnął. Do pełnej godziny brakowało dziewięciu minut.");return ok;
+                        });return true;
+                case "estate-par-file":
+                    if(!p.parishOpen||p.parishDecision!=0){SetAdventureStatus(LoboAdventureRules.ParishGoal(p));return true;}
+                    OpenEstateDialogue("Własnoręczny podpis Piotra","„Oddaję 17 minut dozorcy. Nie zdążył się pożegnać z żoną”. Na dole pieczątka Urzędu. Jest tylko jedna kopia.",
+                        new[]{"Wyślij kopię Irenie","Zabezpiecz dowód do raportu"},i=>{
+                            if(!LoboAdventureRules.FileParish(p,i+1))return false;
+                            p.dogSearch=false;SetAdventureStatus(LoboAdventureRules.ParishGoal(p));return true;
+                        });return true;
+                default:return false;
+            }
+            _audio?.PlayPaperFlip();return true;
+        }
+
         private void BuildIkarCourtyard(Color asphalt,Color concrete,Color plaster,Color glass,Color warm)
         {
             // The passage behind the first courtyard leads directly into the second block.
             _adventureCreateBlock("Bulwar Ikara / nowe podwórze",new Vector3(0,-.2f,-54),new Vector3(38,.4f,34),asphalt);
             _adventureCreateBlock("Bulwar Ikara / chodnik",new Vector3(0,.035f,-54),new Vector3(4,.07f,34),concrete);
             // The former end wall is now the far boundary of a continuous park extension.
-            _adventureCreateBlock("Bulwar Ikara / koniec parku",new Vector3(0,1.25f,-112.35f),new Vector3(38,2.5f,.35f),concrete);
+            _adventureCreateBlock("Bulwar Ikara / koniec parku",new Vector3(-7.5f,1.25f,-112.35f),new Vector3(23,2.5f,.35f),concrete);
+            _adventureCreateBlock("Mur / przejście na plac",new Vector3(13.5f,1.25f,-112.35f),new Vector3(11,2.5f,.35f),concrete);
             for(int side=-1;side<=1;side+=2){
                 _adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
                 for(int level=0;level<5;level++)for(int bay=0;bay<6;bay++){
@@ -179,6 +358,8 @@ namespace Lobo.UnityRuntime
                 AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
             BuildIkarLife();
             BuildParkDistrict();
+            BuildParish();
+            BuildCourtyardCinema();
             BuildParkComedy();
         }
 
