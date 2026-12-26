@@ -270,3 +270,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Rozdzielczość map normalnych jest limitowana niezależnie od albedo: 512 px na High/Ultra PC, 256 px na urządzeniach kompaktowych, 128 px na profilu niskim. Tekstury są zwalniane przy wyjściu z lokacji.
 - Zachowano Standard shader/Built-in RP, brak dodatkowych rendererów, colliderów, paczek zewnętrznych i usług.
 - Wymagany test WebGL i ocena zrzutów obrazu; w razie artefaktów lub wzrostu czasu inicjalizacji należy skorygować siłę/rozmiar map, a nie podnosić bezwarunkowo jakość.
+
+### Przebudowa interfejsu po uwagach mobilnych
+- Menu przygody: żywy kadr 3D zamiast statycznej planszy, kompaktowy postęp 2×2, krótkie przyciski bez łamania słów. Zwiastun to 16 sekund trzech animowanych ujęć kamery z osobnymi podpisami i dotychczasową nagraną narracją, można pominąć bez rozpoczęcia/zmiany zapisu.
+- Jeden panel ustawień zarówno przed grą, jak i z przycisku OPCJE w grze (Esc na PC). Cztery zakładki, zamknięcie bez utraty zapisu. Jakość renderowania i dźwięk działają od razu; większe detale materiału po ponownym wejściu. Przyciski dotykowe nie sterują Asią przy otwartym panelu. Na telefonie wyświetlany rzeczywiście dostępny profil grafiki.
+- Okno rozmowy: ograniczona i dostosowana do orientacji szerokość, czytelny nagłówek, odpowiedź oddzielona od wyborów, numerowane wielowierszowe przyciski 44 jednostki, stałe wyjście. Bez zmiany opcji fabularnych lub kluczy audio.
+- UI Toolkit: lokalny podzbiór Jost z polskimi znakami i interpunkcją, 20,7 KB, licencja OFL w Jost-OFL.txt; minus ASCII w ustawieniach, bez nowych zewnętrznych usług. Pełny WebGL i rzeczywista kontrola wyglądu/skalowania obowiązkowe przed wdrożeniem.

@@ -690,21 +690,24 @@ namespace Lobo.UnityRuntime
             }
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(7);panel.style.right=Length.Percent(7);
-            panel.style.bottom=5;panel.style.maxHeight=Length.Percent(NH<440?88:67);panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
-            panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
-            _adventureHud.Add(panel);AdventureLabel(panel,speaker,16,Gold,true);
+            panel.AddToClassList("field-dialogue");panel.style.position=Position.Absolute;panel.style.bottom=5;
+            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
+            StyleAdventurePanel(panel,new Color(.022f,.041f,.055f,.98f),Ice);_adventureHud.Add(panel);LayoutAdventureDialogue();
+            var header=new VisualElement();header.style.flexDirection=FlexDirection.Column;header.style.marginBottom=5;panel.Add(header);
+            var eyebrow=AdventureLabel(header,"ROZMOWA / ŚWIADEK",10,Ice,true);eyebrow.style.marginBottom=1;
+            var person=AdventureLabel(header,speaker,18,Gold,true);person.style.minWidth=0;person.style.flexShrink=1;
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
-            AdventureLabel(content,line,15+_captionBoost,Color.white);
+            var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
             NightVoice(line);
-            var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);
+            var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
+            reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
             var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;
             for(int i=0;i<choices.Length;i++)
             {
-                int choice=i;var button=Action(content,choices[i],()=>{
+                int choice=i;var button=FieldMenuButton(content,(i+1)+".  "+AdventureCopy(choices[i]),()=>{
                     int before=_adventureProgress.estateClues;
                     if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
                         witness.motion?.OneShot("wave",.75f);
@@ -717,11 +720,23 @@ namespace Lobo.UnityRuntime
                     }
                     if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
                     UpdateAdventureHud();SaveAdventureProgress();
+                    foreach(var other in choiceButtons)SetFieldButtonFace(other,other==choiceButtons[choice]);
                     if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
-                },i==0);
+                });
+                button.style.whiteSpace=WhiteSpace.Normal;button.style.minHeight=44;button.style.height=StyleKeyword.Auto;button.style.fontSize=13+_captionBoost;
+                button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;
                 choiceButtons.Add(button);if(i==0)_adventureDialogChoice=button;
             }
-            _adventureDialogClose=AdventureAction(panel,"ZAMKNIJ ROZMOWĘ",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
+            _adventureDialogClose=FieldMenuButton(panel,"WRÓĆ DO GRY",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
+            _adventureDialogClose.style.minHeight=42;_adventureDialogClose.style.marginTop=6;
+        }
+
+        private void LayoutAdventureDialogue()
+        {
+            if(_adventureModal==null||!_adventureModal.ClassListContains("field-dialogue"))return;
+            float width=Mathf.Min(Mathf.Max(160,NW-24),580);
+            _adventureModal.style.width=width;_adventureModal.style.left=Mathf.Max(4,(NW-12-width)*.5f);
+            _adventureModal.style.maxHeight=Length.Percent(NH<440?88:69);
         }
 
         private void UpdateEstate()

@@ -301,6 +301,13 @@ namespace Lobo.UnityRuntime
             Vector3 origin=_adventureMenuScene.transform.position;
             Vector3 eye=origin+new Vector3(13.8f+Mathf.Sin(t*.16f)*2.4f+px*1.3f,5.9f+Mathf.Sin(t*.23f)*.35f+py*.55f,-15.8f+Mathf.Cos(t*.13f)*1.1f);
             Vector3 focus=origin+new Vector3(-1.4f+px*.55f,2.55f+py*.25f,2.2f);
+            if(_adventureTrailerOverlay!=null&&_adventureTrailerBeat>=0){
+                float beatTime=Mathf.Clamp01((Time.unscaledTime-_adventureTrailerStarted-_adventureTrailerBeat*5.33f)/5.33f);
+                float motion=_motionReduced?0:Mathf.SmoothStep(0,1,beatTime);
+                if(_adventureTrailerBeat==0){eye=origin+Vector3.Lerp(new Vector3(-3.8f,3.8f,2.4f),new Vector3(-4.3f,3.1f,3.8f),motion);focus=origin+new Vector3(-7.2f,1.9f,9.7f);}
+                else if(_adventureTrailerBeat==1){eye=origin+Vector3.Lerp(new Vector3(8.4f,4.2f,-11f),new Vector3(6f,3.4f,-8.7f),motion);focus=origin+new Vector3(0,1.85f,-1.7f);}
+                else{eye=origin+Vector3.Lerp(new Vector3(-1.5f,2.3f,2.7f),new Vector3(-2.2f,1.95f,1.6f),motion);focus=origin+new Vector3(-3.25f,1.15f,-1.7f);}
+            }
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
             if(_adventureMenuNeonLight!=null)_adventureMenuNeonLight.intensity=_motionReduced?1.9f:1.65f+.35f*Mathf.Sin(t*.9f);
@@ -309,6 +316,7 @@ namespace Lobo.UnityRuntime
 
         private void ClearAdventureMenuScene()
         {
+            EndAdventureTrailer();CloseAdventureSettings();
             if(_adventureMenuScene!=null)Destroy(_adventureMenuScene);
             _adventureMenuScene=null;_adventureMenuNeonLight=_adventureMenuTorchLight=null;
             foreach(var mesh in _menuSkyMeshes)if(mesh!=null)Destroy(mesh);

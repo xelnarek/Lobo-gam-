@@ -101,7 +101,7 @@ namespace Lobo.UnityRuntime
             Button minus=null,plus=null;
             void UpdateValue(){valueLabel.text=format(value);fill.style.width=Length.Percent(100*Mathf.Clamp01((value-min)/Mathf.Max(.001f,max-min)));minus.SetEnabled(value>min+.001f);plus.SetEnabled(value<max-.001f);}
             void Change(int direction){value=LoboControlPolicy.Step(value,min,max,step,direction);changed(value);UpdateValue();}
-            minus=ControlButton(row,"−",()=>Change(-1));minus.style.width=48;minus.style.flexGrow=0;row.Add(center);
+            minus=ControlButton(row,"-",()=>Change(-1));minus.style.width=48;minus.style.flexGrow=0;row.Add(center);
             plus=ControlButton(row,"+",()=>Change(1));plus.style.width=48;plus.style.flexGrow=0;UpdateValue();
         }
         private void OptionChoices(VisualElement parent,string title,string[] choices,int current,Action<int> changed,string hint=null)
