@@ -53,6 +53,7 @@ namespace Lobo.UnityRuntime
         public bool parkFoxCaught;
         public int parkFoxRewardIndex = -1;
         public bool parkKrasnalFound;
+        public bool parkDrainFound;
         public bool parkFountainReported;
         // Bulwar Ikara expansion: additive v1 save fields preserve all existing saves.
         public bool grazynaStarted;
@@ -463,6 +464,11 @@ namespace Lobo.UnityRuntime
             "Moneta 2 zł", "Bateria do latarki", "Klucz do piwnicy 7B",
             "Kulka z automatu", "Przysmak dla Kluski"
         };
+        public static bool DiscoverParkDrain(LoboAdventureProgress p)
+        {
+            if(p==null||!p.estateInitialized||p.parkDrainFound)return false;
+            p.parkDrainFound=true;return true;
+        }
         public static bool RecordParkGoblinFootprints(LoboAdventureProgress p)
         {
             if(p==null || !p.estateInitialized || p.parkGoblinRevealed || p.parkGoblinFootprintsFound)return false;
@@ -602,6 +608,7 @@ namespace Lobo.UnityRuntime
             if(p==null)return 0;
             int n=0;
             for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
+            if(p.parkDrainFound)n++;
             return n;
         }
         public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
@@ -733,6 +740,7 @@ namespace Lobo.UnityRuntime
             if(progress.parkGoblinRevealed)entries.Add("Plac zabaw: mały pasażer zjeżdżalni to goblin. Twierdzi, że pilnuje piaskownicy od 300 lat.");
             if(progress.parkFoxCaught && progress.parkFoxRewardIndex>=0 && progress.parkFoxRewardIndex<ParkFoxRewards.Length)
                 entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
+            if(progress.parkDrainFound)entries.Add("Sekret parku: czerwony balonik, oczy w studzience i szept 02:17. Kluska nie ufa kanalizacji.");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
             if((progress.extraDwarvesMask&DwarfParagonek)!=0)entries.Add("Krasnal Paragonek (przy Biedronce): nie rusza się bez faktury VAT i pieczątki.");
             if((progress.extraDwarvesMask&DwarfWiertarus)!=0)entries.Add("Krasnal Wiertaruś (przy klatce 4): świętuje wiercenie punktualnie o 06:01.");

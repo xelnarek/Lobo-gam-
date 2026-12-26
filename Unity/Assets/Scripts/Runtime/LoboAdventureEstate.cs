@@ -66,7 +66,7 @@ namespace Lobo.UnityRuntime
             go.transform.localPosition=pos;
             go.transform.localRotation=Quaternion.Euler(0,180,0);
             if(interactable){
-                var col=go.AddComponent<CapsuleCollider>();col.radius=.36f;col.height=1.6f;col.center=Vector3.up*.83f;
+                var col=go.AddComponent<CapsuleCollider>();col.radius=id=="estate-bombel"?.43f:.36f;col.height=1.6f;col.center=Vector3.up*.83f;
                 var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
             }
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
@@ -88,10 +88,19 @@ namespace Lobo.UnityRuntime
                 for(int i=0;i<slots.Length;i++){
                     var mat=slots[i];if(mat==null)continue;string n=mat.name.ToLowerInvariant();
                     bool courierVest=id=="estate-courier"&&renderer.name.Contains("pas odblaskowy");
-                    bool clothing=n=="shirt"||n=="purple"||n=="lightblue"||n=="red_dark"||n=="pants"||n=="lightbrown";
-                    if(!clothing&&!courierVest)continue;
+                    bool clothing=n=="shirt"||n=="purple"||n=="lightblue"||n=="red_dark"||n=="pants"||n=="lightbrown"||n=="socks";
+                    string part=renderer.name.ToLowerInvariant();
+                    bool trousers=part.Contains("legs")||n=="pants";bool footwear=part.Contains("feet")||n=="socks";
+                    bool ginger=id=="estate-michal"&&n=="hair";
+                    bool tomasz=id=="estate-tomasz"&&(clothing||footwear||n=="hair"||((trousers||part.Contains("body"))&&n=="skin"));
+                    if(!clothing&&!courierVest&&!ginger&&!tomasz)continue;
                     var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block,i);
-                    Color c=courierVest?new Color(.12f,.34f,.65f):tint;
+                    Color c=trousers?EstateWardrobe[(int)((hash+3u)%(uint)EstateWardrobe.Length)]*.66f:footwear?EstateWardrobe[(int)((hash+5u)%(uint)EstateWardrobe.Length)]*.72f:tint;
+                    if(id=="estate-bombel")c=trousers?new Color(.11f,.19f,.30f):footwear?new Color(.47f,.12f,.095f):new Color(.44f,.13f,.19f);
+                    if(id=="estate-michal")c=ginger?new Color(.56f,.19f,.055f):trousers?new Color(.18f,.19f,.21f):new Color(.26f,.37f,.28f);
+                    if(id=="estate-neighbor")c=trousers?new Color(.48f,.41f,.25f):footwear?new Color(.18f,.21f,.19f):new Color(.32f,.18f,.48f);
+                    if(tomasz)c=footwear?new Color(.075f,.079f,.086f):n=="hair"?new Color(.046f,.031f,.024f):new Color(.032f,.037f,.047f);
+                    if(courierVest)c=new Color(.12f,.34f,.65f);
                     if(mat.HasProperty("baseColorFactor"))block.SetColor("baseColorFactor",c);
                     else if(mat.HasProperty("_Color"))block.SetColor("_Color",c);
                     if(mat.HasProperty("metallicFactor"))block.SetFloat("metallicFactor",.015f);

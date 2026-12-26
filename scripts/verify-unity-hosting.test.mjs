@@ -219,3 +219,16 @@ test('park wall inscriptions face the walkway and near-camera world signs disapp
   assert.match(park,/SEKTOR ZIELONY[^\n]*new Vector3\(0,1\.95f,-112\.14f\),\.075f,180\)/);
   assert.match(estate,/delta\.sqrMagnitude>2\.25f&&delta\.sqrMagnitude<3600f&&Vector3\.Dot\(delta,-sign\.transform\.forward\)>0f/);
 });
+
+// The visual fox, the coat, named palettes and optional drain are real runtime objects.
+test('park fox has continuous loft meshes and articulated motion, drain has a saved discovery',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const park=runtime('LoboAdventurePark.cs'),estate=runtime('LoboAdventureEstate.cs'),scenery=runtime('LoboEstateScenery.cs'),rules=runtime('LoboAdventureRules.cs');
+  assert.match(park,/FoxLoft\(_foxVisual,"Lis \/ anatomia"/);assert.match(park,/_foxLegs\[i\]\.localRotation/);
+  assert.match(park,/BuildParkDrainSecret\(\);/);assert.match(park,/UpdateParkDrain\(now\)/);
+  assert.match(park,/target.Id="estate-park-drain-secret"/);assert.match(park,/DiscoverParkDrain\(_adventureProgress\)/);
+  assert.match(rules,/public bool parkDrainFound/);assert.match(rules,/p.parkDrainFound=true;return true/);
+  assert.match(estate,/id=="estate-michal"&&n=="hair"/);assert.match(estate,/id=="estate-bombel"\?\.43f:\.36f/);
+  assert.match(scenery,/coat.transform.SetParent\(hips,true\)/);assert.match(scenery,/lock1.SetParent\(head,true\)/);
+  assert.match(scenery,/Co oznacza twój kod ENIGMA/);
+});
