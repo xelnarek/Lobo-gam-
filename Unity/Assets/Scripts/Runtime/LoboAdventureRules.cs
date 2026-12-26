@@ -104,6 +104,7 @@ namespace Lobo.UnityRuntime
         public int parcelChoice; // 0 untouched, 1 public return, 2 private claim
         public bool foundWinder,clockRunning;
         public int jarStage;
+        public bool metMarek15,cellarRelic;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -284,6 +285,13 @@ namespace Lobo.UnityRuntime
 
         // Preserve the established station/first courtyard limits and allow
         // wider saved positions only where the new courtyard actually has floor.
+        public static bool InIkar15(float x,float z)
+            => x>=18f&&x<=36f&&(x<27.4f?z>=-51.2f&&z<=-48.4f:z>=-53.6f&&z<=-46f);
+        public static float Ikar15Floor(float x)=>x<=21?0:x>=27.4f?-2.56f:-(x-21)*.4f;
+        public static bool ExamineRelic(LoboAdventureProgress p){
+            if(p==null||!p.metMarek15||p.cellarRelic||p.finaleStarted)return false;
+            p.cellarRelic=true;return true;
+        }
         public static float AdventureSaveXLimit(float z,bool finale)
             => finale?6.5f:z < -37.4f?18f:8f;
 
@@ -812,6 +820,9 @@ namespace Lobo.UnityRuntime
         {
             var entries=new System.Collections.Generic.List<string>();
             if(progress==null)return entries.ToArray();
+            if(progress.metMarek15)entries.Add(progress.cellarRelic?
+                "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
+                "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
             if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");
             if(progress.parkMusicChoice!=0)entries.Add(progress.parkMusicChoice==1?"Parkowy duet Leona i Marka: pięć złotych za koncert, bis dla Kluski.":"Parkowy duet: Asia wytańczyła bis, Kluska została krytyczką muzyczną.");
             if(progress.parkScuffleState==2)entries.Add("Spór o siatkę z bułkami zakończony. Było więcej emocji niż chleba.");

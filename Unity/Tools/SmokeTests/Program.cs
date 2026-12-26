@@ -318,6 +318,14 @@ Check(LoboAdventureRules.ClaimParcel(minutes,1)&&!LoboAdventureRules.FinishFinal
 minutes.finaleStarted=minutes.finaleGateOpened=true;
 var refund=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(minutes,optsBag),optsBag)!;
 Check(LoboAdventureRules.FinishFinale(refund,3)&&LoboAdventureRules.CampaignFinished(refund)&&!LoboAdventureRules.FinishFinale(refund,1),"refund survives reload, closes case once");
+var basement=new LoboAdventureProgress{estateInitialized=true,playerX=32,playerZ=-49.8f,playerY=-2.56f};
+Check(LoboAdventureRules.InIkar15(32,-49.8f)&&!LoboAdventureRules.InIkar15(24,-53)&&!LoboAdventureRules.InIkar15(0,-49.8f),"Ikara 15 confines recovery exception to staircase and cellar");
+Check(LoboAdventureRules.Ikar15Floor(21)==0&&Math.Abs(LoboAdventureRules.Ikar15Floor(24.2f)+1.28f)<.001f&&LoboAdventureRules.Ikar15Floor(28)==-2.56f,"cellar ramp meets landing and floor");
+Check(!LoboAdventureRules.ExamineRelic(basement),"speak to Marek before taking relic");
+basement.metMarek15=true;
+Check(LoboAdventureRules.ExamineRelic(basement),"Marek introduces the stone and relic");
+var loadedCellar=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(basement,optsBag),optsBag)!;
+Check(!LoboAdventureRules.ExamineRelic(loadedCellar)&&loadedCellar.playerY==-2.56f&&loadedCellar.estateClues==0&&LoboAdventureRules.JournalEntries(loadedCellar).Any(x=>x.Contains("CTHULHU")),"relic persists once without affecting main investigation");
 var dogGuide=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(dogGuide,false);
 Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");
