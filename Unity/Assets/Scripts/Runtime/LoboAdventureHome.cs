@@ -29,7 +29,7 @@ namespace Lobo.UnityRuntime
         private readonly float[] _homeBeatTimes=new float[6];
         private int _homeBeatCount=4;
         private static readonly float[] HomeMemoryVoiceDurations={2.40f,3.72f,3.00f,3.38f};
-        private static readonly float[] HomeFinaleVoiceDurations={5.5f,6.1f,7.5f,5.2f,5.6f};
+        private static readonly float[] HomeFinaleVoiceDurations={5.5f,6.2f,7.5f,5.9f,5.6f};
         private bool HomeInterlude => _shot==Interlude.HomeMemory||_shot==Interlude.HomeFinale;
 
         private GameObject HomePart(string name,Vector3 position,Vector3 scale,Color color,PrimitiveType shape=PrimitiveType.Cube,Vector3? rotation=null,Transform parent=null)

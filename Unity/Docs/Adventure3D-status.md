@@ -339,3 +339,19 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Ujęcia przechodzą płynnie między pozycją, obrotem i ogniskową. Ścieżka blendowania wykorzystuje kontrolę SphereCast, aby nie przenosić kamery przez ściany i modele.
 - Izolowane postacie filmowe kierują wzrok na partnera dialogu lub kluczowy rekwizyt. Korekta jest addytywna, wygładzona i nie zastępuje importowanego klipu animacji; po zakończeniu sceny gaze zostaje zwolniony.
 - Zachowano oryginalne rigowane modele, animacje i zasoby scen; nie dodano zewnętrznych usług, paczek render pipeline ani losowych modeli. Wymagany pełny Unity WebGL, Chrome smoke i ogląd zrzutów wszystkich typów ujęć przed scaleniem.
+## Ikara 15 — piwnica Marka
+- Drugie podwórko, wschodnie skrzydło na wysokości z = -49,8. Wejście obok skrzynek. Podest, 16 stopni na wspólnej pochylni dla Asi i psa, komórki i warsztat 04. Poziom -2,56 m. Wysokość wznowienia wynika z położenia na biegu schodów.
+- Marek (ojciec Asi) szuka nakrętki. Trzy pytania, kamień do kapusty oraz relikt po rozmowie. Pola metMarek15 i cellarRelic w zapisie v1. Wpis jest zapowiedzią przyszłej misji Cthulhu, nie zmienia dowodów głównych.
+- 562 kontrole C#, 48 testów Node, struktura OK. Do przejścia w WebGL: schody w obie strony, kamera i Kluska, chwyt Marka i wznowienie na dole.
+
+## Ikara 15 — Zaległy przypływ
+- Podniesienie figurki uruchamia czterosekundowy szum rur, trzy uderzenia i przyciemnienie z falującym brzegiem. Tryb ograniczonego ruchu pozostawia łagodne przyciemnienie bez kołysania. Audio powstaje lokalnie i uwzględnia głośność efektów.
+- Stary zapis z reliktem zaczyna od inskrypcji na kamieniu. Zawory są przy komórkach, błąd zeruje ciśnienie. Wybór z Markiem zostawia pieczęć albo uruchamia rozmowę przy domofonie na podeście. Nowe pola zapisu v1 są niezależne od finału Piotra.
+- Naprawiono błąd kompilacji CS1503 przy oku figurki. 570 lokalnych kontroli C#, 48 testów Node, struktura OK. Do oceny w WebGL dotarcie do kół, czytelność efektu i odsłuch na urządzeniu.
+## Filmowe głosy (26.12)
+- Dodano 38 dotąd nienagranych kwestii: 22 AI Voice Generator i 16 Piper TTS (lokalnie, bez kredytów), łącznie 268 nagrań. Zmiany obejmują spotkanie Piotra, trzy powroty do domu, garaż Michała, trzy krótkie scenki świadków, Bombla i kino. Zachowano wszystkie 230 wcześniejszych nagrań oraz dwa niezależne filmy menu/nowa gra.
+- Czas ujęć dopasowano do zmierzonych plików audio, a lokalne głosy wyrównano głośnością. Nagrania są nadawane przez istniejący NightVoice; nie ma nowego systemu w odtwarzaczu. Pakiet pozostaje poniżej 4 MiB, liczba plików WebGL nie wzrasta.
+
+## Dodatkowe głosy śledztwa i mieszkańców (26.12)
+- Audyt statycznych wywołań dialogowych wykazał 98 kandydatów poza filmami; po dodatkowym sprawdzeniu mapy wbudowanych nagrań Resources stwierdzono, że 5 ma już nagrania, więc pominięto je. Z 93 rzeczywistych statycznych braków uzupełniono 21: Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar, Zdzisław oraz trzy pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
+- W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.

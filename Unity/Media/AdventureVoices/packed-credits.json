@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-255ab51c3c09.json",
+  "pack": "adventure-voice-pack-2567697eba39.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -365,6 +365,592 @@
       "line": "Gramy kolejny numer?",
       "sha256": "b75bc8d574a29f5049c2a1823c85657c9ef35a92d556ff1cbdfb1525046cc2f8",
       "duration": 1.2
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Piotr! Miałeś iść po bułki. Czemu siedziałeś za tą bramką?",
+      "sha256": "89cc54f3cb5b99542bf302337c8ce54ba13a37f44bdf8226855aa3b50c7792d5",
+      "duration": 4.152,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "U Michała odkurzacz wypluł moje wezwanie. Po zakupach przyszedłem się odwołać. Dostałem numerek dwieście siedemnaście.",
+      "sha256": "5d523e15673e5ffe1ff862c95a128bf77b946d822cf385665c2f04b8fbdae7d9",
+      "duration": 8.112,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Telefon został w kuchni. Kluska znalazła twój szalik, a na kwitku numer kolejki. Otworzyłam bramkę.",
+      "sha256": "c5fc066955a647fb7137da1c0d5276e75e4d90d7355bf446103df975ae63d2ed",
+      "duration": 6.48,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "W raporcie są godziny potrącone mieszkańcom. Tyle czasu zbierali, że zabrakło im miejsca w szafie. Mamy dowód.",
+      "sha256": "0e5070a479e4d9a4b6e91badd57b62ac919a7bc5280b60b769c82f12f25de4cf",
+      "duration": 7.248,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Koniec czekania. Wyjdziemy stąd razem, tylko zdecydujemy, co zrobić z aktami. Kluska, prowadzisz.",
+      "sha256": "4805f4caf68e5c1219a1b4a14ff3911c736ed63e6c4ff4babe31ad386287df5c",
+      "duration": 5.976,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "I tak, mam bułki. W torbie. Urząd jeszcze nie zdążył naliczyć im akcyzy.",
+      "sha256": "e9cc6977a9e56c1f31d4dcb8197ffa70e280005d0724abc65f93a910e5aa3554",
+      "duration": 4.896,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Jestem! Bułki całe. Paragon dostał więcej pieczątek niż paczka na poczcie.",
+      "sha256": "e466946dd73a3c62edd43b4519da4a4ba5f0820a78f720b0e004c0a6a9c7c262",
+      "duration": 5.112,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Piotr, telefon leżał przy czajniku. Dwie godziny. Następnym razem idziesz z Kluską, bez formularza.",
+      "sha256": "e9ba7301448ff2f81f16d611bd552cd0955fc44b357f9bd59854f2c3e7375305",
+      "duration": 6.12,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Oddaliśmy oryginał. Blok odzyskał godzinę. Zobacz, nawet zegar chodzi po naszej stronie.",
+      "sha256": "41aeb3aac6d99a1915787944f51e470f7b02f02dc0c0824996a081ec79a6d164",
+      "duration": 5.712,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Jutro kopia raportu trafi do sąsiadów. Wreszcie będą wiedzieli, kto im zabierał czas.",
+      "sha256": "934988523389934d919c587b0d013960cf54b46a2f6d59be151be6916ffa62c7",
+      "duration": 5.64,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Akta zostają w tej teczce. Dziś wolę spędzić tę godzinę z wami, a nie na kolejnym zebraniu.",
+      "sha256": "26ec62863f679ca7c8841d1a40b7679e69ab039fae9f53b03af26838a2d584b7",
+      "duration": 6.264,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Kluska, nagroda za śledztwo. Ty przynajmniej nie żądasz zaświadczenia o zgubieniu bułki.",
+      "sha256": "28c3c2d5fc0ec4a91cb2f800165181db8c4abf08d047091abc0e7f714e184a67",
+      "duration": 5.856,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Godzina odzyskana. I pierwszy raz od dawna naprawdę zdążyliśmy być razem.",
+      "sha256": "ff4d530817694fc5cfb8ec7fa43e2cfb2f5006b6a7fefb2ab96011821e428b00",
+      "duration": 4.944,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Morał? Czas jest wspólny, ale odpowiedzialność nie może być niczyja.",
+      "sha256": "548d5be1067a6c60ab9f5ecbc78be48ffebd1e55a502f829f6893f7a04003895",
+      "duration": 4.656,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Morał? Zaraz wracam to nie jednostka czasu. Jutro idę z psem.",
+      "sha256": "b765abc032c10e56bd5fee94255ede17bbfa9dcdc6f11199b2485903d1e313df",
+      "duration": 3.936,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Michał",
+      "voice": "deep",
+      "line": "Wymieniam silniczek. Pradziad tym odkurzał, jak jeszcze było co dziedziczyć.",
+      "sha256": "ad2ac6552cb102d6ea86b9a0b04959b77085970137f0691b5a2d08eda403e65c",
+      "duration": 4.968,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Michał, mam sok. Kaktus. Dwieście mililitrów.",
+      "sha256": "d3515bf2e88597777c5c303825f434481f582a6c73c7a5657c83e26febc13eab",
+      "duration": 2.856,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Michał",
+      "voice": "deep",
+      "line": "Piotrek, to wódka. Sok jest w rubryce «owoce mojej pracy».",
+      "sha256": "5d9bcaed4bb1f06abb04cdb7fec7d914cc300ac78199ff2adff2ba624e2b789c",
+      "duration": 3.6,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "To zostawiam na imieniny odkurzacza. Lecę po bułki.",
+      "sha256": "c88073bb2a743d206930935a5be153df725560dec812e975d4b13dde31513ffb",
+      "duration": 3.384,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Michał",
+      "voice": "deep",
+      "line": "Czekaj. Wciągnął kurz, a wypluł ci wezwanie.",
+      "sha256": "8a5f314eba04a871d7cd2f81d13fad3eebfbac1604387d59fdd9ba1724a7c659",
+      "duration": 2.952,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Radio",
+      "voice": "crisp",
+      "line": "Urząd Rzeczy Zaginionych. Piotr. Zaginie dziś o dziewiętnastej dziesięć.",
+      "sha256": "f2f74eb4b9a73c822669f3253af1010b8d25d929d5047b05eb34406d505d674e",
+      "duration": 4.656,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Michał",
+      "voice": "deep",
+      "line": "Pierwszy raz urząd zdążył przed terminem.",
+      "sha256": "e6484925c0b1d5006f950c275bb40f699cf89a88b9163007a9bfb1eb14af062e",
+      "duration": 3.0,
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Schowaj kopię w skrzynce. Kupię chleb i pójdę odwołać zaginięcie.",
+      "sha256": "54875a251afabf7fca685388bad96b3ffe5a6ad317c2ac073f9e241f78516f3d",
+      "duration": 5.24775,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.0
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "clear",
+      "line": "Klient przede mną prosił o chleb na zakwasie i minutę ciszy.",
+      "sha256": "4bc2f24de41f9dac798f2e27a798136c220ab0a82cd4c14ec6b6b6d4f8088f48",
+      "duration": 4.321833,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -9.3
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Ktoś umarł?",
+      "sha256": "7b9775a99cd7ae3ff613b420826201b5734bb4181972afe84a25d49ebd77ff46",
+      "duration": 1.311958,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -4.2
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "clear",
+      "line": "Nie. Kasa samoobsługowa przestała mówić. Wszyscy płakali.",
+      "sha256": "bcf97347b1a00c88b373614b5ba72fb284240b0a50d793fb1cfba75b0629315a",
+      "duration": 4.844,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -6.8
+    },
+    {
+      "speaker": "Wiesiek",
+      "voice": "deep",
+      "line": "Nagrywam całą dobę. Wczoraj ukradli nam pięć minut.",
+      "sha256": "4a438d0b228305013f4d931bfd453b8fac60a974920dfbc555b3e38cf2580186",
+      "duration": 4.656125,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.5
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Ma pan złodzieja na taśmie?",
+      "sha256": "a3c42633fa602ec957a65edd4376157d2410c6e76865a6acf524e97272b3d1ad",
+      "duration": 2.194292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -7.6
+    },
+    {
+      "speaker": "Wiesiek",
+      "voice": "deep",
+      "line": "Mam. Przestawiam zegar. Spółdzielnia płaci mi od nadgodzin.",
+      "sha256": "b2a076c24065ea695102dcb75979089acc3f28cc560fcbd5745f816c27348c06",
+      "duration": 5.720375,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -6.5
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "crisp",
+      "line": "Wierciłem pod półkę. Sąsiad z dołu zaczął pukać.",
+      "sha256": "5a77d190a1eba332ce068697dc9a100955a9ea665c13a4d43fc4ea6bed9e8af6",
+      "duration": 3.355292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -4.2
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Przeszkadzał mu hałas?",
+      "sha256": "0f5bb1fcb29004de0203d735c7fd7c4fe7a5e89697279f1c443add75bc57e6b9",
+      "duration": 1.9505,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -6.5
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "crisp",
+      "line": "Nie żyje od marca. Teraz pukam pierwszy. Tak mnie wychowali.",
+      "sha256": "bb60f4119b6d4cb9abcf74db6dbcbf4fb285c3b3b8e6a6dcbc3664ee14bed9d0",
+      "duration": 4.028667,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.8
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "normal",
+      "line": "Piotr mi mówi: «Zero pięć, potrzymaj mi miejsce w kolejce».",
+      "sha256": "ba8adf3a0b6d6d5e780105788166f2ce6af86f45d18e58c7dd3ad54db8b44ab6",
+      "duration": 7.497125,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -5.8
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "I trzymałeś?",
+      "sha256": "8680e2f70458398c5b0ea8caa67537173cd75396dfbd39cf58bdab59bfac3cd0",
+      "duration": 1.346792,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -7.2
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "normal",
+      "line": "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek.",
+      "sha256": "567e7123243f5109cf4ab56e5747eac4f78764faa0f26c26de8aa699a27b18cd",
+      "duration": 6.200292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.4
+    },
+    {
+      "speaker": "Felek",
+      "voice": "deep",
+      "line": "Premiera: Ostatni na Księżyce. Tramwaj opóźniony z przyczyn kosmicznych.",
+      "sha256": "c5c6055ed60b285fd06cc4857b18179123601488725c26e12f916a87a3ebc99f",
+      "duration": 4.18425,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Radio",
+      "voice": "crisp",
+      "line": "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
+      "sha256": "dcab83fb06d0d5921eeb512afe8b9ffcd69338fb2c595c24e2206d7a19e843a6",
+      "duration": 4.202833,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Radio",
+      "voice": "crisp",
+      "line": "Kontrola biletów. Księżyc jest już poza granicami Wrocławia.",
+      "sha256": "b77384997d99959e2af9e1a0f1c1f37e303756a48ccc515a42a56d88966f9907",
+      "duration": 3.633958,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
+      "sha256": "8ca2b80c9843fa94bdce2886fb118ac24ad368d44cb3a09ab639261667db01a8",
+      "duration": 6.494375,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.0
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Sąsiad: parter to plus, piąte piętro to minus. W windzie mówię tylko co trzeci wyraz, bo ściany mają Bluetooth. Zrozumie mnie pani za siedem remontów.",
+      "sha256": "bdb1da8f755204dd6d01eaea30379a4f09d0a14a74fa8b21f5bc2d8320af5973",
+      "duration": 8.2315,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Michał",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.",
+      "sha256": "2fb045dd7192f1b8f868e29195cca63f5c5486a3f83c2326791934b004f3aac2",
+      "duration": 8.921375,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.1
+    },
+    {
+      "speaker": "narrator",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Cały blok odzyskał godzinę. Piotr wrócił do domu.",
+      "sha256": "a162c1d39ca4d128c4cb891ea57cf2e8049e05193a864edc9f2fc23fe2e9a1da",
+      "duration": 3.1115,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -5.1
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.",
+      "sha256": "e3dec12aa5f0dc7ae249cc361d6e645ab137277a595dc52fea98cefda21fb94d",
+      "duration": 7.137917,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -4.8
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.",
+      "sha256": "b272933e3e5ec269fa3bbf5192bb6c07db9f6f3b52fc3a50822243ff998b59a2",
+      "duration": 3.351625,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.9
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Mechanizm działa. W urzędzie zażądaj zwrotu.",
+      "sha256": "154f888d00feee2f72c9182e5850b667eea6155d767ce824636577fd4efcd0ec",
+      "duration": 2.825417,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -4.1
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zenek: kluczyk wypadł mi na północnym skraju parku, na wschód od alei.",
+      "sha256": "72d4f4aa66f7f6065987207e339fe228f1a2a918a4ea2041c62fef3d8055ffd3",
+      "duration": 3.626167,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Nagranie pokazuje 19:15. Przywróć faktyczną godzinę przejścia Piotra.",
+      "sha256": "beb523c696246df356879d78d199e4831f92d595dec509da4db1b82dafbc126b",
+      "duration": 4.713667,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Urząd naliczył odsetki od spóźnienia. Odejmij błąd kamery.",
+      "sha256": "cae143da0fca7d28c8aa9158cab12890b8d63992f70315a31c01bcb970b0d034",
+      "duration": 3.564292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -2.9
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zegar wskazuje szafkę Zenka na zachodzie, przy garażach.",
+      "sha256": "92f1d3238ecb53d69969a4b4f70f54c51de73b59e4fee796b16145a04bac2fd5",
+      "duration": 3.088292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zegar działa. Michał daje gwarancję do wczoraj.",
+      "sha256": "c9bcd6308a5821c97735b848e377f7688cd402d85f5993a492db52dea5cf7eb8",
+      "duration": 2.9025,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Pani Halino, chleb mam krojony.",
+      "sha256": "42cf0812d4f9902b56ee99a021a4cd3314b5de0c18ad7afab9fb8c5e7f5d06c4",
+      "duration": 2.455333,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -8.6
+    },
+    {
+      "speaker": "Pani Halina",
+      "voice": "pl_PL-gosia-medium",
+      "line": "To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.",
+      "sha256": "1b6c8a68b4743084ed1e9d5426c9c9c76a431a96ddc52734460aae7c52f58d21",
+      "duration": 5.792667,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -7.8
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Kto zabrał ostatni koszyk?",
+      "sha256": "4f24d131511cd28da5368cb7503542190c6d4522d2c8be3d59386294a35999ab",
+      "duration": 2.010958,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -4.6
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.",
+      "sha256": "5feeca3a3483ada646ba5ec84aebf0c10aa3a3cb0fda6cd5270e629bd9861c97",
+      "duration": 5.139875,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -5.5
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!",
+      "sha256": "c914d0b7cd043afeabb8512707daae790570f781a07d6d37bd9543a529318150",
+      "duration": 14.850625,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -6.5
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”",
+      "sha256": "15d416c11d1c98350270a0b02727c9a244a56013e97c4793e82262b03db1a3a4",
+      "duration": 5.907125,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -5.8
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.",
+      "sha256": "d75f43228713575e42808b90c16781b45e0e91792aa065d1e29766e5fa44d942",
+      "duration": 5.524333,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -6.1
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zdzisiu, co ci różdżka pokazuje?",
+      "sha256": "f3e37ce6749e6e4f430aff21adf7b22e884a24b0bb9d3bb08a4bad6ee4aa3fb9",
+      "duration": 3.087792,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.0
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Pół litra czystej. Albo ci rura w kieszeni pękła.",
+      "sha256": "2c91e73de944fea6fa0ac1bac433e768381adf2dfa52ce5b675dfd4376fbaf77",
+      "duration": 4.746083,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.2
     }
+  ],
+  "additionalGenerators": [
+    "Piper TTS"
   ]
 }
