@@ -7,15 +7,58 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private readonly List<Mesh> _estateMeshes=new List<Mesh>();
+        private readonly Dictionary<int,Texture2D> _estateDetailTextures=new Dictionary<int,Texture2D>();
         private Transform _estateSwing;
         private VisualElement _adventureMissionPanel,_adventurePromptPanel,_adventureStatusPanel,_adventureMobileControls;
         private readonly List<CombineInstance> _estateBatch=new List<CombineInstance>();
 
-        private Material EstateMaterial(Color color)
+        private int ResolveEstateSurfaceKind(Color color)
         {
-            if(_adventureMaterials.TryGetValue(color,out var material))return material;
-            material=new Material(Shader.Find("Standard"));material.color=color;material.SetFloat("_Glossiness",.15f);
-            _adventureMaterials[color]=material;return material;
+            Color.RGBToHSV(color,out float hue,out float saturation,out float value);
+            if(saturation>.20f&&hue>.19f&&hue<.46f)return 4; // leaves and organic props
+            if(saturation>.20f&&hue<.13f&&color.r>color.g*1.12f)return 2; // wood and warm timber
+            if(saturation<.20f&&value<.24f)return 1; // dark painted metal
+            if(saturation>.24f&&value<.32f)return 3; // dark fabric / rubber
+            return 0; // concrete, plaster and mineral surfaces
+        }
+
+        private Texture2D EstateSurfaceTexture(int kind)
+        {
+            if(_estateDetailTextures.TryGetValue(kind,out var cached)&&cached!=null)return cached;
+            int rank=ResolutionRank(_estateResolution);
+            int size=IsCompactDevice?(rank>=2?512:256):rank>=3?1024:rank>=2?512:256;
+            var texture=CreateAdventureTexture(LoboTextures.CreateEstateSurfaceDetail(kind,size));
+            if(texture!=null){
+                texture.filterMode=FilterMode.Trilinear;
+                texture.anisoLevel=IsCompactDevice?4:12;
+                _estateDetailTextures[kind]=texture;
+            }
+            return texture;
+        }
+
+        private void ApplyEstateMaterialDetail(Material material,Color color,int requestedKind=-1)
+        {
+            if(material==null||!material.HasProperty("_MainTex")||material.mainTexture!=null)return;
+            int kind=requestedKind>=0?Mathf.Clamp(requestedKind,0,4):ResolveEstateSurfaceKind(color);
+            var texture=EstateSurfaceTexture(kind);
+            if(texture==null)return;
+            material.mainTexture=texture;
+            material.mainTextureScale=kind==2?new Vector2(1.35f,3.8f):
+                kind==3?new Vector2(2.4f,2.4f):new Vector2(2.1f,2.1f);
+            material.SetFloat("_Metallic",kind==1?.28f:kind==2?.07f:.015f);
+            material.SetFloat("_Glossiness",kind==1?.30f:kind==2?.23f:kind==3?.12f:kind==4?.18f:.16f);
+        }
+
+        private Material EstateMaterial(Color color,int surfaceKind=-1)
+        {
+            if(!_adventureMaterials.TryGetValue(color,out var material)){
+                var shader=Shader.Find("Standard");
+                if(shader==null)return null;
+                material=new Material(shader){color=color};
+                _adventureMaterials[color]=material;
+            }
+            ApplyEstateMaterialDetail(material,color,surfaceKind);
+            return material;
         }
 
         private void FacadeBatch(string name,Mesh cube,List<Matrix4x4> transforms,Color color,bool emission=false,Material materialOverride=null)
@@ -82,7 +125,7 @@ namespace Lobo.UnityRuntime
             }
             // Dedicated textured facade materials; preserve the batch draw call count.
             Material WinMaterial(bool lit){
-                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(256,lit,lit?1:0));
+                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(AdventureTextureSize(256),lit,lit?1:0));
                 tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;
                 var mat=new Material(Shader.Find("Standard")){name=lit?"LOBO okno z firaną":"LOBO okno z odbiciem",mainTexture=tex,color=Color.white};
                 mat.SetFloat("_Metallic",lit?0f:.10f);mat.SetFloat("_Glossiness",lit?.14f:.40f);
@@ -105,7 +148,7 @@ namespace Lobo.UnityRuntime
             var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);go.name=name;go.transform.SetParent(parent,false);
             go.transform.localPosition=(a+b)*.5f;go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
             go.transform.localScale=new Vector3(radius*2,(b-a).magnitude*.5f,radius*2);
-            go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color);
+            go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color,1);
             var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
             return go;
         }
@@ -124,7 +167,7 @@ namespace Lobo.UnityRuntime
             _estateSwing=new GameObject("Huśtawka / zawiesie").transform;_estateSwing.SetParent(swing.transform,false);_estateSwing.localPosition=new Vector3(0,2.3f,0);
             for(int side=-1;side<=1;side+=2)EstatePipe(_estateSwing,"Huśtawka / łańcuch",new Vector3(side*.27f,0,0),new Vector3(side*.27f,-1.85f,0),.018f,metal);
             var seat=GameObject.CreatePrimitive(PrimitiveType.Cube);seat.name="Huśtawka / siedzisko";seat.transform.SetParent(_estateSwing,false);
-            seat.transform.localPosition=new Vector3(0,-1.85f,0);seat.transform.localScale=new Vector3(.62f,.09f,.34f);seat.GetComponent<Renderer>().sharedMaterial=EstateMaterial(wood);
+            seat.transform.localPosition=new Vector3(0,-1.85f,0);seat.transform.localScale=new Vector3(.62f,.09f,.34f);seat.GetComponent<Renderer>().sharedMaterial=EstateMaterial(wood,2);
             seat.GetComponent<Collider>().enabled=false;
             // Small readable, physically approachable observation marker beside the playground.
             AdventureTarget("Zegar przy placu","estate-clock","Zegar przy placu zabaw. Porównaj z zegarem monitoringu.",
@@ -585,10 +628,10 @@ namespace Lobo.UnityRuntime
             var mesh=new Mesh{name="Tomasz / otwarty płaszcz z fałdami"};mesh.SetVertices(verts);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
             var coat=new GameObject("Tomasz / czarny płaszcz z rozcięciem");coat.transform.SetParent(root,false);
             coat.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var coatRenderer=coat.AddComponent<MeshRenderer>();coatRenderer.sharedMaterial=EstateMaterial(cloth);
+            var coatRenderer=coat.AddComponent<MeshRenderer>();coatRenderer.sharedMaterial=EstateMaterial(cloth,3);
             var inner=new GameObject("Tomasz / podszewka");inner.transform.SetParent(coat.transform,false);
             var reverse=new Mesh{name="Tomasz / podszewka"};var innerVerts=new List<Vector3>();foreach(var v in verts)innerVerts.Add(new Vector3(v.x*.98f,v.y,v.z*.98f));
-            reverse.SetVertices(innerVerts);var reversed=new List<int>();for(int i=0;i<tris.Count;i+=3){reversed.Add(tris[i]);reversed.Add(tris[i+2]);reversed.Add(tris[i+1]);}reverse.SetTriangles(reversed,0);reverse.RecalculateNormals();reverse.RecalculateBounds();_estateMeshes.Add(reverse);inner.AddComponent<MeshFilter>().sharedMesh=reverse;inner.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam);
+            reverse.SetVertices(innerVerts);var reversed=new List<int>();for(int i=0;i<tris.Count;i+=3){reversed.Add(tris[i]);reversed.Add(tris[i+2]);reversed.Add(tris[i+1]);}reverse.SetTriangles(reversed,0);reverse.RecalculateNormals();reverse.RecalculateBounds();_estateMeshes.Add(reverse);inner.AddComponent<MeshFilter>().sharedMesh=reverse;inner.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam,3);
             Transform hips=null,head=null,chest=null;foreach(var t in root.GetComponentsInChildren<Transform>(true)){if(t.name=="Hips")hips=t;else if(t.name=="Head")head=t;else if(t.name=="Spine02")chest=t;}
             if(hips!=null)coat.transform.SetParent(hips,true);
             if(chest!=null){
@@ -597,7 +640,7 @@ namespace Lobo.UnityRuntime
                     new Vector3(-.14f,1.43f,.145f),new Vector3(-.045f,1.40f,.165f),new Vector3(-.06f,1.12f,.18f),new Vector3(-.12f,1.25f,.176f),
                     new Vector3(.14f,1.43f,.145f),new Vector3(.045f,1.40f,.165f),new Vector3(.06f,1.12f,.18f),new Vector3(.12f,1.25f,.176f)};
                 lapelMesh.triangles=new[]{0,3,1,1,3,2,4,5,7,5,6,7};lapelMesh.RecalculateNormals();lapelMesh.RecalculateBounds();_estateMeshes.Add(lapelMesh);
-                lapels.AddComponent<MeshFilter>().sharedMesh=lapelMesh;lapels.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam);lapels.transform.SetParent(chest,true);
+                lapels.AddComponent<MeshFilter>().sharedMesh=lapelMesh;lapels.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam,3);lapels.transform.SetParent(chest,true);
             }
             // Four tapered, slightly wavy locks flow from the existing rigged dark hair.
             // Keep the face clear and parent all sections to the head bone.
@@ -873,7 +916,7 @@ namespace Lobo.UnityRuntime
         {
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _shutter=null;_workshopLoaded=false;
-            _estateMeshes.Clear();_estateBatch.Clear();_estateSwing=null;
+            _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
             _adventureHeader=null;_adventureHeaderTitle=null;_adventureJournalControl=_adventureExitControl=null;

@@ -507,6 +507,84 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // Subtle, tileable micro-surface maps for the Adventure estate.
+        // The map stays close to white so the existing material tint remains authoritative.
+        // 0 concrete/plaster, 1 painted metal, 2 timber, 3 fabric, 4 foliage.
+        public static Texture2D CreateEstateSurfaceDetail(int kind, int size = 256)
+        {
+            kind = Mathf.Clamp(kind, 0, 4);
+            size = Mathf.Clamp(size, 64, 1024);
+            var tex = NewTex("LOBO Estate Surface " + kind, size, size, TextureWrapMode.Repeat, true);
+            var pixels = new Color32[size * size];
+            const float tau = 6.28318530718f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = (y + .5f) / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + .5f) / size;
+                    float grain = (Hash2(x, y) - .5f);
+                    float broad = Mathf.Sin(tau * (u * 3f + Mathf.Sin(v * tau * 3f) * .035f));
+                    float cross = Mathf.Sin(tau * (v * 5f + Mathf.Sin(u * tau * 2f) * .025f));
+                    float fine = Mathf.Sin(tau * (u * 37f + v * 19f));
+                    float value = .94f;
+
+                    switch (kind)
+                    {
+                        case 0: // Mineral plaster and concrete: soft patches, grain and tiny pits.
+                        {
+                            float stain = Mathf.Sin(tau * (v * 2f + Mathf.Sin(u * tau * 3f) * .04f));
+                            float pits = grain > .493f ? -.12f : grain < -.493f ? .055f : 0f;
+                            value += broad * .035f + cross * .018f + stain * .012f + grain * .10f + pits;
+                            break;
+                        }
+                        case 1: // Painted metal: directional brushing and sparse fine scratches.
+                        {
+                            float brush = Mathf.Sin(tau * (v * 54f + Mathf.Sin(u * tau * 2f) * .06f));
+                            float scratch = Hash2(x / 2, y / 13);
+                            value += brush * .026f + broad * .018f + grain * .045f;
+                            if (scratch > .994f && Mathf.Abs(fine) > .25f) value -= .11f;
+                            break;
+                        }
+                        case 2: // Timber: long flowing grain with quiet knots.
+                        {
+                            float flow = Mathf.Sin(tau * (v * 23f + Mathf.Sin(u * tau * 4f) * .12f));
+                            float knot = Mathf.Sin(tau * (u * 2f + v * 1.7f));
+                            value += flow * .052f + knot * .018f + broad * .025f + grain * .035f;
+                            if (Mathf.Abs(knot) > .985f && Hash2(x / 7, y / 7) > .62f) value -= .075f;
+                            break;
+                        }
+                        case 3: // Fabric: fine woven structure, deliberately low contrast.
+                        {
+                            float weave = ((x & 3) == 0 ? -.018f : .012f) + ((y & 3) == 0 ? -.016f : .010f);
+                            value += weave + fine * .012f + broad * .012f + grain * .018f;
+                            break;
+                        }
+                        default: // Foliage and organic props: irregular clustered variation.
+                        {
+                            float leaf = Mathf.Sin(tau * (u * 13f + Mathf.Sin(v * tau * 7f) * .09f));
+                            value += leaf * .035f + cross * .025f + broad * .025f + grain * .055f;
+                            break;
+                        }
+                    }
+
+                    value = Mathf.Clamp(value, .72f, 1.08f);
+                    // A restrained chromatic bias makes the map read naturally when tinted.
+                    float red = kind == 2 ? value * 1.025f : kind == 1 ? value * .985f : value;
+                    float green = kind == 4 ? value * 1.012f : value;
+                    float blue = kind == 2 ? value * .955f : kind == 1 ? value * 1.012f : value;
+                    pixels[y * size + x] = new Color32(ToByte(red), ToByte(green), ToByte(blue), 255);
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.filterMode = FilterMode.Trilinear;
+            tex.anisoLevel = 8;
+            tex.Apply(true, true);
+            return tex;
+        }
+
         public static Texture2D CreateSkyGradient(int width = 64, int height = 128)
         {
             var tex = NewTex("LOBO Wroclaw Night Sky", width, height, TextureWrapMode.Clamp);

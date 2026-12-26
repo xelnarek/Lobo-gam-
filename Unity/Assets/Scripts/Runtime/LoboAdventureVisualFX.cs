@@ -43,9 +43,9 @@ namespace Lobo.UnityRuntime
             _depthOldAnisotropic=QualitySettings.anisotropicFiltering;
             if(_office!=null)_depthOldCameraAA=_office.allowMSAA;
             // Low, cool moonlight gives silhouette definition. Warm street pools are separate.
-            _keyLight.color=new Color(.65f,.73f,.91f);_keyLight.intensity=.93f;
+            _keyLight.color=new Color(.70f,.77f,.93f);_keyLight.intensity=1.04f;
             _keyLight.transform.rotation=Quaternion.Euler(43f,-38f,0f);
-            _keyLight.shadowBias=.035f;_keyLight.shadowNormalBias=.23f;
+            _keyLight.shadowBias=.026f;_keyLight.shadowNormalBias=.16f;
             RefreshAdventureDepthQuality();
         }
         private void RefreshAdventureDepthQuality()
