@@ -339,7 +339,7 @@ test('Adventure settings accessible from menu and active play, with distinct tab
 test('office reunion explains the disappearance, home finale varies by ending and keeps four-beat memory',()=>{
  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
  const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),office=runtime('LoboAdventureFinale.cs'),home=runtime('LoboAdventureHome.cs');
- assert.match(shell,/ReunionFilmTimes=\{0,5\.3f,13\.4f,20\.5f,28\.2f,35\.0f,41\.2f\}/);
+ assert.match(shell,/ReunionFilmTimes=\{0,5\.3f,14\.0f,21\.1f,28\.9f,35\.7f,41\.9f\}/);
  assert.match(shell,/Interlude.Reunion\)\{TickReunionFilm\(\);return;/);assert.match(shell,/Interlude.Reunion\)\{FrameReunionFilm\(\);return;/);
  assert.match(shell,/numer.{0,8}kolejki/i);assert.match(shell,/telefon został w kuchni/i);
  assert.match(films,/case Interlude.Reunion:return ReunionFilmTimes/);assert.match(films,/_finaleDossier.position/);
