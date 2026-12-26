@@ -102,6 +102,21 @@ namespace Lobo.UnityEditor
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
+                if(new[]{"Gniady","Lama","Kapibara","Krolik"}.Contains(model))
+                {
+                    // glTF import can leave a partially generated prefab even after
+                    // logging an error. Verify every independently articulated part.
+                    var parts=prefab.GetComponentsInChildren<Transform>(true);
+                    foreach(var partName in new[]{"Body","Head","Tail","Leg0","Leg1","Leg2","Leg3"})
+                    {
+                        var part=parts.FirstOrDefault(x=>x.name==partName);
+                        var filter=part!=null?part.GetComponentInChildren<MeshFilter>(true):null;
+                        var renderer=part!=null?part.GetComponentInChildren<MeshRenderer>(true):null;
+                        if(filter==null||filter.sharedMesh==null||filter.sharedMesh.vertexCount<3||
+                           renderer==null||renderer.sharedMaterials.Length==0||renderer.sharedMaterials.Any(m=>m==null))
+                            throw new BuildFailedException("Incomplete Ranch mesh import: "+model+"/"+partName);
+                    }
+                }
                 if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
@@ -168,11 +183,11 @@ namespace Lobo.UnityEditor
             }
 
 
-            string coverSource = Path.Combine(Application.dataPath, "Resources", "Art", "unity_loading_cover.jpg");
-            if (File.Exists(coverSource))
-            {
-                File.Copy(coverSource, Path.Combine(outputPath, "cover.jpg"), true);
-            }
+            // The loading artwork is served by HTML, never by the Unity player.
+            // Keep its exact source outside Resources to avoid a second texture in unity.data.
+            string coverSource = Path.Combine(Application.dataPath, "..", "ArtSource", "unity_loading_cover.jpg");
+            if (!File.Exists(coverSource))throw new BuildFailedException("Missing original WebGL loading artwork");
+            File.Copy(coverSource, Path.Combine(outputPath, "cover.jpg"), true);
 
             // The /unity rewrite has no trailing slash. Resolve Build and
             // TemplateData relative to the player directory on both URLs.

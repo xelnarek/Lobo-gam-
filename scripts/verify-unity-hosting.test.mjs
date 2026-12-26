@@ -533,3 +533,14 @@ test('solid street props opt in to simple colliders without turning sky and visu
  assert.match(park,/private bool FoxPathClear/);
  assert.match(park,/FoxPathClear\(_parkFox\.transform,direction/);
 });
+
+// The identical external loading artwork must not be included a second time in Unity Resources.
+test('loading cover stays byte-identical outside the Unity Resources payload',()=>{
+ const base=new URL('../Unity/',import.meta.url);
+ const artwork=readFileSync(new URL('ArtSource/unity_loading_cover.jpg',base));
+ assert.equal(createHash('sha256').update(artwork).digest('hex'),'f02850dbd83dc97f344d78a306bbc66e407f319471dec159b605f434b253bb76');
+ assert.equal(existsSync(new URL('Assets/Resources/Art/unity_loading_cover.jpg',base)),false);
+ const build=readFileSync(new URL('Assets/Editor/LoboBuild.cs',base),'utf8');
+ assert.match(build,/Path.Combine\(Application.dataPath, "..", "ArtSource", "unity_loading_cover.jpg"\)/);
+ assert.match(build,/File.Copy\(coverSource, Path.Combine\(outputPath, "cover.jpg"\), true\)/);
+});
