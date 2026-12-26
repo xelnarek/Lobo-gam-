@@ -30,6 +30,7 @@ const filmSource=runtime('LoboAdventureFilmScenes'),shell=runtime('LoboAdventure
 function lines(src,name){const m=src.match(new RegExp('\\b'+name+'\\s*=\\s*\\{([\\s\\S]*?)\\};'));assert.ok(m,name);return [...m[1].matchAll(/"([^"\n]+)"/g)].map(x=>x[1]);}
 const witness=lines(filmSource,'WitnessReels');
 const cases={
+ collision:{x:5.6,z:-39.65,yaw:180},
  shop:{x:4.05,z:-27.45,target:'estate-shop',film:'Witness',mask:4,lines:witness.slice(0,3)},
  watch:{x:-3.9,z:-21.2,target:'estate-watch',film:'Witness',mask:8,lines:witness.slice(3,6)},
  neighbor:{x:-6.5,z:-39.25,target:'estate-neighbor',film:'Witness',mask:16,lines:witness.slice(6,9)},
@@ -103,6 +104,22 @@ try{
  const pos=async()=>{const d=await data();return {x:Number(d.loboAdventurePlayerX),z:Number(d.loboAdventurePlayerZ),yaw:Number(d.loboAdventureYaw)};};
  async function moveTo(x,z){for(let i=0;i<32;i++){const q=await pos(),dx=x-q.x,dz=z-q.z,len=Math.hypot(dx,dz);if(len<.38)return;const rad=q.yaw*Math.PI/180;await drive('Move',(Math.cos(rad)*dx-Math.sin(rad)*dz)/len,-(Math.sin(rad)*dx+Math.cos(rad)*dz)/len,Math.max(100,Math.min(700,len*280)));}throw Error('movement blocked');}
  async function lookAt(x,z){for(let i=0;i<16;i++){const q=await pos(),delta=norm(Math.atan2(x-q.x,z-q.z)*180/Math.PI-q.yaw);if(Math.abs(delta)<13)return;await drive('Look',Math.sign(delta),0,Math.max(80,Math.min(650,Math.abs(delta)*12)));}throw Error('cannot face target');}
+ if(kind==='collision'){
+  const initial=await pos();assert.ok(Math.abs(initial.x-5.6)<.25&&Math.abs(initial.z+39.65)<.35,'fixture displaced');
+  await snap('before');let samples=[];
+  for(let i=0;i<8;i++){await drive('Move',0,-1,240);samples.push(await pos());}
+  console.log('COLLISION_DIRECT',initial,samples);await snap('after-direct');
+  const moved=initial.z-Math.min(...samples.map(q=>q.z));
+  const baseline=process.env.LOBO_COLLISION_BASELINE==='1';
+  if(baseline){assert.ok(samples.some(q=>Math.abs(q.x-5.6)<.48&&q.z<-40.75&&q.z>-41.75),'baseline did not reproduce penetration');}
+  else{
+   assert.ok(moved>.20,'player did not actually walk toward the planter');
+   assert.ok(samples.every(q=>q.z>=-40.52),'player penetrated planter');
+   const blocked=await pos();await moveTo(7.05,blocked.z);await moveTo(7.05,-42.25);
+   const bypass=await pos();assert.ok(bypass.z<-41.8&&bypass.x>6.6,'bypass path blocked');await snap('bypass');
+  }
+  assert.deepEqual(errors,[],'unhandled page errors');console.log('COLLISION PASSED',baseline?'reproduced old bug':'blocked solid planter and preserved bypass');
+ }else{
  if(kind==='mushroom'){await moveTo(1.3,-29.3);await lookAt(2.4,-30.45);}
  if(kind==='memory'){
   await tap('loboAdventureGuide');await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureDogScent==='estate-scent',null,{timeout:15000});
@@ -150,4 +167,5 @@ try{
  else if(kind==='memory'){assert.equal(saved.estateClues,31);assert.equal(saved.trackingList,false);assert.equal(saved.homeMemorySeen,true);}
  else if(spec.mask!==undefined){assert.equal(saved.estateClues,15);assert.equal(saved.neighborhoodClues,0);assert.equal(saved.garageUnlocked,false);assert.equal(saved.characterFilmMask??0,spec.mask);if(kind==='cinema')assert.equal(saved.cinemaShown,true);}
  assert.deepEqual(errors,[],'unhandled page errors');console.log('AFTER',saved);console.log('FILM PASSED',kind);
+ }
 }finally{await browser?.close();server.close();}
