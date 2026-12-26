@@ -416,7 +416,7 @@ namespace Lobo.UnityRuntime
             var tabs=new VisualElement();tabs.style.flexDirection=FlexDirection.Row;tabs.style.marginTop=4;tabs.style.marginBottom=5;sheet.Add(tabs);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=ScrollerVisibility.Auto;sheet.Add(scroll);
             CoverLabel(sheet,"Zmiany ustawień zapisują się automatycznie.",11,CoverMuted);
-            string[] names={"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[names.Length];
+            string[] names=new[]{"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[names.Length];
             void Select(int tab){for(int i=0;i<buttons.Length;i++)if(buttons[i]!=null)SetCoverButtonFace(buttons[i],i==tab);scroll.Clear();DrawAdventureOptionsPage(scroll,tab);scroll.scrollOffset=Vector2.zero;}
             for(int i=0;i<names.Length;i++){int index=i;buttons[i]=CoverButton(tabs,names[i],()=>Select(index),i==0);buttons[i].style.flexGrow=1;buttons[i].style.flexBasis=0;buttons[i].style.paddingLeft=buttons[i].style.paddingRight=2;buttons[i].style.fontSize=12;buttons[i].style.marginLeft=buttons[i].style.marginRight=2;}
             Select(0);
