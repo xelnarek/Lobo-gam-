@@ -551,3 +551,13 @@ test('loading cover stays byte-identical outside the Unity Resources payload',()
  assert.match(build,/Path.Combine\(Application.dataPath, "..", "ArtSource", "unity_loading_cover.jpg"\)/);
  assert.match(build,/File.Copy\(coverSource, Path.Combine\(outputPath, "cover.jpg"\), true\)/);
 });
+
+// glTFast creates 1f blend shape frames; do not assume conventional Unity 100f.
+test('portrait morph weights follow actual imported frames and cannot extrapolate',()=>{
+ const motion=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs',import.meta.url),'utf8');
+ assert.match(motion,/GetBlendShapeFrameWeight\(index,frames-1\)/);
+ assert.match(motion,/binding\.blinkFull\*blink/);
+ assert.match(motion,/binding\.speechFull\*speech/);
+ assert.match(motion,/Mathf\.Clamp01\(\.72f\*_speechWeight\*syllable\)/);
+ assert.doesNotMatch(motion,/SetBlendShapeWeight\([^;]*,(?:92|100)\*/);
+});

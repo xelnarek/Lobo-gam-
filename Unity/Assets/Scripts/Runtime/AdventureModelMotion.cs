@@ -19,38 +19,59 @@ namespace Lobo.UnityRuntime
         private float _eyeDrift,_lastYaw,_turnWeight,_speechWeight,_gaze,_nextLook;
         private bool _hasYaw,_lookApplied;
         private Quaternion _beforeLook;
-        private SkinnedMeshRenderer _portrait;
-        private int _blink=-1,_speech=-1;
+        // glTFast 6.20 imports a full morph as frame weight 1, not 100.
+        // Use the actual imported frame weight, so this also supports rigs using 100.
+        private sealed class PortraitBinding
+        {
+            public SkinnedMeshRenderer renderer;
+            public int blink,speech;
+            public float blinkFull,speechFull;
+        }
+        private readonly List<PortraitBinding> _portraits=new List<PortraitBinding>();
         private float _nextBlink,_filmYaw,_filmPitch;
         public void Acknowledge()=>_gestureStart=Time.unscaledTime;
+
+        private static float FullMorphWeight(Mesh mesh,int index)
+        {
+            int frames=mesh.GetBlendShapeFrameCount(index);
+            if(frames<=0)return 0;
+            float w=mesh.GetBlendShapeFrameWeight(index,frames-1);
+            return float.IsNaN(w)||float.IsInfinity(w)||w<=0?0:w;
+        }
 
         private void AttachPortrait(Transform face)
         {
             var detail=Instantiate(face,_head,false);
-            _portrait=detail.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            var mesh=_portrait!=null?_portrait.sharedMesh:null;
-            if(mesh==null||mesh.blendShapeCount!=2){Destroy(detail.gameObject);_portrait=null;return;}
-            _blink=mesh.GetBlendShapeIndex("Blink");
-            _speech=mesh.GetBlendShapeIndex("Speech");
-            // Some glTF importers retain only the morph indices.
-            if(_blink<0)_blink=_speech==0?1:0;
-            if(_speech<0)_speech=1-_blink;
+            foreach(var renderer in detail.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var mesh=renderer.sharedMesh;
+                if(mesh==null||mesh.blendShapeCount!=2){renderer.enabled=false;continue;}
+                int blink=mesh.GetBlendShapeIndex("Blink"),speech=mesh.GetBlendShapeIndex("Speech");
+                // Portraits.glb exports these in fixed Blink, Speech order.
+                if(blink<0)blink=speech==0?1:0;
+                if(speech<0)speech=1-blink;
+                float blinkFull=FullMorphWeight(mesh,blink),speechFull=FullMorphWeight(mesh,speech);
+                if(blink==speech||blinkFull<=0||speechFull<=0){renderer.enabled=false;continue;}
+                renderer.SetBlendShapeWeight(blink,0);renderer.SetBlendShapeWeight(speech,0);
+                _portraits.Add(new PortraitBinding{renderer=renderer,blink=blink,speech=speech,blinkFull=blinkFull,speechFull=speechFull});
+            }
+            if(_portraits.Count==0){Destroy(detail.gameObject);return;}
             _nextBlink=Time.unscaledTime+2.6f+Mathf.Sin(_phase);
         }
 
         private void AnimatePortrait(float now)
         {
-            if(_portrait==null||_blink<0||!_portrait.isVisible)return;
+            if(_portraits.Count==0)return;
             float t=now-_nextBlink;
-            if(t>=0){
-                float closure=t<.065f?t/.065f:1-(t-.065f)/.115f;
-                _portrait.SetBlendShapeWeight(_blink,100*Mathf.SmoothStep(0,1,closure));
-                if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
-            }
-            if(_speechWeight>0||_portrait.GetBlendShapeWeight(_speech)>0){
-                float phase=now*23+_phase;
-                float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
-                _portrait.SetBlendShapeWeight(_speech,92*_speechWeight*syllable);
+            float blink=t<0?0:Mathf.SmoothStep(0,1,Mathf.Clamp01(t<.065f?t/.065f:1-(t-.065f)/.115f));
+            if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
+            float phase=now*23+_phase;
+            float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
+            // Subtle lip displacement remains within the authored morph; never extrapolate.
+            float speech=Mathf.Clamp01(.72f*_speechWeight*syllable);
+            foreach(var binding in _portraits){
+                if(binding.renderer==null||!binding.renderer.isVisible)continue;
+                binding.renderer.SetBlendShapeWeight(binding.blink,binding.blinkFull*blink);
+                binding.renderer.SetBlendShapeWeight(binding.speech,binding.speechFull*speech);
             }
         }
 

@@ -120,6 +120,17 @@ namespace Lobo.UnityEditor
                 var skin=face==null?null:face.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if(skin==null||skin.sharedMesh==null||skin.sharedMesh.blendShapeCount!=2)
                     throw new BuildFailedException("Missing blink/speech morphs for "+role);
+                foreach(var renderer in face.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                    var mesh=renderer.sharedMesh;
+                    if(mesh==null||mesh.blendShapeCount!=2)throw new BuildFailedException("Invalid facial mesh for "+role);
+                    for(int i=0;i<mesh.blendShapeCount;i++){
+                        int frames=mesh.GetBlendShapeFrameCount(i);
+                        float full=frames>0?mesh.GetBlendShapeFrameWeight(i,frames-1):0;
+                        if(float.IsNaN(full)||float.IsInfinity(full)||full<=0)
+                            throw new BuildFailedException("Invalid facial morph frame weight for "+role);
+                        Debug.Log("Portrait morph "+role+" / "+mesh.GetBlendShapeName(i)+" full="+full);
+                    }
+                }
             }
             ValidateOfficeAssets();
             ValidateFieldAssets();
