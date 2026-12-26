@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Lobo.UnityRuntime
+{
+    public sealed partial class LoboUnityShell
+    {
+        // Adventure-local lighting preset. Restore the original desk lighting
+        // and quality settings on exit: neither production leaks into the other.
+        private bool _depthLightingActive;
+        private Color _depthOldKeyColor;
+        private Quaternion _depthOldKeyRotation;
+        private float _depthOldKeyIntensity,_depthOldKeyStrength,_depthOldBias,_depthOldNormalBias,_depthOldDistance;
+        private LightShadows _depthOldKeyShadows;
+        private ShadowResolution _depthOldShadowResolution;
+        private int _depthOldCascades;
+        private Material _depthContactMaterial;
+        private Texture2D _depthContactTexture;
+        private float _depthNextContact;
+        private sealed class DepthContact
+        {
+            public Transform target,shadow;
+            public MeshRenderer renderer;
+            public bool hero,dog;
+        }
+        private readonly List<DepthContact> _depthContacts=new List<DepthContact>();
+
+        private void BeginAdventureDepthLighting()
+        {
+            if(_depthLightingActive||_keyLight==null)return;
+            _depthLightingActive=true;
+            _depthOldKeyColor=_keyLight.color;_depthOldKeyRotation=_keyLight.transform.rotation;
+            _depthOldKeyIntensity=_keyLight.intensity;_depthOldKeyStrength=_keyLight.shadowStrength;
+            _depthOldBias=_keyLight.shadowBias;_depthOldNormalBias=_keyLight.shadowNormalBias;
+            _depthOldKeyShadows=_keyLight.shadows;
+            _depthOldDistance=QualitySettings.shadowDistance;_depthOldShadowResolution=QualitySettings.shadowResolution;
+            _depthOldCascades=QualitySettings.shadowCascades;
+            // Low, cool moonlight gives silhouette definition. Warm street pools are separate.
+            _keyLight.color=new Color(.65f,.73f,.91f);_keyLight.intensity=.93f;
+            _keyLight.transform.rotation=Quaternion.Euler(43f,-38f,0f);
+            _keyLight.shadowBias=.035f;_keyLight.shadowNormalBias=.23f;
+            RefreshAdventureDepthQuality();
+        }
+        private void RefreshAdventureDepthQuality()
+        {
+            if(!_depthLightingActive||_keyLight==null)return;
+            int rank=ResolutionRank(_estateResolution);bool compact=IsCompactDevice;
+            _keyLight.shadows=rank==0?LightShadows.None:rank>=2&&!compact?LightShadows.Soft:LightShadows.Hard;
+            _keyLight.shadowStrength=rank>=2?.68f:.54f;
+            QualitySettings.shadowDistance=rank==0?12f:compact?22f:rank>=2?38f:24f;
+            QualitySettings.shadowResolution=rank>=2&&!compact?ShadowResolution.High:ShadowResolution.Medium;
+            QualitySettings.shadowCascades=rank>=2&&!compact?2:0;
+        }
+        private void BuildAdventureContactShadows()
+        {
+            if(_adventureRoot==null||_adventurePlayer==null||_adventureKluska==null)return;
+            var shader=Shader.Find("Sprites/Default");
+            // A missing transparent shader must not produce an opaque black disk.
+            if(shader==null||!shader.isSupported)return;
+            const int size=64;
+            _depthContactTexture=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            _depthContactTexture.name="LOBO / procedural contact shadow";
+            _depthContactTexture.wrapMode=TextureWrapMode.Clamp;_depthContactTexture.filterMode=FilterMode.Bilinear;
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float r=new Vector2((x+.5f-size*.5f)/(size*.5f),(y+.5f-size*.5f)/(size*.5f)).magnitude;
+                float radial=Mathf.Pow(Mathf.Clamp01(1f-r),1.6f);
+                pixels[y*size+x]=new Color32(7,11,18,(byte)Mathf.RoundToInt(radial*110f));
+            }
+            _depthContactTexture.SetPixels32(pixels);_depthContactTexture.Apply(false,true);
+            _depthContactMaterial=new Material(shader){name="LOBO / soft contact",mainTexture=_depthContactTexture,color=Color.white};
+            AddDepthContact(_adventurePlayer.transform,true,false);
+            AddDepthContact(_adventureKluska.transform,true,true);
+            foreach(var actor in _estateActors.Values)if(actor.root!=null)AddDepthContact(actor.root.transform,false,false);
+            _depthNextContact=0;
+            UpdateAdventureContactShadows();
+        }
+        private void AddDepthContact(Transform target,bool hero,bool dog)
+        {
+            var go=GameObject.CreatePrimitive(PrimitiveType.Quad);go.name="LOBO / cień kontaktowy";
+            var hit=go.GetComponent<Collider>();if(hit!=null){hit.enabled=false;Destroy(hit);}
+            go.transform.SetParent(_adventureRoot.transform,false);
+            var r=go.GetComponent<MeshRenderer>();r.sharedMaterial=_depthContactMaterial;
+            r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+            r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            r.enabled=false;
+            _depthContacts.Add(new DepthContact{target=target,shadow=go.transform,renderer=r,hero=hero,dog=dog});
+        }
+        private void UpdateAdventureContactShadows()
+        {
+            if(_depthContactMaterial==null||_adventurePlayer==null||_adventureKluska==null||Time.unscaledTime<_depthNextContact)return;
+            _depthNextContact=Time.unscaledTime+.09f;
+            // Keep the fill cost bounded even on the crowded estate. Contacts
+            // never participate in physics, navigation or interaction raycasts.
+            int budget=ResolutionRank(_estateResolution)>=2&&!IsCompactDevice?10:5,locals=0;
+            var player=_adventurePlayer.transform.position;
+            foreach(var d in _depthContacts){
+                if(d.target==null||d.renderer==null)continue;
+                var p=d.target.position;
+                float distance=(p-player).sqrMagnitude;
+                bool visible=d.target.gameObject.activeInHierarchy&&(d.hero||(distance<100f&&locals<budget));
+                if(!visible){d.renderer.enabled=false;continue;}
+                if(!d.hero)locals++;
+                if(!TryDogGround(p,out var ground)){d.renderer.enabled=false;continue;}
+                d.shadow.position=ground+Vector3.up*.005f;
+                d.shadow.rotation=Quaternion.Euler(90f,d.target.eulerAngles.y,0f);
+                d.shadow.localScale=d.dog?new Vector3(.82f,1.30f,1f):new Vector3(.95f,.77f,1f);
+                d.renderer.enabled=true;
+            }
+        }
+        private void ClearAdventureDepthLighting()
+        {
+            foreach(var c in _depthContacts)if(c.shadow!=null)Destroy(c.shadow.gameObject);
+            _depthContacts.Clear();_depthNextContact=0;
+            if(_depthContactMaterial!=null)Destroy(_depthContactMaterial);
+            if(_depthContactTexture!=null)Destroy(_depthContactTexture);
+            _depthContactMaterial=null;_depthContactTexture=null;
+            if(!_depthLightingActive)return;
+            _depthLightingActive=false;
+            if(_keyLight!=null){
+                _keyLight.color=_depthOldKeyColor;_keyLight.transform.rotation=_depthOldKeyRotation;
+                _keyLight.intensity=_depthOldKeyIntensity;_keyLight.shadowStrength=_depthOldKeyStrength;
+                _keyLight.shadowBias=_depthOldBias;_keyLight.shadowNormalBias=_depthOldNormalBias;
+                _keyLight.shadows=_depthOldKeyShadows;
+            }
+            QualitySettings.shadowDistance=_depthOldDistance;QualitySettings.shadowResolution=_depthOldShadowResolution;
+            QualitySettings.shadowCascades=_depthOldCascades;
+        }
+    }
+}

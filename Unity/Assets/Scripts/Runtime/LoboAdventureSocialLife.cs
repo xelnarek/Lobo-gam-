@@ -6,10 +6,6 @@ namespace Lobo.UnityRuntime
     // Ambient life runs at low frequency and within the player's local area.
     public sealed partial class LoboUnityShell
     {
-        private GameObject _socialBubble;
-        private TextMesh _socialBubbleText;
-        private Transform _socialBubbleSpeaker;
-        private float _socialBubbleUntil;
         private float _socialNextAt;
         private float _socialReplyAt;
         private Transform _socialReplySpeaker;
@@ -32,9 +28,9 @@ namespace Lobo.UnityRuntime
             "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
         };
         private static readonly string[,] ResidentPairs={
-            {"estate-halina","estate-bombel","Bombel, masz minutkę?","Mam. Jak pani zdąży, zanim wygada się na piętnaście."},
-            {"estate-neighbor","estate-michal","Widziałem UFO nad garażem.","To suszarka na balkonie. Wiem, bo moja."},
-            {"estate-ikar-bombel","estate-ikar-halina","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
+            {"estate-mother","estate-bombel","Bombel, masz minutkę?","Mam. Jak pani zdąży, zanim wygada się na piętnaście."},
+            {"estate-ikar-neighbor","estate-michal","Widziałem UFO nad garażem.","To suszarka na balkonie. Wiem, bo moja."},
+            {"estate-bombel","estate-mother","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
             {"estate-park-bombel","estate-park-shop","Poproszę bułkę, ale taką, po której nie trzeba wracać.","To proszę kupić dwie. Druga na drogę do pierwszej."},
             {"estate-park-neighbor","estate-park-michal","W fontannie wody nie ma, ale zdjęcie wychodzi.","Wystarczy. W internecie każdy ma wodę."},
             {"estate-park-ada","estate-park-neighbor","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
@@ -42,7 +38,7 @@ namespace Lobo.UnityRuntime
             {"estate-park-leon","estate-park-marek","Gramy kolejny numer?","Tylko bez solówki na akordeonie. Pies się zagapił."},
             {"estate-watch","estate-halina","Halo, szanowna pani, to nie kolejka, to ławka.","Wszędzie jest kolejka, jeśli usiądzie się na końcu."},
             {"estate-mother","estate-courier","Czy pan nie wozi przypadkiem mojego zięcia?","Paczkę doręczę, człowieka to musiałbym zważyć."},
-            {"estate-ikar-shop","estate-ikar-michal","Panie Michale, nie ma drobnych.","To mam wziąć rozmienione śrubki?"},
+            {"estate-ikar-shop","estate-michal","Panie Michale, nie ma drobnych.","To mam wziąć rozmienione śrubki?"},
             {"estate-bombel","estate-neighbor","Zgadnij, ile razy dzisiaj powiedziałem: na chwilę.","Nie wiem. Ale nagrałem wszystkie."}
         };
 
@@ -72,50 +68,14 @@ namespace Lobo.UnityRuntime
                 new Vector3(1.2f,.62f,1.0f),concrete,false);
         }
 
-        private void EnsureSocialBubble()
-        {
-            if(_socialBubble!=null)return;
-            _socialBubble=new GameObject("LOBO / ambient dialogue bubble");
-            var plate=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plate.name="Tabliczka dialogowa / emalia";
-            plate.transform.SetParent(_socialBubble.transform,false);
-            plate.transform.localScale=new Vector3(2f,.48f,.035f);
-            plate.GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.022f,.035f,.043f));
-            var col=plate.GetComponent<Collider>();if(col!=null)Destroy(col);
-            var label=new GameObject("Tekst dialogu");
-            label.transform.SetParent(_socialBubble.transform,false);
-            label.transform.localPosition=new Vector3(0,0,.03f);
-            _socialBubbleText=label.AddComponent<TextMesh>();
-            _socialBubbleText.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.GetComponent<MeshRenderer>().sharedMaterial=_socialBubbleText.font.material;
-            _socialBubbleText.fontSize=38;
-            _socialBubbleText.characterSize=.045f;
-            _socialBubbleText.anchor=TextAnchor.MiddleCenter;
-            _socialBubbleText.alignment=TextAlignment.Center;
-            _socialBubbleText.color=new Color(.96f,.91f,.80f);
-        }
-
+        // Ambient conversation is audio only. The player explicitly disabled
+        // automatic world-space subtitles, which previously obstructed dialogs.
+        // Explicit dialog panels, clue prompts and cutscene captions stay intact.
         private void ShowAmbientLine(Transform speaker,string line,float seconds=2.8f,bool voice=true)
         {
-            if(speaker==null||string.IsNullOrWhiteSpace(line))return;
-            EnsureSocialBubble();
-            _socialBubble.transform.SetParent(speaker,false);
-            float height=(_adventurePlayer!=null&&speaker==_adventurePlayer.transform)?2.15f:2.0f;
-            _socialBubble.transform.localPosition=Vector3.up*height;
-            _socialBubble.transform.localRotation=Quaternion.identity;
-            _socialBubble.SetActive(true);
-            // Break at word boundaries; keep the exact unbroken transcript for the recorded voice.
-            var display=new System.Text.StringBuilder();int chars=0,rows=1,max=0;
-            foreach(var word in line.Split(' ')){
-                if(chars>0&&chars+word.Length+1>39){max=Mathf.Max(max,chars);display.Append('\n');chars=0;rows++;}
-                if(chars>0){display.Append(' ');chars++;}display.Append(word);chars+=word.Length;
-            }
-            max=Mathf.Max(max,chars);_socialBubbleText.text=display.ToString();
-            float width=Mathf.Clamp(.65f+max*.051f,1.7f,3.0f);
-            _socialBubble.transform.GetChild(0).localScale=new Vector3(width,.28f+rows*.18f,.035f);
-            _socialBubbleSpeaker=speaker;
-            _socialBubbleUntil=Time.unscaledTime+seconds;
-            if(voice&&NarrationAllowed())NightVoice(line);
+            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding||!NarrationAllowed())return;
+            if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
+            NightVoice(line);
         }
 
         private void EnsureKluskaBark()
@@ -174,7 +134,7 @@ namespace Lobo.UnityRuntime
                    !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
                 float between=Vector3.Distance(a.root.transform.position,b.root.transform.position);
                 float near=Vector3.Distance((a.root.transform.position+b.root.transform.position)*.5f,_adventurePlayer.transform.position);
-                if(between<1.0f||between>15f||near>19f)continue;
+                if(between<1.0f||between>10f||near>8f)continue;
                 Vector3 lookA=b.root.transform.position-a.root.transform.position;lookA.y=0;
                 Vector3 lookB=-lookA;
                 if(lookA.sqrMagnitude>.01f)a.root.transform.rotation=Quaternion.LookRotation(lookA);
@@ -196,15 +156,6 @@ namespace Lobo.UnityRuntime
         {
             if(!_adventureActive||_adventurePlayer==null)return;
             float now=Time.unscaledTime;
-            if(_socialBubble!=null&&_socialBubble.activeSelf)
-            {
-                if(now>=_socialBubbleUntil)_socialBubble.SetActive(false);
-                else if(_office!=null)
-                {
-                    Vector3 toward=_office.transform.position-_socialBubble.transform.position;
-                    if(toward.sqrMagnitude>.001f)_socialBubble.transform.rotation=Quaternion.LookRotation(toward,Vector3.up);
-                }
-            }
             if(_adventureRadioOpen||_adventureEnding||_parkFightActive)return;
             if(!string.IsNullOrEmpty(_socialReplyLine)&&now>=_socialReplyAt)
             {
@@ -242,14 +193,11 @@ namespace Lobo.UnityRuntime
 
         private void CancelAmbientConversation(){
             _socialReplyLine=null;_socialReplySpeaker=null;_socialReplyAt=0;
-            if(_socialBubble!=null)_socialBubble.SetActive(false);
             _socialNextAt=Time.unscaledTime+15f;
         }
 
         private void ClearAdventureSocialLife()
         {
-            if(_socialBubble!=null)Destroy(_socialBubble);
-            _socialBubble=null;_socialBubbleText=null;_socialBubbleSpeaker=null;
             if(_kluskaBarkSource!=null)_kluskaBarkSource.Stop();
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;

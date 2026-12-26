@@ -185,3 +185,25 @@ test('Unity canvas switches backing pixels in place on orientation and profile c
     [w,h]=[h,w];
   }
 });
+
+// One resident identity per physical NPC; retain old optional-case dialogue IDs
+// only as routes on the existing Bombel/Michał/Halina actor, not cloned agents.
+test('Adventure residents are distributed and named witnesses are not duplicated',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const estate=runtime('LoboAdventureEstate.cs'),scenery=runtime('LoboEstateScenery.cs'),ikar=runtime('LoboAdventureIkar.cs');
+  const spawns=[...`${estate}\n${scenery}\n${ikar}`.matchAll(/EstateActorAt\("([^"]+)","([^"]+)","([^"]+)"/g)];
+  const ids=spawns.map(m=>m[2]);assert.equal(new Set(ids).size,ids.length);
+  for(const name of ['Bombel','Michał','Pani Halina'])assert.equal(spawns.filter(m=>m[3]===name).length,1);
+  for(const clone of ['estate-ikar-bombel','estate-ikar-michal','estate-ikar-halina'])assert.ok(!ids.includes(clone));
+  assert.match(scenery,/EstateActorAt\("Bombel","estate-bombel","Bombel",new Vector3\(-10\.0f,0,-48\.7f\)/);
+  assert.match(scenery,/EstateActorAt\("Michal","estate-michal","Michał",new Vector3\(6\.6f,0,-63\.3f\)/);
+  assert.match(estate,/EstateActorAt\("Dozorca","estate-courier","Kurier Zenek",new Vector3\(-14\.1f,0,-64\.2f\)/);
+  assert.match(scenery,/return TryIkarInteraction\("estate-ikar-michal"\)/);
+  assert.match(scenery,/return TryIkarInteraction\("estate-ikar-bombel"\)/);
+  assert.match(estate,/return TryIkarInteraction\("estate-ikar-halina"\)/);
+});
+
+test('ambient voice creates no automatic world subtitle panels',()=>{
+  const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+  assert.ok(!social.includes('EnsureSocialBubble'));assert.ok(!social.includes('ambient dialogue bubble'));assert.match(social,/NightVoice\(line\)/);
+});

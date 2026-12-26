@@ -207,6 +207,7 @@ namespace Lobo.UnityRuntime
             int rank=ResolutionRank(_estateResolution);
             if(_estateSun!=null)_estateSun.shadows=rank>=3?LightShadows.Soft:rank>=2?LightShadows.Hard:LightShadows.None;
             if(_adventureFlashlight!=null)_adventureFlashlight.shadows=rank>=3?LightShadows.Hard:LightShadows.None;
+            RefreshAdventureDepthQuality();
         }
         private void UpdateEstateBudget()
         {
@@ -523,6 +524,7 @@ namespace Lobo.UnityRuntime
             #endif
             _estateRequestedResolution=_estateLevel==0?1:_estateLevel==1?0:_estateLevel;
             SetEstateResolution(_estateRequestedResolution);
+            BeginAdventureDepthLighting();
             _adventureYaw = _adventureProgress.playerYaw;
             _adventureVerticalVelocity = 0f;
             _adventurePitch = 13f;
@@ -557,6 +559,7 @@ namespace Lobo.UnityRuntime
             ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             InitializeAdventureGround();
+            BuildAdventureContactShadows();
             BuildAdventureHud();
             ResetAdventureCombat();
             _adventureActive = true;
@@ -1300,6 +1303,7 @@ namespace Lobo.UnityRuntime
             RecoverAdventureGroundIfNeeded();
             TickWhistler();TickLetters();
             UpdateKluskaFollow();
+            UpdateAdventureContactShadows();
             UpdateKluskaSense();
             UpdateAdventureFocus();
             UpdateEstate();
@@ -1960,6 +1964,7 @@ namespace Lobo.UnityRuntime
             _audio?.StopAll();
             SaveAdventureProgress();
             SetEstateResolution(_previousResolution);
+            ClearAdventureDepthLighting();
             _estateSun=null;
             _adventureActive = false;
             _adventureRadioOpen = false;

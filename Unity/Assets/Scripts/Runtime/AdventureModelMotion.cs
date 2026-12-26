@@ -15,10 +15,15 @@ namespace Lobo.UnityRuntime
         private Transform _head,_chest,_dogTag,_dogHead,_bagHandle,_grip;
         private float _talkUntil,_stride;
         private string _gaitState="idle";
+        private float _leanPitch;
+        private Quaternion _beforeLean;
+        private bool _leanApplied;
         private Quaternion _beforeNod;
         private bool _nodding;
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
+            if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
+            _leanApplied=false;
             if(_nodding&&_dogHead!=null)_dogHead.localRotation=_beforeNod;
             _nodding=false;
         }
@@ -28,7 +33,11 @@ namespace Lobo.UnityRuntime
             if(Time.unscaledTime<_oneShotUntil)return;
             // Damp measured speed and preserve separate enter/exit thresholds so
             // joystick noise cannot alternate idle/walk/run every frame.
+            float previousStride=_stride;
             _stride=Mathf.Lerp(_stride,Mathf.Max(0,metresPerSecond),1f-Mathf.Exp(-11f*Mathf.Min(.12f,Time.unscaledDeltaTime)));
+            float acceleration=(_stride-previousStride)/Mathf.Max(.015f,Time.unscaledDeltaTime);
+            float targetLean=dog?0f:Mathf.Clamp(acceleration*.32f,-2.8f,3.8f);
+            _leanPitch=Mathf.Lerp(_leanPitch,targetLean,1f-Mathf.Exp(-9f*Time.unscaledDeltaTime));
             float runAt=dog?2.75f:3.55f;
             if(_gaitState=="idle") { if(_stride>.24f)_gaitState=_stride>runAt?"run":"walk"; }
             else if(_stride<.12f)_gaitState="idle";
@@ -816,6 +825,10 @@ namespace Lobo.UnityRuntime
                 float speak=Time.unscaledTime<_talkUntil?1:0;
                 _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod+2.7f*speak*Mathf.Sin(phase*6),4.2f*Mathf.Sin(phase*.75f),speak*3.5f);
                 _chest.localRotation=_chestRest*Quaternion.Euler(.85f*breath+2*nod,0,0);
+            }
+            if(!_idlePose&&_chest!=null&&_stride>.25f&&Time.unscaledTime>=_oneShotUntil){
+                _beforeLean=_chest.localRotation;_leanApplied=true;
+                _chest.localRotation=_beforeLean*Quaternion.Euler(_leanPitch,0,0);
             }
             if(!_armOverride)return;
             float t=(Time.unscaledTime-_swingStart)/.4f;

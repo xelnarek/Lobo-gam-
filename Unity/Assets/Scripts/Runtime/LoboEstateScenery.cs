@@ -200,7 +200,7 @@ namespace Lobo.UnityRuntime
         private int _neighborStop;
         private float _neighborWait;
         private static readonly Vector3[] NeighborRoute={
-            new Vector3(-6.3f,0,-33.5f),new Vector3(-5.3f,0,-34.9f),new Vector3(-5.25f,0,-32.9f)
+            new Vector3(-6.5f,0,-40.5f),new Vector3(-7.2f,0,-43.0f),new Vector3(-4.9f,0,-42.5f)
         };
         private Transform[] _shutter;
         private float _shutterTravel;
@@ -273,7 +273,7 @@ namespace Lobo.UnityRuntime
         }
 
         private int _tomaszStop;
-        private static readonly Vector3[] TomaszRoute={new Vector3(1.0f,0,-29),new Vector3(3.0f,0,-27),new Vector3(1.0f,0,-25),new Vector3(-1.0f,0,-27)};
+        private static readonly Vector3[] TomaszRoute={new Vector3(6.8f,0,-108.0f),new Vector3(10.5f,0,-108.0f),new Vector3(12.0f,0,-105.8f),new Vector3(8.2f,0,-105.5f)};
 
         private GameObject TomaszPart(Transform parent,string name,PrimitiveType type,Vector3 position,Vector3 scale,Color color)
         {
@@ -312,7 +312,7 @@ namespace Lobo.UnityRuntime
             {
                 var pistol=AdventureTarget("Zgubiony pistolet Tomasza","estate-tomasz-pistol",
                     "Kluska może wywęszyć zgubę Tomasza przy ławce.",
-                    new Vector3(-4.35f,.13f,-27.9f),new Vector3(.44f,.13f,.24f),new Color(.12f,.15f,.17f));
+                    new Vector3(7.25f,.13f,-102.8f),new Vector3(.44f,.13f,.24f),new Color(.12f,.15f,.17f));
                 pistol.SetActive(_adventureProgress.tomaszQuestStarted);
                 var targetRenderer=pistol.GetComponent<Renderer>();if(targetRenderer!=null)targetRenderer.enabled=false;
                 var metal=new Color(.12f,.15f,.17f);
@@ -344,9 +344,9 @@ namespace Lobo.UnityRuntime
 
         private void BuildNeighborhoodCharacters()
         {
-            EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-2.8f,0,-29.3f),1.79f);
+            EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-10.0f,0,-48.7f),1.79f);
             EstateActorAt("Sasiad","estate-neighbor","Sąsiad z góry",NeighborRoute[0],1.77f);
-            EstateActorAt("Michal","estate-michal","Michał",new Vector3(3.0f,0,-24.4f),1.81f);
+            EstateActorAt("Michal","estate-michal","Michał",new Vector3(6.6f,0,-63.3f),1.81f);
             _neighborStop=1;_neighborWait=Time.unscaledTime+3f;
             BuildTomasz();
             Color wall=new Color(.37f,.37f,.33f),steel=new Color(.19f,.26f,.27f),roof=new Color(.13f,.15f,.16f),wood=new Color(.39f,.27f,.15f);
@@ -389,6 +389,7 @@ namespace Lobo.UnityRuntime
                 });return true;
             }
             if(id=="estate-bombel"){
+                if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodBombel)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-bombel");
                 _estateActors[id].motion?.OneShot("wave",.8f);
                 OpenEstateDialogue("Bombel","Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
                     new[]{"Gdzie poszedł Piotr?","Zero pięć to numer bloku?","Pokaż mi konkretny trop."},choice=>{
@@ -408,6 +409,7 @@ namespace Lobo.UnityRuntime
                 return true;
             }
             if(id=="estate-michal"){
+                if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodMichal)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-michal");
                 _estateActors[id].motion?.OneShot("clapping",.6f);
                 OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
                     new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?"},choice=>{
@@ -429,7 +431,7 @@ namespace Lobo.UnityRuntime
             if(id!="estate-garage")return false;
             if(_adventureProgress.garageUnlocked){SetAdventureStatus("Brama jest otwarta. Wejdź do środka i sprawdź stół.");return true;}
             if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll){
-                SetAdventureStatus("Brak tropów do szyfru. Odwiedź Bombla, sąsiada z góry i Michała.");return true;}
+                SetAdventureStatus("Brak tropów do szyfru. Poszukaj Bombla i Michała na Bulwarze Ikara, a sąsiada przy przejściu.");return true;}
             OpenEstateDialogue("Skrzynka Michała","Najpierw pojemność z opowieści Bombla bez przecinka. Potem minuty z zegara.",
                 new[]{"0517","1705","0521"},choice=>{
                 if(!LoboAdventureRules.UnlockGarage(_adventureProgress,choice)){
@@ -511,7 +513,7 @@ namespace Lobo.UnityRuntime
                 courier.motion?.Locomotion("idle");return;
             }
             if(Time.unscaledTime<_estateCourierWait){courier.motion?.Locomotion("idle");return;}
-            var target=new Vector3(-5.8f,0,_estateCourierStop==0?-34.7f:-32.1f);
+            var target=new Vector3(-14.1f,0,_estateCourierStop==0?-64.2f:-61.5f);
             var delta=target-t.localPosition;
             if(delta.sqrMagnitude<.03f){_estateCourierStop=1-_estateCourierStop;_estateCourierWait=Time.unscaledTime+2.2f;courier.motion?.Locomotion("idle");return;}
             t.localPosition=Vector3.MoveTowards(t.localPosition,target,1.15f*Time.unscaledDeltaTime);
