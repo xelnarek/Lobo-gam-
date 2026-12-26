@@ -266,3 +266,10 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Rozdzielczość map normalnych jest limitowana niezależnie od albedo: 512 px na High/Ultra PC, 256 px na urządzeniach kompaktowych, 128 px na profilu niskim. Tekstury są zwalniane przy wyjściu z lokacji.
 - Zachowano Standard shader/Built-in RP, brak dodatkowych rendererów, colliderów, paczek zewnętrznych i usług.
 - Wymagany test WebGL i ocena zrzutów obrazu; w razie artefaktów lub wzrostu czasu inicjalizacji należy skorygować siłę/rozmiar map, a nie podnosić bezwarunkowo jakość.
+
+
+### 26.12.2026 — Struktura ulicy i chodników (gałąź weryfikacyjna)
+- Dwa chodniki otrzymują segmentowane krawężniki oraz dylatacje dzielące płaskie pasy betonu na czytelne płyty.
+- Dodano dwa wpusty deszczowe w rynsztoku; kratki mają osobną, kontrastową geometrię.
+- Powtarzalne elementy są scalane do czterech siatek i współdzielonych materiałów. Brak dodatkowych obiektów na każdy segment, colliderów i zmian w nawigacji lub kolizjach gracza.
+- Przed scaleniem wymagany pełny Unity WebGL, smoke test w Chrome i kontrola zrzutów obrazu; w razie kolizji wizualnej lub spadku wydajności należy skorygować pozycje i liczbę segmentów.
