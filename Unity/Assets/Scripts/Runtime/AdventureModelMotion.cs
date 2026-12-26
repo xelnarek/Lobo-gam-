@@ -16,6 +16,9 @@ namespace Lobo.UnityRuntime
         private float _talkUntil,_stride;
         private string _gaitState="idle";
         private float _leanPitch;
+        private float _eyeDrift,_lastYaw,_turnWeight,_speechWeight,_gaze,_nextLook;
+        private bool _hasYaw,_lookApplied;
+        private Quaternion _beforeLook;
         private Quaternion _beforeLean;
         private bool _leanApplied;
         private Quaternion _beforeNod;
@@ -40,6 +43,8 @@ namespace Lobo.UnityRuntime
         }
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
+            if(_lookApplied&&_head!=null)_head.localRotation=_beforeLook;
+            _lookApplied=false;
             if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
             _leanApplied=false;
             if(_nodding&&_dogHead!=null)_dogHead.localRotation=_beforeNod;
@@ -95,7 +100,7 @@ namespace Lobo.UnityRuntime
         public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
-            motion._phase=(unchecked(_nextPhase++)&255)*.07f;
+            motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
             motion.ConfigureFooting(model,resource,targetHeight,terrainContact);
@@ -665,18 +670,43 @@ namespace Lobo.UnityRuntime
                     :Quaternion.Euler(_sniffWeight*(21+4*Mathf.Sin(phase*12))+_restWeight*(8+2*Mathf.Sin(phase*2)),
                         _sniffWeight*13*Mathf.Sin(phase*4),_restWeight*7));
             }
+            // Ease into a corner, then recover. Work in world axes because the rigs
+            // have different local bone orientations. Restore offsets in Update.
+            if(_head!=null){
+                float dt=Mathf.Min(.08f,Time.unscaledDeltaTime);
+                float yaw=transform.eulerAngles.y;
+                float change=_hasYaw?Mathf.DeltaAngle(_lastYaw,yaw):0;
+                _lastYaw=yaw;_hasYaw=true;
+                float target=Mathf.Abs(change)>40?0:Mathf.Clamp(change/(Mathf.Max(.001f,dt)*180),-1,1);
+                _turnWeight=Mathf.Lerp(_turnWeight,target,1-Mathf.Exp(-8*dt));
+                float now=Time.unscaledTime;
+                _speechWeight=Mathf.MoveTowards(_speechWeight,now<_talkUntil?1:0,dt*6);
+                if(now>=_nextLook){
+                    _nextLook=now+2.6f+1.25f*Mathf.Sin(now+_phase);
+                    _gaze=6f*Mathf.Sin(_phase+now*1.7f);
+                }
+                float rest=Mathf.Clamp01(1-_stride*2)*(1-_speechWeight);
+                _eyeDrift=Mathf.Lerp(_eyeDrift,rest*_gaze,1-Mathf.Exp(-4*dt));
+            }
             if(_idlePose && _head!=null && _chest!=null){
                 float phase=Time.unscaledTime+_phase;
                 float breath=Mathf.Sin(phase*1.72f);
                 float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/1.1f);
                 float nod=Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*3f);
-                float speak=Time.unscaledTime<_talkUntil?1:0;
-                _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod+2.7f*speak*Mathf.Sin(phase*6),4.2f*Mathf.Sin(phase*.75f),speak*3.5f);
+                float speak=_speechWeight;
+                _head.localRotation=_headRest*Quaternion.Euler(1.25f*breath+8*nod+2.7f*speak*Mathf.Sin(phase*6),1.3f*Mathf.Sin(phase*.75f),speak*3.5f);
                 _chest.localRotation=_chestRest*Quaternion.Euler(.85f*breath+2*nod,0,0);
             }
             if(!_idlePose&&_chest!=null&&_stride>.25f&&Time.unscaledTime>=_oneShotUntil){
                 _beforeLean=_chest.localRotation;_leanApplied=true;
                 _chest.localRotation=_beforeLean*Quaternion.Euler(_leanPitch,0,0);
+            }
+            if(_head!=null&&_reachTarget==null){
+                _beforeLook=_head.localRotation;_lookApplied=true;
+                float nod=_idlePose?0:_speechWeight*2.7f*Mathf.Sin(Time.unscaledTime*6+_phase);
+                _head.rotation=Quaternion.AngleAxis(_eyeDrift+_turnWeight*9,Vector3.up)*
+                    Quaternion.AngleAxis(nod,transform.right)*_head.rotation;
+                if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
             }
             if(_reachTarget!=null){ReachForProp();return;}
             if(!_armOverride)return;

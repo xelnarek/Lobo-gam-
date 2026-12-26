@@ -211,7 +211,7 @@ namespace Lobo.UnityRuntime
                     var model=SpawnAdventureModel(lamp,_adventureRoot.transform,"Park / latarnia parkowa",3.9f);
                     model.transform.localPosition=pos;
                     foreach(var collider in model.GetComponentsInChildren<Collider>(true))collider.enabled=false;
-                    AddAdventureLight(pos+Vector3.up*3.1f,new Color(1f,.76f,.48f),1.05f,10.5f);
+                    // The park dressing supplies a single pooled light per pole.
                 }
             }
 

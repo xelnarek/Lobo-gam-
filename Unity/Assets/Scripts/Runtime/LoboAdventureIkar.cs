@@ -370,6 +370,30 @@ namespace Lobo.UnityRuntime
                     else if(route==NeighborRoute)dwell=11;
                     else for(int i=0;i<Promenades.Length;i++)if(route==Promenades[i])dwell=7+3*i;
                 }
+                // The courier checks the returns cabinet. His neighbour audits the queue
+                // from the other end of the lane, without leaving their collision-tested paths.
+                bool pickup=route==CourierRoute&&stop==1;
+                bool audit=route==MotherRoute&&stop==3;
+                bool search=route==ParkAdaRoute&&stop==0&&!_adventureProgress.foundWinder;
+                if(pickup||audit||search){
+                    var interest=search?new Vector3(7.43f,0,-78.6f):new Vector3(-14.97f,0,-62.2f);
+                    var direction=interest-t.localPosition;direction.y=0;
+                    if(direction.sqrMagnitude>.001f)t.localRotation=Quaternion.LookRotation(direction);
+                    dwell=pickup&&_adventureProgress.parcelChoice==0?8:4;
+                    actor.motion?.OneShot(audit?"clapping":"wave",1.25f);
+                    float now=Time.unscaledTime;
+                    if(now>=_socialNextAt&&now>=_adventureToastUntil&&CanHear(_adventurePlayer.transform,t,8)){
+                        string line=search?"Kluska, błyszczy coś w trawie. Albo kluczyk, albo ząb prezesa.":
+                            audit&&_adventureProgress.jarStage==2?"Na 7C cicho jak makiem zasiał. Kto teraz będzie świadkiem?":
+                            audit?(_adventureProgress.parcelChoice==2?"Zięć zaginął, córka prezesem. Wreszcie jakiś awans.":"Sprawdzam, czy Zenek liczy minuty z przerwą na papierosa."):
+                            _adventureProgress.parcelChoice==1?"Minuty wróciły do ludzi. Za pobraniem, bo cudów nie ma.":
+                            _adventureProgress.parcelChoice==2?"Awizo dla pani prezes. Nie budzić do wyborów.":
+                            UnityEngine.Random.value<.5f?"Paczka dla całego bloku. Proszę podpisać jednym charakterem pisma.":"Adresat zbiorowy. Wszyscy w domu, nikogo nie zastałem.";
+                        if(CanSpeakAmbient(line,now)){
+                            _ambientLastPlayed[line]=now;ShowAmbientLine(t,line,4,true);_socialNextAt=now+18;
+                        }
+                    }
+                }
                 bool buying=route==ParkIrenaRoute&&stop==5;
                 bool vigil=route==ParkMirekRoute&&stop==7;
                 stop=(stop+1)%route.Length;

@@ -1682,7 +1682,7 @@ namespace Lobo.UnityRuntime
                 float phase=_motionReduced?0:Mathf.Repeat(t*.52f,1f);
                 var sleep=_mushroomSleep.transform;
                 sleep.localPosition=new Vector3(.10f+phase*.18f,1.02f+phase*.32f,0f);
-                bool visible=distance<11f&&_office!=null&&
+                bool visible=_shot==Interlude.None&&distance<11f&&_office!=null&&
                     !Physics.Linecast(_office.transform.position,sleep.position,~0,QueryTriggerInteraction.Ignore);
                 sleep.gameObject.SetActive(visible);
                 if(visible){
@@ -1715,15 +1715,21 @@ namespace Lobo.UnityRuntime
             "Wy, ludzie, rzucacie nam patyk, a potem pytacie, po co wracamy.",
             "Wracamy po was. A cała prawda o tym świecie jest taka, że…"
         };
+        // A reunion is an actual explanation of the investigation, not a greeting.
         private static readonly string[] Reunion={
-            "Asia? Przez dwie godziny układałem, co ci powiem.",
-            "I wymyśliłeś?",
-            "Że się bałem. A potem usłyszałem, jak jej blaszka obija się o obrożę."
+            "Piotr! Miałeś iść po bułki. Czemu siedziałeś za tą bramką?",
+            "U Michała odkurzacz wypluł moje wezwanie. Po zakupach przyszedłem się odwołać. Dostałem numerek dwieście siedemnaście.",
+            "Telefon został w kuchni. Kluska znalazła twój szalik, a na kwitku numer kolejki. Otworzyłam bramkę.",
+            "W raporcie są godziny potrącone mieszkańcom. Tyle czasu zbierali, że zabrakło im miejsca w szafie. Mamy dowód.",
+            "Koniec czekania. Wyjdziemy stąd razem, tylko zdecydujemy, co zrobić z aktami. Kluska, prowadzisz.",
+            "I tak, mam bułki. W torbie. Urząd jeszcze nie zdążył naliczyć im akcyzy."
         };
+        private static readonly float[] ReunionFilmTimes={0,5.3f,13.4f,20.5f,28.2f,35.0f,41.2f};
         private void StartInterlude(Interlude kind,Transform subject)
         {
             if(_shot!=Interlude.None||subject==null)return;
             _shot=kind;_subject=subject;_spoken=-1;_filmTime=0;
+            if(_mushroomSleep!=null)_mushroomSleep.gameObject.SetActive(false);
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
             CancelAmbientConversation();_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
@@ -1757,11 +1763,12 @@ namespace Lobo.UnityRuntime
         private void TickInterlude()
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
-            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Cinema)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
+            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
             if(_filmProgress!=null)_filmProgress.style.width=Length.Percent(100*Mathf.Clamp01(_filmTime/FilmLength()));
             if(HomeInterlude){TickHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
+            if(_shot==Interlude.Reunion){TickReunionFilm();return;}
             bool dog=_shot==Interlude.Whistler,bombel=_shot==Interlude.BombelBriefing,shortFilm=_shot==Interlude.Witness;
             var lines=dog?Philosophy:shortFilm?WitnessReels[_witnessReel]:bombel?BombelFilmLines:Reunion;
             int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
@@ -1787,6 +1794,7 @@ namespace Lobo.UnityRuntime
             if(HomeInterlude){FrameHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();return;}
+            if(_shot==Interlude.Reunion){FrameReunionFilm();return;}
             bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
             bool reaction=dream&&_spoken==3;
             bool wide=!dream&&(_filmTime<1.6f||_filmTime>FilmLength()-2.4f);

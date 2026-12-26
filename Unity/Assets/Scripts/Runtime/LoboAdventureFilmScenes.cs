@@ -65,7 +65,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.BombelBriefing:return "BULWAR IKARA / ŚWIADEK 05";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
-                case Interlude.Reunion:return "ODNALEZIONY / PIOTR";
+                case Interlude.Reunion:return "URZĄD RZECZY ZAGINIONYCH / NUMER 217";
                 case Interlude.HomeMemory:return "19:15 / WCZEŚNIEJ W DOMU";
                 case Interlude.HomeFinale:return "23:17 / POWRÓT DO DOMU";
                 default:return "LOBO / PRZERYWNIK";
@@ -80,9 +80,9 @@ namespace Lobo.UnityRuntime
                 case Interlude.BombelBriefing:return 14.5f;
                 case Interlude.Cinema:return 14f;
                 case Interlude.Whistler:return 25.6f;
-                case Interlude.Reunion:return 12f;
+                case Interlude.Reunion:return ReunionFilmTimes[ReunionFilmTimes.Length-1];
                 case Interlude.HomeMemory:
-                case Interlude.HomeFinale:return Mathf.Max(1f,_homeBeatTimes[4]);
+                case Interlude.HomeFinale:return Mathf.Max(1f,_homeBeatTimes[_homeBeatCount]);
                 default:return 1f;
             }
         }
@@ -92,6 +92,59 @@ namespace Lobo.UnityRuntime
             float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
             float fitted=2f*Mathf.Atan(Mathf.Tan(minimumHorizontal*.5f*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg;
             return Mathf.Clamp(Mathf.Max(vertical,fitted),35,89);
+        }
+
+        private void TickReunionFilm()
+        {
+            if(_filmTime>=FilmLength()){EndInterlude();return;}
+            int beat=0;while(beat+1<Reunion.Length&&_filmTime>=ReunionFilmTimes[beat+1])beat++;
+            var facing=_adventurePlayer.transform.position-_subject.position;facing.y=0;
+            if(facing.sqrMagnitude>.001f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(facing),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
+            if(beat!=_spoken){
+                _spoken=beat;bool asia=beat==0||beat==2||beat==4;
+                _speaker.text=asia?"JOANNA":"PIOTR";
+                _subtitle.text=AdventureCopy(Reunion[beat]);NightVoice(Reunion[beat]);
+                float duration=(ReunionFilmTimes[beat+1]-ReunionFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
+                if(asia){_joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);}
+                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);}
+                if(beat==2||beat==4)_kluskaMotion?.OneShot("wag-tail",1.4f);
+                if(beat==3)_audio?.PlayPaperFlip();
+            }
+            ApplyFilmFade(FilmLength());
+        }
+
+        private void FrameReunionFilm()
+        {
+            if(_office==null||_subject==null||_adventurePlayer==null)return;
+            int beat=Mathf.Clamp(_spoken,0,Reunion.Length-1);
+            Vector3 asia=_adventurePlayer.transform.position,piotr=_subject.position;
+            Vector3 axis=piotr-asia;axis.y=0;if(axis.sqrMagnitude<.01f)axis=_subject.forward;
+            axis.Normalize();
+            Vector3 side=Vector3.Cross(Vector3.up,axis).normalized;
+            Vector3 look,ray;float dist,lens,horizontal;
+            bool wide=beat==0||beat==5;
+            if(wide){
+                look=(asia+piotr)*.5f+Vector3.up*1.08f;
+                ray=-axis*.72f+side*.52f+Vector3.up*.21f;dist=3.55f;lens=52;horizontal=40;
+            }else if(beat==3&&_finaleDossier!=null){
+                look=_finaleDossier.position+Vector3.up*.05f;
+                ray=-axis*.88f+side*.25f+Vector3.up*.48f;dist=1.35f;lens=42;horizontal=31;
+            }else if(beat==4&&_adventureKluska!=null){
+                look=Vector3.Lerp(asia,_adventureKluska.transform.position,.60f)+Vector3.up*.67f;
+                ray=-axis*.65f+side*.60f+Vector3.up*.18f;dist=2.1f;lens=48;horizontal=36;
+            }else{
+                bool reverse=beat==2;look=(reverse?asia:piotr)+Vector3.up*(reverse?1.32f:1.43f);
+                ray=(reverse?axis:-axis)*.8f+side*(reverse?-.47f:.47f)+Vector3.up*.12f;dist=2.15f;lens=43;horizontal=34;
+            }
+            float t=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.InverseLerp(ReunionFilmTimes[beat],ReunionFilmTimes[beat+1],_filmTime));
+            ray=Quaternion.Euler(0,t*4f,0)*ray.normalized;
+            int count=Physics.SphereCastNonAlloc(look,.12f,ray,_adventureRayHits,dist,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++){
+                var hit=_adventureRayHits[i];if(hit.collider==null||hit.collider.transform.IsChildOf(_adventurePlayer.transform)||hit.collider.transform.IsChildOf(_subject))continue;
+                dist=Mathf.Min(dist,Mathf.Max(.45f,hit.distance-.06f));
+            }
+            Vector3 eye=look+ray*dist;
+            _office.fieldOfView=FilmLens(lens,horizontal);_office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye,Vector3.up));
         }
 
         private void ApplyFilmFade(float duration)

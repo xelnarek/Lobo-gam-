@@ -302,6 +302,22 @@ var oldCinema=new LoboAdventureProgress{estateInitialized=true,characterFilmMask
 foreach(int reel in new[]{LoboAdventureRules.FilmMotor,LoboAdventureRules.FilmShop,LoboAdventureRules.FilmWatch,LoboAdventureRules.FilmNeighbor})
     Check(LoboAdventureRules.TryMarkCharacterFilm(oldCinema,reel)&&!LoboAdventureRules.TryMarkCharacterFilm(oldCinema,reel),"each new short plays once on a legacy save");
 Check(oldCinema.characterFilmMask==63&&oldCinema.estateClues==0&&oldCinema.neighborhoodClues==0,"cinema preserves previous flags and awards no clues");
+var jars=new LoboAdventureProgress{estateInitialized=true};
+Check(!LoboAdventureRules.ReturnSilence(jars,2)&&LoboAdventureRules.ReturnSilence(jars,1)&&!LoboAdventureRules.ReturnSilence(jars,2),"jar delivery requires pickup and open stairwell");
+jars.parishDoor=true;
+Check(LoboAdventureRules.ReturnSilence(jars,2)&&!LoboAdventureRules.ReturnSilence(jars,2),"jar return is persistent and unique");
+var minutes=new LoboAdventureProgress{estateInitialized=true,garageUnlocked=true};
+Check(!LoboAdventureRules.WindClock(minutes,10)&&!LoboAdventureRules.ClaimParcel(minutes,3),"missing key and invalid parcel choice rejected");
+minutes.foundWinder=true;
+Check(!LoboAdventureRules.WindClock(minutes,10),"witness required before clock");
+minutes.estateClues=LoboAdventureRules.EstateWatchman;
+Check(!LoboAdventureRules.WindClock(minutes,20)&&LoboAdventureRules.WindClock(minutes,10)&&!LoboAdventureRules.WindClock(minutes,10),"clock needs corrected time and only winds once");
+var nap=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(minutes,optsBag),optsBag)!;
+Check(LoboAdventureRules.ClaimParcel(nap,2)&&!LoboAdventureRules.ClaimParcel(nap,1)&&!LoboAdventureRules.CanRefundTime(nap),"private claim locks out refund");
+Check(LoboAdventureRules.ClaimParcel(minutes,1)&&!LoboAdventureRules.FinishFinale(minutes,3),"optional quest cannot bypass main investigation");
+minutes.finaleStarted=minutes.finaleGateOpened=true;
+var refund=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(minutes,optsBag),optsBag)!;
+Check(LoboAdventureRules.FinishFinale(refund,3)&&LoboAdventureRules.CampaignFinished(refund)&&!LoboAdventureRules.FinishFinale(refund,1),"refund survives reload, closes case once");
 var dogGuide=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(dogGuide,false);
 Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");
