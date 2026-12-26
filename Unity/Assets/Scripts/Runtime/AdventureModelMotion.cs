@@ -747,7 +747,9 @@ namespace Lobo.UnityRuntime
                     }
                 }
             }
-            if(_reachTarget!=null){ReachForProp();return;}
+            // The film gaze must still run while a character's hand is held on a prop.
+            if(_reachTarget!=null)ReachForProp();
+            if(_reachTarget!=null)return;
             if(!_armOverride)return;
             float t=(Time.unscaledTime-_swingStart)/.4f;
             if(t>=1){_armOverride=false;return;}
