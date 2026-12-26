@@ -277,3 +277,10 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Dodano dwa wpusty deszczowe w rynsztoku; kratki mają osobną, kontrastową geometrię.
 - Powtarzalne elementy są scalane do czterech siatek i współdzielonych materiałów. Brak dodatkowych obiektów na każdy segment, colliderów i zmian w nawigacji lub kolizjach gracza.
 - Przed scaleniem wymagany pełny Unity WebGL, smoke test w Chrome i kontrola zrzutów obrazu; w razie kolizji wizualnej lub spadku wydajności należy skorygować pozycje i liczbę segmentów.
+
+
+### 26.12.2026 — Joanna: skórkowany płaszcz detektywistyczny (gałąź weryfikacyjna)
+- Podłączono istniejący projekt płaszcza do rzeczywistego modelu Joanny. Korpus jest teraz siatką SkinnedMeshRenderer z wagami kości: biodra, kręgosłup i klatka piersiowa; nie jest sztywną bryłą przyklejoną do kontrolera.
+- Zwiększono gęstość siatki korpusu do 32 segmentów i 7 pierścieni, zachowano mapę tkaniny i tangent-space normal mapę płaszcza, podwójne wyłogi, pasek, klamrę i guziki.
+- Rękawy pozostają przypięte do kości ramion/przedramion; usunięto ich collidery, aby nie zakłócały interakcji, raycastów ani poruszania.
+- Zachowano dotychczasowe animacje, kontroler, zapis, skalowanie modelu i akcesoria Joanny. Wymagany WebGL/Chrome i kontrola zrzutów obrazu przed scaleniem; w razie przenikania siatki należy skorygować profil/pozycję, nie dodawać przypadkowych colliderów.
