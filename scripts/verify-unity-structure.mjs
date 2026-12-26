@@ -281,7 +281,7 @@ assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evide
 // garment UVs and crossfade instead of tearing down the graph on every step.
 const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
 const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
-assert.ok(motionArt.includes('bodyMesh.uv = uv') && motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure coat UVs and animation blending required');
+assert.ok(/bodyMesh\.uv\s*=\s*uv/.test(motionArt) && motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure coat UVs and animation blending required');
 assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/trench'), 'Actual materials must be bound to the estate and character');
 for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-normal.png']) {
   const path='Unity/Assets/Resources/AdventureMaterials/'+asset;
