@@ -213,7 +213,9 @@ namespace Lobo.UnityRuntime
                 _speaker.text=host?"RAFAŁ / NARÓD":"ASIA";
                 _subtitle.text=RanchLines[beat];NightVoice(RanchLines[beat],true);
                 var motion=host?_subject.GetComponent<AdventureModelMotion>():_joannaMotion;
-                motion?.SpeakFor(Mathf.Max(.4f,RanchFilmTimes[beat+1]-RanchFilmTimes[beat]-.3f));motion?.OneShot("wave",.65f);
+                motion?.SpeakFor(Mathf.Max(.4f,RanchFilmTimes[beat+1]-RanchFilmTimes[beat]-.3f));motion?.Acknowledge();
+                _subject.GetComponent<AdventureModelMotion>()?.FilmLookAt(_adventureJoanna.transform,.56f,Vector3.up*1.52f);
+                _joannaMotion?.FilmLookAt(_subject,.56f,Vector3.up*1.62f);
                 if(beat==2)_audio?.PlayStamp();
             }
             if(_ranchChair!=null)_ranchChair.SetActive(true);
@@ -233,13 +235,14 @@ namespace Lobo.UnityRuntime
             Vector3 eye,aim;
             float pan=_motionReduced?0:Mathf.Sin(_filmTime*.75f)*.18f;
             if(_spoken==1||_spoken==2){
-                eye=new Vector3(28.6f+pan,1.38f,-88.45f);aim=new Vector3(28,.83f,-87.99f);
+                eye=new Vector3(29.12f+pan,1.12f,-88.45f);aim=new Vector3(28,.83f,-87.99f);
             }else{
                 bool asia=_spoken==3;
                 var actor=asia?_adventureJoanna.transform:_subject;
                 aim=actor.position+Vector3.up*(asia?1.43f:1.52f);
                 Vector3 side=Vector3.Cross(Vector3.up,actor.forward);
                 eye=aim+actor.forward*(_spoken==0?2.65f:1.82f)+side*(1.12f+pan)+Vector3.up*.11f;
+                eye=FilmSafeEye(aim,(eye-aim).normalized,(eye-aim).magnitude,actor);
                 _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
                 _office.fieldOfView=FilmLens(43,32);return;
             }
