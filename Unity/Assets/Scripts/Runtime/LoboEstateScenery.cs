@@ -54,22 +54,31 @@ namespace Lobo.UnityRuntime
 
         private void ApplyEstateMaterialDetail(Material material,Color color,int requestedKind=-1)
         {
-            if(material==null||!material.HasProperty("_MainTex")||material.mainTexture!=null)return;
+            if(material==null||!material.HasProperty("_MainTex"))return;
             int kind=requestedKind>=0?Mathf.Clamp(requestedKind,0,4):ResolveEstateSurfaceKind(color);
-            var texture=EstateSurfaceTexture(kind);
-            if(texture==null)return;
-            material.mainTexture=texture;
-            material.mainTextureScale=kind==2?new Vector2(1.35f,3.8f):
-                kind==3?new Vector2(2.4f,2.4f):new Vector2(2.1f,2.1f);
-            var normal=EstateSurfaceNormalTexture(kind);
-            if(normal!=null&&material.HasProperty("_BumpMap")){
-                material.EnableKeyword("_NORMALMAP");
-                material.SetTexture("_BumpMap",normal);
-                material.SetTextureScale("_BumpMap",material.mainTextureScale);
-                material.SetFloat("_BumpScale",kind==1?.12f:kind==2?.24f:kind==3?.10f:kind==4?.18f:.16f);
+            bool suppliedAlbedo=material.mainTexture!=null;
+            if(!suppliedAlbedo){
+                var texture=EstateSurfaceTexture(kind);
+                if(texture==null)return;
+                material.mainTexture=texture;
+                material.mainTextureScale=kind==2?new Vector2(1.35f,3.8f):
+                    kind==3?new Vector2(2.4f,2.4f):new Vector2(2.1f,2.1f);
             }
-            material.SetFloat("_Metallic",kind==1?.28f:kind==2?.07f:.015f);
-            material.SetFloat("_Glossiness",kind==1?.30f:kind==2?.23f:kind==3?.12f:kind==4?.18f:.16f);
+            // Preserve authored albedo and normal maps; fill only missing channels.
+            var normal=material.HasProperty("_BumpMap")?material.GetTexture("_BumpMap"):null;
+            if(normal==null){
+                normal=EstateSurfaceNormalTexture(kind);
+                if(normal!=null&&material.HasProperty("_BumpMap")){
+                    material.EnableKeyword("_NORMALMAP");
+                    material.SetTexture("_BumpMap",normal);
+                    material.SetTextureScale("_BumpMap",material.mainTextureScale);
+                    material.SetFloat("_BumpScale",kind==1?.12f:kind==2?.24f:kind==3?.10f:kind==4?.18f:.16f);
+                }
+            }
+            if(!suppliedAlbedo){
+                material.SetFloat("_Metallic",kind==1?.28f:kind==2?.07f:.015f);
+                material.SetFloat("_Glossiness",kind==1?.30f:kind==2?.23f:kind==3?.12f:kind==4?.18f:.16f);
+            }
         }
 
         private Material EstateMaterial(Color color,int surfaceKind=-1)
