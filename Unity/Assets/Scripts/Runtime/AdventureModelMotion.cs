@@ -121,8 +121,9 @@ namespace Lobo.UnityRuntime
             motion.Locomotion("idle");
             if (resource == "AdventureCC0/Joanna") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Joanna-albedo");
-                // Keep the original skinned clothing. Add lightweight bone-attached detective accessories
-                // (scarf, angled beret, leather satchel) that animate cleanly with the skeleton.
+                // The detective silhouette must be a rigged trench coat, not a texture tint:
+                // the coat body follows pelvis/spine bones and its sleeves follow the arms.
+                motion.AddDetectiveTrenchCoat(model);
                 motion.AddJoannaAccessories(model);
             } else if (resource == "AdventureCC0/Kluska") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
@@ -246,8 +247,29 @@ namespace Lobo.UnityRuntime
         // The bundled rigged Joanna model is deliberately lightweight and neutral.
         // Add a double-breasted trench coat as real 3D geometry around its existing
         // skeleton, with articulated sleeves parented to the forearm bones.
-        private void AddDetectiveTrenchCoat(GameObject wrapper, GameObject model)
+        private static BoneWeight CoatBoneWeight(float y)
         {
+            // Blend the coat continuously from pelvis to spine and upper chest.
+            if(y<.70f){
+                float spine=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.48f,.70f,y));
+                return new BoneWeight{boneIndex0=0,weight0=1f-spine,boneIndex1=1,weight1=spine};
+            }
+            if(y<1.12f){
+                float chest=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.70f,1.12f,y));
+                return new BoneWeight{boneIndex0=1,weight0=1f-chest,boneIndex1=2,weight1=chest};
+            }
+            return new BoneWeight{boneIndex0=2,weight0=1f};
+        }
+
+        // Real skinned coat body. The earlier prototype was a rigid mesh attached
+        // to the character root, which could look detached when the rig turned.
+        private void AddDetectiveTrenchCoat(GameObject model)
+        {
+            Transform hips=FindBone(model.transform,"Hips");
+            Transform spine=FindBone(model.transform,"Spine")??hips;
+            Transform chest=FindBone(model.transform,"Spine02")??spine;
+            if(hips==null||spine==null||chest==null)return;
+
             var coatMaterial = new Material(Shader.Find("Standard"));
             coatMaterial.name = "Joanna / camel trench fabric";
             _ownedMaterials.Add(coatMaterial);
@@ -284,39 +306,39 @@ namespace Lobo.UnityRuntime
             var brassMaterial = new Material(Shader.Find("Standard"));
             brassMaterial.name = "Joanna / antique brass";
             _ownedMaterials.Add(brassMaterial);
-            brassMaterial.color = new Color(.64f, .43f, .18f, 1f);
+            brassMaterial.color = new Color(.64f, .43f, .18f);
             brassMaterial.SetFloat("_Metallic", .68f);
             brassMaterial.SetFloat("_Glossiness", .55f);
 
             var coat = new GameObject("Joanna / długi płaszcz detektywa");
-            coat.transform.SetParent(wrapper.transform, false);
+            coat.transform.SetParent(model.transform, false);
 
-            // A rounded four-ring coat shell: shoulder, chest, waist and a flared
-            // knee-length hem. Twenty-four sides reduce faceting without adding draw calls.
-            const int segments = 24;
-            const int rings = 4;
-            const int stride=segments+1; // duplicate seam to keep UVs continuous
-            var vertices = new Vector3[rings * stride + 2*(segments+1)];
+            // Seven rounded rings create a cleaner shoulder-to-hem silhouette.
+            const int segments=32;
+            const int rings=7;
+            const int stride=segments+1;
+            var heights=new[]{.30f,.40f,.61f,.82f,1.04f,1.28f,1.39f};
+            var halfWidths=new[]{.252f,.282f,.276f,.254f,.224f,.246f,.238f};
+            var halfDepths=new[]{.145f,.163f,.164f,.158f,.146f,.158f,.151f};
+            var vertices=new Vector3[rings*stride+2*segments+2];
             var uv=new Vector2[vertices.Length];
-            float[] heights = { .34f, .66f, .98f, 1.34f };
-            float[] halfWidths = { .285f, .255f, .215f, .245f };
-            float[] halfDepths = { .165f, .158f, .145f, .155f };
-            for (int ring = 0; ring < rings; ring++)
-            {
-                for (int segment = 0; segment <= segments; segment++)
-                {
-                    float angle = -Mathf.PI * 2f * segment / segments;
-                    int index = ring * stride + segment;
-                    vertices[index] = new Vector3(
-                        Mathf.Cos(angle) * halfWidths[ring],
+            var weights=new BoneWeight[vertices.Length];
+
+            for(int ring=0;ring<rings;ring++){
+                for(int segment=0;segment<=segments;segment++){
+                    float angle=-Mathf.PI*2f*segment/segments;
+                    int index=ring*stride+segment;
+                    vertices[index]=new Vector3(
+                        Mathf.Sin(angle)*halfWidths[ring],
                         heights[ring],
-                        Mathf.Sin(angle) * halfDepths[ring]);
-                    uv[index]=new Vector2((float)segment/segments,(heights[ring]-heights[0])/(heights[rings-1]-heights[0]));
+                        Mathf.Cos(angle)*halfDepths[ring]);
+                    uv[index]=new Vector2((float)segment/segments,
+                        (heights[ring]-heights[0])/(heights[rings-1]-heights[0]));
+                    weights[index]=CoatBoneWeight(heights[ring]);
                 }
             }
 
-            // Caps use separate vertices and planar UVs; the curved side keeps
-            // its own smooth normals and cloth weave.
+            // Closed top and hem use separate planar UVs and the same skin weights.
             int bottomRim=rings*stride;
             int topRim=bottomRim+segments;
             int bottomCenter=topRim+segments;
@@ -327,39 +349,41 @@ namespace Lobo.UnityRuntime
                 vertices[topRim+segment]=vertices[(rings-1)*stride+segment];
                 var planar=new Vector2(.5f+.5f*Mathf.Cos(angle),.5f+.5f*Mathf.Sin(angle));
                 uv[bottomRim+segment]=uv[topRim+segment]=planar;
+                weights[bottomRim+segment]=weights[segment];
+                weights[topRim+segment]=weights[(rings-1)*stride+segment];
             }
             vertices[bottomCenter]=new Vector3(0,heights[0],0);
             vertices[topCenter]=new Vector3(0,heights[rings-1],0);
             uv[bottomCenter]=uv[topCenter]=new Vector2(.5f,.5f);
-            var triangles = new int[(rings - 1) * segments * 6 + segments * 6];
-            int t = 0;
-            for (int ring = 0; ring < rings - 1; ring++)
-            {
-                for (int segment = 0; segment < segments; segment++)
-                {
-                    int next=segment+1;
-                    int a = ring * stride + segment;
-                    int b = ring * stride + next;
-                    int d = (ring + 1) * stride + segment;
-                    int e = (ring + 1) * stride + next;
-                    // Keep the outside of the coat front-facing for Unity's back-face culling.
-                    triangles[t++] = a; triangles[t++] = e; triangles[t++] = d;
-                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = e;
+            weights[bottomCenter]=CoatBoneWeight(heights[0]);
+            weights[topCenter]=CoatBoneWeight(heights[rings-1]);
+
+            var triangles=new int[(rings-1)*segments*6+segments*6];
+            int t=0;
+            for(int ring=0;ring<rings-1;ring++){
+                for(int segment=0;segment<segments;segment++){
+                    int a=ring*stride+segment,b=a+1,d=(ring+1)*stride+segment,e=d+1;
+                    triangles[t++]=a;triangles[t++]=e;triangles[t++]=d;
+                    triangles[t++]=a;triangles[t++]=b;triangles[t++]=e;
                 }
             }
-
-            // Separate cap fans with normals facing down/up.
             for(int segment=0;segment<segments;segment++){
                 int next=(segment+1)%segments;
                 triangles[t++]=bottomCenter;triangles[t++]=bottomRim+next;triangles[t++]=bottomRim+segment;
                 triangles[t++]=topCenter;triangles[t++]=topRim+segment;triangles[t++]=topRim+next;
             }
 
-            var bodyMesh = new Mesh { name = "LOBO / rounded tailored trench body" };
+            var bodyMesh=new Mesh{name="LOBO / skinned tailored trench body"};
             _ownedMeshes.Add(bodyMesh);
-            bodyMesh.vertices = vertices;
-            bodyMesh.triangles = triangles;
-            bodyMesh.uv = uv;
+            bodyMesh.vertices=vertices;
+            bodyMesh.triangles=triangles;
+            bodyMesh.uv=uv;
+            bodyMesh.boneWeights=weights;
+            bodyMesh.bindposes=new[]{
+                hips.worldToLocalMatrix*coat.transform.localToWorldMatrix,
+                spine.worldToLocalMatrix*coat.transform.localToWorldMatrix,
+                chest.worldToLocalMatrix*coat.transform.localToWorldMatrix
+            };
             bodyMesh.RecalculateNormals();
             var normals=bodyMesh.normals;
             for(int ring=0;ring<rings;ring++){
@@ -370,12 +394,20 @@ namespace Lobo.UnityRuntime
             bodyMesh.normals=normals;
             bodyMesh.RecalculateTangents();
             bodyMesh.RecalculateBounds();
-            var body = new GameObject("Płaszcz / korpus");
-            body.transform.SetParent(coat.transform, false);
-            body.AddComponent<MeshFilter>().sharedMesh = bodyMesh;
-            body.AddComponent<MeshRenderer>().sharedMaterial = coatMaterial;
 
-            // Double lapels, a narrow dark opening and stitched front seams.
+            var body=new GameObject("Płaszcz / korpus skórkowany");
+            body.transform.SetParent(coat.transform,false);
+            var skin=body.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh=bodyMesh;
+            skin.sharedMaterial=coatMaterial;
+            skin.bones=new[]{hips,spine,chest};
+            skin.rootBone=hips;
+            skin.localBounds=new Bounds(new Vector3(0,.84f,0),new Vector3(.92f,1.62f,.72f));
+            skin.updateWhenOffscreen=false;
+            skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+            skin.receiveShadows=true;
+
+            // Double lapels, the dark front opening and a restrained double-breasted line.
             AddCoatTriangle(coat.transform, "Lewy wyłóg", lapelMaterial,
                 new Vector3(-.235f, 1.32f, .161f),
                 new Vector3(-.105f, .99f, .177f),
@@ -387,43 +419,34 @@ namespace Lobo.UnityRuntime
             AddCoatBox(coat.transform, "Podszewka pod wyłogami", liningMaterial,
                 new Vector3(0f, 1.12f, .157f), new Vector3(.075f, .31f, .012f));
 
-            // Belt and brass buckle at the natural waist.
             AddCoatBox(coat.transform, "Pas płaszcza", lapelMaterial,
                 new Vector3(0f, .835f, .171f), new Vector3(.445f, .052f, .028f));
             AddCoatBox(coat.transform, "Klamra pasa", brassMaterial,
                 new Vector3(0f, .835f, .193f), new Vector3(.082f, .066f, .018f));
             AddCoatBox(coat.transform, "Kieszeń lewa / klapa", lapelMaterial,
-                new Vector3(-.158f, .545f, .169f), new Vector3(.12f, .045f, .018f));
+                new Vector3(-.158f, .545f, .169f), new Vector3(.12f,.045f,.018f));
             AddCoatBox(coat.transform, "Kieszeń prawa / klapa", lapelMaterial,
-                new Vector3(.158f, .545f, .169f), new Vector3(.12f, .045f, .018f));
-            AddCoatBox(coat.transform, "Szlufka lewa", brassMaterial,
-                new Vector3(-.235f, .835f, .164f), new Vector3(.024f, .075f, .022f));
-            AddCoatBox(coat.transform, "Szlufka prawa", brassMaterial,
-                new Vector3(.235f, .835f, .164f), new Vector3(.024f, .075f, .022f));
+                new Vector3(.158f,.545f,.169f), new Vector3(.12f,.045f,.018f));
 
-            foreach (float y in new[] { 1.17f, 1.045f, .92f, .68f })
-            {
-                AddCoatButton(coat.transform, brassMaterial, new Vector3(-.058f, y, .184f));
-                AddCoatButton(coat.transform, brassMaterial, new Vector3(.058f, y, .184f));
+            foreach(float y in new[]{1.17f,1.045f,.92f,.68f}){
+                AddCoatButton(coat.transform,brassMaterial,new Vector3(-.058f,y,.184f));
+                AddCoatButton(coat.transform,brassMaterial,new Vector3(.058f,y,.184f));
             }
-
-            // Shoulder tabs and restrained cuffs give the silhouette a detective coat
-            // rather than a recoloured sweater.
             AddCoatBox(coat.transform, "Naramiennik lewy", coatMaterial,
-                new Vector3(-.205f, 1.325f, .015f), new Vector3(.105f, .025f, .16f));
+                new Vector3(-.205f,1.325f,.015f),new Vector3(.105f,.025f,.16f));
             AddCoatBox(coat.transform, "Naramiennik prawy", coatMaterial,
-                new Vector3(.205f, 1.325f, .015f), new Vector3(.105f, .025f, .16f));
+                new Vector3(.205f,1.325f,.015f),new Vector3(.105f,.025f,.16f));
 
-            Transform leftArm = FindBone(model.transform, "LeftArm");
-            Transform leftForearm = FindBone(model.transform, "LeftForeArm");
-            Transform leftHand = FindBone(model.transform, "LeftHand");
-            Transform rightArm = FindBone(model.transform, "RightArm");
-            Transform rightForearm = FindBone(model.transform, "RightForeArm");
-            Transform rightHand = FindBone(model.transform, "RightHand");
-            AddCoatSleeve(leftArm, leftForearm, coatMaterial, "Rękaw lewy / górny");
-            AddCoatSleeve(leftForearm, leftHand, coatMaterial, "Rękaw lewy / dolny");
-            AddCoatSleeve(rightArm, rightForearm, coatMaterial, "Rękaw prawy / górny");
-            AddCoatSleeve(rightForearm, rightHand, coatMaterial, "Rękaw prawy / dolny");
+            Transform leftArm=FindBone(model.transform,"LeftArm");
+            Transform leftForearm=FindBone(model.transform,"LeftForeArm");
+            Transform leftHand=FindBone(model.transform,"LeftHand");
+            Transform rightArm=FindBone(model.transform,"RightArm");
+            Transform rightForearm=FindBone(model.transform,"RightForeArm");
+            Transform rightHand=FindBone(model.transform,"RightHand");
+            AddCoatSleeve(leftArm,leftForearm,coatMaterial,"Rękaw lewy / górny");
+            AddCoatSleeve(leftForearm,leftHand,coatMaterial,"Rękaw lewy / dolny");
+            AddCoatSleeve(rightArm,rightForearm,coatMaterial,"Rękaw prawy / górny");
+            AddCoatSleeve(rightForearm,rightHand,coatMaterial,"Rękaw prawy / dolny");
         }
 
         private Texture2D CreateCoatFabricTexture()
@@ -721,8 +744,9 @@ namespace Lobo.UnityRuntime
             sleeve.transform.localScale = new Vector3(diameter,
                 Mathf.Max(.012f, length * .5f), diameter);
             sleeve.GetComponent<Renderer>().sharedMaterial = material;
+            // Purely visual cloth geometry must never enter movement or interaction raycasts.
             var collider = sleeve.GetComponent<Collider>();
-            if (collider != null) collider.enabled = false;
+            if (collider != null) UnityEngine.Object.Destroy(collider);
         }
 
         private void AddCoatTriangle(Transform parent, string name, Material material,
