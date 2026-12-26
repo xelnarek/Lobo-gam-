@@ -1563,7 +1563,6 @@ namespace Lobo.UnityRuntime
             if(_shot!=Interlude.None||subject==null)return;
             _shot=kind;_subject=subject;_spoken=-1;_filmTime=0;
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
-            if(_socialBubble!=null)_socialBubble.SetActive(false);
             _socialReplyLine=null;_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
             if(!HomeInterlude&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);

@@ -205,5 +205,7 @@ test('Adventure residents are distributed and named witnesses are not duplicated
 
 test('ambient voice creates no automatic world subtitle panels',()=>{
   const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+  const adventure=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+  assert.doesNotMatch(adventure,/_socialBubble\b/);assert.doesNotMatch(social,/_socialBubble\b/);
   assert.ok(!social.includes('EnsureSocialBubble'));assert.ok(!social.includes('ambient dialogue bubble'));assert.match(social,/NightVoice\(line\)/);
 });

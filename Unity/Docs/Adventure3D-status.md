@@ -193,3 +193,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Dymki: drugi kierunek obrotu zgodny z przodem TextMesh, mniejsze, zawijane do 29 znaków w wierszu, bez powielania wypowiedzi Asi nad głową i w dolnych napisach, ograniczenie dystansu. Fizyczne rozmowy i postęp pozostają niezależne od grafik; wymagane realne testy podwórza, przejść, obu zadań Michała, śladu Tomasza, cieni oraz budżetu WebGL. CI niezaliczone nie podlega publikacji.
 
 - Uzupełnienie po screenie gracza 01:30: automatyczne czarne dymki w świecie usunięto całkowicie, nie tylko odwrócono. Rozmowy przypadkowe pozostają głosowe, a otwierane przez gracza panele dialogów, cele i napisy przerywników pozostają czytelne. Pasek „Napisy na żywo” Androida, który transkrybuje dźwięk odrębnie, jest funkcją systemową poza kontrolą WebGL; gracz otrzymał instrukcję wyłączenia.
+
+- CI #78 wykryło pozostawione odwołanie do usuniętego dymku przy starcie przerywnika (CS0103). Usunięto wyłącznie nieaktualną instrukcję i dodano regresję sprawdzającą obie części klasy. Ponowny WebGL musi potwierdzić kompilację.
