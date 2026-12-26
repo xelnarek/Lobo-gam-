@@ -200,7 +200,7 @@ namespace Lobo.UnityRuntime
             if(benchPrefab!=null){
                 var bench=SpawnAdventureModel(benchPrefab,_adventureRoot.transform,"Ławka Haliny",.85f);
                 bench.transform.localPosition=new Vector3(-6.3f,0,-28.3f);bench.transform.localRotation=Quaternion.Euler(0,90,0);
-                var solid=bench.AddComponent<BoxCollider>();solid.center=Vector3.up*.39f;solid.size=new Vector3(1.9f,.78f,.60f);
+                AddModeledObstacle(bench);
             }
             _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
             var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
@@ -218,7 +218,7 @@ namespace Lobo.UnityRuntime
             var kiosk=LoadAdventureCharacter("Kiosk");if(kiosk!=null)
             {
                 var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
-                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;
+                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;AddModeledObstacle(store);
             }
             EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
@@ -291,10 +291,10 @@ namespace Lobo.UnityRuntime
             {
                 var lamp=SpawnAdventureModel(streetLamp,_adventureRoot.transform,"Latarnia osiedlowa",4.1f);
                 lamp.transform.localPosition=new Vector3(-7.2f,0,-29.4f);
-                lamp.transform.localRotation=Quaternion.Euler(0,18,0);
+                lamp.transform.localRotation=Quaternion.Euler(0,18,0);AddLampObstacle(lamp);
             }
             _adventureCreateBlock("Kosz na odpady",new Vector3(7.7f,.44f,-29.4f),
-                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),false);
+                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),true);
             _adventureCreateBlock("Schodek do klatki",new Vector3(-8.8f,.11f,-31.0f),
                 new Vector3(1.0f,.22f,1.35f),concrete,false);
             _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
@@ -794,7 +794,7 @@ namespace Lobo.UnityRuntime
             var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
-            NightVoice(line,recordedOnly,speaker);
+            NightVoice(line,recordedOnly);
             var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
             reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
@@ -805,6 +805,8 @@ namespace Lobo.UnityRuntime
             review.style.flexDirection=FlexDirection.Row;review.style.flexShrink=0;
             review.style.display=DisplayStyle.None;panel.Add(review);
             int pending=-1;
+            // The mutually referring callbacks capture both variables. Initialize
+            // them before registration to satisfy C# definite assignment (CS0165).
             Button confirm=null,undo=null;
             confirm=FieldMenuButton(review,"ZATWIERDŹ",Commit,true);
             undo=FieldMenuButton(review,"COFNIJ",()=>Review(-1));
@@ -837,7 +839,7 @@ namespace Lobo.UnityRuntime
                 bool finished=react(choice);
                 string response=_lastAdventureLine;
                 if(!string.IsNullOrEmpty(response)){
-                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly,speaker);
+                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
                     if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
                         actor.motion?.SpeakFor(Mathf.Clamp(response.Length*.06f,1.4f,7));
                     content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
@@ -856,7 +858,7 @@ namespace Lobo.UnityRuntime
                 button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;
                 choiceButtons.Add(button);if(i==0)_adventureDialogChoice=button;
             }
-            _adventureDialogClose=FieldMenuButton(panel,"WRÓĆ DO GRY",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
+            _adventureDialogClose=FieldMenuButton(panel,"WRÓĆ DO GRY",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;_adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;SaveAdventureProgress();});
             _adventureDialogClose.style.flexShrink=0;_adventureDialogClose.style.minHeight=44;_adventureDialogClose.style.marginTop=6;
         }
 

@@ -23,7 +23,8 @@ function inspect(directory) {
   if(videoNames.some(n=>n.startsWith('adventure-trailer-'))&&!videoNames.some(n=>n.startsWith('adventure-intro-')))throw Error('Missing adventure prologue for trailer release');
   const voices=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(n));
   const voicePacks=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
-  if(voicePacks.length>1)throw Error('Multiple packed voice batches');
+  if(voicePacks.length>2)throw Error('Too many packed voice batches');
+  const packedKeys=new Set();
   const packedFiles=voicePacks.map(n=>'Build/'+n);
   const media=videoNames.map(n=>'Build/'+n);
   const voiceFiles=voices.map(n=>'Build/'+n);
@@ -44,6 +45,8 @@ function inspect(directory) {
       const pack=JSON.parse(data.toString('utf8'));
       if(!pack||Array.isArray(pack)||typeof pack!=='object'||!Object.keys(pack).length||Object.keys(pack).length>300)throw Error('Invalid packed voice map');
       for(const [line,clip] of Object.entries(pack)){
+        if(packedKeys.has(line))throw Error('Duplicate packed dialogue key: '+line);
+        packedKeys.add(line);
         if(!line.trim()||typeof clip!=='string'||!/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip)||clip.length>1400000)throw Error('Invalid packed voice entry');
         const bytes=Buffer.from(clip,'base64');
         if(bytes.length<1000||bytes.length>1024*1024||bytes.toString('base64')!==clip||bytes.subarray(0,4).toString('ascii')!=='OggS')throw Error('Invalid packed OGG');
@@ -52,14 +55,21 @@ function inspect(directory) {
     result[file] = hash(data);
   }
   const html = readFileSync(join(directory,'index.html'),'utf8');
+  if((voices.length||voicePacks.length)&&!html.includes(`loboAdventureVoiceCommit='${commit}'`))throw Error('Unpinned adventure voice pack');
   if(voices.length){
-    if(!html.includes(`loboAdventureVoiceCommit='${commit}'`))throw Error('Unpinned adventure voice pack');
     const encoded=html.match(/loboAdventureRecordings=JSON\.parse\(new TextDecoder\(\)\.decode\(Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)/)?.[1];
     if(!encoded)throw Error('Missing adventure voice index');
     const index=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));
-    if(!Object.keys(index).length||Object.keys(index).some(line=>!line.trim()||!voices.includes(index[line]))||voices.some(v=>!Object.values(index).includes(v)))throw Error('Adventure voice index / bundle mismatch');
+    if(!Object.keys(index).length||Object.keys(index).some(line=>!line.trim()||!voices.includes(index[line])||packedKeys.has(line))||voices.some(v=>!Object.values(index).includes(v)))throw Error('Adventure voice index / bundle mismatch');
   }
-  if(voicePacks.length&&!html.includes("loboAdventurePackedFile='"+voicePacks[0]+"'"))throw Error('Unpinned packed adventure voices');
+  if(voicePacks.length){
+    const multi=html.match(/loboAdventurePackedFiles=(\[[^\]\n]*\])/);
+    let pinned;
+    if(multi){pinned=JSON.parse(multi[1]);}
+    else{pinned=[html.match(/loboAdventurePackedFile='([^']+)'/)?.[1]];}
+    if(!Array.isArray(pinned)||pinned.length!==voicePacks.length||new Set(pinned).size!==pinned.length||
+       pinned.some(name=>!voicePacks.includes(name)))throw Error('Unpinned packed adventure voices');
+  }
   const wasm = readFileSync(join(directory,'Build/unity.wasm'));
   if (!html.includes('<base href="/unity/">') || !html.includes('createUnityInstance')) throw Error('Invalid Unity WebGL entry page');
   for(const name of buildNames) if(!legacyPreview && !html.includes(`"${name}?v=${commit}"`)) throw Error('Unpinned Unity URL: '+name);

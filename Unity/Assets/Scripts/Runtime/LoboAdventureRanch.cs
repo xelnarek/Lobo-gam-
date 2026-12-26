@@ -203,18 +203,19 @@ namespace Lobo.UnityRuntime
             "A Piotr? Mówił, że idzie tylko po zakupy.",
             "Poszedł za pieczątką. Bez niej nawet koń nie może przejść na emeryturę."
         };
+        private static readonly float[] RanchFilmTimes={0f,4.45f,7.55f,10.75f,13.9f,19.5f};
         private void TickRanchFilm()
         {
             if(_filmTime>=FilmLength()){EndInterlude();return;}
-            int beat=_filmTime<4.4f?0:_filmTime<8.2f?1:_filmTime<12f?2:_filmTime<16f?3:4;
+            int beat=0;while(beat+1<RanchLines.Length&&_filmTime>=RanchFilmTimes[beat+1])beat++;
             if(_spoken!=beat){
                 _spoken=beat;bool host=beat%2==0;
                 _speaker.text=host?"RAFAŁ / NARÓD":"ASIA";
-                _subtitle.text=RanchLines[beat];NightVoice(RanchLines[beat],false,host?"Rafał":"Asia");
+                _subtitle.text=RanchLines[beat];NightVoice(RanchLines[beat],true);
                 var motion=host?_subject.GetComponent<AdventureModelMotion>():_joannaMotion;
-                motion?.SpeakFor(3.4f);motion?.Acknowledge();
-                _subject.GetComponent<AdventureModelMotion>()?.FilmLookAt(_adventureJoanna.transform);
-                _joannaMotion?.FilmLookAt(_subject);
+                motion?.SpeakFor(Mathf.Max(.4f,RanchFilmTimes[beat+1]-RanchFilmTimes[beat]-.3f));motion?.Acknowledge();
+                _subject.GetComponent<AdventureModelMotion>()?.FilmLookAt(_adventureJoanna.transform,.56f,Vector3.up*1.52f);
+                _joannaMotion?.FilmLookAt(_subject,.56f,Vector3.up*1.62f);
                 if(beat==2)_audio?.PlayStamp();
             }
             if(_ranchChair!=null)_ranchChair.SetActive(true);

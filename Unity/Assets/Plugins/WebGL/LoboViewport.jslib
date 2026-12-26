@@ -34,8 +34,8 @@ mergeInto(LibraryManager.library, {
     root.dataset.loboVisibleY=String(y);
     root.dataset.loboScene=UTF8ToString(state);
   },
-  LoboDeviceVoice: function (ptr, volume, speed, allowNetwork, voiceSlot, pitch) {
-    try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,allowNetwork===1,allowNetwork===2,voiceSlot,pitch); } catch (_) {}
+  LoboDeviceVoice: function (ptr, volume, speed, allowNetwork) {
+    try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,allowNetwork===1,allowNetwork===2); } catch (_) {}
   },
   LoboDeviceVoiceStatus: function (allowNetwork) {
     try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }

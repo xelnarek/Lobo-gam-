@@ -130,7 +130,6 @@ namespace Lobo.UnityRuntime
                 case "hotel": resourceName = "Art/theme_hotel"; break;
                 case "occult": resourceName = "Art/theme_occult"; break;
                 case "fantasy": resourceName = "Art/theme_fantasy"; break;
-                case "cover": resourceName = "Art/unity_loading_cover"; break;
                 default: resourceName = "Art/hero_noir_desk"; break;
             }
 

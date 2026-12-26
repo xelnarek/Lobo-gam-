@@ -55,7 +55,7 @@ namespace Lobo.UnityRuntime
                 {
                     var bench=SpawnAdventureModel(benchPrefab,_adventureRoot.transform,"Ławka / poczekalnia",.85f);
                     bench.transform.localPosition=new Vector3(side*4.8f,0,42);
-                    bench.transform.localRotation=Quaternion.Euler(0,side*90,0);
+                    bench.transform.localRotation=Quaternion.Euler(0,side*90,0);AddModeledObstacle(bench);
                 }
                 _adventureCreateBlock("Urząd / podsufitka",new Vector3(0,3.69f,36.5f),new Vector3(14,.14f,18.5f),wall,false);
                 var whiteTube=GraphicsEmissive("office-tube",new Color(.74f,.91f,1f),.93f);

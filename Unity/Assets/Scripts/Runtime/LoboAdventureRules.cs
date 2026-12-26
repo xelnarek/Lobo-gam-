@@ -384,12 +384,15 @@ namespace Lobo.UnityRuntime
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
         {
-            if(radius<=0 || float.IsNaN(x)||float.IsNaN(y)||float.IsInfinity(x)||float.IsInfinity(y))return (0,0);
-            x/=radius;y/=radius;
-            float length=(float)Math.Sqrt(x*x+y*y);
-            if(length<=.12f)return (0,0);
-            float strength=Math.Min(1f,(length-.12f)/.88f);
-            return (x/length*strength,-y/length*strength);
+            if(radius<=0||float.IsNaN(radius)||float.IsInfinity(radius)||
+                float.IsNaN(x)||float.IsNaN(y)||float.IsInfinity(x)||float.IsInfinity(y))return (0,0);
+            // Calculate in double precision so a resize with a very small radius,
+            // or an extreme finite pointer coordinate, never overflows to NaN.
+            double nx=(double)x/radius,ny=(double)y/radius;
+            double length=Math.Sqrt(nx*nx+ny*ny);
+            if(length<=.12)return (0,0);
+            double strength=Math.Min(1.0,(length-.12)/.88);
+            return ((float)(nx/length*strength),(float)(-ny/length*strength));
         }
 
         public static bool WantsDirectAdventure(string url)
@@ -410,32 +413,6 @@ namespace Lobo.UnityRuntime
         public const string BreadWatchLine="Kolejka numer dwieście siedemnaście. System działa, tylko człowieka nie ma. Proszę nie zadawać trudnych pytań.";
         public const string FieldMenuLine="W Polsce po bułki wychodzi się na chwilę, wraca się po dwóch godzinach, a GPS mówi, że człowiek dojechał. Piotr zniknął. Joanna rusza z Kluską. Morał? Nie ufaj słowu „zaraz”, zwłaszcza gdy mówi je człowiek z siatką na zakupy.";
         public const string FieldMoralLine="W narodzie, w którym każdy zna się na wszystkim, najwięcej pracy ma ten, kto naprawdę sprawdza fakty. Kluska nie czyta komentarzy. Węszy. I jako jedyna nie twierdzi, że jej szwagier zrobiłby to taniej.";
-        public static (int slot,float pitch,float rate) DialogueVoice(string speaker)
-        {
-            if(string.IsNullOrEmpty(speaker))return (0,1f,1f);
-            int split=speaker.IndexOf(" /",StringComparison.Ordinal);
-            string name=split<0?speaker:speaker.Substring(0,split);
-            return name switch {
-                "Rafał" => (3,.81f,1.04f),
-                "Bombel" => (1,.83f,.93f),
-                "Michał" => (3,.96f,1.07f),
-                "Pani Halina" or "Halina" => (2,1.08f,.94f),
-                "Pan Marek • tata Asi" or "Marek i głos z rur" => (1,.78f,.87f),
-                "Ada" => (0,1.13f,1.08f),
-                "Irena" => (2,.98f,.90f),
-                "Mirek" => (1,1.04f,1.08f),
-                "Zenek" or "Kurier Zenek" or "Zenek • reklamacje" => (3,1.02f,1.12f),
-                "Pani Bułeczka" => (2,1.14f,1.06f),
-                "Sąsiad z góry" => (3,1.12f,.96f),
-                "Pan Wiesiek, dozorca" => (1,.89f,1.02f),
-                "Piotr" => (3,.92f,.98f),
-                "Teściowa Joanny" => (0,.94f,1.06f),
-                "Tomasz C." => (1,.88f,1.09f),
-                "Domofon • mieszkanie poniżej zera" => (1,.66f,.81f),
-                _ => (0,1f,1f)
-            };
-        }
-
         public static string AdventureNarrationResource(string line)=>line switch {
             FieldMenuLine=>"Narration/Adventure/field_menu",
             FieldMoralLine=>"Narration/Adventure/field_moral",
@@ -1183,9 +1160,22 @@ namespace Lobo.UnityRuntime
         public const int FinaleReceipt=1,FinaleRule=2,FinaleScent=4,FinaleAll=7;
         public const float FinaleSpawnZ=28.7f,FinaleMinZ=27.8f,FinaleMaxZ=44.6f;
         public static bool CampaignFinished(LoboAdventureProgress progress)=>progress!=null&&progress.finaleEnding!=0;
+        public static bool CanEnterFinale(LoboAdventureProgress progress)
+            =>progress!=null&&progress.completed&&!progress.finaleStarted&&!CampaignFinished(progress);
+        public static string FinaleTravelHint(LoboAdventureProgress progress)
+        {
+            if(!CanEnterFinale(progress))return "";
+            if(CanRefundTime(progress))return "Wspólny zwrot czasu jest gotowy. Po wejściu do urzędu nie wrócisz już na osiedle.";
+            if(progress.parcelChoice==2)return "Wybrałaś prywatny bon na drzemkę. Wspólny zwrot jest niedostępny. Możesz jeszcze dokończyć inne sprawy na osiedlu.";
+            if(progress.parcelChoice==1)return "Paczka Zenka już czeka. Napraw zegar u Michała, jeśli chcesz odzyskać czas mieszkańców. Po wejściu do urzędu nie wrócisz na osiedle.";
+            return "Jeśli chcesz odzyskać czas mieszkańców, oddaj paczkę Zenka lokatorom i napraw zegar u Michała. Po wejściu do urzędu nie wrócisz na osiedle.";
+        }
         public static bool StartFinale(LoboAdventureProgress progress)
         {
-            if(progress==null||!progress.completed||progress.finaleStarted||CampaignFinished(progress))return false;
+            if(!CanEnterFinale(progress))return false;
+            // Do not carry outstanding commands or an undelivered parish key into
+            // the new map; completed evidence and optional outcomes stay intact.
+            RecallDog(progress);progress.dogCarrying=false;
             progress.finaleStarted=true;progress.playerX=0;progress.playerY=0;progress.playerZ=FinaleSpawnZ;progress.playerYaw=0;return true;
         }
         public static bool RecordFinaleClue(LoboAdventureProgress progress,int clue)
@@ -1246,7 +1236,7 @@ namespace Lobo.UnityRuntime
         {
             if (progress == null) return "Rozpocznij nocną zmianę.";
             if(progress.finaleStarted)return FinaleObjective(progress);
-            if (progress.completed) return "Stacja: sprawa zamknięta. Otwórz dalszy trop do urzędu.";
+            if (progress.completed) return "Stacja: sprawa zamknięta. Dokończ sprawy osiedla lub wybierz URZĄD.";
             string estate=EstateObjective(progress);if(!string.IsNullOrEmpty(estate))return estate;
             if (!progress.entryOpened) return "Otwórz drzwi stacji i wejdź do środka z Kluską.";
             if (!progress.fuseCollected) return "Znajdź bezpiecznik w pomieszczeniu ochrony.";

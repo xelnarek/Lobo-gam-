@@ -19,43 +19,64 @@ namespace Lobo.UnityRuntime
         private float _eyeDrift,_lastYaw,_turnWeight,_speechWeight,_gaze,_nextLook;
         private bool _hasYaw,_lookApplied;
         private Quaternion _beforeLook;
-        private SkinnedMeshRenderer _portrait;
-        private int _blink=-1,_speech=-1;
+        // glTFast 6.20 imports a full morph as frame weight 1, not 100.
+        // Use the actual imported frame weight, so this also supports rigs using 100.
+        private sealed class PortraitBinding
+        {
+            public SkinnedMeshRenderer renderer;
+            public int blink,speech;
+            public float blinkFull,speechFull;
+        }
+        private readonly List<PortraitBinding> _portraits=new List<PortraitBinding>();
         private float _nextBlink,_filmYaw,_filmPitch;
         public void Acknowledge()=>_gestureStart=Time.unscaledTime;
+
+        private static float FullMorphWeight(Mesh mesh,int index)
+        {
+            int frames=mesh.GetBlendShapeFrameCount(index);
+            if(frames<=0)return 0;
+            float w=mesh.GetBlendShapeFrameWeight(index,frames-1);
+            return float.IsNaN(w)||float.IsInfinity(w)||w<=0?0:w;
+        }
 
         private void AttachPortrait(Transform face)
         {
             var detail=Instantiate(face,_head,false);
-            _portrait=detail.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            var mesh=_portrait!=null?_portrait.sharedMesh:null;
-            if(mesh==null||mesh.blendShapeCount!=2)return;
-            _blink=mesh.GetBlendShapeIndex("Blink");
-            _speech=mesh.GetBlendShapeIndex("Speech");
-            // Some glTF importers retain only the morph indices.
-            if(_blink<0)_blink=_speech==0?1:0;
-            if(_speech<0)_speech=1-_blink;
+            foreach(var renderer in detail.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var mesh=renderer.sharedMesh;
+                if(mesh==null||mesh.blendShapeCount!=2){renderer.enabled=false;continue;}
+                int blink=mesh.GetBlendShapeIndex("Blink"),speech=mesh.GetBlendShapeIndex("Speech");
+                // Portraits.glb exports these in fixed Blink, Speech order.
+                if(blink<0)blink=speech==0?1:0;
+                if(speech<0)speech=1-blink;
+                float blinkFull=FullMorphWeight(mesh,blink),speechFull=FullMorphWeight(mesh,speech);
+                if(blink==speech||blinkFull<=0||speechFull<=0){renderer.enabled=false;continue;}
+                renderer.SetBlendShapeWeight(blink,0);renderer.SetBlendShapeWeight(speech,0);
+                _portraits.Add(new PortraitBinding{renderer=renderer,blink=blink,speech=speech,blinkFull=blinkFull,speechFull=speechFull});
+            }
+            if(_portraits.Count==0){Destroy(detail.gameObject);return;}
             _nextBlink=Time.unscaledTime+2.6f+Mathf.Sin(_phase);
         }
 
         private void AnimatePortrait(float now)
         {
-            if(_portrait==null||_blink<0||!_portrait.isVisible)return;
+            if(_portraits.Count==0)return;
             float t=now-_nextBlink;
-            if(t>=0){
-                float closure=t<.065f?t/.065f:1-(t-.065f)/.115f;
-                _portrait.SetBlendShapeWeight(_blink,100*Mathf.SmoothStep(0,1,closure));
-                if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
-            }
-            if(_speechWeight>0||_portrait.GetBlendShapeWeight(_speech)>0){
-                float phase=now*23+_phase;
-                float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
-                _portrait.SetBlendShapeWeight(_speech,92*_speechWeight*syllable);
+            float blink=t<0?0:Mathf.SmoothStep(0,1,Mathf.Clamp01(t<.065f?t/.065f:1-(t-.065f)/.115f));
+            if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
+            float phase=now*23+_phase;
+            float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
+            // Subtle lip displacement remains within the authored morph; never extrapolate.
+            float speech=Mathf.Clamp01(.72f*_speechWeight*syllable);
+            foreach(var binding in _portraits){
+                if(binding.renderer==null||!binding.renderer.isVisible)continue;
+                binding.renderer.SetBlendShapeWeight(binding.blink,binding.blinkFull*blink);
+                binding.renderer.SetBlendShapeWeight(binding.speech,binding.speechFull*speech);
             }
         }
 
         private Transform _filmLookTarget;
-        private Vector3 _filmLookPoint;
+        private Vector3 _filmLookPoint,_filmLookOffset;
         private float _filmLookTargetWeight,_filmLookWeight;
         private bool _filmLookPointValid;
         private Quaternion _beforeLean;
@@ -95,11 +116,13 @@ namespace Lobo.UnityRuntime
 
         // Film doubles keep their body animation; only the head receives a small,
         // eased gaze correction so dialogue feels directed rather than mannequin-still.
-        public void FilmLookAt(Transform target,float weight=.56f)
+        public void FilmLookAt(Transform target,float weight=.56f,Vector3? offset=null)
         {
-            var partner=target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
+            // Explicit world offsets from authored shots win; otherwise use the actual partner head.
+            var partner=!offset.HasValue&&target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
             _filmLookTarget=partner==null?target:partner._head!=null?partner._head:
                 partner._dogHead!=null?partner._dogHead:target;
+            _filmLookOffset=offset??Vector3.zero;
             _filmLookPointValid=false;
             _filmLookTargetWeight=target!=null?Mathf.Clamp01(weight):0f;
         }
@@ -285,7 +308,7 @@ namespace Lobo.UnityRuntime
             var materials=new Dictionary<Material,Material>();
             Material fallback=null;
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
-                if(renderer==_portrait)continue;
+                if(_portraits.Exists(binding=>binding.renderer==renderer))continue;
                 var slots=renderer.sharedMaterials;
                 for(int i=0;i<slots.Length;i++){
                     var original=slots[i];
@@ -856,7 +879,7 @@ namespace Lobo.UnityRuntime
             var pivot=_head!=null?_head:_dogHead;
             float desiredYaw=0,desiredPitch=0;
             if(pivot!=null&&filmWeightTarget>0){
-                var point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
+                var point=_filmLookTarget!=null?_filmLookTarget.position+_filmLookOffset:_filmLookPoint;
                 Vector3 local=transform.InverseTransformDirection((point-pivot.position).normalized);
                 if(local.z>-.7f){
                     desiredYaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-36,36)*_filmLookWeight;

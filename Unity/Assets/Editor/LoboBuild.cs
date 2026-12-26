@@ -120,6 +120,17 @@ namespace Lobo.UnityEditor
                 var skin=face==null?null:face.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if(skin==null||skin.sharedMesh==null||skin.sharedMesh.blendShapeCount!=2)
                     throw new BuildFailedException("Missing blink/speech morphs for "+role);
+                foreach(var renderer in face.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                    var mesh=renderer.sharedMesh;
+                    if(mesh==null||mesh.blendShapeCount!=2)throw new BuildFailedException("Invalid facial mesh for "+role);
+                    for(int i=0;i<mesh.blendShapeCount;i++){
+                        int frames=mesh.GetBlendShapeFrameCount(i);
+                        float full=frames>0?mesh.GetBlendShapeFrameWeight(i,frames-1):0;
+                        if(float.IsNaN(full)||float.IsInfinity(full)||full<=0)
+                            throw new BuildFailedException("Invalid facial morph frame weight for "+role);
+                        Debug.Log("Portrait morph "+role+" / "+mesh.GetBlendShapeName(i)+" full="+full);
+                    }
+                }
             }
             ValidateOfficeAssets();
             ValidateFieldAssets();
@@ -132,6 +143,21 @@ namespace Lobo.UnityEditor
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
+                if(new[]{"Gniady","Lama","Kapibara","Krolik"}.Contains(model))
+                {
+                    // glTF import can leave a partially generated prefab even after
+                    // logging an error. Verify every independently articulated part.
+                    var parts=prefab.GetComponentsInChildren<Transform>(true);
+                    foreach(var partName in new[]{"Body","Head","Tail","Leg0","Leg1","Leg2","Leg3"})
+                    {
+                        var part=parts.FirstOrDefault(x=>x.name==partName);
+                        var filter=part!=null?part.GetComponentInChildren<MeshFilter>(true):null;
+                        var renderer=part!=null?part.GetComponentInChildren<MeshRenderer>(true):null;
+                        if(filter==null||filter.sharedMesh==null||filter.sharedMesh.vertexCount<3||
+                           renderer==null||renderer.sharedMaterials.Length==0||renderer.sharedMaterials.Any(m=>m==null))
+                            throw new BuildFailedException("Incomplete Ranch mesh import: "+model+"/"+partName);
+                    }
+                }
                 if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
@@ -182,24 +208,27 @@ namespace Lobo.UnityEditor
                 }
                 string map64=System.Convert.ToBase64String(File.ReadAllBytes(voiceMap));
                 voiceBootstrap="window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';window.loboAdventureRecordings=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('"+map64+"'),c=>c.charCodeAt(0))));\n";
-                // Keep later dialogue batches in one verified static JSON asset: the release ZIP
-                // stays within its file-count limit without increasing the Unity data payload.
+                // Keep dialogue batches in at most two verified static JSON assets.
+                // The release ZIP file-count and Unity data budgets remain unchanged.
                 var packedClips=Directory.GetFiles(voicePack,"adventure-voice-pack-*.json");
-                if(packedClips.Length>1)throw new BuildFailedException("Multiple packed adventure voice batches");
+                if(packedClips.Length>2)throw new BuildFailedException("Too many packed adventure voice batches");
+                System.Array.Sort(packedClips,System.StringComparer.Ordinal);
                 foreach(var pack in packedClips){
                     string name=Path.GetFileName(pack);
                     if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^adventure-voice-pack-[a-f0-9]{12}\.json$"))throw new BuildFailedException("Invalid packed voice filename");
                     File.Copy(pack,Path.Combine(outputPath,"Build",name),true);
-                    voiceBootstrap+="window.loboAdventurePackedFile='"+name+"';\n";
+                    if(pack==packedClips[0])voiceBootstrap+="window.loboAdventurePackedFile='"+name+"';\n";
                 }
+                if(packedClips.Length>0)voiceBootstrap+="window.loboAdventurePackedFiles=["+
+                    string.Join(",",packedClips.Select(path=>"\""+Path.GetFileName(path)+"\""))+"];\n";
             }
 
 
-            string coverSource = Path.Combine(Application.dataPath, "Resources", "Art", "unity_loading_cover.jpg");
-            if (File.Exists(coverSource))
-            {
-                File.Copy(coverSource, Path.Combine(outputPath, "cover.jpg"), true);
-            }
+            // The loading artwork is served by HTML, never by the Unity player.
+            // Keep its exact source outside Resources to avoid a second texture in unity.data.
+            string coverSource = Path.Combine(Application.dataPath, "..", "ArtSource", "unity_loading_cover.jpg");
+            if (!File.Exists(coverSource))throw new BuildFailedException("Missing original WebGL loading artwork");
+            File.Copy(coverSource, Path.Combine(outputPath, "cover.jpg"), true);
 
             // The /unity rewrite has no trailing slash. Resolve Build and
             // TemplateData relative to the player directory on both URLs.

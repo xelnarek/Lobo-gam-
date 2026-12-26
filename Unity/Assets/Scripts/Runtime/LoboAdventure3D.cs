@@ -122,6 +122,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<int,Vector2> _adventureLookPointers = new Dictionary<int,Vector2>();
 
         private LoboAdventureProgress _adventureProgress;
+        private string _adventureLastPersistedJson;
         private GameObject _adventureRoot;
         private GameObject _adventurePlayer;
         private GameObject _adventureJoanna;
@@ -489,7 +490,7 @@ namespace Lobo.UnityRuntime
             }else if(page==1){
                 CoverLabel(panel,"DŹWIĘK I NARRACJA",18,CoverInk,true);
                 CoverSwitch(panel,"Efekty dźwiękowe","Kroki, szczeknięcia, sygnały i odgłosy interakcji.",_sfxEnabled,on=>{_sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();UpdateAudioConfig();});
-                CoverSwitch(panel,"Polski lektor","Odtwarza dialogi, kwestie postaci i narrację. Wyłączenie zatrzymuje głos.",_settings.audioEnabled,on=>{_settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();if(!on){_tts?.Stop();NightVoice();}});
+                CoverSwitch(panel,"Polski lektor","Odtwarza przygotowane nagrania i narrację. Brak nagrania pozostaje tekstem. Wyłączenie zatrzymuje głos.",_settings.audioEnabled,on=>{_settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();if(!on){_tts?.Stop();NightVoice();}});
                 CoverSwitch(panel,"Tylko napisy","Pozostawia tekst rozmów i scen, bez narracji głosowej.",_settings.subtitlesOnly,on=>{_settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();if(on){_tts?.Stop();NightVoice();}});
                 CoverStepper(panel,"Głośność lektora","Reguluje głos postaci i narratora, nie efekty świata.",_narrationVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_narrationVolume=v;PlayerPrefs.SetFloat("lobo.narration_vol",v);PlayerPrefs.Save();_tts?.ApplyPlaybackSettings(v,_settings.speechRate);if(v<=0)NightVoice();});
                 CoverStepper(panel,"Głośność efektów","Reguluje dźwięki otoczenia i sygnały interakcji.",_settings.sfxVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_settings.sfxVolume=v;PlayerPrefs.SetFloat("lobo.sfx_vol",v);PlayerPrefs.Save();UpdateAudioConfig();});
@@ -534,11 +535,12 @@ namespace Lobo.UnityRuntime
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
-            _adventureSaveAt = Time.unscaledTime;
             string json=JsonUtility.ToJson(_adventureProgress);
-            if(PlayerPrefs.GetString(AdventureSaveKey,"")==json)return;
+            _adventureSaveAt=Time.unscaledTime;
+            if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey))return;
             PlayerPrefs.SetString(AdventureSaveKey,json);
             PlayerPrefs.Save();
+            _adventureLastPersistedJson=json;
         }
 
         private void EnterAdventure(bool resume)
@@ -560,13 +562,15 @@ namespace Lobo.UnityRuntime
             _audio?.StopAll();
             ReleaseFieldScene();
             _adventureProgress = resume ? LoadAdventureProgress() : null;
+            _adventureLastPersistedJson=null;
             bool oldSave=_adventureProgress!=null && !LoboAdventureRules.CampaignFinished(_adventureProgress);
             if (_adventureProgress == null || LoboAdventureRules.CampaignFinished(_adventureProgress))
                 _adventureProgress = new LoboAdventureProgress();
             LoboAdventureRules.InitializeEstate(_adventureProgress,oldSave);
             // Adventure is an exploration game. Existing saves remain readable.
             _adventureProgress.combatInitialized = false;
-            if(resume&&_adventureProgress.completed&&!_adventureProgress.finaleStarted)LoboAdventureRules.StartFinale(_adventureProgress);
+            // A completed station chapter is not permission to leave the estate.
+            // Legacy saves retain their position and may finish optional investigations.
 
             _adventureOldFog = RenderSettings.fog;
             _adventureOldFogColor = RenderSettings.fogColor;
@@ -1011,7 +1015,7 @@ namespace Lobo.UnityRuntime
             _adventureFlashlight.enabled = _adventureFlashlightOn;
         }
 
-        private Button _adventureTaskToggle,_requiredScentControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
+        private Button _adventureTaskToggle,_requiredScentControl,_finaleTravelControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
         private Button _adventureDialogChoice,_adventureDialogClose,_adventureDialogUndo;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
@@ -1118,6 +1122,9 @@ namespace Lobo.UnityRuntime
             _adventureTaskToggle.style.width=60;_adventureTaskToggle.style.flexShrink=0;
             _adventureClues=AdventureLabel(missionRow,"",11,Ice);
             _adventureClues.style.flexGrow=1;_adventureClues.style.flexShrink=1;_adventureClues.style.minWidth=0;
+            _finaleTravelControl=AdventureAction(missionRow,"URZĄD",ShowFinaleTravelChoice,true);
+            _finaleTravelControl.style.width=70;_finaleTravelControl.style.flexShrink=0;
+            _finaleTravelControl.style.display=DisplayStyle.None;
             _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
             _trail.Reset();_trailRetry=_nextHint=_dogRecallUntil=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
@@ -1314,6 +1321,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureHud()
         {
             if (!_adventureActive || _adventureProgress == null) return;
+            if(_finaleTravelControl!=null)_finaleTravelControl.style.display=LoboAdventureRules.CanEnterFinale(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
             if(_requiredScentControl!=null){
                 _requiredScentControl.style.display=LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
@@ -1393,12 +1401,14 @@ namespace Lobo.UnityRuntime
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if(_adventureOptionsOpen){CloseAdventureSettings();return;}
+                if(_adventureEnding&&LoboAdventureRules.CanEnterFinale(_adventureProgress)){ContinueAdventureExploration();return;}
                 if (_adventureRadioOpen)
                 {
                     NightVoice();
                     _adventureRadioOpen = false;
                     if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
                     _adventureModal = null;
+                    _adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;
                 }
                 else OpenAdventureSettings();
                 return;
@@ -1755,6 +1765,7 @@ namespace Lobo.UnityRuntime
             "Wy, ludzie, rzucacie nam patyk, a potem pytacie, po co wracamy.",
             "Wracamy po was. A cała prawda o tym świecie jest taka, że…"
         };
+        private static readonly float[] WhistlerFilmTimes={0f,4.9f,9.5f,15.2f,20.6f,25.6f};
         // A reunion is an actual explanation of the investigation, not a greeting.
         private static readonly string[] Reunion={
             "Piotr! Miałeś iść po bułki. Czemu siedziałeś za tą bramką?",
@@ -1774,7 +1785,7 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
             CancelAmbientConversation();_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
-            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.Cinema&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
                 filmActor.caption.gameObject.SetActive(false);
             if(_office!=null){
@@ -1814,42 +1825,26 @@ namespace Lobo.UnityRuntime
         private void TickInterlude()
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
-            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema||_shot==Interlude.Ranch)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
+            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.Whistler||_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema||_shot==Interlude.Ranch)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
             if(_filmProgress!=null)_filmProgress.style.width=Length.Percent(100*Mathf.Clamp01(_filmTime/FilmLength()));
             if(HomeInterlude){TickHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
+            if(_shot==Interlude.BombelBriefing){TickBombelFilm();return;}
+            if(_shot==Interlude.Witness){TickWitnessFilm();return;}
             if(_shot==Interlude.Ranch){TickRanchFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
-            bool dog=_shot==Interlude.Whistler,bombel=_shot==Interlude.BombelBriefing,shortFilm=_shot==Interlude.Witness;
-            var lines=dog?Philosophy:shortFilm?WitnessReels[_witnessReel]:bombel?BombelFilmLines:Reunion;
-            var shortTimes=shortFilm?WitnessFilmTimes[_witnessReel]:BombelFilmTimes;
-            int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
-                (_filmTime<shortTimes[1]?0:_filmTime<shortTimes[2]?1:2);
+            // Remaining scene: Kluska's dream. Witnesses and Bombel use directed film sets.
+            bool dog=_shot==Interlude.Whistler;
+            int beat=0;while(beat+1<Philosophy.Length&&_filmTime>=WhistlerFilmTimes[beat+1])beat++;
             if(_filmTime>=FilmLength()){EndInterlude();return;}
             Vector3 face=_adventurePlayer.transform.position-_subject.position;face.y=0;
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
             if(beat!=_spoken){
-                _spoken=beat;_speaker.text=dog?"KLUSKA":beat==1?"JOANNA":shortFilm?WitnessNames[_witnessReel]:bombel?"BOMBEL":"PIOTR";
-                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat],bombel);
-                float spokenSeconds=dog?4f:(shortTimes[beat+1]-shortTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
-                float actorGap=Vector3.ProjectOnPlane(_adventurePlayer.transform.position-_subject.position,Vector3.up).magnitude;
-                if(dog){
-                    _kluskaMotion?.SpeakFor(4f);_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
-                    _kluskaMotion?.FilmLookAt(_adventureJoanna.transform,.42f);
-                    _joannaMotion?.FilmLookAt(_subject,.34f);
-                }
-                else if(beat==1){
-                    _joannaMotion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)_joannaMotion?.Acknowledge();
-                    if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:"estate-bombel",out var otherActor))
-                        otherActor.motion?.FilmLookAt(_adventureJoanna.transform,.54f);
-                }
-                else if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:bombel?"estate-bombel":"office-piotr",out var witness)){
-                    witness.motion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)witness.motion?.Acknowledge();
-                    witness.motion?.FilmLookAt(_adventureJoanna.transform,.62f);
-                    _joannaMotion?.FilmLookAt(witness.root.transform,.58f);
-                    _kluskaMotion?.FilmLookAt(witness.root.transform,.36f);
-                }
+                _spoken=beat;_speaker.text="KLUSKA";_subtitle.text=AdventureCopy(Philosophy[beat]);NightVoice(Philosophy[beat],true);
+                _kluskaMotion?.SpeakFor((WhistlerFilmTimes[beat+1]-WhistlerFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
+                _kluskaMotion?.FilmLookAt(_adventureJoanna.transform.position+Vector3.up*1.52f,.42f);
+                _joannaMotion?.FilmLookAt(_subject.position+Vector3.up*.40f,.34f);
             }
             _kluskaMotion?.Locomotion("idle");
             if(dog&&!_motionReduced)
@@ -1861,25 +1856,27 @@ namespace Lobo.UnityRuntime
             if(_office==null||_subject==null)return;
             if(HomeInterlude){FrameHomeScene();BlendInterludeCamera();return;}
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();BlendInterludeCamera();return;}
+            if(_shot==Interlude.BombelBriefing){FrameBombelFilm();return;}
+            if(_shot==Interlude.Witness){FrameWitnessFilm();return;}
             if(_shot==Interlude.Ranch){FrameRanchFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Reunion){FrameReunionFilm();BlendInterludeCamera();return;}
-            bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
-            bool reaction=dream&&_spoken==3;
-            bool wide=!dream&&(_filmTime<1.6f||_filmTime>FilmLength()-2.4f);
-            var actor=reverse||reaction?_adventureJoanna.transform:_subject;
-            var look=wide?Vector3.Lerp(_adventurePlayer.transform.position,_subject.position,.5f)+Vector3.up*1.07f:actor.position+Vector3.up*(reaction?1.38f:dream?.34f:reverse?1.38f:1.55f);
-            var toward=reverse||reaction?_subject.position-actor.position:_adventurePlayer.transform.position-actor.position;
+            // Whistler is the only remaining live dream scene. Keep Kluska's whole
+            // silhouette in frame, with room for a reaction and a final two-shot.
+            int beat=Mathf.Clamp(_spoken,0,Philosophy.Length-1);
+            bool reaction=beat==3,wide=beat==4;
+            Transform actor=reaction?_adventureJoanna.transform:_subject;
+            Vector3 look=wide?Vector3.Lerp(_adventurePlayer.transform.position,_subject.position,.55f)+Vector3.up*.83f:
+                actor.position+Vector3.up*(reaction?1.26f:.39f);
+            Vector3 toward=(reaction?_subject.position:_adventurePlayer.transform.position)-actor.position;
             toward.y=0;if(toward.sqrMagnitude<.01f)toward=actor.forward;
-            float t=_motionReduced?0:_filmTime;
-            float pan=dream?16*Mathf.Sin(t*.46f):Mathf.Lerp(-11,10,Mathf.SmoothStep(0,1,t/FilmLength()));
-            var ray=Quaternion.Euler(0,pan+(reverse?-34:32),0)*toward.normalized;
-            ray=(ray+Vector3.up*(dream?.19f:.095f)).normalized;
-            float dist=dream&&!reaction?1.35f+.10f*Mathf.Sin(t*.9f):wide?3.65f:reverse?1.54f:_spoken==2?1.29f:1.62f;
-            var eye=FilmSafeEye(look,ray,dist,actor);
-            float wave=dream&&!reaction&&!_motionReduced?Mathf.Sin(t*1.2f):0;
-            _office.fieldOfView=FilmLens(dream?46f:wide?54f:43f,wide?38f:29f)+wave*2f;
-            _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye)*Quaternion.Euler(0,0,wave*1.5f));
+            float t=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.InverseLerp(WhistlerFilmTimes[beat],WhistlerFilmTimes[beat+1],_filmTime));
+            Vector3 ray=Quaternion.Euler(0,(reaction?-38f:46f)+t*5f,0)*toward.normalized;
+            ray=(ray+Vector3.up*(reaction?.11f:.17f)).normalized;
+            float dist=wide?3.30f:reaction?2.35f:2.05f;
+            Vector3 eye=FilmSafeEye(look,ray,dist,actor);
+            _office.fieldOfView=FilmLens(wide?48f:42f,wide?40f:32f);
+            _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye,Vector3.up));
             BlendInterludeCamera();
         }
 
@@ -1907,7 +1904,7 @@ namespace Lobo.UnityRuntime
                 _adventureProgress.ranchMet=true;_adventureJoanna.transform.localRotation=Quaternion.identity;
                 UpdateAdventureHud();SaveAdventureProgress();RanchTalk();return;
             }
-            if(ended==Interlude.Witness){TryEstateInteraction(WitnessIds[_witnessReel]);SaveAdventureProgress();return;}
+            if(ended==Interlude.Witness){ClearHomeStage();TryEstateInteraction(WitnessIds[_witnessReel]);SaveAdventureProgress();return;}
             if(ended==Interlude.Cinema){FinishCinemaFilm();return;}
             if(ended==Interlude.GarageFlashback||ended==Interlude.BombelBriefing){CompleteCharacterFilm(ended);return;}
             if(home){ClearHomeStage();SaveAdventureProgress();if(epilogue)ShowCampaignEnding();else SetAdventureStatus("Wspomnienie: telefon został w domu. Kluska już zna kierunek do stacji.");return;}
@@ -2191,27 +2188,40 @@ namespace Lobo.UnityRuntime
         private void CompleteAdventure()
         {
             if (!LoboAdventureRules.Complete(_adventureProgress)) return;
-            _adventureEnding = true;
+            if(_adventureArchiveFile!=null)_adventureArchiveFile.SetActive(false);
             SaveAdventureProgress();
-            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
-            _adventureModal = new VisualElement();
-            _adventureModal.style.position = Position.Absolute;
-            _adventureModal.style.left = Length.Percent(8);
-            _adventureModal.style.right = Length.Percent(8);
-            _adventureModal.style.top = Length.Percent(27);
-            _adventureModal.style.paddingLeft = 18; _adventureModal.style.paddingRight = 18;
-            _adventureModal.style.paddingTop = 20; _adventureModal.style.paddingBottom = 20;
-            _adventureModal.style.backgroundColor = new Color(.018f, .032f, .042f, .98f);
-            _adventureModal.style.borderTopWidth = 2; _adventureModal.style.borderTopColor = Gold;
-            _adventureHud.Add(_adventureModal);
-            Text(_adventureModal, "AKTA ZABEZPIECZONE", 24, true, Gold);
-            Text(_adventureModal,
-                "Joanna odzyskała dokument 02:17. Kluska odnajduje ślad prowadzący poza teren stacji. " +
-                "W aktach znajduje się adres Urzędu Rzeczy Zaginionych. Piotr czeka na odzyskanie godziny.",
-                14, false, Color.white);
-            Text(_adventureModal, "ROZDZIAŁ I  /  MARTWA ANTENA", 11, true, Ice);
-            Action(_adventureModal, "IDŹ DO URZĘDU", EnterFinaleOffice, true);
-            Action(_adventureModal, "ZAPISZ I WRÓĆ", ExitAdventure);
+            ShowFinaleTravelChoice();
+        }
+
+        private void ShowFinaleTravelChoice()
+        {
+            if(!_adventureActive||_adventureRadioOpen||_adventureEnding||_shot!=Interlude.None||!LoboAdventureRules.CanEnterFinale(_adventureProgress))return;
+            CancelAmbientConversation();NightVoice();ResetAdventureTouch();
+            _adventureEnding=_adventureRadioOpen=true;
+            _adventureModal?.RemoveFromHierarchy();
+            var panel=_adventureModal=new VisualElement();
+            panel.AddToClassList("field-dialogue");
+            panel.style.position=Position.Absolute;panel.style.bottom=8;
+            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
+            StyleAdventurePanel(panel,new Color(.022f,.041f,.055f,.98f),Gold);
+            _adventureHud.Add(panel);LayoutAdventureDialogue();
+            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
+            AdventureLabel(content,"AKTA ZABEZPIECZONE",20,Gold,true);
+            AdventureLabel(content,"Piotr czeka w Urzędzie Rzeczy Zaginionych. Wybierz, kiedy tam pójdziecie.",14+_captionBoost,Color.white);
+            AdventureLabel(content,LoboAdventureRules.FinaleTravelHint(_adventureProgress),13+_captionBoost,Ice);
+            _adventureDialogChoice=FieldMenuButton(content,"IDŹ DO URZĘDU",EnterFinaleOffice,true);
+            _adventureDialogClose=FieldMenuButton(content,"ZOSTAŃ NA OSIEDLU",ContinueAdventureExploration);
+            FieldMenuButton(content,"ZAPISZ I WRÓĆ DO MENU",ExitAdventure);
+        }
+
+        private void ContinueAdventureExploration()
+        {
+            if(!LoboAdventureRules.CanEnterFinale(_adventureProgress))return;
+            _adventureModal?.RemoveFromHierarchy();_adventureModal=null;
+            _adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;
+            _adventureRadioOpen=_adventureEnding=false;
+            ResetAdventureTouch();UpdateAdventureHud();SaveAdventureProgress();
+            SetAdventureStatus("Dokończ sprawy osiedla. Gdy zechcesz, wybierz URZĄD w panelu celu.");
         }
 
         private void ToggleAdventureFlashlight()
@@ -2227,6 +2237,7 @@ namespace Lobo.UnityRuntime
             NightVoice();
             _audio?.StopAll();
             SaveAdventureProgress();
+            EndCinematicPresentation();
             SetEstateResolution(_previousResolution);
             ClearAdventureDepthLighting();
             _estateSun=null;
@@ -2254,12 +2265,10 @@ namespace Lobo.UnityRuntime
 
             ResetAdventureTouch();
             ClearAdventureSocialLife();
-            _adventureOptionsControl=null;
+            _adventureOptionsControl=null;_finaleTravelControl=null;
             ClearParkComedy();
             _shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
             ClearHomeStage();
-            ClearAdventureCombat();
-            ResetAdventureTouch();
             ClearAdventureCombat();
             _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);

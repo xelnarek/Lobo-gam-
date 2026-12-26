@@ -45,3 +45,5 @@ The Wrocław estate is fictional and uses no private photos, real residential ad
 - Pan Marek (tata Asi) — intro i pierwsza odpowiedź: AI Voice Generator, Deep; dokładne nagrania zidentyfikowane w packed-credits.json. Pozostałe dialogi bez generowanego głosu urządzenia.
 
 - Dalsza korekta oryginalnych modeli CC0: normalne w Bombel, Sasiad i Michal; wagi Michała i wybrane zgodne krawędzie Kluski (oryginalna siatka Joanny pozostaje bez zmian). Zachowano źródłowe animacje, UV, indeksy i licencje.
+
+- Bombel — zmodyfikowana sylwetka oryginalnego modelu Quaternius (CC0), płynne poszerzenie tułowia i policzków z korektą normalnych. Indeksy, UV, skóra, wagi, rig i animacje pozostają bajtowo niezmienione. Bez dodatkowych tekstur i zależności.

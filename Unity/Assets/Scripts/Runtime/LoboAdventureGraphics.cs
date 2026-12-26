@@ -93,12 +93,13 @@ namespace Lobo.UnityRuntime
             return mat;
         }
 
-        private GameObject FxPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)
+        private GameObject FxPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null, bool solid = false)
         {
             var go = GameObject.CreatePrimitive(type);
-            // Decorative shapes must not enter the physics world even during this frame.
+            // Effects and decorative details stay nonphysical. Opt in only on
+            // actual solid geometry, never on a sky dome, halo or water effect.
             var c = go.GetComponent<Collider>();
-            if (c != null) { c.enabled = false; Destroy(c); }
+            if (c != null && !solid) { c.enabled = false; Destroy(c); }
             go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
@@ -290,6 +291,9 @@ namespace Lobo.UnityRuntime
 
             float len = van ? 4.35f : 3.55f;
             float w = van ? 1.72f : 1.56f;
+            // One low-cost box for the car silhouette, not colliders on each lamp or wheel.
+            var solid=car.AddComponent<BoxCollider>();float h=van?1.90f:1.42f;
+            solid.center=new Vector3(0,h*.5f,0);solid.size=new Vector3(w+.16f,h,len*1.04f+.16f);
             FxPart(car.transform, "Karoseria", PrimitiveType.Cube, new Vector3(0, 0.60f, 0), new Vector3(w, 0.64f, len), bodyMat);
             if (van)
                 FxPart(car.transform, "Paka dostawczaka", PrimitiveType.Cube, new Vector3(0, 1.38f, -0.35f), new Vector3(w * 0.97f, 1.05f, 3.05f), bodyMat);
@@ -341,6 +345,7 @@ namespace Lobo.UnityRuntime
             bike.transform.SetParent(parent, false);
             bike.transform.localPosition = pos;
             bike.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var solid=bike.AddComponent<BoxCollider>();solid.center=new Vector3(0,.43f,0);solid.size=new Vector3(1.52f,.86f,.42f);
             var tireMat = EstateMaterial(new Color(0.07f, 0.075f, 0.08f));
             var frameMat = EstateMaterial(frameColor);
             FxPart(bike.transform, "Koło P", PrimitiveType.Cylinder, new Vector3(0.45f, 0.34f, 0), new Vector3(0.62f, 0.03f, 0.62f), tireMat, Quaternion.Euler(90, 0, 0));
@@ -393,19 +398,16 @@ namespace Lobo.UnityRuntime
             var amber = GraphicsEmissive("bus-sign", new Color(0.98f, 0.72f, 0.22f), 1.4f);
 
             FxPart(stop.transform, "Wiata / dach", PrimitiveType.Cube, new Vector3(0, 2.38f, 0), new Vector3(3.8f, 0.10f, 1.55f), steel);
-            FxPart(stop.transform, "Wiata / tylna ściana", PrimitiveType.Cube, new Vector3(0, 1.22f, 0.68f), new Vector3(3.6f, 2.22f, 0.06f), glass);
+            FxPart(stop.transform, "Wiata / tylna ściana", PrimitiveType.Cube, new Vector3(0, 1.22f, 0.68f), new Vector3(3.6f, 2.22f, 0.06f), glass,solid:true);
             for (int side = -1; side <= 1; side += 2)
             {
                 FxPart(stop.transform, "Wiata / słup", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0.65f), new Vector3(0.09f, 2.36f, 0.09f), steel);
-                FxPart(stop.transform, "Wiata / bok", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0), new Vector3(0.06f, 2.1f, 1.32f), glass);
+                FxPart(stop.transform, "Wiata / bok", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0), new Vector3(0.06f, 2.1f, 1.32f), glass,solid:true);
             }
-            FxPart(stop.transform, "Wiata / ławka", PrimitiveType.Cube, new Vector3(0, 0.48f, 0.36f), new Vector3(2.4f, 0.08f, 0.42f), EstateMaterial(new Color(0.45f, 0.30f, 0.15f)));
+            FxPart(stop.transform, "Wiata / ławka", PrimitiveType.Cube, new Vector3(0, 0.48f, 0.36f), new Vector3(2.4f, 0.08f, 0.42f), EstateMaterial(new Color(0.45f, 0.30f, 0.15f)),solid:true);
             FxPart(stop.transform, "Wiata / rozkład", PrimitiveType.Cube, new Vector3(-0.9f, 1.40f, 0.61f), new Vector3(0.75f, 0.92f, 0.04f), EstateMaterial(new Color(0.88f, 0.84f, 0.70f)));
             FxPart(stop.transform, "Słupek / tablica", PrimitiveType.Cube, new Vector3(2.35f, 2.22f, -0.45f), new Vector3(0.68f, 0.38f, 0.08f), amber);
-            EstatePipe(stop.transform, "Słupek przystanku", new Vector3(2.35f, 0, -0.45f), new Vector3(2.35f, 2.4f, -0.45f), 0.045f, new Color(0.18f, 0.22f, 0.25f));
-            var hit = stop.AddComponent<BoxCollider>();
-            hit.center = new Vector3(0.4f, 1.1f, 0.1f);
-            hit.size = new Vector3(3.8f, 2.2f, 1.4f);
+            EstatePipe(stop.transform, "Słupek przystanku", new Vector3(2.35f, 0, -0.45f), new Vector3(2.35f, 2.4f, -0.45f), 0.045f, new Color(0.18f, 0.22f, 0.25f),solid:true);
             var tag = stop.AddComponent<LoboAdventureInteractable>();
             tag.Id = "estate-bus-stop";
             tag.Prompt = "Sprawdź rozkład jazdy linii 000.";
@@ -624,7 +626,7 @@ namespace Lobo.UnityRuntime
             for (int c = 0; c < 3; c++)
                 FxPart(root, "Skrzynka na butelki", PrimitiveType.Cube,
                     new Vector3(-13.8f, 0.18f + c * 0.28f, -60.1f), new Vector3(0.56f, 0.26f, 0.42f),
-                    EstateMaterial(c == 1 ? new Color(0.18f, 0.44f, 0.24f) : new Color(0.62f, 0.14f, 0.11f)));
+                    EstateMaterial(c == 1 ? new Color(0.18f, 0.44f, 0.24f) : new Color(0.62f, 0.14f, 0.11f)),solid:true);
 
             // Steaming manhole (Dziadek Zdzisław's second anomaly!)
             var manhole = FxPart(root, "Parująca studzienka", PrimitiveType.Cylinder,
@@ -643,9 +645,9 @@ namespace Lobo.UnityRuntime
             // Shopping cart corral near Grażyna
             var corralMat = EstateMaterial(new Color(0.55f, 0.58f, 0.62f));
             for (int side = -1; side <= 1; side += 2)
-                FxPart(root, "Barierka wózków", PrimitiveType.Cube, new Vector3(12.2f + side * 1.1f, 0.48f, -44.2f), new Vector3(0.06f, 0.92f, 2.2f), corralMat);
+                FxPart(root, "Barierka wózków", PrimitiveType.Cube, new Vector3(12.2f + side * 1.1f, 0.48f, -44.2f), new Vector3(0.06f, 0.92f, 2.2f), corralMat,solid:true);
             // Tiny iconic shopping cart
-            FxPart(root, "Wózek / kosz", PrimitiveType.Cube, new Vector3(12.2f, 0.74f, -44.2f), new Vector3(0.65f, 0.48f, 0.95f), corralMat);
+            FxPart(root, "Wózek / kosz", PrimitiveType.Cube, new Vector3(12.2f, 0.74f, -44.2f), new Vector3(0.65f, 0.48f, 0.95f), corralMat,solid:true);
             FxPart(root, "Wózek / rączka", PrimitiveType.Cube, new Vector3(12.2f, 1.00f, -44.72f), new Vector3(0.68f, 0.06f, 0.06f), GraphicsEmissive("cart-handle", new Color(0.88f, 0.18f, 0.12f), 0.7f));
 
             // Concrete planters with bright flower accents
@@ -654,7 +656,7 @@ namespace Lobo.UnityRuntime
             {
                 float x = (i < 2 ? -5.6f : 5.6f);
                 float z = (i % 2 == 0 ? -41.2f : -61.8f);
-                FxPart(root, "Donica / beton", PrimitiveType.Cube, new Vector3(x, 0.34f, z), new Vector3(1.1f, 0.66f, 1.1f), EstateMaterial(new Color(0.42f, 0.43f, 0.40f)));
+                FxPart(root, "Donica / beton", PrimitiveType.Cube, new Vector3(x, 0.34f, z), new Vector3(1.1f, 0.66f, 1.1f), EstateMaterial(new Color(0.42f, 0.43f, 0.40f)),solid:true);
                 FxPart(root, "Donica / krzak", PrimitiveType.Sphere, new Vector3(x, 0.78f, z), new Vector3(0.85f, 0.55f, 0.85f), EstateMaterial(new Color(0.14f, 0.34f, 0.18f)));
                 FxPart(root, "Donica / kwiaty", PrimitiveType.Sphere, new Vector3(x + 0.18f, 0.98f, z), new Vector3(0.32f, 0.22f, 0.32f), EstateMaterial(flowerColors[i % flowerColors.Length]));
             }
@@ -672,7 +674,7 @@ namespace Lobo.UnityRuntime
             Color wood = new Color(0.34f, 0.22f, 0.13f);
             foreach (float dx in new[] { -1.9f, 1.9f })
                 foreach (float dz in new[] { -1.9f, 1.9f })
-                    EstatePipe(root, "Altana / słup", gz + new Vector3(dx, 0, dz), gz + new Vector3(dx, 2.85f, dz), 0.09f, wood);
+                    EstatePipe(root, "Altana / słup", gz + new Vector3(dx, 0, dz), gz + new Vector3(dx, 2.85f, dz), 0.09f, wood,solid:true);
             FxPart(root, "Altana / dach", PrimitiveType.Cube, gz + Vector3.up * 2.95f, new Vector3(4.3f, 0.14f, 4.3f), EstateMaterial(wood));
             AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, -1.9f), gz + new Vector3(1.9f, 2.8f, 1.9f), 7);
             AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, 1.9f), gz + new Vector3(1.9f, 2.8f, -1.9f), 7);
@@ -748,7 +750,7 @@ namespace Lobo.UnityRuntime
             // Potted indoor ficus plants in corners
             foreach (var p in new[] { new Vector3(-5.9f, 0, 28.8f), new Vector3(5.9f, 0, 28.8f), new Vector3(5.9f, 0, 44.1f) })
             {
-                FxPart(root, "Donica biurowa", PrimitiveType.Cylinder, p + Vector3.up * 0.28f, new Vector3(0.46f, 0.28f, 0.46f), EstateMaterial(new Color(0.55f, 0.28f, 0.18f)));
+                FxPart(root, "Donica biurowa", PrimitiveType.Cylinder, p + Vector3.up * 0.28f, new Vector3(0.46f, 0.28f, 0.46f), EstateMaterial(new Color(0.55f, 0.28f, 0.18f)),solid:true);
                 FxPart(root, "Fikus / pień", PrimitiveType.Cylinder, p + Vector3.up * 0.85f, new Vector3(0.07f, 0.42f, 0.07f), EstateMaterial(new Color(0.32f, 0.20f, 0.12f)));
                 FxPart(root, "Fikus / korona", PrimitiveType.Sphere, p + Vector3.up * 1.45f, new Vector3(0.85f, 0.95f, 0.85f), EstateMaterial(new Color(0.14f, 0.34f, 0.19f)));
             }
@@ -761,8 +763,8 @@ namespace Lobo.UnityRuntime
             Vector3[] posts = { new Vector3(1.8f, 0, 32.0f), new Vector3(1.8f, 0, 34.4f), new Vector3(1.8f, 0, 36.8f) };
             for (int i = 0; i < posts.Length; i++)
             {
-                FxPart(root, "Słupek kolejki", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.45f, new Vector3(0.06f, 0.45f, 0.06f), brass);
-                FxPart(root, "Słupek / podstawa", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.03f, new Vector3(0.28f, 0.03f, 0.28f), brass);
+                FxPart(root, "Słupek kolejki", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.45f, new Vector3(0.06f, 0.45f, 0.06f), brass,solid:true);
+                FxPart(root, "Słupek / podstawa", PrimitiveType.Cylinder, posts[i] + Vector3.up * 0.03f, new Vector3(0.28f, 0.03f, 0.28f), brass,solid:true);
                 if (i + 1 < posts.Length)
                     EstatePipe(root, "Sznur kolejki", posts[i] + Vector3.up * 0.78f, posts[i + 1] + Vector3.up * 0.78f, 0.025f, rope.color);
             }

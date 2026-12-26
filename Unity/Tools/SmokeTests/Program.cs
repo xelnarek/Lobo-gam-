@@ -26,7 +26,16 @@ Check(LoboAdventureRules.Complete(adventure) && !LoboAdventureRules.Complete(adv
 Check(LoboAdventureRules.Objective(adventure).Contains("zamknięta"), "adventure save reports the completed chapter");
 var deniedFinale=new LoboAdventureProgress();
 Check(!LoboAdventureRules.StartFinale(deniedFinale)&&!LoboAdventureRules.RecordFinaleClue(deniedFinale,1),"finale locked until station chapter is complete");
-Check(LoboAdventureRules.StartFinale(adventure)&&!LoboAdventureRules.StartFinale(adventure),"legacy completed station save resumes at office without replaying");
+Check(LoboAdventureRules.CanEnterFinale(adventure)&&!LoboAdventureRules.CanEnterFinale(deniedFinale),"explicit travel is available only after station completion");
+var oldStation = new LoboAdventureProgress{completed=true,estateInitialized=true,estateSolved=true,estateClues=31,playerX=3.1f,playerZ=2.2f,garageUnlocked=true,foundWinder=true};
+var oldStationJson=System.Text.Json.JsonSerializer.Serialize(oldStation,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
+var resumedStation=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(oldStationJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
+Check(LoboAdventureRules.CanEnterFinale(resumedStation)&&!resumedStation.finaleStarted&&resumedStation.playerX==3.1f&&resumedStation.playerZ==2.2f,"completed station reload preserves position and leaves optional paths available");
+Check(LoboAdventureRules.FinaleTravelHint(resumedStation).Contains("Zenka")&&!resumedStation.finaleStarted,"travel warning explains how to unlock the third ending without mutating progress");
+Check(LoboAdventureRules.ClaimParcel(resumedStation,1)&&LoboAdventureRules.WindClock(resumedStation,10)&&LoboAdventureRules.CanRefundTime(resumedStation),"third ending prerequisites still achievable after completing station");
+Check(LoboAdventureRules.FinaleTravelHint(resumedStation).Contains("gotowy")&&LoboAdventureRules.StartFinale(resumedStation)&&!LoboAdventureRules.CanEnterFinale(resumedStation),"explicit travel locks once and preserves optional outcome");
+Check(LoboAdventureRules.CanRefundTime(resumedStation),"explicit travel retains eligible refund");
+Check(LoboAdventureRules.StartFinale(adventure)&&!LoboAdventureRules.StartFinale(adventure),"explicit completed station travel enters office once without replaying");
 Check(adventure.playerZ==LoboAdventureRules.FinaleSpawnZ&&!LoboAdventureRules.CampaignFinished(adventure),"office has its own resumable location");
 Check(!LoboAdventureRules.OpenFinaleGate(adventure,0)&&!LoboAdventureRules.FinishFinale(adventure,1),"no bypass of office witnesses or gate");
 foreach(int clue in new[]{1,2,4})Check(LoboAdventureRules.RecordFinaleClue(adventure,clue),"office clue retained");
@@ -57,6 +66,11 @@ var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");
 var diagonalTouch=LoboAdventureRules.TouchVector(100,-100,50);
 Check(Math.Abs(diagonalTouch.X*diagonalTouch.X+diagonalTouch.Y*diagonalTouch.Y-1)<.001f&&diagonalTouch.Y>0,"touch diagonal capped at one and screen up is forward");
+foreach(float radius in new[]{float.NaN,float.PositiveInfinity,float.NegativeInfinity,0f,-1f}){
+ var invalid=LoboAdventureRules.TouchVector(10,10,radius);Check(invalid.X==0&&invalid.Y==0,"invalid touch radius returns neutral rather than NaN");
+}
+var extremeTouch=LoboAdventureRules.TouchVector(float.MaxValue,-float.MaxValue,float.Epsilon);
+Check(float.IsFinite(extremeTouch.X)&&float.IsFinite(extremeTouch.Y)&&Math.Abs(extremeTouch.X*extremeTouch.X+extremeTouch.Y*extremeTouch.Y-1)<.001f,"extreme finite touch remains a normalized direction");
 var bread=new LoboAdventureProgress();
 Check(!LoboAdventureRules.StartBreadLead(bread),"bread lead unavailable outside estate");
 LoboAdventureRules.InitializeEstate(bread,false);
@@ -906,7 +920,6 @@ lateQuests.tomaszQuestDone=lateQuests.grazynaDone=lateQuests.zdzislawDone=lateQu
 Check(!LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,1),"bell needs Ada first");
 lateQuests=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}),new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,3)&&!LoboAdventureRules.AdvanceBell(lateQuests,3),"Mirek and Irena after reload, one completion");
-Check(LoboAdventureRules.DialogueVoice("Bombel")==LoboAdventureRules.DialogueVoice("Bombel / komisja ławkowa")&&LoboAdventureRules.DialogueVoice("Ada")!=LoboAdventureRules.DialogueVoice("Mirek"),"voice profiles persist across topics");
 lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
 Check(LoboAdventureRules.InRanch(18.5f,-92)&&LoboAdventureRules.InRanch(47,-92)&&!LoboAdventureRules.InRanch(18.5f,-88)&&!LoboAdventureRules.InRanch(-34,-92)&&!LoboAdventureRules.InRanch(49,-92),"park gate and one-sided ranch save bounds");
 Check(!LoboAdventureRules.RanchEvidence(lateQuests,0,true),"meet Rafal before ranch quest");
