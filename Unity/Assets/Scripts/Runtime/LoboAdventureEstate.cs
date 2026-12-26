@@ -13,6 +13,8 @@ namespace Lobo.UnityRuntime
             public GameObject root;
             public TextMesh caption;
             public AdventureModelMotion motion;
+            public float retryWalkAt,detourUntil,lastGreeting;
+            public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
         private readonly List<MeshRenderer> _estateSigns=new List<MeshRenderer>();
@@ -155,7 +157,7 @@ namespace Lobo.UnityRuntime
             }
             EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
-            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(5.8f,0,-28.3f),1.69f);
+            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(4.05f,0,-28.3f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(-13.8f,0,-56.9f),1.65f);
             EstateActorAt("Dozorca","estate-courier","Kurier Zenek",new Vector3(-14.1f,0,-64.2f),1.72f);
@@ -195,7 +197,7 @@ namespace Lobo.UnityRuntime
             var asphaltTex=Resources.Load<Texture2D>("AdventureMaterials/asphalt");
             if(asphaltTex==null)asphaltTex=CreateAdventureTexture(LoboTextures.CreateConcrete(256));
             Vector2 asphaltTiling=new Vector2(8,6);
-            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.65f,.68f,.72f),.10f,0f);
+            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.67f,.71f,.78f),.34f,.025f);
             var asphaltNormal=Resources.Load<Texture2D>("AdventureMaterials/asphalt-normal");
             if(asphaltNormal!=null && _adventureMaterials.TryGetValue(asphalt,out Material asphaltMaterial))
             {
@@ -363,7 +365,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
-            if(TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
+            if(TryPromenade(id)||TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
                 if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
@@ -506,7 +508,7 @@ namespace Lobo.UnityRuntime
                 var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
                 if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=34;thumb.style.height=34;thumb.style.flexShrink=0;thumb.style.marginRight=10;item.Add(thumb);}
                 var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
-                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,body,13,false,_paper);line.style.marginBottom=0;
+                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,AdventureCopy(body),14+_captionBoost,false,_paper);line.style.marginBottom=0;
             }
             void Journal(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
@@ -549,6 +551,7 @@ namespace Lobo.UnityRuntime
                     });
                     FitJournal();
                 },false);
+                if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?"Zbierz trzy zeznania i oddaj głos przy kotle.":LoboAdventureRules.CovenResult(p));
                 if(p.cinemaBits!=0)Item("Kino pod blokiem",p.cinemaShown?"Seans zaliczony. Projektor gotowy do powtórki.":LoboAdventureRules.CinemaHint(p));
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
                 if(p.parishEvidence!=0)Item("Nocny dyżur",LoboAdventureRules.ParishGoal(p));
@@ -661,7 +664,7 @@ namespace Lobo.UnityRuntime
                 Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
                 Card("Zadania poboczne",sideDone+" / 10 ukończonych (Nocny dyżur, Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
                 Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
-                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+(LoboAdventureRules.DiscoveryText.Length+5)+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
+                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+(LoboAdventureRules.DiscoveryText.Length+6)+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
                 FitJournal();
             }
             bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=3;
@@ -692,11 +695,11 @@ namespace Lobo.UnityRuntime
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
             _adventureHud.Add(panel);AdventureLabel(panel,speaker,16,Gold,true);
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
-            AdventureLabel(content,line,13,Color.white);
+            AdventureLabel(content,line,15+_captionBoost,Color.white);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
             NightVoice(line);
-            var reply=AdventureLabel(content,"",13,Ice,true);
+            var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);
             reply.style.display=DisplayStyle.None;
             var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;
             for(int i=0;i<choices.Length;i++)
@@ -705,10 +708,12 @@ namespace Lobo.UnityRuntime
                     int before=_adventureProgress.estateClues;
                     if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
                         witness.motion?.OneShot("wave",.75f);
+                    _lastAdventureLine="";
                     bool finished=react(choice);
-                    string response=_adventureStatus?.text??"";
+                    string response=_lastAdventureLine;
                     if(!string.IsNullOrEmpty(response)){
-                        reply.text=response;reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                        content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
                     }
                     if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
                     UpdateAdventureHud();SaveAdventureProgress();
@@ -728,16 +733,19 @@ namespace Lobo.UnityRuntime
                 _estateSignRefreshAt=Time.unscaledTime+.12f;
                 var eye=_office.transform.position;
                 foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
-                    sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                    bool front=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                    // Legacy TextMesh draws over solid walls. Stop just short of the mounting plate.
+                    sign.enabled=front&&Vector3.Dot(_office.transform.forward,delta)<0&&
+                        !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
                 }
             }
-            TickCinema();TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
+            TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
                 bool focused=_adventureFocus!=null&&_adventureFocus.gameObject==actor.root;
-                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen);
-                if(!focused)continue;
+                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen && !_adventureTouchMode);
+                if(!focused||InConversation(actor.root.transform))continue;
                 if(_adventurePlayer!=null&&actor.root!=null){
                     Vector3 toward=_adventurePlayer.transform.position-actor.root.transform.position;toward.y=0;
                     if(toward.sqrMagnitude>.04f)

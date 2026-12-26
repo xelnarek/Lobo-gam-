@@ -70,6 +70,11 @@ namespace Lobo.UnityRuntime
             }
             _depthContactTexture.SetPixels32(pixels);_depthContactTexture.Apply(false,true);
             _depthContactMaterial=new Material(shader){name="LOBO / soft contact",mainTexture=_depthContactTexture,color=Color.white};
+            ResetAdventureContacts();
+        }
+        private void ResetAdventureContacts(){
+            if(_depthContactMaterial==null)return;
+            _depthContacts.Clear();
             AddDepthContact(_adventurePlayer.transform,true,false);
             AddDepthContact(_adventureKluska.transform,true,true);
             foreach(var actor in _estateActors.Values)if(actor.root!=null)AddDepthContact(actor.root.transform,false,false);

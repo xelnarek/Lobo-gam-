@@ -8,7 +8,10 @@ namespace Lobo.UnityRuntime
     {
         private float _socialNextAt;
         private float _socialReplyAt;
-        private Transform _socialReplySpeaker;
+        private Transform _socialReplySpeaker,_socialFirst;
+        private float _conversationUntil,_socialCheckAt,_nextQuip;
+        private int _socialDistrict=-1;
+        private bool InConversation(Transform t)=>t!=null&&(t==_socialFirst||t==_socialReplySpeaker)&&Time.unscaledTime<_conversationUntil;
         private string _socialReplyLine;
         private AudioSource _kluskaBarkSource;
         private AudioClip _kluskaBarkClip;
@@ -28,6 +31,22 @@ namespace Lobo.UnityRuntime
             "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
         };
         private static readonly string[,] ResidentPairs={
+            {"estate-shop","estate-halina","Pani Halino, chleb mam krojony.","To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam."},
+            {"estate-shop","estate-watch","Kto zabrał ostatni koszyk?","Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę."},
+            {"estate-bombel","estate-zdzislaw","Zdzisiu, co ci różdżka pokazuje?","Pół litra czystej. Albo ci rura w kieszeni pękła."},
+            {"estate-zdzislaw","estate-neighbor","Na tej działce jest żyła wodna.","To mój sąsiad z góry. Włączył pralkę."},
+            {"estate-grazyna","estate-ikar-neighbor","Mam kupon na drugie śniadanie.","Niech pani najpierw sprawdzi, czy wydają pierwsze."},
+            {"estate-ikar-watch","estate-courier","Gdzie jest paczka z nowym domofonem?","Nie mogłem się dodzwonić. Zostawiłem awizo."},
+            {"estate-ikar-watch","estate-damian","Kawa na wynos czy na miejscu?","Na raty. Właśnie widziałem cenę."},
+            {"estate-park-janusz","estate-park-waldek","Panie Waldku, to jest moja siatka!","To czemu są w niej moje paragony?"},
+            {"estate-park-marek","estate-park-ada","Zaśpiewać coś na drogę?","Proszę zaśpiewać na chodnik. Droga już jest po remoncie."},
+            {"estate-park-bombel","estate-park-irena","Pani Irenko, a sklep dziś otwarty?","Dla pana tak. Z drugiej strony drzwi."},
+            {"estate-park-irena","estate-park-shop","Jolu, ile mamy na kasie?","Jedną ćmę i czyjś ślubny pierścionek. Wszystko na minusie."},
+            {"estate-park-mirek","estate-park-michal","Rafał, kto dzwonił na mszę?","Automat. Jak człowiek dzwoni, ksiądz odbiera."},
+            {"estate-park-neighbor","estate-park-irena","Gdzie pani idzie o tej porze?","Do pracy. Jak pan chce plotkować, niech pan wymyśli coś lepszego."},
+            {"estate-bronka","estate-lidka","Lidka, duch z siódemki znowu chodzi po nocy.","Dostał rozliczenie ogrzewania. Przewraca się w grobie."},
+            {"estate-cine-operator","estate-cine-usher","Polu, dlaczego na komedii nikt się nie śmieje?","Bo puściłeś zapis zebrania. Połowa sali się rozpoznała."},
+            {"office-clerk","office-piotr","Pan po odbiór własnej osoby?","Tak. Mam przy sobie oryginał."},
             {"estate-watch","estate-halina","Pani Halino, podobno na Gądowie ma być monitoring.","A co, mam już nie wychodzić na balkon?"},
             {"estate-mother","estate-bombel","Bombel, po co pan z krzesłem na przystanku?","W aplikacji pisze, że tramwaj stoi na Legnickiej. To ja też nie będę stał."},
             {"estate-ikar-neighbor","estate-michal","Michał, czemu pan zaznaczył kopertę pod garażem?","Listonosz mi wczoraj zostawił awizo na masce. Teraz czekam na samochód."},
@@ -37,7 +56,9 @@ namespace Lobo.UnityRuntime
             {"estate-bombel","estate-mother","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
             {"estate-park-bombel","estate-park-shop","Poproszę bułkę, ale taką, po której nie trzeba wracać.","To proszę kupić dwie. Druga na drogę do pierwszej."},
             {"estate-park-neighbor","estate-park-michal","W fontannie wody nie ma, ale zdjęcie wychodzi.","Wystarczy. W internecie każdy ma wodę."},
-            {"estate-park-ada","estate-park-neighbor","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
+            {"estate-park-ada","estate-park-leon","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
+            {"estate-wanda","estate-bronka","W protokole wpisuję, że wszyscy obecni?","Tylko ci nad ziemią. Inaczej znowu nie będzie kworum."},
+            {"estate-lidka","estate-wanda","Czy miotła służbowa podlega pod strefę czystego transportu?","Zależy, czym paliłaś w kotle."},
             {"estate-park-mirek","estate-park-irena","Irenko, czemu znicz ma datę ważności?","Bo wieczny jest odpoczynek. Wkład na dwa dni."},
             {"estate-park-mirek","estate-park-irena","Zrobiłem dziś prawie dziesięć tysięcy kroków.","A ile razy do lodówki? Tego zegarek nie liczy?"},
             {"estate-park-leon","estate-park-marek","Gramy kolejny numer?","Tylko bez solówki na akordeonie. Pies się zagapił."},
@@ -73,12 +94,19 @@ namespace Lobo.UnityRuntime
                 new Vector3(1.2f,.62f,1.0f),concrete,false);
         }
 
-        // Ambient conversation is audio only. The player explicitly disabled
+        // Ambient conversation defaults to audio. The player disabled
         // automatic world-space subtitles, which previously obstructed dialogs.
         // Explicit dialog panels, clue prompts and cutscene captions stay intact.
         private void ShowAmbientLine(Transform speaker,string line,float seconds=2.8f,bool voice=true)
         {
-            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding||!NarrationAllowed())return;
+            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding)return;
+            if(_settings.subtitlesOnly){
+                if(_adventurePlayer!=null&&Time.unscaledTime>=_adventureToastUntil&&
+                   Vector3.Distance(speaker.position,_adventurePlayer.transform.position)<=9)
+                    SetAdventureStatus(speaker.gameObject.name.Split('/')[0].Trim()+": "+line);
+                return;
+            }
+            if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
             NightVoice(line);
         }
@@ -212,59 +240,117 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
-        private bool TryStartResidentConversation()
-        {
+        private bool CanHear(Transform a,Transform b,float range){
+            if(a==null||b==null||!a.gameObject.activeInHierarchy||!b.gameObject.activeInHierarchy)return false;
+            Vector3 delta=b.position-a.position;
+            if(delta.sqrMagnitude>range*range)return false;
+            float length=delta.magnitude;
+            if(length<1.05f)return true;
+            Vector3 dir=delta/length;
+            return !Physics.Raycast(a.position+Vector3.up*1.36f+dir*.5f,dir,length-1f,~0,QueryTriggerInteraction.Ignore);
+        }
+        private void FaceListener(Transform a,Transform b){
+            var v=b.position-a.position;v.y=0;
+            if(v.sqrMagnitude>.04f)a.rotation=Quaternion.RotateTowards(a.rotation,Quaternion.LookRotation(v),Time.deltaTime*195);
+        }
+        private void LocalExchange(string id,ref string first,ref string reply){
+            var p=_adventureProgress;
+            if(id=="estate-watch"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
+                first="Pani Halino, mówiła pani, że Piotr był tu o dziewiętnastej osiem?";
+                reply="Tak. Wiem, bo o dziewiątej minucie Wiesiek wyłączył mi wizjer. Stanął pod drzwiami.";
+            }else if(id=="estate-ikar-shop"&&p.garageProof){
+                first="Michał, to prawda, że w garażu trzymałeś cudze godziny?";
+                reply="Godziny oddałem. Za przechowanie liczę od minuty.";
+            }else if(id=="estate-cine-operator"&&p.cinemaShown){
+                first="Polu, widziałaś? Kluska została do końca napisów!";
+                reply="Felku, siedziałeś na jej smyczy.";
+            }else if(id=="estate-wanda"&&p.covenVerdict!=0){
+                first="Bronka, wpisałaś wynik głosowania?";
+                reply=p.covenVerdict==1?"Tak. Lidka oddała paragon i zażądała pokwitowania.":"Nie. Mamy nową protokolantkę. Niech Asia pisze.";
+            }else if(id=="estate-bombel"&&_adventureKluska!=null&&CanHear(_adventureKluska.transform,_adventurePlayer.transform,3)){
+                first="Czy ten pies wyczuje, co mam w kieszeni?";
+                reply="Bombel, ja to z balkonu wyczuwam. A mam katar.";
+                _kluskaMotion?.OneShot("wag-tail",.9f);
+            }
+        }
+        private bool TryStartResidentConversation(){
+            if(_settings.subtitlesOnly?Time.unscaledTime<_adventureToastUntil:!NarrationAllowed())return false;
             int start=UnityEngine.Random.Range(0,ResidentPairs.GetLength(0));
-            for(int n=0;n<ResidentPairs.GetLength(0);n++)
-            {
+            for(int n=0;n<ResidentPairs.GetLength(0);n++){
                 int i=(start+n)%ResidentPairs.GetLength(0);
-                if(i==_lastSocialExchange&&n<ResidentPairs.GetLength(0)-1)continue;
+                if(i==_lastSocialExchange)continue;
                 if(!_estateActors.TryGetValue(ResidentPairs[i,0],out var a)||a.root==null||
                    !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
-                float between=Vector3.Distance(a.root.transform.position,b.root.transform.position);
-                float near=Vector3.Distance((a.root.transform.position+b.root.transform.position)*.5f,_adventurePlayer.transform.position);
-                if(between<1.0f||between>10f||near>8f)continue;
-                Vector3 lookA=b.root.transform.position-a.root.transform.position;lookA.y=0;
-                Vector3 lookB=-lookA;
-                if(lookA.sqrMagnitude>.01f)a.root.transform.rotation=Quaternion.LookRotation(lookA);
-                if(lookB.sqrMagnitude>.01f)b.root.transform.rotation=Quaternion.LookRotation(lookB);
-                a.motion?.OneShot("wave",.55f);
-                _lastSocialExchange=i;
-                string first=ResidentPairs[i,2];float seconds=Mathf.Clamp(2.4f+first.Length*.035f,3.2f,6f);
-                ShowAmbientLine(a.root.transform,first,seconds,true);
-                _socialReplySpeaker=b.root.transform;
-                _socialReplyLine=ResidentPairs[i,3];
+                var one=a.root.transform;var two=b.root.transform;var asia=_adventurePlayer.transform;
+                if(!CanHear(asia,one,8)||!CanHear(asia,two,9)||!CanHear(one,two,9))continue;
+                _socialFirst=one;_socialReplySpeaker=two;_lastSocialExchange=i;
+                string first=ResidentPairs[i,2];_socialReplyLine=ResidentPairs[i,3];
+                LocalExchange(ResidentPairs[i,0],ref first,ref _socialReplyLine);
+                float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
+                a.motion?.OneShot("wave",.65f);a.motion?.SpeakFor(seconds);
+                ShowAmbientLine(one,first,seconds,true);
                 _socialReplyAt=Time.unscaledTime+seconds;
-                _socialNextAt=Time.unscaledTime+26f+UnityEngine.Random.Range(0f,12f);
+                if(_settings.subtitlesOnly)_socialReplyAt=Mathf.Max(_adventureToastUntil+.1f,_socialReplyAt);
+                _conversationUntil=_socialReplyAt+Mathf.Clamp(1.3f+_socialReplyLine.Length*.069f,3.4f,10f);
+                _socialNextAt=_conversationUntil+UnityEngine.Random.Range(10f,17f);
                 return true;
             }
             return false;
         }
-
-        private void UpdateAmbientSocialLife()
-        {
+        private void UpdateAmbientSocialLife(){
             if(!_adventureActive||_adventurePlayer==null)return;
             float now=Time.unscaledTime;
-            if(_adventureRadioOpen||_adventureEnding||_parkFightActive)return;
-            if(!string.IsNullOrEmpty(_socialReplyLine)&&now>=_socialReplyAt)
-            {
-                ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,Mathf.Clamp(2.4f+_socialReplyLine.Length*.035f,3.2f,6f),true);
-                _socialReplyLine=null;_socialReplySpeaker=null;
-                _socialNextAt=now+25f+UnityEngine.Random.Range(0f,10f);
+            if(_adventureRadioOpen||_adventureEnding||_parkFightActive){
+                if(_socialFirst!=null)CancelAmbientConversation();
+                return;
             }
-            if(now>=_socialNextAt)
-            {
-                if(UnityEngine.Random.value<.37f)
-                {
-                    int pick=UnityEngine.Random.Range(0,JoannaQuips.Length-1);if(pick>=_lastJoannaQuip&&_lastJoannaQuip>=0)pick++;
-                    _lastJoannaQuip=pick;ShowAmbientLine(_adventurePlayer.transform,JoannaQuips[pick],4.6f,true);
-                    _socialNextAt=now+22f+UnityEngine.Random.Range(0f,16f);
+            var listener=_adventurePlayer.transform;
+            float z=listener.localPosition.z;
+            int area=z>20?0:z>-20?1:z>-38?2:z>-71?3:z>-112?4:z>-131?5:z>-148?6:7;
+            if(area!=_socialDistrict){
+                _socialDistrict=area;
+                if(_socialFirst==null)_socialNextAt=now+3.5f;
+            }
+            if(_socialFirst!=null&&_socialReplySpeaker!=null){
+                if(now>=_conversationUntil){
+                    _socialFirst=_socialReplySpeaker=null;_socialReplyLine=null;
+                }else{
+                    FaceListener(_socialFirst,_socialReplySpeaker);FaceListener(_socialReplySpeaker,_socialFirst);
+                    if(now>=_socialCheckAt){
+                        _socialCheckAt=now+.35f;
+                        if(!CanHear(listener,_socialReplySpeaker,9)||!CanHear(listener,_socialFirst,10)){
+                            CancelAmbientConversation();_socialNextAt=now+3;return;
+                        }
+                    }
+                    if(_socialReplyLine!=null&&now>=_socialReplyAt){
+                        var motion=_socialReplySpeaker.GetComponent<AdventureModelMotion>();
+                        motion?.OneShot("wave",.7f);motion?.SpeakFor(_conversationUntil-now);
+                        ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,_conversationUntil-now,true);
+                        _socialReplyLine=null;
+                    }
                 }
-                else if(!TryStartResidentConversation())
-                {
+            }
+            if(now>=_socialNextAt&&!TryStartResidentConversation()){
+                _socialNextAt=now+2.5f;
+                if(now>=_nextQuip&&now>=_adventureToastUntil){
                     int pick=UnityEngine.Random.Range(0,JoannaQuips.Length-1);if(pick>=_lastJoannaQuip&&_lastJoannaQuip>=0)pick++;
-                    _lastJoannaQuip=pick;ShowAmbientLine(_adventurePlayer.transform,JoannaQuips[pick],4.6f,true);
-                    _socialNextAt=now+22f;
+                    _lastJoannaQuip=pick;
+                    string line=JoannaQuips[pick];
+                    var p=_adventureProgress;
+                    var dog=_adventureKluska!=null&&CanHear(listener,_adventureKluska.transform,3.8f);
+                    if(dog&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)==""){
+                        string aside=area switch {
+                            1 when !p.powerRestored=>"Kluska, węsz za bezpiecznikiem. Ja tu czuję tylko zwarcie i kawę sprzed reformy.",
+                            2 when p.garageUnlocked&&listener.localPosition.x>4=>"Michał ma klucz do wszystkiego. Do własnego garażu akurat szyfr.",
+                            5 when (p.parishEvidence&1)!=0=>"Nie patrz tak. Znicz kupił Piotr, a ciebie interesuje tylko parówka.",
+                            6 when listener.localPosition.x>3=>"Kluska, tu się mówi szeptem. Ty też. Zwłaszcza do gołębi.",
+                            7 when listener.localPosition.x< -3&&!p.parishOpen=>"Ja sprawdzę szafki. Ty sprawdź, dlaczego na wadze są ślady łap.",
+                            0 when p.metPiotr=>"Znalazłaś go, Kluska. Teraz jeszcze powiedz mi, gdzie on zostawił chleb.",
+                            _=>""};
+                        if(aside.Length>0){line=aside;_kluskaMotion?.OneShot("wag-tail",1.3f);}
+                    }
+                    ShowAmbientLine(listener,line,4.6f,true);
+                    _nextQuip=now+32f;_socialNextAt=now+7;
                 }
             }
             if(_kluskaBarkNextAt<=0f)_kluskaBarkNextAt=now+UnityEngine.Random.Range(21f,33f);
@@ -281,7 +367,8 @@ namespace Lobo.UnityRuntime
         }
 
         private void CancelAmbientConversation(){
-            _socialReplyLine=null;_socialReplySpeaker=null;_socialReplyAt=0;
+            if(_socialFirst!=null||_socialReplySpeaker!=null)NightVoice();
+            _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_socialReplyAt=_conversationUntil=0;
             _socialNextAt=Time.unscaledTime+15f;
         }
 
@@ -290,7 +377,7 @@ namespace Lobo.UnityRuntime
             if(_kluskaBarkSource!=null)_kluskaBarkSource.Stop();
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;
-            _socialReplyLine=null;_socialReplySpeaker=null;
+            _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_nextQuip=_conversationUntil=_socialCheckAt=0;_socialDistrict=-1;
             _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=_lastJoannaQuip=-1;
         }
     }

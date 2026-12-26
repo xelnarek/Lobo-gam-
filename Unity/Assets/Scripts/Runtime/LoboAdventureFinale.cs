@@ -55,6 +55,13 @@ namespace Lobo.UnityRuntime
                     bench.transform.localPosition=new Vector3(side*4.8f,0,42);
                     bench.transform.localRotation=Quaternion.Euler(0,side*90,0);
                 }
+                _adventureCreateBlock("Urząd / podsufitka",new Vector3(0,3.69f,36.5f),new Vector3(14,.14f,18.5f),wall,false);
+                var whiteTube=GraphicsEmissive("office-tube",new Color(.74f,.91f,1f),.93f);
+                var yellowTube=GraphicsEmissive("office-tube-warm",new Color(1f,.79f,.46f),.94f);
+                foreach(float z in new[]{30.5f,34f,37.5f,41f,44f}){
+                    _adventureCreateBlock("Urząd / oprawa",new Vector3(0,3.55f,z),new Vector3(2.4f,.12f,.4f),steel,false);
+                    FxPart(_adventureRoot.transform,"Urząd / świetlówka",PrimitiveType.Cube,new Vector3(0,3.47f,z),new Vector3(2.22f,.045f,.28f),z<39?whiteTube:yellowTube);
+                }
                 DressFinaleOffice();
                 BuildRichOfficeDressing(_adventureRoot.transform);
                 AddAdventureLight(new Vector3(-2.2f,3.25f,32),new Color(.87f,.95f,1),1.65f,10);
@@ -178,6 +185,7 @@ namespace Lobo.UnityRuntime
             }
             _adventureKluska.transform.position=_adventurePlayer.transform.position+new Vector3(-.75f,0,-.9f);
             if(_office!=null){_office.transform.localPosition=_adventureCameraOffset;_office.transform.localRotation=Quaternion.Euler(13,0,0);}
+            ResetAdventureContacts();
             SetAdventureStatus("Urząd Rzeczy Zaginionych. Odszukaj kwit i odzyskaj godzinę Piotra.");
             UpdateAdventureHud();SaveAdventureProgress();
         }

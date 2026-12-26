@@ -215,6 +215,26 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Testy logiki i struktury lokalne. Do sprawdzenia WebGL, trasa psa i sterowanie mobilne. Animacja głowy na istniejącym szkielecie. Brak pomiaru na sprzętowym Androidzie.
 - Dodatki: bileterka Pola, kinooperator Felek, trzy rekwizyty i aktywowany projektorem animowany tramwaj. Własne bryły i parodystyczne kwestie, bez zewnętrznych plików. Zapis kolekcji i seansu.
 
+### Światło i panorama całego Adventure 3D
+- Baza main c04252a (#80). Poprzedni promień 135 m wykraczał poza far clip 90 m. Panorama dopasowana do 80 m, gwiazdy jako jeden mesh zamiast 70 sfer, dwa zbiorcze meshe okien i bloków. Osobne zwalnianie siatek menu.
+- Menu: korekta mnożenia kolorów tekstur i emisji, filtracja. Gra: chłodne odbicia światła, cieplejsze cienie, asfalt, faktura cegły i witraże. Stacja: szkło i klosze. Urząd: sufit, świetlówki, odtworzenie cieni kontaktowych po zmianie sceny. Bez nowych plików danych i bez zmiany zapisów.
+- Kontrola struktury i diff OK. Wymaga kompilacji i testu obrazu. Brak pomiaru sprzętowego FPS.
 ### Dodatkowe głosy • Gądów / kino / studzienka
 - 17 nowych polskich nagrań AI Voice Generator dla konkretnych istniejących kwestii NPC i zagadek z #79–80; 179 dotychczasowych klipów pozostaje bez zmian. Nowe nagrania są w jednym wersjonowanym, weryfikowanym pakiecie OGG poza .data, bez dodatkowej usługi w czasie gry. Nie zmieniono limitu 200 plików ZIP ani 30 MiB Unity .data.
 - Testy lokalne odtwarzacza: 6/6 (hash OGG, brak duplikatów, wybór nagrania, anulowanie, wersjonowanie, fallback); rzeczywisty izolowany test Chrome na mobilnym dotyku odtworzył pakiet i skutecznie przerwał głos. Pełny WebGL i test gry wymagane przed publikacją. Naprawiono także rozbieżność lokalnych/globalnych współrzędnych aportu #80 (root +220), ustawienie Kluski po wznowieniu i unikanie psa przez NPC; nowy test regresji kodu.
+- Integracja #81: podczas testu lokalnego WebGL c04252a w emulacji Androida (390×844, izolowany zapis przy kracie) potwierdzono brak klucza po PRZYNIEŚ. Włączono istniejącą korektę współrzędnych z 7a1e4fd oraz nagrania. Dodatkowe latarnie korzystają z tego samego limitu aktywnych świateł. Publiczne c04252a potwierdzone 186/186 sum. Wymaga ponownego sprawdzenia aportu na nowym buildzie.
+- W teście 390×844 potwierdzono zapis obu dokumentów (maska 1 → 3). Poprawiono widoczne na obrazie przenikanie szyldów przez ściany, pełny dysk zastąpiono obrysem, dopracowano kasę, księgę i tylną ścianę nawy.
+- Napisy Adventure: przełącznik „Większe napisy”, czytelniejsze podpowiedzi i odpowiedzi, czas komunikatów zależny od długości. „Tylko napisy” pozwala przeczytać rozmowy otoczenia w istniejącym pasku. Osobny oryginał tekstu dla lektora, znaki spoza fontu zastępowane na ekranie. Bez dublowania imion na dotyku.
+
+### Drugi pracownik techniczny
+- Kluska może przytrzymać wagę w 7C, a Asia obsłużyć zamek. Nadal potrzeba obu dokumentów i klucza. Po otwarciu pies wraca, osiągnięcie zostaje w dzienniku. Cel dzielnicy zmienia się przy bramie parku. Podążanie psa uwzględnia szerokość drzwi i odsunięcie od lady, szafki i pulpitu.
+- Wspólny ruch sąsiada, teściowej i kuriera oraz dotychczasowych spacerowiczów. Zróżnicowane przerwy w trasach, kontrola drogi kapsułą, gesty i kwestie zależne od tropów, seansu lub Kluski. Lokalnie 531 testów C#, 25 hostingowych, struktura i diff OK.
+- WebGL c04252a, testy na osobnych pozycjach zapisu w Chromium Android 390×844: dokumenty, otwarcie drzwi 7C, zebranie rekwizytów (1/3/7), uruchomienie seansu i zapis cinemaShown=true. Nie jest to pełne przejście. Wymaga powtórzenia aportu na pakiecie łączonym.
+
+### Sabat Gądowski
+- Cztery postacie z zagęszczonego parku przeniesione na trasy między sklepem, pasażem i placem kościelnym. Każda ma interakcję, własne tempo, przystanki i wskazówki. Postacie kluczowe dla poprzednich zadań pozostają w ich rejonach.
+- Za kryptą pod zachodnim murem Wanda, Lidka i Bronka prowadzą zebranie. Reużyte trzy rigi, proceduralne kapelusze i miotły, kocioł z animowanymi iskrami, oświetlenie w ramach budżetu pobliskich lamp. Trzy zeznania w dzienniku i jednorazowy werdykt. Błąd nie blokuje Piotra ani 7C. Zachowanie starych zapisów.
+- 535 testów C#, 25 hostingowych, struktura i git diff --check OK. WebGL i próba spotkania w przeglądarce do potwierdzenia.
+- Rozmowy w całej przygodzie: dodatkowe pary, kwestia i odpowiedź dopasowane do stanu sprawy, widoczność obu rozmówców, pauza w spacerze, zwrot do rozmówcy, gest i przerwanie po odejściu. Przy samotnych lokacjach komentarze Asi z reakcją psa. Sprzedawczyni przeniesiona poza kolider pawilonu. Nagrania pozostają dla rozpoznanych kwestii, pozostałe korzystają z lektora systemowego lub ręcznie wybranego trybu tekstowego. Testy hostingu i głosu 31/31.
+
+- Test #83: WebGL touch, zeznanie Lidki i głos przy kotle zapisane (covenClues=7, covenVerdict=2); regresja aportu przeszła (parishEvidence=7, dogCarrying=false). Artefakt ujawnił zasłonięcie kamery przez koronę drzewa przy kotle; dwa drzewa przeniesione pod zachodni mur, bez usuwania roślinności. Wymaga sprawdzenia aktualnego WebGL.

@@ -149,12 +149,23 @@ namespace Lobo.UnityRuntime
 
         private GameObject _parishShelf,_parishKey,_parishDoor;
         private float _warnAt;
+        private GameObject _parishPad;
+        private bool DogOnPad()=>_parishPad!=null&&_adventureKluska!=null&&
+            (_adventureKluska.transform.position-_parishPad.transform.position).sqrMagnitude<1.46f;
         private static readonly Vector3 KeyNiche=new Vector3(-10,.1f,-140);
         private void BuildParish(){
             Color brick=new Color(.42f,.22f,.17f),stone=new Color(.38f,.4f,.42f),iron=new Color(.12f,.18f,.21f),
                 pine=new Color(.37f,.22f,.11f),honey=new Color(1,.65f,.2f),glass=new Color(.18f,.48f,.57f);
             GameObject Wall(string label,float x,float y,float z,float w,float h,float d,Color c)
-                =>_adventureCreateBlock(label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+            {
+                var obj=_adventureCreateBlock(label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+                if(c==brick){
+                    var uv=new MaterialPropertyBlock();
+                    uv.SetVector("_MainTex_ST",new Vector4(Mathf.Max(w,d)*.72f,h*1.1f,0,0));
+                    obj.GetComponent<Renderer>().SetPropertyBlock(uv);
+                }
+                return obj;
+            }
             var ground=Wall("Plac św. Judy",0,-.2f,-139.25f,38,.4f,53.5f,new Color(.20f,.30f,.19f));
             var cube=ground.GetComponent<MeshFilter>().sharedMesh;
             var details=new Dictionary<Color,List<Matrix4x4>>();
@@ -169,7 +180,13 @@ namespace Lobo.UnityRuntime
             }
             foreach(int s in new[]{-1,1}){
                 Wall("Mur parafialny",s*18.7f,1,-139, .5f,2,54,brick);
-                for(int i=0;i<5;i++)ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
+                for(int i=0;i<5;i++){
+                    // Leave a clear camera approach to the coven at (-14.65, -144.65).
+                    // Rearranged trees remain on the western wall rather than over the clue space.
+                    if(s<0&&i==2){ParkTree(new Vector3(-17.4f,0,-133.2f),.88f);continue;}
+                    if(s<0&&i==3){ParkTree(new Vector3(-17.3f,0,-152.4f),.92f);continue;}
+                    ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
+                }
             }
             Wall("Mur za zakrystią",0,1,-165.8f,38,2,.4f,brick);
             Part(stone,0,.008f,-139,4,.015f,53);
@@ -196,7 +213,21 @@ namespace Lobo.UnityRuntime
             Wall("Regał przetworów",-13,.22f,-122,1,.44f,6,pine);
             Wall("Lada",-7,.45f,-123,3,.9f,1,pine);
             Clue("till","Rolka kasy • ostatni klient",-7,1.09f,-122.55f,.65f,.38f,.52f,iron);
-            Part(honey,-7,1.27f,-122.26f,.45f,.12f,.03f);
+            Part(honey,-7,1.22f,-122.26f,.45f,.095f,.03f);
+            var paper=new Color(.91f,.85f,.68f);
+            Part(paper,-7,1.29f,-122.37f,.19f,.018f,.21f);
+            Part(paper,-7,1.41f,-122.46f,.19f,.25f,.015f);
+            for(int j=0;j<4;j++)Part(iron,-7,1.35f+j*.045f,-122.448f,.14f,.011f,.006f);
+            for(int r=0;r<2;r++)for(int col=0;col<5;col++)
+                Part(col==4?brick:paper,-7.2f+.1f*col,1.01f+r*.079f,-122.26f,.069f,.041f,.029f);
+            for(int j=0;j<3;j++){
+                Part(pine,-8,.42f+j*.19f,-122.49f,.65f,.14f,.06f);
+                Part(pine,-6,.42f+j*.19f,-122.49f,.65f,.14f,.06f);
+            }
+            Part(iron,-7,.89f,-122.49f,3.04f,.04f,.04f);
+            Part(paper,-9,2.4f,-125.84f,4.6f,.68f,.046f);
+            Part(iron,-9,2.4f,-125.80f,4.52f,.61f,.043f);
+            EstateSign("ZWROTÓW NIE PRZYJMUJEMY. NAWET CZASU.",new Vector3(-9,2.4f,-125.75f),.108f,180);
             Room("ŚW. JUDA • PATRON SPRAW BEZNADZIEJNYCH",8,-138,11,14,5,brick);
             foreach(int s in new[]{-1,1}){
                 Part(iron,8+s*2.9f,6.42f,-138,6.65f,.29f,14.7f,-s*26);
@@ -205,13 +236,35 @@ namespace Lobo.UnityRuntime
                     Part(pine,8+s*3,.76f,-133.75f-i*2,2.6f,.45f,.08f);
                     Part(i%2==0?honey:glass,8+s*5.36f,2.8f,-134-i*2,.05f,2.7f,.73f);
                 }
-                Part(glass,8+s*3,2.8f,-130.84f,1,3,.08f);
+                float wx=8+s*3;
+                Part(iron,wx,2.8f,-130.84f,1.36f,3.35f,.08f);
+                for(int row=0;row<7;row++)for(int col=-1;col<=1;col++)
+                    Part((row==4||col==0&&row>=1)?honey:glass,wx+col*.39f,1.52f+row*.43f,-130.78f,.34f,.38f,.05f);
+                Part(stone,wx,1.15f,-130.72f,1.64f,.14f,.4f);
+                for(int k=0;k<4;k++){
+                    Part(iron,8+s*5.31f,2.8f,-134-k*2,.05f,2.72f,.052f);
+                    Part(iron,8+s*5.31f,3.21f,-134-k*2,.05f,.065f,.74f);
+                }
             }
             Part(brick,8,6,-131,2.7f,4.2f,2.5f);
             Part(honey,8,8.85f,-131,.12f,2,.14f);Part(honey,8,9.1f,-131,1.12f,.13f,.14f);
             Part(honey,8,3,-144.8f,.12f,2.6f,.08f);Part(honey,8,3.42f,-144.8f,1.25f,.12f,.08f);
             Wall("Pulpit",8,.5f,-143,.8f,1,.64f,pine);
             Clue("book","Księga dyżurów",8,1.07f,-142.78f,.8f,.14f,.57f,honey);
+            foreach(int s in new[]{-1,1}){
+                Part(paper,8+s*.192f,1.15f,-142.78f,.36f,.023f,.52f,-s*3);
+                for(int line=0;line<6;line++)Part(iron,8+s*.18f,1.166f,-142.98f+line*.069f,.25f,.008f,.009f,-s*3);
+                Part(stone,8+s*2,1.75f,-144.72f,.42f,3.5f,.38f);
+                Part(pine,8+s*2,3.55f,-144.67f,.66f,.15f,.48f);
+                for(int j=0;j<3;j++){
+                    float cx=8+s*(1.08f+j*.22f);
+                    Part(pine,cx,.6f,-144.2f,.17f,1.2f,.17f);
+                    Part(paper,cx,1.3f,-144.2f,.09f,.23f,.09f);
+                    Part(honey,cx,1.47f,-144.2f,.055f,.104f,.047f);
+                }
+            }
+            Part(brick,8,1.17f,-142.72f,.032f,.012f,.63f);
+            Part(pine,8,3.75f,-144.7f,4.88f,.22f,.48f);
             for(int row=0;row<3;row++)foreach(int s in new[]{-1,1}){
                 float x=-10+s*3,z=-133-row*4;
                 Wall("Nagrobek",x,.24f,z,1.65f,.48f,2.5f,stone);
@@ -239,6 +292,13 @@ namespace Lobo.UnityRuntime
             Wall("Półpiętro",-13,.56f,-154.1f,2.4f,1.12f,1.86f,pine);
             Clue("notice","Ogłoszenie zarządcy",-14.8f,2.24f,-154,.09f,.76f,.58f,honey);
             for(int i=0;i<6;i++)Part(iron,-4.75f+i*.39f,1.42f,-148.16f,.34f,.48f,.1f);
+            _parishPad=AdventureTarget("Waga serwisowa","estate-par-pad","Waga serwisowa",new Vector3(-6.5f,.031f,-153),
+                new Vector3(2.42f,.058f,2.42f),iron);
+            foreach(int s in new[]{-1,1}){
+                Part(honey,-6.5f+s*1.14f,.069f,-153,.055f,.012f,2.35f);
+                Part(honey,-6.5f,.069f,-153+s*1.14f,2.35f,.012f,.055f);
+            }
+            EstateSign("WAGA  /  4 ŁAPY",new Vector3(-5.3f,1.9f,-156.79f),.103f,180);
             _parishDoor=Clue("door","Drzwi klatki 7C",-9,1.42f,-148,2.78f,2.84f,.18f,pine);
             _parishDoor.SetActive(!_adventureProgress.parishDoor);
             foreach(int s in new[]{-1,1})Wall("Przepierzenie",-9+s*3.75f,1.95f,-157,4.5f,3.9f,.26f,brick);
@@ -247,6 +307,26 @@ namespace Lobo.UnityRuntime
             Clue("file","Szafka • kopia protokołu",-9,.92f,-162.6f,1.54f,1.84f,.74f,iron);
             Part(honey,-9,1.26f,-162.21f,.54f,.18f,.05f);
             AddAdventureLight(new Vector3(-9,2.55f,-161),glass,1.35f,7);
+            // The same nearest-light budget as the estate. No new shadow maps.
+            foreach(var post in new[]{new Vector3(3,0,-116),new Vector3(-3,0,-129),new Vector3(-8,0,-136),
+                new Vector3(3,0,-146),new Vector3(-6,0,-146),new Vector3(11,0,-160)}){
+                float x=post.x,z=post.z;
+                Part(iron,x,1.71f,z,.09f,3.42f,.09f);
+                Part(iron,x,.32f,z,.23f,.64f,.23f);
+                Part(iron,x,3.46f,z,.74f,.1f,.54f);
+                AddLampGlowCone(_adventureRoot.transform,post+Vector3.up*3.35f,3.4f,3.2f,new Color(1,.73f,.39f));
+            }
+            Part(iron,-10,1.9f,-140,3.25f,.11f,4.45f);
+            Part(stone,-10,2.04f,-140,2.94f,.18f,4.15f);
+            Part(iron,-10,2.22f,-140,2.52f,.18f,3.75f);
+            foreach(int s in new[]{-1,1}){
+                Part(stone,-10+s*1.35f,.2f,-137.95f,.48f,.4f,.42f);
+                Part(iron,-10+s*1.35f,1.62f,-137.95f,.44f,.14f,.38f);
+                Part(honey,-10+s*1.35f,1.43f,-137.79f,.13f,.19f,.14f);
+                Part(iron,-9+s*1.55f,1.6f,-147.82f,.16f,3.2f,.15f);
+            }
+            Part(iron,-10,1.36f,-137.84f,1.45f,.34f,.04f);
+            EstateSign("PAMIĘCI CZASU",new Vector3(-10,1.36f,-137.78f),.055f,180);
             foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
         }
         private void AskForKey(){
@@ -258,6 +338,10 @@ namespace Lobo.UnityRuntime
         private void TickParish(){
             var p=_adventureProgress;
             if(_parishShelf==null||p.finaleStarted)return;
+            if(_parishPad!=null){
+                bool pressed=DogOnPad();
+                _parishPad.transform.localPosition=new Vector3(-6.5f,pressed?.013f:.031f,-153);
+            }
             if(p.parishOpen&&_parishShelf.transform.localPosition.x< -5.9f){
                 var t=_parishShelf.transform;
                 t.localPosition=Vector3.MoveTowards(t.localPosition,new Vector3(-5.9f,1.55f,-157),Time.deltaTime*2);
@@ -270,7 +354,7 @@ namespace Lobo.UnityRuntime
                     _kluskaMotion?.OneShot(p.dogCarrying?"eat":"wag-tail",1);
                     _parishKey.SetActive(p.dogCarrying);
                     SetAdventureStatus(p.dogCarrying?"Ma go! Poczekaj przed kratą.":"Klucz 7C • na breloku „Czas oczekiwania w minutach”.");
-                    SaveAdventureProgress();
+                    UpdateAdventureHud();SaveAdventureProgress();
                 }
                 if(p.dogCarrying)_parishKey.transform.position=dog.position+dog.forward*.43f+Vector3.up*.29f;
             }
@@ -290,6 +374,16 @@ namespace Lobo.UnityRuntime
                 case "estate-par-door":
                     p.parishDoor=true;_parishDoor.SetActive(false);_audio?.PlayStamp();
                     SetAdventureStatus("Na półpiętrze ogłoszenie. Za regałem coś szura.");break;
+                case "estate-par-pad":
+                    if(p.parishOpen){SetAdventureStatus("Koniec zmiany. Wynagrodzenie w parówkach.");return true;}
+                    if(p.dogStay){
+                        LoboAdventureRules.RecallDog(p);SetAdventureStatus("Kluska wraca. Wejdź na środek wagi i poczekaj na nią.");return true;
+                    }
+                    if(!DogOnPad()||p.dogCarrying){SetAdventureStatus("Stań na środku wagi. Gdy Kluska wejdzie na nią, dotknij WAGA ponownie.");return true;}
+                    LoboAdventureRules.RecallDog(p);p.dogStay=true;
+                    var dogPos=_adventureKluska.transform.position;p.waitX=dogPos.x;p.waitY=dogPos.y;p.waitZ=dogPos.z;
+                    _kluskaMotion?.OneShot("wag-tail",.7f);
+                    SetAdventureStatus("Zostań! Kluska trzyma wagę. Podejdź do zamka po drugiej stronie regału.");return true;
                 case "estate-par-notice":
                     OpenEstateDialogue("Spółdzielnia • Gądów","W związku z plagą anonimów uprasza się o podpisywanie donosów. Zarząd, podpis nieczytelny.",
                         new[]{"Jak otworzyć regał?","Kto ukradł czas?","Skarga na psa"},i=>{
@@ -307,6 +401,10 @@ namespace Lobo.UnityRuntime
                 case "estate-par-grate":AskForKey();return true;
                 case "estate-par-lock":
                     if(p.parishOpen||(p.parishEvidence&7)!=7){SetAdventureStatus(LoboAdventureRules.ParishGoal(p));return true;}
+                    if(LoboAdventureRules.BypassWithDog(p,DogOnPad())){
+                        _audio?.PlayStamp();_kluskaMotion?.OneShot("wag-tail",1);
+                        SetAdventureStatus("Zamek puścił! Waga wydrukowała pasek wypłaty. Kluska zarabia więcej ode mnie.");return true;
+                    }
                     OpenEstateDialogue("Zamek 7C","Kasa 19:51. Księga 20:08. Ile minut zabrano Piotrowi?",
                         p.garageProof?new[]{"43 min","17 min","57 min","Przyłóż kalkę Michała"}:new[]{"43 min","17 min","57 min"},i=>{
                             bool ok=LoboAdventureRules.UnlockParish(p,new[]{43,17,57,-1}[i]);
@@ -557,6 +655,7 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Bombel","estate-bombel","Bombel",new Vector3(-10.0f,0,-48.7f),1.79f);
             EstateActorAt("Sasiad","estate-neighbor","Sąsiad z góry",NeighborRoute[0],1.77f);
             EstateActorAt("Michal","estate-michal","Michał",new Vector3(6.6f,0,-63.3f),1.81f);
+            _motherStop=1;_motherWait=Time.unscaledTime+9;
             _neighborStop=1;_neighborWait=Time.unscaledTime+3f;
             BuildTomasz();
             Color wall=new Color(.37f,.37f,.33f),steel=new Color(.19f,.26f,.27f),roof=new Color(.13f,.15f,.16f),wood=new Color(.39f,.27f,.15f);
@@ -650,19 +749,18 @@ namespace Lobo.UnityRuntime
                 _audio?.PlayStamp();SetAdventureStatus("Brama ruszyła. Kluska łapie zapach przy stole.");return true;});
             return true;
         }
-        private void UpdateNeighborhoodCharacters()
-        {
-            if(!_estateActors.TryGetValue("estate-neighbor",out var actor)||actor.root==null||_adventurePlayer==null)return;
-            var t=actor.root.transform;
-            if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.4f||
-                Time.unscaledTime<_neighborWait){actor.motion?.Locomotion("idle");return;}
-            Vector3 delta=NeighborRoute[_neighborStop]-t.localPosition;
-            if(delta.sqrMagnitude<.025f){
-                _neighborStop=(_neighborStop+1)%NeighborRoute.Length;_neighborWait=Time.unscaledTime+3.3f;
-                actor.motion?.Locomotion("idle");return;}
-            t.localPosition=Vector3.MoveTowards(t.localPosition,NeighborRoute[_neighborStop],.95f*Time.unscaledDeltaTime);
-            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Mathf.Clamp01(7f*Time.unscaledDeltaTime));
-            actor.motion?.Locomotion("walk");
+        private static readonly Vector3[] MotherRoute={
+            new Vector3(-13.8f,0,-56.9f),new Vector3(-12.4f,0,-56.9f),new Vector3(-12.4f,0,-59.4f),new Vector3(-13.8f,0,-59.4f)
+        };
+        private static readonly Vector3[] CourierRoute={
+            new Vector3(-14.1f,0,-64.2f),new Vector3(-14.1f,0,-61.5f),new Vector3(-13.4f,0,-61.5f),new Vector3(-13.4f,0,-64.2f)
+        };
+        private int _motherStop;
+        private float _motherWait;
+        private void UpdateNeighborhoodCharacters(){
+            UpdateIkarWalker("estate-neighbor",NeighborRoute,ref _neighborStop,ref _neighborWait,.95f);
+            UpdateIkarWalker("estate-mother",MotherRoute,ref _motherStop,ref _motherWait,.84f);
+            UpdateIkarWalker("estate-courier",CourierRoute,ref _estateCourierStop,ref _estateCourierWait,1.15f);
         }
 
         private bool TryEstateDetailInteraction(string id)
@@ -716,22 +814,6 @@ namespace Lobo.UnityRuntime
 
         private int _estateCourierStop;
         private float _estateCourierWait;
-        private void UpdateEstateCourier()
-        {
-            if(!_estateActors.TryGetValue("estate-courier",out var courier)||courier.root==null||_adventurePlayer==null)return;
-            var t=courier.root.transform;
-            if(Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.6f||_adventureRadioOpen){
-                courier.motion?.Locomotion("idle");return;
-            }
-            if(Time.unscaledTime<_estateCourierWait){courier.motion?.Locomotion("idle");return;}
-            var target=new Vector3(-14.1f,0,_estateCourierStop==0?-64.2f:-61.5f);
-            var delta=target-t.localPosition;
-            if(delta.sqrMagnitude<.03f){_estateCourierStop=1-_estateCourierStop;_estateCourierWait=Time.unscaledTime+2.2f;courier.motion?.Locomotion("idle");return;}
-            t.localPosition=Vector3.MoveTowards(t.localPosition,target,1.15f*Time.unscaledDeltaTime);
-            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Mathf.Clamp01(7f*Time.unscaledDeltaTime));
-            courier.motion?.Locomotion("walk");
-        }
-
         private void UpdateEstateSwing()
         {
             if(_estateSwing!=null)_estateSwing.localRotation=Quaternion.Euler(_motionReduced?0:Mathf.Sin(Time.unscaledTime*1.25f)*7.5f,0,0);
@@ -754,13 +836,13 @@ namespace Lobo.UnityRuntime
                 float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:42;
                 if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=42;
                 _adventureStatusPanel.style.top=landscape?0:missionHeight+5;
-                _adventureStatusPanel.style.maxWidth=landscape?Mathf.Min(300,width*.45f):Mathf.Min(285,width*.80f);
+                _adventureStatusPanel.style.maxWidth=landscape?Mathf.Min(425,width*.51f):Mathf.Min(450,width);
             }
             if(_adventurePromptPanel!=null){
                 float inset=touch&&landscape?stick+9:0;
                 _adventurePromptPanel.style.left=inset;_adventurePromptPanel.style.right=inset;
                 _adventurePromptPanel.style.bottom=touch?(landscape?4f:stick+7):12;
-                if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(280,width-inset*2));
+                if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(360,width-inset*2));
             }
             if(_adventureActionRow!=null){
                 float space=width-(touch&&landscape?(stick+9)*2:0);
