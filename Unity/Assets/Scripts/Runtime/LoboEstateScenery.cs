@@ -125,7 +125,7 @@ namespace Lobo.UnityRuntime
             }
             // Dedicated textured facade materials; preserve the batch draw call count.
             Material WinMaterial(bool lit){
-                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(256,lit,lit?1:0));
+                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(AdventureTextureSize(256),lit,lit?1:0));
                 tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;
                 var mat=new Material(Shader.Find("Standard")){name=lit?"LOBO okno z firaną":"LOBO okno z odbiciem",mainTexture=tex,color=Color.white};
                 mat.SetFloat("_Metallic",lit?0f:.10f);mat.SetFloat("_Glossiness",lit?.14f:.40f);
