@@ -317,6 +317,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 - W połączonym buildzie z #95 ukryto komiksowy napis śpiącego grzyba podczas scenek filmowych, aby nie nachodził na bohaterów. Podczas eksploracji pozostaje dostępny.
 
+- Rzeczywisty przegląd ujawnił zasłonięty promień interakcji paczki przez szafkę. Przesunięto paczkę na wysuniętą półkę odbioru bez kolizji, zostawiając szafkę i drogę Zenka.
+
 ## Finały — numer 217 i powrót z bułkami (26.12)
 - Scena odnalezienia w Urzędzie Rzeczy Zaginionych wyjaśnia wezwanie z garażu, brak telefonu, kolejkę, raport i sens decyzji. Sześć wypowiedzi Asi i Piotra, dwa plany, ujęcie dossier R-60, tablica 216/217 zmieniana przez bramkę i reakcja Kluski. Bez zmiany warunków śledztwa albo zapisów.
 - Powrót do mieszkania: Piotr przynosi torbę, oddaje ją na blat, Asia przypomina o telefonie, na stole pojawia się teczka odpowiednia dla każdego z trzech finałów, Kluska dostaje nagrodę. Pięć ujęć, różne puenty w zależności od wyboru, trzeci finał z zegarem oraz potwierdzeniem zwrotu 60 minut. Oryginalny prolog i zwiastun pozostają bez zmian, wspomnienie w mieszkaniu zachowuje cztery stare wypowiedzi.

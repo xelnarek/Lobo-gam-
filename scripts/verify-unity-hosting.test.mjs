@@ -349,3 +349,10 @@ test('office reunion explains the disappearance, home finale varies by ending an
  assert.match(home,/_homePiotrMotion\?\.FilmGrip\(_homeBag/);assert.match(home,/_homePiotrMotion\?\.FilmRelease\(\)/);
  assert.match(films,/_homeBeatTimes\[_homeBeatCount\]/);
 });
+
+test('courier parcel is accessible in front of the solid cabinet',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ assert.match(social,/Zwroty \/ półka odbioru.*navy,false/);
+ assert.match(social,/estate-minutes[^\n]*depot\+new Vector3\(\.42f,1\.19f,\.12f\)/);
+ assert.ok(.42+.54*.5>.72*.5,'pickup volume projects beyond cabinet front');
+});

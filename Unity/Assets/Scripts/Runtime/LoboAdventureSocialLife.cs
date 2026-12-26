@@ -95,8 +95,12 @@ namespace Lobo.UnityRuntime
                 ParkPart(box.transform,"Szuflada",new Vector3(.51f,-.30f+i*.30f,0),new Vector3(.04f,.27f,.90f),new Color(.27f,.41f,.42f));
                 ParkPart(box.transform,"Mosiężny uchwyt",new Vector3(.56f,-.30f+i*.30f,0),new Vector3(.07f,.04f,.27f),brass);
             }
+            // The cabinet's solid top previously intercepted rays from the avatar at y=.9.
+            // A non-colliding extended pickup ledge puts the parcel's interaction volume
+            // on the open aisle side, ahead of the cabinet face and the courier's route.
+            _adventureCreateBlock("Zwroty / półka odbioru",depot+new Vector3(.23f,1.005f,0),new Vector3(1.12f,.045f,.70f),navy,false);
             if(_adventureProgress.parcelChoice==0){
-                var parcel=AdventureTarget("Przesyłka widmo","estate-minutes","Paczka Zenka • odbiorca nie życzy sobie istnieć",depot+Vector3.up*1.14f,new Vector3(.54f,.32f,.38f),new Color(.61f,.39f,.21f));
+                var parcel=AdventureTarget("Przesyłka widmo","estate-minutes","Paczka Zenka • odbiorca nie życzy sobie istnieć",depot+new Vector3(.42f,1.19f,.12f),new Vector3(.54f,.32f,.38f),new Color(.61f,.39f,.21f));
                 ParkPart(parcel.transform,"Taśma",Vector3.zero,new Vector3(.14f,1.02f,1.02f),brass);
                 ParkPart(parcel.transform,"List przewozowy",new Vector3(.27f,.51f,0),new Vector3(.29f,.035f,.61f),Color.white);
             }
