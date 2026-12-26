@@ -82,3 +82,9 @@ test('ambient Adventure dialogue uses the two-argument recorded-only voice bridg
  assert.match(ambient,/NightVoice\(line,true\);/);
  assert.equal((ambient.match(/NightVoice\(/g)||[]).length,1);
 });
+
+test('all Adventure social speech stays on the recorded-only bridge including mailboxes',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ assert.match(social,/if\(!_settings.subtitlesOnly\)NightVoice\(line,true\);/);
+ assert.doesNotMatch(social,/NightVoice\([^;\n]*,[^;\n]*,[^;\n]*\)/);
+});

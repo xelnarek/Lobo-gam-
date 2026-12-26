@@ -2025,7 +2025,7 @@ namespace Lobo.UnityRuntime
                     "estate-coven"=>"GŁOSUJ","estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>"WAGA","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
-                    "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
+                    "estate-lending"=>"CZYTAJ","estate-letterbox"=>"AWIZO","breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
                     "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"};
                 _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             }

@@ -110,6 +110,10 @@ namespace Lobo.UnityEditor
                 }
             }
             AssetDatabase.SaveAssets();
+            var costume=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/CastDetails.glb");
+            foreach(string part in new[]{"AsiaCowl","PiotrChain","KluskaEyes"})
+                if(costume==null||!costume.GetComponentsInChildren<Transform>(true).Any(t=>t.name==part&&t.GetComponentInChildren<Renderer>(true)!=null))
+                    throw new BuildFailedException("Missing costume geometry: "+part);
             var portraits=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Portraits.glb");
             foreach(string role in new[]{"Michal","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
                 var face=portraits==null?null:portraits.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==role);
