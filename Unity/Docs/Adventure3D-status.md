@@ -329,6 +329,16 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Scena odnalezienia w Urzędzie Rzeczy Zaginionych wyjaśnia wezwanie z garażu, brak telefonu, kolejkę, raport i sens decyzji. Sześć wypowiedzi Asi i Piotra, dwa plany, ujęcie dossier R-60, tablica 216/217 zmieniana przez bramkę i reakcja Kluski. Bez zmiany warunków śledztwa albo zapisów.
 - Powrót do mieszkania: Piotr przynosi torbę, oddaje ją na blat, Asia przypomina o telefonie, na stole pojawia się teczka odpowiednia dla każdego z trzech finałów, Kluska dostaje nagrodę. Pięć ujęć, różne puenty w zależności od wyboru, trzeci finał z zegarem oraz potwierdzeniem zwrotu 60 minut. Oryginalny prolog i zwiastun pozostają bez zmian, wspomnienie w mieszkaniu zachowuje cztery stare wypowiedzi.
 
+
+### 26.12.2026 — Filmowy HD pass dla Adventure 3D (gałąź weryfikacyjna)
+- Menu otrzymuje osobny, jasno nazwany przycisk „FILM WSTĘPNY”. Odtwarza on wyłącznie panoramiczny plik adventure-trailer; po zakończeniu wraca do menu bez naruszania zapisu.
+- Panoramiczny film menu otrzymuje powierzchnię renderowania zależną od profilu: 1280×720 jako minimum, 1600×900 dla High i 1920×1080 dla Ultra na urządzeniach niekompaktowych. Na urządzeniach kompaktowych pozostaje 1280×720.
+- Prolog nowej gry pozostaje nietknięty: adventure-intro-9736b60e03ee.mp4, jego portretowe 720×1280, IntroStory, IntroCaptionTimes, IntroCaptions, audio, przycisk pomijania i przejście EnterAdventure(false) nie są zmieniane. Render target prologu jest tworzony w oddzielnej gałęzi kodu.
+- Wszystkie przerywniki 3D korzystają z jednego profilu filmowego: profilowo ograniczone MSAA/cienie/anizotropia, osobne ustawienie ambientu, fog i światła kluczowego oraz subtelny, odrębny grading dla wnętrz, nocnych plenerów, kina i snu. Wszystkie ustawienia są snapshotowane i przywracane po zakończeniu lub pominięciu.
+- Dodano letterbox 2.0:1, cienkie linie akcentowe, delikatny tint sceny, ciemniejszy panel napisów i większy tekst na desktopie, z osobnym rozmiarem dla urządzeń kompaktowych.
+- Ujęcia przechodzą płynnie między pozycją, obrotem i ogniskową. Ścieżka blendowania wykorzystuje kontrolę SphereCast, aby nie przenosić kamery przez ściany i modele.
+- Izolowane postacie filmowe kierują wzrok na partnera dialogu lub kluczowy rekwizyt. Korekta jest addytywna, wygładzona i nie zastępuje importowanego klipu animacji; po zakończeniu sceny gaze zostaje zwolniony.
+- Zachowano oryginalne rigowane modele, animacje i zasoby scen; nie dodano zewnętrznych usług, paczek render pipeline ani losowych modeli. Wymagany pełny Unity WebGL, Chrome smoke i ogląd zrzutów wszystkich typów ujęć przed scaleniem.
 ## Ikara 15 — piwnica Marka
 - Drugie podwórko, wschodnie skrzydło na wysokości z = -49,8. Wejście obok skrzynek. Podest, 16 stopni na wspólnej pochylni dla Asi i psa, komórki i warsztat 04. Poziom -2,56 m. Wysokość wznowienia wynika z położenia na biegu schodów.
 - Marek (ojciec Asi) szuka nakrętki. Trzy pytania, kamień do kapusty oraz relikt po rozmowie. Pola metMarek15 i cellarRelic w zapisie v1. Wpis jest zapowiedzią przyszłej misji Cthulhu, nie zmienia dowodów głównych.
@@ -345,3 +355,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Dodatkowe głosy śledztwa i mieszkańców (26.12)
 - Audyt statycznych wywołań dialogowych wykazał 98 kandydatów poza filmami; po dodatkowym sprawdzeniu mapy wbudowanych nagrań Resources stwierdzono, że 5 ma już nagrania, więc pominięto je. Z 93 rzeczywistych statycznych braków uzupełniono 21: Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar, Zdzisław oraz trzy pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
 - W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
+
+- Rzeczywisty przegląd WebGL ujawnił zasłonięte pierwsze ujęcie garażu: blend próbował przesunąć kamerę z rozgrywki do odległej dekoracji i zatrzymywał ją na ścianie. Pierwsze ujęcie teraz od razu używa autorskiego kadru; przy przeszkodzie na trasie kolejnego ujęcia następuje cięcie zamiast blokady kamery. Płynne przejścia pozostają dla wolnej trasy. Wymaga ponownego obejrzenia rzeczywistych kadrów w WebGL.

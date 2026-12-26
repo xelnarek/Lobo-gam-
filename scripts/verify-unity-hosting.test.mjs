@@ -340,7 +340,7 @@ test('office reunion explains the disappearance, home finale varies by ending an
  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
  const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),office=runtime('LoboAdventureFinale.cs'),home=runtime('LoboAdventureHome.cs');
  assert.match(shell,/ReunionFilmTimes=\{0,5\.3f,14\.0f,21\.1f,28\.9f,35\.7f,41\.9f\}/);
- assert.match(shell,/Interlude.Reunion\)\{TickReunionFilm\(\);return;/);assert.match(shell,/Interlude.Reunion\)\{FrameReunionFilm\(\);return;/);
+ assert.match(shell,/Interlude.Reunion\)\{TickReunionFilm\(\);return;/);assert.match(shell,/Interlude.Reunion\)\{FrameReunionFilm\(\);BlendInterludeCamera\(\);return;/);
  assert.match(shell,/numer.{0,8}kolejki/i);assert.match(shell,/telefon został w kuchni/i);
  assert.match(films,/case Interlude.Reunion:return ReunionFilmTimes/);assert.match(films,/_finaleDossier.position/);
  assert.match(office,/DressReunionCounter\(\)/);assert.match(office,/217  \/  ZWOLNIONY/);
@@ -355,4 +355,16 @@ test('courier parcel is accessible in front of the solid cabinet',()=>{
  assert.match(social,/Zwroty \/ półka odbioru.*navy,false/);
  assert.match(social,/estate-minutes[^\n]*depot\+new Vector3\(\.42f,1\.19f,\.12f\)/);
  assert.ok(.42+.54*.5>.72*.5,'pickup volume projects beyond cabinet front');
+});
+
+
+test('film camera cuts to separately framed shots rather than stopping at an obstruction',()=>{
+ const films=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureFilmScenes.cs',import.meta.url),'utf8');
+ const blend=films.slice(films.indexOf('private void BlendInterludeCamera'),films.indexOf('private float FilmLens'));
+ assert.match(blend,/bool firstShot=_filmCameraBeat<0/);
+ assert.match(blend,/_filmCameraBlendStart=Time\.unscaledTime-\(firstShot\?duration:0f\)/);
+ assert.match(blend,/Vector3 path=targetPosition-_filmCameraFromPosition/);
+ assert.match(blend,/if\(alpha<1f&&distance>\.12f\)/);
+ assert.match(blend,/if\(obstructed\)\{\s*alpha=1f;\s*_filmCameraBlendStart=Time\.unscaledTime-duration;/);
+ assert.doesNotMatch(blend,/safeDistance|path\.normalized\*safeDistance/);
 });

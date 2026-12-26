@@ -314,6 +314,15 @@ assert.ok(filmRules.includes("TryMarkCharacterFilm")&&filmRules.includes("charac
 assert.ok(filmRuntime.includes("Interlude.GarageFlashback")&&filmRuntime.includes("Interlude.BombelBriefing")&&filmRuntime.includes("Interlude.Cinema"),"Film states must support distinct actual sequences");
 assert.equal((filmEstate.match(/TryStartCharacterFilm\(id\)/g)||[]).length,2,"Michał and Bombel interactions must launch the actual film");
 assert.ok(filmScenes.includes("BuildGarageFilmStage")&&filmScenes.includes("AdventureModelMotion.Attach")&&filmScenes.includes("FrameGarageFilm"),"Garage flashback must use an isolated animated 3D set");
+const filmMotion=read("Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs");
+const filmHome=read("Unity/Assets/Scripts/Runtime/LoboAdventureHome.cs");
+assert.ok(filmRuntime.includes("BeginCinematicPresentation(kind)")&&filmRuntime.includes("AddCinematicChrome(kind)")&&filmRuntime.includes("EndCinematicPresentation()"),"Every cutscene must enter and restore its cinematic presentation preset");
+assert.ok(filmScenes.includes("private void BeginCinematicPresentation")&&filmScenes.includes("private void EndCinematicPresentation")&&filmScenes.includes("QualitySettings.antiAliasing=_filmOldAA"),"Cinematic quality, ambient colour and camera MSAA must restore exactly");
+assert.ok(filmScenes.includes("BlendInterludeCamera()")&&filmRuntime.includes("BlendInterludeCamera();")&&filmScenes.includes("_filmCameraBlendStart"),"All cutscene beats must blend camera position, rotation and lens instead of snapping");
+assert.ok(filmScenes.includes("_filmLetterboxTop")&&filmScenes.includes("_filmLetterboxBottom")&&filmScenes.includes("CinematicGrade(kind)"),"Cutscenes must use letterbox framing and distinct restrained colour grades");
+assert.ok(filmMotion.includes("FilmLookAt(Transform target")&&filmMotion.includes("FilmLookRelease()")&&filmScenes.includes(".FilmLookAt(")&&filmHome.includes(".FilmLookAt("),"Film actors must direct their gaze toward scene partners and props");
+assert.ok(filmMotion.includes("if(_head!=null&&(_reachTarget==null||_filmLookWeight>.002f))")&&filmMotion.includes("if(_reachTarget!=null)ReachForProp();"),"Actor gaze must remain active during prop-grip IK");
+
 assert.ok(filmCinema.includes("StartInterlude(Interlude.Cinema")&&filmScenes.includes("FrameCinemaFilm"),"Projector must enter cinema camera mode");
 assert.ok(filmRuntime.includes("CompleteCharacterFilm")&&filmRuntime.includes("FinishCinemaFilm")&&filmScenes.includes('TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel")'),"Skip and end must return to the correct progression");
 
@@ -327,7 +336,10 @@ const coverVideo=coverIntro.match(/AdventureIntroFile="(adventure-intro-[a-f0-9]
 const trailerVideo=coverIntro.match(/AdventureTrailerFile="(adventure-trailer-[a-f0-9]{12}\.mp4)"/)?.[1];
 assert.equal(coverVideo,"adventure-intro-9736b60e03ee.mp4","Original user prologue must not be replaced");
 assert.equal(trailerVideo,"adventure-trailer-95f958e26739.mp4","New animated film remains the menu trailer");
-assert.ok(existsSync("Unity/Media/"+coverVideo)&&existsSync("Unity/Media/"+trailerVideo)&&coverIntro.includes("string movie=preview?AdventureTrailerFile:AdventureIntroFile")&&coverIntro.includes("new RenderTexture(preview?1280:720,preview?720:1280"),"Two distinct videos and original aspect ratios");
+assert.ok(existsSync("Unity/Media/"+coverVideo)&&existsSync("Unity/Media/"+trailerVideo)&&coverIntro.includes("string movie=preview?AdventureTrailerFile:AdventureIntroFile")&&coverIntro.includes("new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32)"),"Two distinct videos and HD preview surface");
+assert.ok(filmRuntime.includes('CoverButton(actions,"FILM WSTĘPNY",BeginAdventureTrailer)'),"The menu exposes the separate introductory film");
+assert.ok(coverIntro.includes("private void ShowAdventureIntro()=>ShowAdventureIntro(false);")&&coverIntro.includes("private const string IntroStory=")&&coverIntro.includes("private static readonly float[] IntroCaptionTimes=")&&coverIntro.includes("private static readonly string[] IntroCaptions="),"The new-game prologue, story and authored captions remain intact");
+assert.ok(coverIntro.includes('private const string AdventureIntroFile="adventure-intro-9736b60e03ee.mp4";')&&coverIntro.includes("if(preview){")&&coverIntro.includes("new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32)")&&coverIntro.includes("new RenderTexture(720,1280,0,RenderTextureFormat.ARGB32)")&&coverIntro.includes("int previewHeight=previewWidth*9/16;")&&coverIntro.includes("int previewWidth=IsCompactDevice?1280:previewRank>=3?1920:previewRank>=2?1600:1280;"),"Only the landscape menu film uses profile-bounded HD output; the portrait prologue remains untouched at 720x1280");
 assert.ok(coverIntro.includes("IntroCaptions[beat]")&&!filmRuntime.includes("_adventureTrailerCaption"),"No caption-only fake trailer; authored captions are available in silent mode");
 
 const coverBuild=read("Unity/Assets/Editor/LoboBuild.cs");

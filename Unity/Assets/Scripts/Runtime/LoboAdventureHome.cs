@@ -180,6 +180,10 @@ namespace Lobo.UnityRuntime
                 string line=finale?HomeFinaleLine(_adventureProgress.finaleEnding,beat):HomeMemoryLines[beat];
                 _subtitle.text=AdventureCopy(line);NightVoice(line);
                 var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);actor?.OneShot("wave",.9f);
+                Transform focus=beat==2?(finale&&_homeReport!=null?_homeReport:!finale&&_homePhone!=null?_homePhone:asia?_homePiotr:_homeAsia):(asia?_homePiotr:_homeAsia);
+                if(asia){_homeAsiaMotion?.FilmLookAt(focus,.62f);_homePiotrMotion?.FilmLookAt(_homeAsia,.42f);}
+                else{_homePiotrMotion?.FilmLookAt(focus,.62f);_homeAsiaMotion?.FilmLookAt(_homePiotr,.42f);}
+                _homeDogMotion?.FilmLookAt(asia?_homeAsia:_homePiotr,.38f);
                 if(finale&&beat==1)_homePiotrMotion?.FilmRelease();
                 if((finale&&beat>=3)||(!finale&&beat==3))_homeDogMotion?.OneShot("wag-tail",1.6f);
                 if(finale&&beat==2)_audio?.PlayPaperFlip();else _audio?.PlayPin();

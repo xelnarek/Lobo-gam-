@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Lobo.UnityRuntime
@@ -12,6 +13,30 @@ namespace Lobo.UnityRuntime
         private Renderer _garageRadioLamp;
 
         private Transform _benchMotor,_sok,_carbonSlip;
+
+        private bool _filmPresentationActive;
+        private AmbientMode _filmOldAmbientMode;
+        private Color _filmOldAmbient,_filmOldAmbientSky,_filmOldAmbientEquator,_filmOldAmbientGround;
+        private bool _filmOldFog;
+        private FogMode _filmOldFogMode;
+        private Color _filmOldFogColor;
+        private float _filmOldFogDensity;
+        private int _filmOldAA,_filmOldCascades;
+        private ShadowQuality _filmOldShadowQuality;
+        private ShadowResolution _filmOldShadowResolution;
+        private float _filmOldShadowDistance;
+        private AnisotropicFiltering _filmOldAnisotropic;
+        private bool _filmOldCameraAA;
+        private Color _filmOldKeyColor;
+        private Quaternion _filmOldKeyRotation;
+        private float _filmOldKeyIntensity,_filmOldKeyStrength,_filmOldKeyBias,_filmOldKeyNormalBias;
+        private LightShadows _filmOldKeyShadows;
+        private Vector3 _filmCameraFromPosition,_filmCameraLastPosition;
+        private Quaternion _filmCameraFromRotation,_filmCameraLastRotation;
+        private float _filmCameraFromLens,_filmCameraLastLens,_filmCameraBlendStart;
+        private int _filmCameraBeat=-2;
+        private readonly RaycastHit[] _filmCameraHits=new RaycastHit[12];
+        private VisualElement _filmLetterboxTop,_filmLetterboxBottom,_filmColorGrade;
         private static readonly string[] GarageFilmLines={
             "Wymieniam silniczek. Pradziad tym odkurzał, jak jeszcze było co dziedziczyć.",
             "Michał, mam sok. Kaktus. Dwieście mililitrów.",
@@ -90,6 +115,211 @@ namespace Lobo.UnityRuntime
             }
         }
 
+
+        // Cutscenes use a controlled quality/colour preset, but restore the exact
+        // live Adventure settings afterwards. This is intentionally Built-in RP only.
+        private void BeginCinematicPresentation(Interlude kind)
+        {
+            if(_filmPresentationActive)return;
+            _filmPresentationActive=true;
+            _filmOldAmbientMode=RenderSettings.ambientMode;
+            _filmOldAmbient=RenderSettings.ambientLight;
+            _filmOldAmbientSky=RenderSettings.ambientSkyColor;
+            _filmOldAmbientEquator=RenderSettings.ambientEquatorColor;
+            _filmOldAmbientGround=RenderSettings.ambientGroundColor;
+            _filmOldFog=RenderSettings.fog;
+            _filmOldFogMode=RenderSettings.fogMode;
+            _filmOldFogColor=RenderSettings.fogColor;
+            _filmOldFogDensity=RenderSettings.fogDensity;
+            _filmOldAA=QualitySettings.antiAliasing;
+            _filmOldShadowQuality=QualitySettings.shadows;
+            _filmOldShadowResolution=QualitySettings.shadowResolution;
+            _filmOldShadowDistance=QualitySettings.shadowDistance;
+            _filmOldCascades=QualitySettings.shadowCascades;
+            _filmOldAnisotropic=QualitySettings.anisotropicFiltering;
+            if(_office!=null)_filmOldCameraAA=_office.allowMSAA;
+            if(_keyLight!=null){
+                _filmOldKeyColor=_keyLight.color;
+                _filmOldKeyRotation=_keyLight.transform.rotation;
+                _filmOldKeyIntensity=_keyLight.intensity;
+                _filmOldKeyStrength=_keyLight.shadowStrength;
+                _filmOldKeyBias=_keyLight.shadowBias;
+                _filmOldKeyNormalBias=_keyLight.shadowNormalBias;
+                _filmOldKeyShadows=_keyLight.shadows;
+            }
+
+            int rank=ResolutionRank(_estateResolution);
+            bool compact=IsCompactDevice;
+            if(rank>0){
+                QualitySettings.antiAliasing=compact?2:rank>=2?4:Mathf.Max(2,_filmOldAA);
+                QualitySettings.shadows=rank>=2&&!compact?ShadowQuality.All:_filmOldShadowQuality;
+                QualitySettings.shadowResolution=rank>=3&&!compact?ShadowResolution.VeryHigh:rank>=2?ShadowResolution.High:_filmOldShadowResolution;
+                QualitySettings.shadowDistance=Mathf.Max(_filmOldShadowDistance,compact?20f:rank>=2?38f:26f);
+                QualitySettings.shadowCascades=rank>=2&&!compact?2:_filmOldCascades;
+                QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
+                if(_office!=null)_office.allowMSAA=true;
+            }
+
+            bool interior=kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||
+                kind==Interlude.HomeFinale||kind==Interlude.Reunion;
+            bool dream=kind==Interlude.Whistler;
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            if(interior){
+                RenderSettings.ambientSkyColor=new Color(.43f,.50f,.62f);
+                RenderSettings.ambientEquatorColor=new Color(.48f,.415f,.35f);
+                RenderSettings.ambientGroundColor=new Color(.17f,.145f,.12f);
+                RenderSettings.ambientLight=new Color(.40f,.38f,.34f);
+            }else if(dream){
+                RenderSettings.ambientSkyColor=new Color(.42f,.39f,.64f);
+                RenderSettings.ambientEquatorColor=new Color(.34f,.39f,.48f);
+                RenderSettings.ambientGroundColor=new Color(.15f,.12f,.22f);
+                RenderSettings.ambientLight=new Color(.32f,.32f,.46f);
+            }else{
+                RenderSettings.ambientSkyColor=new Color(.39f,.50f,.70f);
+                RenderSettings.ambientEquatorColor=new Color(.36f,.405f,.47f);
+                RenderSettings.ambientGroundColor=new Color(.16f,.18f,.23f);
+                RenderSettings.ambientLight=new Color(.34f,.37f,.44f);
+            }
+            if(RenderSettings.fog){
+                RenderSettings.fogMode=FogMode.Exponential;
+                RenderSettings.fogDensity=Mathf.Min(_filmOldFogDensity,.0092f);
+                RenderSettings.fogColor=interior?new Color(.16f,.18f,.22f):new Color(.115f,.16f,.24f);
+            }
+            if(_keyLight!=null){
+                Color key=interior?new Color(1f,.83f,.68f):dream?new Color(.79f,.70f,1f):new Color(.76f,.85f,1f);
+                _keyLight.color=Color.Lerp(_filmOldKeyColor,key,.42f);
+                _keyLight.intensity=Mathf.Clamp(_filmOldKeyIntensity*1.07f,.82f,1.24f);
+                _keyLight.shadowStrength=rank>=2?.74f:_filmOldKeyStrength;
+                _keyLight.shadowNormalBias=Mathf.Min(_filmOldKeyNormalBias,.14f);
+                if(rank>0)_keyLight.shadows=rank>=2&&!compact?LightShadows.Soft:_filmOldKeyShadows;
+            }
+        }
+
+        private void EndCinematicPresentation()
+        {
+            if(!_filmPresentationActive)return;
+            _filmPresentationActive=false;
+            RenderSettings.ambientMode=_filmOldAmbientMode;
+            RenderSettings.ambientLight=_filmOldAmbient;
+            RenderSettings.ambientSkyColor=_filmOldAmbientSky;
+            RenderSettings.ambientEquatorColor=_filmOldAmbientEquator;
+            RenderSettings.ambientGroundColor=_filmOldAmbientGround;
+            RenderSettings.fog=_filmOldFog;
+            RenderSettings.fogMode=_filmOldFogMode;
+            RenderSettings.fogColor=_filmOldFogColor;
+            RenderSettings.fogDensity=_filmOldFogDensity;
+            QualitySettings.antiAliasing=_filmOldAA;
+            QualitySettings.shadows=_filmOldShadowQuality;
+            QualitySettings.shadowResolution=_filmOldShadowResolution;
+            QualitySettings.shadowDistance=_filmOldShadowDistance;
+            QualitySettings.shadowCascades=_filmOldCascades;
+            QualitySettings.anisotropicFiltering=_filmOldAnisotropic;
+            if(_office!=null)_office.allowMSAA=_filmOldCameraAA;
+            if(_keyLight!=null){
+                _keyLight.color=_filmOldKeyColor;
+                _keyLight.transform.rotation=_filmOldKeyRotation;
+                _keyLight.intensity=_filmOldKeyIntensity;
+                _keyLight.shadowStrength=_filmOldKeyStrength;
+                _keyLight.shadowBias=_filmOldKeyBias;
+                _keyLight.shadowNormalBias=_filmOldKeyNormalBias;
+                _keyLight.shadows=_filmOldKeyShadows;
+            }
+        }
+
+        private Color CinematicGrade(Interlude kind)
+        {
+            if(kind==Interlude.Whistler)return new Color(.22f,.13f,.34f,.055f);
+            if(kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||kind==Interlude.HomeFinale)
+                return new Color(.34f,.20f,.105f,.040f);
+            if(kind==Interlude.Cinema)return new Color(.12f,.20f,.38f,.050f);
+            if(kind==Interlude.Reunion)return new Color(.20f,.22f,.24f,.035f);
+            return new Color(.10f,.17f,.28f,.040f);
+        }
+
+        private void AddCinematicChrome(Interlude kind)
+        {
+            if(_wash==null)return;
+            _wash.style.position=Position.Relative;
+            _wash.style.overflow=Overflow.Hidden;
+            _filmColorGrade=new VisualElement{pickingMode=PickingMode.Ignore};
+            _filmColorGrade.style.position=Position.Absolute;
+            _filmColorGrade.style.left=_filmColorGrade.style.right=0;
+            _filmColorGrade.style.top=_filmColorGrade.style.bottom=0;
+            _filmColorGrade.style.backgroundColor=CinematicGrade(kind);
+            _wash.Add(_filmColorGrade);
+
+            float bar=IsCompactDevice?5.8f:5.2f;
+            _filmLetterboxTop=new VisualElement{pickingMode=PickingMode.Ignore};
+            _filmLetterboxTop.style.position=Position.Absolute;
+            _filmLetterboxTop.style.left=_filmLetterboxTop.style.right=0;
+            _filmLetterboxTop.style.top=0;
+            _filmLetterboxTop.style.height=Length.Percent(bar);
+            _filmLetterboxTop.style.backgroundColor=new Color(.006f,.010f,.018f,.94f);
+            _filmLetterboxTop.style.borderBottomWidth=1;
+            _filmLetterboxTop.style.borderBottomColor=new Color(.66f,.43f,.22f,.58f);
+            _wash.Add(_filmLetterboxTop);
+
+            _filmLetterboxBottom=new VisualElement{pickingMode=PickingMode.Ignore};
+            _filmLetterboxBottom.style.position=Position.Absolute;
+            _filmLetterboxBottom.style.left=_filmLetterboxBottom.style.right=0;
+            _filmLetterboxBottom.style.bottom=0;
+            _filmLetterboxBottom.style.height=Length.Percent(bar);
+            _filmLetterboxBottom.style.backgroundColor=new Color(.006f,.010f,.018f,.94f);
+            _filmLetterboxBottom.style.borderTopWidth=1;
+            _filmLetterboxBottom.style.borderTopColor=new Color(.66f,.43f,.22f,.58f);
+            _wash.Add(_filmLetterboxBottom);
+        }
+
+        // Every story beat is a deliberate camera cut. Blend from the last rendered
+        // camera pose so dialogue never snaps between two independently composed shots.
+        private void BlendInterludeCamera()
+        {
+            if(_office==null)return;
+            int beat=Mathf.Max(0,_spoken);
+            Vector3 targetPosition=_office.transform.position;
+            Quaternion targetRotation=_office.transform.rotation;
+            float targetLens=_office.fieldOfView;
+            float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
+            if(beat!=_filmCameraBeat){
+                // First shot may be in an entirely separate film set. Cut to the authored
+                // pose instead of interpolating the gameplay camera through the estate.
+                bool firstShot=_filmCameraBeat<0;
+                _filmCameraFromPosition=_filmCameraLastPosition;
+                _filmCameraFromRotation=_filmCameraLastRotation;
+                _filmCameraFromLens=_filmCameraLastLens;
+                _filmCameraBlendStart=Time.unscaledTime-(firstShot?duration:0f);
+                _filmCameraBeat=beat;
+            }
+            float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_filmCameraBlendStart)/duration));
+            Vector3 path=targetPosition-_filmCameraFromPosition;
+            float distance=path.magnitude;
+            if(alpha<1f&&distance>.12f){
+                // Test the whole route, not only the current interpolation step. If it
+                // crosses solid scenery, cut to the independently framed destination;
+                // never park the lens against a wall for the entire dialogue beat.
+                int hits=Physics.SphereCastNonAlloc(_filmCameraFromPosition,.12f,path.normalized,_filmCameraHits,
+                    distance,~0,QueryTriggerInteraction.Ignore);
+                bool obstructed=hits>=_filmCameraHits.Length;
+                for(int i=0;i<hits&&!obstructed;i++){
+                    var collider=_filmCameraHits[i].collider;
+                    if(collider==null)continue;
+                    if(_adventurePlayer!=null&&collider.transform.IsChildOf(_adventurePlayer.transform))continue;
+                    if(_subject!=null&&collider.transform.IsChildOf(_subject))continue;
+                    obstructed=true;
+                }
+                if(obstructed){
+                    alpha=1f;
+                    _filmCameraBlendStart=Time.unscaledTime-duration;
+                }
+            }
+            _office.transform.SetPositionAndRotation(Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha),
+                Quaternion.Slerp(_filmCameraFromRotation,targetRotation,alpha));
+            _office.fieldOfView=Mathf.Lerp(_filmCameraFromLens,targetLens,alpha);
+            _filmCameraLastPosition=_office.transform.position;
+            _filmCameraLastRotation=_office.transform.rotation;
+            _filmCameraLastLens=_office.fieldOfView;
+        }
+
         private float FilmLens(float vertical,float minimumHorizontal)
         {
             float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
@@ -108,8 +338,16 @@ namespace Lobo.UnityRuntime
                 _speaker.text=asia?"JOANNA":"PIOTR";
                 _subtitle.text=AdventureCopy(Reunion[beat]);NightVoice(Reunion[beat]);
                 float duration=(ReunionFilmTimes[beat+1]-ReunionFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
-                if(asia){_joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);}
-                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);}
+                Transform focus=beat==4&&_adventureKluska!=null?_adventureKluska.transform:_subject;
+                if(asia){
+                    _joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);
+                    _joannaMotion?.FilmLookAt(focus,.62f);
+                }
+                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){
+                    piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);
+                    piotr.motion?.FilmLookAt(_adventurePlayer.transform,.60f);
+                }
+                _kluskaMotion?.FilmLookAt(asia?_subject:_adventurePlayer.transform,.36f);
                 if(beat==2||beat==4)_kluskaMotion?.OneShot("wag-tail",1.4f);
                 if(beat==3)_audio?.PlayPaperFlip();
             }
@@ -270,6 +508,8 @@ namespace Lobo.UnityRuntime
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text=GarageSpeakers[beat];
                 _subtitle.text=AdventureCopy(GarageFilmLines[beat]);NightVoice(GarageFilmLines[beat]);
+                _garageMichalMotion?.FilmLookAt(beat==5?_garageFilmRadio:beat>=4?_carbonSlip:_benchMotor,.62f);
+                _garagePiotrMotion?.FilmLookAt(_garageFilmMichal,.54f);
                 var motion=beat==5?null:GarageSpeakers[beat]=="PIOTR"?_garagePiotrMotion:_garageMichalMotion;
                 motion?.SpeakFor((GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
                 if(beat==4){

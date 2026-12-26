@@ -46,7 +46,7 @@ test('Adventure: previews remain manually readable when Polish audio is disabled
   const entry=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
   const journal=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs',import.meta.url),'utf8');
   const intro=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureIntro.cs',import.meta.url),'utf8');
-  assert.match(entry,/CoverButton\(actions,"ZWIASTUN",BeginAdventureTrailer\)/);
+  assert.match(entry,/CoverButton\(actions,"FILM WSTĘPNY",BeginAdventureTrailer\)/);
   assert.match(entry,/ShowAdventureIntro\(true\)/);
   assert.match(intro,/v\.SetDirectAudioMute\(0,mute\)/);
   assert.match(intro,/IntroCaptions\[beat\]/);
