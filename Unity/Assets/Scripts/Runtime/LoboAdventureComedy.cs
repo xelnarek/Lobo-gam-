@@ -105,8 +105,7 @@ namespace Lobo.UnityRuntime
                 };
                 OpenEstateDialogue(CovenNames[witness]+" / Sabat Gądowski",line,new[]{"Zapisz zeznanie","A jak tu z parkowaniem?"},choice=>{
                     if(choice==0){
-                        p.covenClues|=1<<witness;
-                        SetAdventureStatus(p.covenClues==7?"Trzy zeznania. Przy kotle wskaż, kto przewiózł paragon.":"Zapisane w tropach. Porozmawiaj z pozostałymi członkiniami rady.");
+                        SetAdventureStatus(LoboAdventureRules.RecordCovenWitness(p,witness));
                     }else SetAdventureStatus(witness==0?"Jedna miotła na lokal. Drugą muszę trzymać na balkonie.":witness==1?"Straż założyła blokadę na brzozę. Przeszłam na grabie.":"Nie parkuję. Od trzech lat krążę nad Legnicką.");
                     return true;
                 });return true;

@@ -54,3 +54,36 @@ test('late packed voice does not play after cancellation',async()=>{
  const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));f.window.loboSpeakPolish(Object.keys(pack)[0],1,1,false);f.window.loboSpeakPolish('',1,1,false);
  resolvePack({ok:true,json:async()=>pack});await new Promise(r=>setImmediate(r));assert.equal(f.played.length,0);assert.equal(f.spoken.length,0);
 });
+
+// Witness dialogue choices cannot drift from the content-addressed recordings.
+test('Sabat witnesses have distinct voices and all progress replies have recorded audio',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ const comedy=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureComedy.cs',import.meta.url),'utf8');
+ assert.match(comedy,/SetAdventureStatus\(LoboAdventureRules\.RecordCovenWitness\(p,witness\)\)/);
+ const method=rules.match(/public static string RecordCovenWitness\([^]*?\n        public static bool JudgeCoven/)[0];
+ const variants=Array.from(method.matchAll(/"([^"\n]+)"/g),m=>m[1]);
+ assert.equal(variants.length,6);assert.equal(new Set(variants).size,6);
+ const styles={Wanda:'fancy',Bronka:'crisp',Lidka:'delicate'};
+ for(const [speaker,voice] of Object.entries(styles)){
+  const lines=credits.clips.filter(c=>c.speaker===speaker);assert.equal(lines.length,4);
+  assert.ok(lines.every(c=>c.voice===voice&& (method.includes(c.line)||comedy.includes(c.line))));
+  assert.equal(lines.filter(c=>variants.includes(c.line)).length,2);
+ }
+ const judge=credits.clips.filter(c=>c.speaker==='Sabat — moderator');assert.equal(judge.length,3);
+ assert.ok(judge.every(c=>c.voice==='clear'&&(rules.includes(c.line)||comedy.includes(c.line))));
+});
+
+test('ambient life rotates the actual resolved lines and preserves speaker pairing',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ assert.match(social,/LocalExchange\(ResidentPairs\[i,0\],ResidentPairs\[i,1\],ref first,ref reply\)/);
+ assert.match(social,/!CanSpeakAmbient\(first,now\)\|\|!CanSpeakAmbient\(reply,now\)/);
+ assert.match(social,/CanSpeakAmbient\(aside,now\)/);
+ assert.match(social,/_ambientLastPlayed\.Clear\(\)/);
+ assert.match(social,/if\(p\.metPiotr\).*?\n/s);
+ const added=credits.clips.filter(c=>['Asia','estate-halina','estate-watch'].includes(c.speaker)&&social.includes(c.line));
+ assert.equal(added.filter(c=>c.speaker==='Asia'&&c.voice==='clear').length,4);
+ assert.ok(added.some(c=>c.speaker==='estate-halina'&&c.voice==='delicate'&&c.line.includes('fryzjerem')));
+ assert.ok(added.some(c=>c.speaker==='estate-watch'&&c.voice==='deep'&&c.line.includes('Na wodę')));
+});

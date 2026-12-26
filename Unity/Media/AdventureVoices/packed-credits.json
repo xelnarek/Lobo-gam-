@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-87323daf27f1.json",
+  "pack": "adventure-voice-pack-587bf3924447.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -211,6 +211,153 @@
       "line": "Powrót do przeszłości. Wystarczy wejść do windy i nacisnąć guzik z napisem „remont 1994”.",
       "sha256": "ea8dc28446b884acfac3b3b55a4236d44d169fb0220f0d6163e15c891ba91cb3",
       "duration": 6.384
+    },
+    {
+      "speaker": "Wanda",
+      "voice": "fancy",
+      "line": "Wróżę z fusów po zebraniu wspólnoty. Miotła z paragonem odleciała po mnie.",
+      "sha256": "466bcd88119a266db37d498950c8c9794901f493e9d119ac0d839e193685387d",
+      "duration": 5.088
+    },
+    {
+      "speaker": "Bronka",
+      "voice": "crisp",
+      "line": "Ja lecę ostatnia. Gaszę znicze, zamykam bramę i nastawiam budzik nieboszczykom na kontrolę obecności.",
+      "sha256": "4647abe9547949c33dc76f48e0dc508c92911af9b47f14782086841bf50356ed",
+      "duration": 6.576
+    },
+    {
+      "speaker": "Lidka",
+      "voice": "delicate",
+      "line": "Paragon Piotra leciał przed Bronką. Na Gądowie nawet papier ma pierwszeństwo przed lokatorem.",
+      "sha256": "0a0205b17a38949ed4d9d4a499ded2f093bf52a3f0b10d11e507c5472ae98433",
+      "duration": 6.192
+    },
+    {
+      "speaker": "Wanda",
+      "voice": "fancy",
+      "line": "Jedna miotła na lokal. Drugą muszę trzymać na balkonie.",
+      "sha256": "09b16b534f061aadc80dfb6dcac4e4431e1bad4749bfcd4756b8b0e505703227",
+      "duration": 3.744
+    },
+    {
+      "speaker": "Bronka",
+      "voice": "crisp",
+      "line": "Straż założyła blokadę na brzozę. Przeszłam na grabie.",
+      "sha256": "643dab27bf96be1518807aac3a32aad801c74220d79f032003ffad7dbb780288",
+      "duration": 3.432
+    },
+    {
+      "speaker": "Lidka",
+      "voice": "delicate",
+      "line": "Nie parkuję. Od trzech lat krążę nad Legnicką.",
+      "sha256": "3d455023ffd9e3eebd14bed98d4694d7c72ed01ffd1555359ecae14ceaffd902",
+      "duration": 3.24
+    },
+    {
+      "speaker": "Wanda",
+      "voice": "fancy",
+      "line": "Moje zeznanie masz w dzienniku. Popytaj pozostałe, zanim z fusów wyjdzie prognoza pogody.",
+      "sha256": "a4767c1f214299c28bf9256b54f9eba56ab8c20efed12b5145e2d2596f723e2f",
+      "duration": 5.688
+    },
+    {
+      "speaker": "Bronka",
+      "voice": "crisp",
+      "line": "Moje zeznanie zapisane. Poszukaj brakujących świadków. Nawet zmarli nie uciekają tak od odpowiedzi.",
+      "sha256": "9b93a82d0500cb54f3363fb646b26e531f9fd32436b5d986f1c50bb124b4399d",
+      "duration": 6.288
+    },
+    {
+      "speaker": "Lidka",
+      "voice": "delicate",
+      "line": "Mnie już masz w notatkach. Szukaj reszty, bo paragon drugi raz nie poleci.",
+      "sha256": "1a30be101e4bfed57566e36870c636404d58c20cfe0c75be43a3a448316c753e",
+      "duration": 4.68
+    },
+    {
+      "speaker": "Wanda",
+      "voice": "fancy",
+      "line": "Trzy zeznania są. Wskaż winowajczynię przy kotle, zanim fusy wystygną i zaczną przepowiadać podwyżki.",
+      "sha256": "5a306adb0c2d7a5d472e3e6fc1bd1946925d809f921595fd8f3bf8b3b762e0c2",
+      "duration": 6.912
+    },
+    {
+      "speaker": "Bronka",
+      "voice": "crisp",
+      "line": "Masz komplet. Wskaż przy kotle, która wiozła paragon. Jak się pomylisz, zostaniesz na nocnej zmianie z nieboszczykami.",
+      "sha256": "3073dcf125839e4223ea045e6fbdaa769f73134c8a738249cfaee69267121ae3",
+      "duration": 7.104
+    },
+    {
+      "speaker": "Lidka",
+      "voice": "delicate",
+      "line": "Masz wszystkie zeznania. Przy kotle wskaż, kto woził paragon, zanim doliczą opłatę za bagaż.",
+      "sha256": "02c938a04d98be5f94ecf291a4120e5118b2111ede30f6698cc70a872f2ef9bc",
+      "duration": 6.144
+    },
+    {
+      "speaker": "Sabat — moderator",
+      "voice": "clear",
+      "line": "Paragon leciał po Wandzie i przed Bronką. Każda leciała raz. Która miała paragon?",
+      "sha256": "069b7907d189ec06cd60187e98a36e76520a7063e76bf7c998047603baf31341",
+      "duration": 5.4
+    },
+    {
+      "speaker": "Sabat — moderator",
+      "voice": "clear",
+      "line": "Lidka oddaje kopię paragonu. Na odwrocie Piotr zapisał: 17 minut dla dozorcy. Kod do 7C!",
+      "sha256": "4ea70b75f9bd42d335df129083cd2c08a67da2f678cad55cf0a209f2c36ee5ea",
+      "duration": 6.096
+    },
+    {
+      "speaker": "Sabat — moderator",
+      "voice": "clear",
+      "line": "Pomyłka. Rada anuluje twój głos i mianuje cię protokolantką do końca wieczności.",
+      "sha256": "0a922fb53955709b8a6588abb81c286714aa4835b8b9c8f9949ce36058c6d171",
+      "duration": 5.496
+    },
+    {
+      "speaker": "Asia",
+      "voice": "clear",
+      "line": "Kluska, gdybym tyle chodziła po zakupy, ile chodzę po Piotra, mielibyśmy spiżarnię w piwnicy.",
+      "sha256": "c0191e0917a7538d03d6c9f5c2fa383a83cf7f343a157a3d76de5b8ed5c13e77",
+      "duration": 5.88
+    },
+    {
+      "speaker": "Asia",
+      "voice": "clear",
+      "line": "Na Bulwarze Ikara każdy zna skrót. Dlatego wszyscy spotykają się z powrotem pod klatką.",
+      "sha256": "896c52b79cf44f94d0fb0aa21fc1c9a34f88395ea64be65cb7fc0f7a1c974158",
+      "duration": 5.856
+    },
+    {
+      "speaker": "Asia",
+      "voice": "clear",
+      "line": "Piotr ma GPS w telefonie. Szkoda, że zakupy robi na trybie samolotowym.",
+      "sha256": "da13d53ae4dc7145e24670647209e947acc7afb5d88f7f35785bf05726342cc3",
+      "duration": 4.44
+    },
+    {
+      "speaker": "Asia",
+      "voice": "clear",
+      "line": "Piotr odnaleziony. Kluska, teraz tropimy ten legendarny chleb. Podobno był po niego.",
+      "sha256": "88b2242c571907dfc8bf111b098c915d7c3097f73e82f583bfa4046dede9a1e0",
+      "duration": 5.112
+    },
+    {
+      "speaker": "estate-halina",
+      "voice": "delicate",
+      "line": "Wiesiu, podobno pod fryzjerem na Ikarze ktoś biegał z pistoletem.",
+      "sha256": "3c7207881b175c387845b58daacd03445e3348234a1ab038003f18564f7cbadc",
+      "duration": 4.224
+    },
+    {
+      "speaker": "estate-watch",
+      "voice": "deep",
+      "line": "Na wodę, Halino. Fryzjer pryskał włosy, a pani już nadawała komunikat z oblężenia.",
+      "sha256": "b38daae130a33ef6d4ffa1162b7be5c5830b3af37bef641abb4f8781db29bc6d",
+      "duration": 5.616
     }
   ]
 }
