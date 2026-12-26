@@ -108,6 +108,7 @@ namespace Lobo.UnityRuntime
         // A legacy save with the figurine already collected begins at the stone.
         public bool tideInscription;
         public int tideValves,tideEnding;
+        public int tramBellStage;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -368,6 +369,31 @@ namespace Lobo.UnityRuntime
         public const string BreadWatchLine="Kolejka numer dwieście siedemnaście. System działa, tylko człowieka nie ma. Proszę nie zadawać trudnych pytań.";
         public const string FieldMenuLine="W Polsce po bułki wychodzi się na chwilę, wraca się po dwóch godzinach, a GPS mówi, że człowiek dojechał. Piotr zniknął. Joanna rusza z Kluską. Morał? Nie ufaj słowu „zaraz”, zwłaszcza gdy mówi je człowiek z siatką na zakupy.";
         public const string FieldMoralLine="W narodzie, w którym każdy zna się na wszystkim, najwięcej pracy ma ten, kto naprawdę sprawdza fakty. Kluska nie czyta komentarzy. Węszy. I jako jedyna nie twierdzi, że jej szwagier zrobiłby to taniej.";
+        public static (int slot,float pitch,float rate) DialogueVoice(string speaker)
+        {
+            if(string.IsNullOrEmpty(speaker))return (0,1f,1f);
+            int split=speaker.IndexOf(" /",StringComparison.Ordinal);
+            string name=split<0?speaker:speaker.Substring(0,split);
+            return name switch {
+                "Bombel" => (1,.83f,.93f),
+                "Michał" => (3,.96f,1.07f),
+                "Pani Halina" or "Halina" => (2,1.08f,.94f),
+                "Pan Marek • tata Asi" or "Marek i głos z rur" => (1,.78f,.87f),
+                "Ada" => (0,1.13f,1.08f),
+                "Irena" => (2,.98f,.90f),
+                "Mirek" => (1,1.04f,1.08f),
+                "Zenek" or "Kurier Zenek" or "Zenek • reklamacje" => (3,1.02f,1.12f),
+                "Pani Bułeczka" => (2,1.14f,1.06f),
+                "Sąsiad z góry" => (3,1.12f,.96f),
+                "Pan Wiesiek, dozorca" => (1,.89f,1.02f),
+                "Piotr" => (3,.92f,.98f),
+                "Teściowa Joanny" => (0,.94f,1.06f),
+                "Tomasz C." => (1,.88f,1.09f),
+                "Domofon • mieszkanie poniżej zera" => (1,.66f,.81f),
+                _ => (0,1f,1f)
+            };
+        }
+
         public static string AdventureNarrationResource(string line)=>line switch {
             FieldMenuLine=>"Narration/Adventure/field_menu",
             FieldMoralLine=>"Narration/Adventure/field_moral",
@@ -713,8 +739,15 @@ namespace Lobo.UnityRuntime
             if((p.extraDwarvesMask&DwarfZaginionek)!=0)n++;
             return n;
         }
+        public static bool AdvanceBell(LoboAdventureProgress p,int step)
+        {
+            if(p==null||p.finaleStarted||step<1||step>3||p.tramBellStage!=step-1)return false;
+            p.tramBellStage=step;
+            return true;
+        }
+
         private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
-            ("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
+            ("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
             ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
             ("Tomasz",p=>p.tomaszQuestDone),("Bułka",p=>p.breadLeadStage==3),
             ("Grażyna",p=>p.grazynaDone),("Zdzisław",p=>p.zdzislawDone),
@@ -959,6 +992,9 @@ namespace Lobo.UnityRuntime
             if((progress.finaleClues&FinaleRule)!=0)entries.Add("Instrukcja urzędu: formularz R-60 dotyczy odzyskania jednej godziny.");
             if((progress.finaleClues&FinaleScent)!=0)entries.Add("Kluska rozpoznała szalik Piotra. Właściciel czeka za bramką poczekalni.");
             if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
+            if(progress.tramBellStage==1)entries.Add("Ostatni kurs • Ada słyszała tramwaj w parku. Zapytaj Mirka ze słuchawkami, co nagrał na spacerze.");
+            if(progress.tramBellStage==2)entries.Add("Ostatni kurs • Dwa dzwonki i szczeknięcie. Poproś Irenę w parku, żeby rozpoznała sygnał.");
+            if(progress.tramBellStage==3)entries.Add("Ostatni kurs • Piotr przykręcił dzwonek do balkonika pana Jurka. Przy wschodniej alejce od strony garaży wypadł kluczyk do zegara.");
             if(progress.jarStage==1)entries.Add("Cisza w słoiku. Oddaj ją do skrzynki pod numerem 7C w piwnicy, obok wejścia.");
             if(progress.jarStage==2)entries.Add("Cisza doręczona. Mieszkańcy 7C po raz pierwszy usłyszeli własne myśli.");
             if(progress.parcelChoice==1)entries.Add("Paczka Zenka oddana lokatorom. Do zwrotu potrzebny jest sprawny zegar w garażu. Kluczyka szukaj na wschodniej alejce parku.");

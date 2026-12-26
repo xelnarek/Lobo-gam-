@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ostatni kurs i rozmowy
+
+- Ada, Mirek i Irena prowadzą śledztwo w parku. Postęp jest zapisywany jako tramBellStage, domyślnie 0. To szesnaste zadanie poboczne.
+- Wybór odpowiedzi można cofnąć przed zatwierdzeniem. Dopiero zatwierdzenie wywołuje skutki. Test przeglądarkowy sprawdza anulowanie i zapis tropu Haliny.
+- Siedem zestawów dodatków na istniejących szkieletach. Profile tempa i barwy polskiej syntezy zależą od głosów urządzenia. Pierwszeństwo mają nagrania.
+
 ## Dziennik i rozmowy
 
 - Wspólne liczniki menu i torby dla wszystkich 15 zadań oraz sekretów. Zakładka Postęp pokazuje ukończone wątki bez zdradzania pozostałych.

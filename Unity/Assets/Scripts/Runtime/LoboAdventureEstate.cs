@@ -90,6 +90,7 @@ namespace Lobo.UnityRuntime
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
             _estateActors[id]=new EstateActor{walkSlot=_estateActors.Count,root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
             ApplyResidentWardrobe(go,id);
+            _estateActors[id].motion?.DressResident(id);
             if(civilianVariant)ApplyCivilianWardrobe(go,id);
         }
 
@@ -790,28 +791,62 @@ namespace Lobo.UnityRuntime
             var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
-            NightVoice(line,recordedOnly);
+            NightVoice(line,recordedOnly,speaker);
             var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
             reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
-            var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;
+            var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;_adventureDialogUndo=null;
+            // Stage the line first. Callbacks can consume clues, open doors or start
+            // a film and must never run until the player commits to the answer.
+            var review=new VisualElement();
+            review.style.flexDirection=FlexDirection.Row;review.style.flexShrink=0;
+            review.style.display=DisplayStyle.None;panel.Add(review);
+            int pending=-1;
+            var confirm=FieldMenuButton(review,"ZATWIERDŹ",Commit,true);
+            var undo=FieldMenuButton(review,"COFNIJ",()=>Review(-1));
+            confirm.style.flexGrow=undo.style.flexGrow=1;
+            confirm.style.flexBasis=undo.style.flexBasis=0;
+            confirm.style.marginRight=5;
+            confirm.style.fontSize=undo.style.fontSize=12;
+            void Review(int index){
+                pending=index;
+                review.style.display=index<0?DisplayStyle.None:DisplayStyle.Flex;
+                for(int j=0;j<choiceButtons.Count;j++){
+                    var option=choiceButtons[j];
+                    option.style.display=index<0||j==index?DisplayStyle.Flex:DisplayStyle.None;
+                    SetFieldButtonFace(option,j==index);
+                }
+                _adventureDialogUndo=index<0?null:undo;
+                _adventureDialogChoice=index<0?choiceButtons[0]:confirm;
+                if(index>=0)content.schedule.Execute(()=>{
+                    if(pending==index&&content.panel!=null)content.ScrollTo(choiceButtons[index]);
+                });
+            }
+            void Commit(){
+                if(pending<0||panel!=_adventureModal)return;
+                int choice=pending;
+                Review(-1);
+                int before=_adventureProgress.estateClues;
+                if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
+                    witness.motion?.OneShot("wave",.75f);
+                _lastAdventureLine="";
+                bool finished=react(choice);
+                string response=_lastAdventureLine;
+                if(!string.IsNullOrEmpty(response)){
+                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly,speaker);
+                    if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
+                        actor.motion?.SpeakFor(Mathf.Clamp(response.Length*.06f,1.4f,7));
+                    content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
+                }
+                if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
+                UpdateAdventureHud();SaveAdventureProgress();
+                foreach(var other in choiceButtons)SetFieldButtonFace(other,other==choiceButtons[choice]);
+                if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
+            }
             for(int i=0;i<choices.Length;i++)
             {
                 int choice=i;var button=FieldMenuButton(content,(i+1)+".  "+AdventureCopy(choices[i]),()=>{
-                    int before=_adventureProgress.estateClues;
-                    if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
-                        witness.motion?.OneShot("wave",.75f);
-                    _lastAdventureLine="";
-                    bool finished=react(choice);
-                    string response=_lastAdventureLine;
-                    if(!string.IsNullOrEmpty(response)){
-                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
-                        content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
-                    }
-                    if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
-                    UpdateAdventureHud();SaveAdventureProgress();
-                    foreach(var other in choiceButtons)SetFieldButtonFace(other,other==choiceButtons[choice]);
-                    if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
+                    Review(pending==choice?-1:choice);
                 });
                 button.style.whiteSpace=WhiteSpace.Normal;button.style.flexShrink=0;button.style.minHeight=44;button.style.height=StyleKeyword.Auto;button.style.fontSize=13+_captionBoost;
                 button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;

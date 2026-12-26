@@ -903,6 +903,10 @@ Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==5 && LoboAdventureRule
 lateQuests.tideEnding=1;lateQuests.parcelChoice=1;lateQuests.letterStage=2;
 lateQuests.ikarSolved=lateQuests.depositQuestDone=lateQuests.holidayLightsFixed=lateQuests.parkGoblinRevealed=true;
 lateQuests.tomaszQuestDone=lateQuests.grazynaDone=lateQuests.zdzislawDone=lateQuests.damianDone=true;
+Check(!LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,1),"bell needs Ada first");
+lateQuests=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}),new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
+Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,3)&&!LoboAdventureRules.AdvanceBell(lateQuests,3),"Mirek and Irena after reload, one completion");
+Check(LoboAdventureRules.DialogueVoice("Bombel")==LoboAdventureRules.DialogueVoice("Bombel / komisja ławkowa")&&LoboAdventureRules.DialogueVoice("Ada")!=LoboAdventureRules.DialogueVoice("Mirek"),"voice profiles persist across topics");
 lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;

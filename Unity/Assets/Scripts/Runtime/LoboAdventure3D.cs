@@ -1005,7 +1005,7 @@ namespace Lobo.UnityRuntime
         }
 
         private Button _adventureTaskToggle,_requiredScentControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
-        private Button _adventureDialogChoice,_adventureDialogClose;
+        private Button _adventureDialogChoice,_adventureDialogClose,_adventureDialogUndo;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
         private int _captionBoost;
