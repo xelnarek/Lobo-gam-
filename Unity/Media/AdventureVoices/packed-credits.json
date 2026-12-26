@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-45846d3f1deb.json",
+  "pack": "adventure-voice-pack-2567697eba39.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -719,50 +719,6 @@
       "gainDb": -3.0
     },
     {
-      "speaker": "Pani Halina",
-      "voice": "pl_PL-gosia-medium",
-      "line": "Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
-      "sha256": "1d61300989fa6aa044050e97294221b8164d735c9f9f1c49abed6de786b1e1f7",
-      "duration": 9.633833,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -6.9
-    },
-    {
-      "speaker": "Pani Halina",
-      "voice": "pl_PL-gosia-medium",
-      "line": "Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.",
-      "sha256": "f36cd4645b91e7b8afaa959e9b2798882a363883dbb95c8812bfdbcbcdfba30c",
-      "duration": 6.854833,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -8.1
-    },
-    {
-      "speaker": "Pani Bułeczka",
-      "voice": "pl_PL-gosia-medium",
-      "line": "Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
-      "sha256": "9c8dd4576302cdbc000d8806b68128ef4de2a54c3e3b7b252332071a1a920de0",
-      "duration": 6.43275,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -8.3
-    },
-    {
-      "speaker": "Pani Bułeczka",
-      "voice": "pl_PL-gosia-medium",
-      "line": "Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.",
-      "sha256": "dd064a98481f048ec1497746ac8909783f2bd8e70552a432879388c6ff784cf5",
-      "duration": 6.832708,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -6.8
-    },
-    {
       "speaker": "Pan Wiesiek, dozorca",
       "voice": "pl_PL-darkman-medium",
       "line": "Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
@@ -772,17 +728,6 @@
       "model": "pl_PL-darkman-medium",
       "license": "CC0",
       "gainDb": -7.0
-    },
-    {
-      "speaker": "Pan Wiesiek, dozorca",
-      "voice": "pl_PL-darkman-medium",
-      "line": "Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.",
-      "sha256": "13bbb61b05bb99e58c41506692079d2bfc2a68e358ff1333c67934a2993aea50",
-      "duration": 8.368917,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -4.6
     },
     {
       "speaker": "Sąsiad z góry",
@@ -948,6 +893,61 @@
       "model": "pl_PL-darkman-medium",
       "license": "CC0",
       "gainDb": -5.5
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!",
+      "sha256": "c914d0b7cd043afeabb8512707daae790570f781a07d6d37bd9543a529318150",
+      "duration": 14.850625,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -6.5
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”",
+      "sha256": "15d416c11d1c98350270a0b02727c9a244a56013e97c4793e82262b03db1a3a4",
+      "duration": 5.907125,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -5.8
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.",
+      "sha256": "d75f43228713575e42808b90c16781b45e0e91792aa065d1e29766e5fa44d942",
+      "duration": 5.524333,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -6.1
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zdzisiu, co ci różdżka pokazuje?",
+      "sha256": "f3e37ce6749e6e4f430aff21adf7b22e884a24b0bb9d3bb08a4bad6ee4aa3fb9",
+      "duration": 3.087792,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.0
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Pół litra czystej. Albo ci rura w kieszeni pękła.",
+      "sha256": "2c91e73de944fea6fa0ac1bac433e768381adf2dfa52ce5b675dfd4376fbaf77",
+      "duration": 4.746083,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.2
     }
   ],
   "additionalGenerators": [

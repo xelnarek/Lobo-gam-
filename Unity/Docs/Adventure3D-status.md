@@ -334,5 +334,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Czas ujęć dopasowano do zmierzonych plików audio, a lokalne głosy wyrównano głośnością. Nagrania są nadawane przez istniejący NightVoice; nie ma nowego systemu w odtwarzaczu. Pakiet pozostaje poniżej 4 MiB, liczba plików WebGL nie wzrasta.
 
 ## Dodatkowe głosy śledztwa i mieszkańców (26.12)
-- Audyt statycznych wywołań dialogowych wykazał 98 niezapisanych kwestii poza filmami. Pierwszą paczką uzupełniono 21: Halina, Bułeczka, Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar oraz dwie pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
-- W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 77 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
+- Audyt statycznych wywołań dialogowych wykazał 98 kandydatów poza filmami; po dodatkowym sprawdzeniu mapy wbudowanych nagrań Resources stwierdzono, że 5 ma już nagrania, więc pominięto je. Z 93 rzeczywistych statycznych braków uzupełniono 21: Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar, Zdzisław oraz trzy pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
+- W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
