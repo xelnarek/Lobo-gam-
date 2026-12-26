@@ -287,10 +287,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Testy #90: rzeczywisty WebGL, trzy ujęcia zwiastuna, ustawienia dotykiem podczas gry (blokada ruchu, regulacja kamery, wznowienie), poziomy ekran, dialogi i zapis sabatu przeszły. Scalone do Main bca18d5c.
 
 
-### 26.12.2026 — Joanna: skórkowany płaszcz detektywistyczny (gałąź weryfikacyjna)
-- Podłączono istniejący projekt płaszcza do rzeczywistego modelu Joanny. Korpus jest teraz siatką SkinnedMeshRenderer z wagami kości: biodra, kręgosłup i klatka piersiowa; nie jest sztywną bryłą przyklejoną do kontrolera.
-- Zwiększono gęstość siatki korpusu do 32 segmentów i 7 pierścieni, zachowano mapę tkaniny i tangent-space normal mapę płaszcza, podwójne wyłogi, pasek, klamrę i guziki.
-- Rękawy pozostają przypięte do kości ramion/przedramion; usunięto ich collidery, aby nie zakłócały interakcji, raycastów ani poruszania.
-- Zachowano dotychczasowe animacje, kontroler, zapis, skalowanie modelu i akcesoria Joanny. Wymagany WebGL/Chrome i kontrola zrzutów obrazu przed scaleniem; w razie przenikania siatki należy skorygować profil/pozycję, nie dodawać przypadkowych colliderów.
-
-- Walidacja wizualna PR #91: odwrócone normalne korpusu ujawniły zielone ubranie pod płaszczem. Przywrócono orientację pierścieni zgodną z kolejnością trójkątów; dodano regresję kierunku normalnych. Kompilacja WebGL i ponowna kontrola wizualna wymagane przed publikacją.
+### 26.12.2026 — Joanna: dopasowany skinnowany płaszcz detektywistyczny (PR #91)
+- Przegląd rzeczywistego WebGL wykazał, że poprzedni korpus mimo poprawionej orientacji normalnych był sztywną zamkniętą bryłą, o nieprawidłowym kołnierzu i zielonym ubraniu przenikającym przez osłonę.
+- Zamiast proceduralnego korpusu i kapsuł rękawów dopasowano oryginalny Joanna.glb i atlas odzieży: 206 nowych wierzchołków/246 trójkątów na dwie rozcięte poły, rzeczywiste klapy, pas, guziki i klamrę. Zachowano oryginalne dopasowanie barków i rękawy, twarz, włosy, spodnie, akcesoria, liczbę materiałów i wykonanie animacji. Nie powstały dodatkowe collidery ani draw calle.
+- Test geometrii sprawdza istniejące atrybuty i indeksy modelu oraz bajty animacji przez SHA-256, normalizację wag, rozdzielne otwarte poły i ich orientację. Lokalne rendery modelu z przodu, tyłu, boku oraz w animacjach chodu i biegu potwierdzają nowy krój. Wymagane końcowe CI WebGL (30 MiB) i weryfikacja rzeczywistego gracza w przeglądarce przed scaleniem.

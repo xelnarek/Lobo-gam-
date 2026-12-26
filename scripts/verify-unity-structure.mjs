@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { verifyJoannaCoat } from './verify-joanna-coat.mjs';
 
 const read = (path) => readFileSync(path, "utf8");
 const projectVersion = read("Unity/ProjectSettings/ProjectVersion.txt").trim();
@@ -51,18 +52,8 @@ const save = read("Unity/Assets/Scripts/Runtime/LoboSaveStore.cs");
 const textures = read("Unity/Assets/Scripts/Runtime/LoboTextures.cs");
 const estateScenery = read("Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs");
 const modelMotion = read("Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs");
-assert.ok(modelMotion.includes("motion.AddDetectiveTrenchCoat(model)") && modelMotion.includes("SkinnedMeshRenderer") && modelMotion.includes("bodyMesh.bindposes"), "Joanna must wear a skinned detective coat bound to her existing rig");
-assert.ok(modelMotion.includes("CoatBoneWeight") && modelMotion.includes("skin.bones=new[]{hips,spine,chest}") && modelMotion.includes("UnityEngine.Object.Destroy(collider)"), "coat deformation must blend pelvis/spine/chest and keep sleeve colliders out of physics");
-
-// The coat shell must face outwards: swapping sine/cosine flips the side
-// triangles while retaining their winding, making the back of the coat vanish.
-const coatRing = modelMotion.match(/vertices\[index\]=new Vector3\(\s*Mathf\.(Sin|Cos)\(angle\)\*halfWidths\[ring\],\s*heights\[ring\],\s*Mathf\.(Sin|Cos)\(angle\)\*halfDepths\[ring\]\)/);
-assert.ok(coatRing && modelMotion.includes("float angle=-Mathf.PI*2f*segment/segments") && modelMotion.includes("triangles[t++]=a;triangles[t++]=e;triangles[t++]=d;"), "Coat ring and triangle winding must be known");
-const coatVertex = (y, a) => [(coatRing[1]==="Cos"?Math.cos(a):Math.sin(a))*.25,y,(coatRing[2]==="Cos"?Math.cos(a):Math.sin(a))*.15];
-const coat_ca=coatVertex(.4,0), coat_ce=coatVertex(.6,-Math.PI/16), coat_cd=coatVertex(.6,0);
-const coat_cu=coat_ce.map((v,i)=>v-coat_ca[i]), coat_cv=coat_cd.map((v,i)=>v-coat_ca[i]);
-const coat_cn=[coat_cu[1]*coat_cv[2]-coat_cu[2]*coat_cv[1],coat_cu[2]*coat_cv[0]-coat_cu[0]*coat_cv[2],coat_cu[0]*coat_cv[1]-coat_cu[1]*coat_cv[0]];
-assert.ok(coat_cn[0]*coat_ca[0]+coat_cn[2]*coat_ca[2]>0, "Coat side normals must face outwards, not reveal the underlying torso");
+assert.ok(modelMotion.includes("fitted coat is part of Joanna's original skinned GLB") && !modelMotion.includes("AddDetectiveTrenchCoat"), "Joanna must use the fitted garment directly in her skinned model, never a runtime coat shell");
+verifyJoannaCoat();
 const adventure3d = read("Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs");
 const adventureVisualFx = read("Unity/Assets/Scripts/Runtime/LoboAdventureVisualFX.cs");
 const audio = read("Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs");
@@ -291,8 +282,8 @@ assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evide
 // garment UVs and crossfade instead of tearing down the graph on every step.
 const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
 const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
-assert.ok(/bodyMesh\.uv\s*=\s*uv/.test(motionArt) && motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure coat UVs and animation blending required');
-assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/trench'), 'Actual materials must be bound to the estate and character');
+assert.ok(motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure animation blending required');
+assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/Joanna-albedo'), 'Actual materials must be bound to the estate and character');
 for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-normal.png']) {
   const path='Unity/Assets/Resources/AdventureMaterials/'+asset;
   assert.ok(existsSync(path+'.meta') && readFileSync(path).length>1024, 'Missing bundled material '+asset);
