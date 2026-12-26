@@ -6,7 +6,9 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private GameObject _finaleOffice,_finaleGate,_finaleReceipt,_finaleScarf;
-        private void ResetFinaleOffice(){_finaleOffice=_finaleGate=_finaleReceipt=_finaleScarf=null;}
+        private Transform _finaleDossier;
+        private TextMesh _finaleNumber;
+        private void ResetFinaleOffice(){_finaleOffice=_finaleGate=_finaleReceipt=_finaleScarf=null;_finaleDossier=null;_finaleNumber=null;}
 
         // New act is physically separate, with its own floor, walls, evidence,
         // NPCs and actual gate. The former scene is disabled during transition.
@@ -63,6 +65,7 @@ namespace Lobo.UnityRuntime
                     FxPart(_adventureRoot.transform,"Urząd / świetlówka",PrimitiveType.Cube,new Vector3(0,3.47f,z),new Vector3(2.22f,.045f,.28f),z<39?whiteTube:yellowTube);
                 }
                 DressFinaleOffice();
+                DressReunionCounter();
                 BuildRichOfficeDressing(_adventureRoot.transform);
                 AddAdventureLight(new Vector3(-2.2f,3.25f,32),new Color(.87f,.95f,1),1.65f,10);
                 AddAdventureLight(new Vector3(2.2f,3.25f,42),new Color(1,.85f,.65f),1.8f,10);
@@ -147,9 +150,28 @@ namespace Lobo.UnityRuntime
             foreach(var animator in prop.GetComponentsInChildren<Animator>(true))animator.enabled=false;
         }
 
+        // Story props on the waiting-room side, outside the collision-tested path.
+        private void DressReunionCounter()
+        {
+            Color wood=new Color(.32f,.24f,.16f),paper=new Color(.90f,.83f,.65f),ink=new Color(.14f,.22f,.24f);
+            _adventureCreateBlock("Raport / stolik",new Vector3(1.95f,.48f,44.1f),new Vector3(.84f,.96f,.53f),wood,false);
+            _finaleDossier=_adventureCreateBlock("Raport R-60 / teczka",new Vector3(1.95f,1.14f,43.98f),new Vector3(.56f,.37f,.055f),paper,false).transform;
+            _adventureCreateBlock("Raport / nagłówek",new Vector3(1.95f,1.28f,43.94f),new Vector3(.47f,.025f,.012f),ink,false);
+            for(int i=0;i<3;i++)_adventureCreateBlock("Raport / pozycja rozliczenia",new Vector3(1.91f,1.20f-i*.058f,43.94f),new Vector3(.37f,.018f,.012f),ink,false);
+            var stamp=_adventureCreateBlock("Raport / pieczęć",new Vector3(2.12f,1.045f,43.94f),new Vector3(.11f,.058f,.012f),new Color(.65f,.14f,.10f),false);
+            stamp.transform.localRotation=Quaternion.Euler(0,0,-13);
+            OfficePlaque("ROZLICZENIA CZASU / R-60",new Vector3(2.15f,1.85f,45.30f),2.65f,.056f);
+            var panel=_adventureCreateBlock("Numer kolejki / tablica",new Vector3(-2.20f,2.25f,45.26f),new Vector3(2.10f,.48f,.10f),ink,false);
+            var digits=new GameObject("Numer kolejki / komunikat");digits.transform.SetParent(_adventureRoot.transform,false);digits.transform.localPosition=new Vector3(-2.20f,2.25f,45.18f);
+            _finaleNumber=digits.AddComponent<TextMesh>();_finaleNumber.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            digits.GetComponent<MeshRenderer>().sharedMaterial=_finaleNumber.font.material;
+            _finaleNumber.fontSize=44;_finaleNumber.characterSize=.081f;_finaleNumber.anchor=TextAnchor.MiddleCenter;_finaleNumber.alignment=TextAlignment.Center;_finaleNumber.color=new Color(.98f,.71f,.31f);
+        }
+
         private void ApplyFinaleWorldState()
         {
             if(_finaleGate!=null)_finaleGate.SetActive(!_adventureProgress.finaleGateOpened);
+            if(_finaleNumber!=null)_finaleNumber.text=_adventureProgress.finaleGateOpened?"217  /  ZWOLNIONY":"216  /  PROSZĘ CZEKAĆ";
             if(_finaleReceipt!=null)_finaleReceipt.SetActive((_adventureProgress.finaleClues&LoboAdventureRules.FinaleReceipt)==0);
             if(_finaleScarf!=null)_finaleScarf.SetActive((_adventureProgress.finaleClues&LoboAdventureRules.FinaleScent)==0);
         }
@@ -236,7 +258,9 @@ namespace Lobo.UnityRuntime
 
         private void OpenPiotrChoice()
         {
-                string story=_adventureProgress.letterStage==2?"Halina czytała ten list przez domofon. Tu było słychać każde słowo.":_adventureProgress.whistlerEaten?"Kluska ma taką minę, jakby wiedziała, po co to wszystko. Też chciałbym wiedzieć.":"Na paragonie napisali „godzina gratis”. Tylko nie dopisali, że dla nich.";
+                string story="Raport zawiera godziny potrącone mieszkańcom. Bramka jest otwarta, ale musimy zdecydować, co zrobimy z dowodem.";
+                if(_adventureProgress.letterStage==2)story+=" List Haliny potwierdza jedno z potrąceń.";
+                else if(_adventureProgress.garageProof)story+=" Kalka z garażu potwierdza zapis w aktach.";
                 bool refund=LoboAdventureRules.CanRefundTime(_adventureProgress);
                 if(refund)story="Zegar chodzi. Z podpisami z paczki Zenka możemy unieważnić potrącenia, ale musimy oddać oryginał.";
                 else if(_adventureProgress.parcelChoice==2)story="Przespałaś zebranie? Wybrali cię na prezesa. Twoje pierwsze pismo to skarga na ciebie.";
@@ -261,7 +285,7 @@ namespace Lobo.UnityRuntime
             Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
             if(_adventureProgress.finaleEnding==3){
                 Text(_adventureModal,"FINAŁ / GODZINA DLA BLOKU",15,true,Ice);
-                Text(_adventureModal,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła jeszcze raz odebrać ostatni telefon od męża.",14,false,Color.white);
+                Text(_adventureModal,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła zaparzyć herbatę, zanim wystygła. Bombel ogłosił, że po raz pierwszy ma godzinę z własnego budżetu.",14,false,Color.white);
                 Text(_adventureModal,"Urząd przestał istnieć o 19.10. O 19.11 przyszedł list z prośbą o zaświadczenie, że go nie ma.",14,false,Ice);
                 NightVoice("Cały blok odzyskał godzinę. Piotr wrócił do domu.");
                 SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true);return;
