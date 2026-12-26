@@ -118,16 +118,21 @@ namespace Lobo.UnityRuntime
             play.style.minHeight=38;
             if(preview){_previewPlayback=play;foot.style.backgroundColor=header.style.backgroundColor;
                 _adventureIntroStatus.style.unityTextAlign=TextAnchor.MiddleCenter;_adventureIntroStatus.style.fontSize=15;}
-            // The menu-only film uses a profile-bounded HD surface. The original
-            // portrait prologue remains exactly 720x1280 and is never rescaled here.
-            int previewRank=ResolutionRank(Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3));
-            int previewWidth=preview?(IsCompactDevice?1280:previewRank>=3?1920:previewRank>=2?1600:1280):720;
-            int previewHeight=preview?previewWidth*9/16:1280;
-            _adventureIntroTexture=new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32);
-            _adventureIntroTexture.filterMode=FilterMode.Bilinear;
-            _adventureIntroTexture.wrapMode=TextureWrapMode.Clamp;
-            _adventureIntroTexture.useMipMap=false;
-            _adventureIntroTexture.antiAliasing=1;
+            if(preview){
+                // Only the menu film uses the profile-bounded HD surface. The
+                // new-game prologue keeps its original portrait target below.
+                int previewRank=ResolutionRank(Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3));
+                int previewWidth=IsCompactDevice?1280:previewRank>=3?1920:previewRank>=2?1600:1280;
+                int previewHeight=previewWidth*9/16;
+                _adventureIntroTexture=new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32);
+                _adventureIntroTexture.filterMode=FilterMode.Bilinear;
+                _adventureIntroTexture.wrapMode=TextureWrapMode.Clamp;
+                _adventureIntroTexture.useMipMap=false;
+                _adventureIntroTexture.antiAliasing=1;
+            }else{
+                // Sacred authored prologue: unchanged source, portrait dimensions and texture setup.
+                _adventureIntroTexture=new RenderTexture(720,1280,0,RenderTextureFormat.ARGB32);
+            }
             _adventureIntroTexture.Create();
             picture.image=_adventureIntroTexture;
             _adventureIntroDeadline=Time.unscaledTime+18f;
