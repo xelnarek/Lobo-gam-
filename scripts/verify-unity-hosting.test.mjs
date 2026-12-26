@@ -391,7 +391,14 @@ test('film sets preserve authored surfaces and route hands, props and camera saf
  assert.match(home,/new Vector3\(-1\.9f,0,-1\.03f\)/);assert.match(home,/ApplyEstateMaterialDetail\(material,color,kind\)/);
  assert.match(home,/FilmBevelMesh\(\)/);assert.match(home,/RecalculateTangents\(\)/);assert.match(home,/FilmCameraObstacle\(name,scale\)/);
  assert.match(motion,/Mathf\.MoveTowards\(_reachWeight,_reachReleasing\?0f:1f/);assert.match(motion,/Quaternion\.Slerp\(upper,Quaternion\.FromToRotation/);
- assert.match(shell,/if\(actorGap>1\.55f\)/);assert.match(shell,/NightVoice\(lines\[beat\],bombel\)/);
+ // Isolated conversational doubles are placed 1.8 m apart and use
+ // restrained nods instead of the former broad arm animation.
+ assert.match(films,/_conversationFilmActor\.localPosition=new Vector3\(\.90f,0,\.32f\)/);
+ assert.match(films,/_conversationFilmAsia\.localPosition=new Vector3\(-\.90f,0,\.25f\)/);
+ const conversation=films.slice(films.indexOf('private void TickEstateConversation'),films.indexOf('private void FrameBombelFilm'));
+ assert.match(conversation,/NightVoice\(lines\[beat\],true\)/);
+ assert.match(conversation,/Acknowledge\(\)/);
+ assert.doesNotMatch(conversation,/OneShot\("(wave|clapping)"/);
 });
 
 

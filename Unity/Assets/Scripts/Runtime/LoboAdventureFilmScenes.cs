@@ -568,6 +568,7 @@ namespace Lobo.UnityRuntime
                 NightVoice(lines[beat],true);
                 float duration=(times[beat+1]-times[beat])/Mathf.Max(.75f,_settings.speechRate);
                 _conversationActorMotion?.SpeakFor(asia?0:duration);_conversationAsiaMotion?.SpeakFor(asia?duration:0);
+                if(asia)_conversationAsiaMotion?.Acknowledge();else _conversationActorMotion?.Acknowledge();
                 // Face-level gaze, not the root at ground height; no broad arm swings across bodies.
                 _conversationActorMotion?.FilmLookAt(_conversationFilmAsia.position+Vector3.up*1.52f,.42f);
                 _conversationAsiaMotion?.FilmLookAt(_conversationFilmActor.position+Vector3.up*(_conversationFilmHeight-.17f),.42f);
