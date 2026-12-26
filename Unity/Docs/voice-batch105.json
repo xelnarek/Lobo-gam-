@@ -112,5 +112,45 @@
     }
   ],
   "provider": "AI Voice Generator",
-  "status": "Awaiting actual recorded audio and final timing; this code checkpoint must not be merged or released until all movie tests pass."
+  "status": "Awaiting actual recorded audio and final timing; this code checkpoint must not be merged or released until all movie tests pass.",
+  "optionalMarek": [
+    {
+      "speaker": "Asia + Pan Marek (tata Asi)",
+      "line": "Asia: To ma macki! Marek: I napis „R’lyeh”. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "To ma macki!"
+        },
+        {
+          "voice": "deep",
+          "text": "I napis R’lyeh. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze."
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów."
+        }
+      ]
+    },
+    {
+      "speaker": "Głos z rur + Pan Marek (tata Asi)",
+      "line": "„Ojcze, wpuść mnie”. Marek blednie. „Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?”",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Ojcze, wpuść mnie."
+        },
+        {
+          "voice": "deep",
+          "text": "Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?"
+        }
+      ]
+    }
+  ]
 }
