@@ -1,5 +1,16 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Dziennik i rozmowy
+
+- Wspólne liczniki menu i torby dla wszystkich 15 zadań oraz sekretów. Zakładka Postęp pokazuje ukończone wątki bez zdradzania pozostałych.
+- Szerokość panelu dopasowana po obrocie ekranu, osobne zaznaczenie Postępu, stały przycisk powrotu w rozmowie. Testy obejmują oba wybory reliktu oraz maksymalne liczniki.
+
+## Płynność na osiedlu
+
+- Widoczni i bliscy przechodnie zachowują pełny rytm ruchu. Poza kadrem od 20 i 40 m rozkładamy testy kolizji na 2 i 4 klatki z limitem kroku 100 ms.
+- Szyldy w czterech grupach, obie strony razem. Podpowiedź co 45 ms, ponowna kontrola przy akcji. Pomijamy identyczne zapisy. Profil 30 FPS na PC uwzględnia limit klatek.
+- Lokalnie 595 kontroli C# i 57 testów hostingu i głosu. Pozostaje pomiar czasu klatek w WebGL na urządzeniu.
+
 Aktualizacja: 25.12.2026, 16:53 CET.
 
 ## Wieczór na Ikarze — ruch i światło

@@ -13,12 +13,15 @@ namespace Lobo.UnityRuntime
             public GameObject root;
             public TextMesh caption;
             public AdventureModelMotion motion;
-            public float retryWalkAt,detourUntil,lastGreeting;
+            public float retryWalkAt,detourUntil,lastGreeting,walkElapsed;
+            public int walkSlot;
             public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<MeshRenderer> _estateSigns=new List<MeshRenderer>();
+        private readonly List<(MeshRenderer front,MeshRenderer back)> _estateSigns=new List<(MeshRenderer,MeshRenderer)>();
         private float _estateSignRefreshAt;
+        private int _estateSignSlice;
+        private TextMesh _visibleEstateCaption;
         private GameObject _estateGate;
         private GameObject _breadLeadBag;
 
@@ -37,6 +40,7 @@ namespace Lobo.UnityRuntime
                 plaque.transform.localScale=new Vector3(w,h,0.06f);
                 plaque.GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.05f,.11f,.13f));
                 var plateCollider=plaque.GetComponent<Collider>();if(plateCollider!=null){plateCollider.enabled=false;Destroy(plateCollider);}
+                MeshRenderer firstFace=null;
                 for(int side=-1;side<=1;side+=2){
                     var face=new GameObject("Napis");
                     face.transform.SetParent(board.transform,false);
@@ -44,7 +48,8 @@ namespace Lobo.UnityRuntime
                     face.transform.localRotation=Quaternion.Euler(0,side>0?180:0,0);
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    var faceRenderer=face.GetComponent<MeshRenderer>();faceRenderer.sharedMaterial=t.font.material;_estateSigns.Add(faceRenderer);
+                    var faceRenderer=face.GetComponent<MeshRenderer>();faceRenderer.sharedMaterial=t.font.material;faceRenderer.enabled=false;
+                    if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer));
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
@@ -56,7 +61,7 @@ namespace Lobo.UnityRuntime
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var signRenderer=label.GetComponent<MeshRenderer>();signRenderer.sharedMaterial=text.font.material;_estateSigns.Add(signRenderer);
+            var signRenderer=label.GetComponent<MeshRenderer>();signRenderer.sharedMaterial=text.font.material;signRenderer.enabled=false;_estateSigns.Add((signRenderer,null));
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -83,7 +88,7 @@ namespace Lobo.UnityRuntime
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
-            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
+            _estateActors[id]=new EstateActor{walkSlot=_estateActors.Count,root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
             ApplyResidentWardrobe(go,id);
             if(civilianVariant)ApplyCivilianWardrobe(go,id);
         }
@@ -831,33 +836,53 @@ namespace Lobo.UnityRuntime
             _adventureModal.style.maxHeight=Length.Percent(NH<440?88:69);
         }
 
+        private static void RefreshSignFace(MeshRenderer sign,Vector3 eye,Vector3 forward)
+        {
+            if(sign==null)return;
+            var delta=eye-sign.transform.position;
+            bool front=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+            // Legacy TextMesh draws over solid walls. Stop just short of the mounting plate.
+            bool show=front&&Vector3.Dot(forward,delta)<0&&
+                !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
+            if(sign.enabled!=show)sign.enabled=show;
+        }
+
         private void UpdateEstate()
         {
             if(_office==null)return;
             // LegacyRuntime font material renders both sides. Show only the side
             // facing the actual camera to prevent mirrored overlapping lettering.
             if(Time.unscaledTime>=_estateSignRefreshAt){
-                _estateSignRefreshAt=Time.unscaledTime+.12f;
+                _estateSignRefreshAt=Time.unscaledTime+.03f;
                 var eye=_office.transform.position;
-                foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
-                    bool front=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
-                    // Legacy TextMesh draws over solid walls. Stop just short of the mounting plate.
-                    sign.enabled=front&&Vector3.Dot(_office.transform.forward,delta)<0&&
-                        !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
+                var forward=_office.transform.forward;
+                int start=_estateSignSlice;
+                _estateSignSlice=(start+1)%4;
+                for(int i=start;i<_estateSigns.Count;i+=4){
+                    // Update both faces together when the camera crosses a sign.
+                    var pair=_estateSigns[i];
+                    RefreshSignFace(pair.front,eye,forward);
+                    RefreshSignFace(pair.back,eye,forward);
                 }
             }
             TickMarek15();TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
-            foreach(var actor in _estateActors.Values)
+            EstateActor actor=null;
+            if(_adventureFocus!=null)_estateActors.TryGetValue(_adventureFocus.Id,out actor);
+            bool focused=actor!=null&&actor.caption!=null&&actor.root==_adventureFocus.gameObject;
+            var caption=focused&&!_adventureRadioOpen&&!_adventureTouchMode?actor.caption:null;
+            if(_visibleEstateCaption!=caption){
+                if(_visibleEstateCaption!=null)_visibleEstateCaption.gameObject.SetActive(false);
+                _visibleEstateCaption=caption;
+            }
+            if(caption!=null&&!caption.gameObject.activeSelf)caption.gameObject.SetActive(true);
+            if(focused&&!InConversation(actor.root.transform))
             {
-                if(actor.caption==null)continue;
-                bool focused=_adventureFocus!=null&&_adventureFocus.gameObject==actor.root;
-                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen && !_adventureTouchMode);
-                if(!focused||InConversation(actor.root.transform))continue;
                 if(_adventurePlayer!=null&&actor.root!=null){
                     Vector3 toward=_adventurePlayer.transform.position-actor.root.transform.position;toward.y=0;
                     if(toward.sqrMagnitude>.04f)
                         actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.LookRotation(toward),Mathf.Clamp01(7f*Time.unscaledDeltaTime));
                 }
+                if(caption==null)return;
                 Vector3 toCamera=_office.transform.position-actor.caption.transform.position;
                 if(toCamera.sqrMagnitude>.001f)
                     actor.caption.transform.rotation=Quaternion.LookRotation(-toCamera,Vector3.up);

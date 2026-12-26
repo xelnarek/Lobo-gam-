@@ -354,12 +354,16 @@ namespace Lobo.UnityRuntime
         {
             if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.motion?.Locomotion("idle");return;}
-            if((t.position-_adventurePlayer.transform.position).sqrMagnitude<6.25f)
+            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            float distanceSq=(t.position-_adventurePlayer.transform.position).sqrMagnitude;
+            if(distanceSq<6.25f)
             {
-                GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
+                actor.walkElapsed=0;GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
             }
-            if(Time.unscaledTime<wait){actor.motion?.Locomotion("idle");return;}
+            if(Time.unscaledTime<wait){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            bool distant=distanceSq>=400f&&actor.motion!=null&&actor.motion.OffscreenResident;
+            float dt=LoboAdventureRules.WalkerStep(ref actor.walkElapsed,Time.frameCount,actor.walkSlot,distant?distanceSq:0f,Time.unscaledDeltaTime);
+            if(dt<=0f)return;
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
@@ -411,7 +415,6 @@ namespace Lobo.UnityRuntime
                 }
                 actor.motion?.Locomotion("idle");return;
             }
-            float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             Vector3 old=t.localPosition;
             Vector3 heading=Time.unscaledTime<actor.detourUntil?actor.detour:delta.normalized;
             float stride=Mathf.Min(speed*dt,delta.magnitude);

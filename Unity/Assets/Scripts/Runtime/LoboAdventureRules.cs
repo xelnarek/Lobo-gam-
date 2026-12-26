@@ -286,6 +286,19 @@ namespace Lobo.UnityRuntime
         public static float AdventureFrameStep(float elapsed)
             => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
 
+        // Spread distant collision probes across frames. Never bank time across a stall.
+        public static float WalkerStep(ref float pending,int frame,int slot,float distanceSq,float elapsed)
+        {
+            int interval=distanceSq<400f?1:distanceSq<1600f?2:4;
+            float dt=AdventureFrameStep(elapsed);
+            if(dt<=0f){pending=0f;return 0f;}
+            pending+=dt;
+            if((frame+slot)%interval!=0 && pending+dt<=.10f)return 0f;
+            float step=Math.Min(.10f,pending);
+            pending=0f;
+            return step;
+        }
+
         // Preserve the established station/first courtyard limits and allow
         // wider saved positions only where the new courtyard actually has floor.
         public static bool InIkar15(float x,float z)
