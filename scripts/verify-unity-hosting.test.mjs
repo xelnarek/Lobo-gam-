@@ -563,3 +563,12 @@ test('portrait morph weights follow actual imported frames and cannot extrapolat
  assert.match(motion,/Mathf\.Clamp01\(\.72f\*_speechWeight\*syllable\)/);
  assert.doesNotMatch(motion,/SetBlendShapeWeight\([^;]*,(?:92|100)\*/);
 });
+
+test('dog initialization finds supported unoccupied ground rather than keeping an obstructed save offset',()=>{
+ const adventure=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+ assert.match(adventure,/InitializeAdventureGround\(\)[^]*?PlaceDogOnClearGround\(_adventureKluska\.transform\.position/);
+ assert.match(adventure,/Physics\.OverlapSphereNonAlloc\(grounded\+Vector3\.up\*\.39f,\.24f/);
+ assert.match(adventure,/if\(!safe\)safe=FindClearDogSpawn\(owner,true,out grounded\)/);
+ const follow=adventure.slice(adventure.indexOf('private void UpdateKluskaFollow()'),adventure.indexOf('private GameObject _whistler'));
+ assert.doesNotMatch(follow,/PlaceDogOnClearGround/);
+});

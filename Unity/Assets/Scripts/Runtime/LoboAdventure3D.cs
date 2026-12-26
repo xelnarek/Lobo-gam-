@@ -1374,6 +1374,10 @@ namespace Lobo.UnityRuntime
             _adventureController.Move(Vector3.down*.40f);
             if(_adventureController.isGrounded)_adventureSafeGround=_adventurePlayer.transform.localPosition;
             Physics.SyncTransforms();
+            // A saved shoulder offset can overlap a newly solid parked car or planter.
+            // Resolve the initial placement before the dog's path casts begin.
+            PlaceDogOnClearGround(_adventureKluska.transform.position,
+                _adventureProgress.dogStay&&!_adventureProgress.finaleStarted);
         }
 
         private void RecoverAdventureGroundIfNeeded()
@@ -1386,8 +1390,9 @@ namespace Lobo.UnityRuntime
             _adventurePlayer.transform.localPosition=_adventureSafeGround+Vector3.up*.08f;
             _adventureController.enabled=true;
             _adventureVerticalVelocity=0f;
-            if(_adventureKluska!=null)_adventureKluska.transform.position=_adventurePlayer.transform.position-_adventurePlayer.transform.forward*.9f-_adventurePlayer.transform.right*.75f;
             Physics.SyncTransforms();
+            if(_adventureKluska!=null)PlaceDogOnClearGround(_adventurePlayer.transform.position-
+                _adventurePlayer.transform.forward*.9f-_adventurePlayer.transform.right*.75f,false);
         }
 
         private void UpdateAdventure()
@@ -1508,6 +1513,46 @@ namespace Lobo.UnityRuntime
                 best=hit.distance;grounded.y=hit.point.y+.012f;
             }
             return !float.IsPositiveInfinity(best);
+        }
+        private readonly Collider[] _dogSpawnHits=new Collider[20];
+        private bool TryDogSpawnPoint(Vector3 candidate,Vector3 anchor,bool checkRoute,out Vector3 grounded)
+        {
+            if(!TryDogGround(candidate,out grounded))return false;
+            int n=Physics.OverlapSphereNonAlloc(grounded+Vector3.up*.39f,.24f,_dogSpawnHits,~0,QueryTriggerInteraction.Ignore);
+            if(n==_dogSpawnHits.Length)return false;
+            for(int i=0;i<n;i++){
+                var hit=_dogSpawnHits[i];
+                if(hit!=null&&!hit.transform.IsChildOf(_adventurePlayer.transform)&&!hit.transform.IsChildOf(_adventureKluska.transform))return false;
+            }
+            return !checkRoute||DogClear(anchor,grounded);
+        }
+        private bool FindClearDogSpawn(Vector3 anchor,bool checkRoute,out Vector3 grounded)
+        {
+            var owner=_adventurePlayer.transform;
+            // Only initialization / falling-through-world recovery uses this search.
+            // The moving dog still uses DogWaypoint and its ordinary collision casts.
+            for(int ring=0;ring<4;ring++){
+                float radius=.95f+.45f*ring;
+                for(int direction=0;direction<12;direction++){
+                    float angle=direction*Mathf.PI/6f;
+                    var spot=anchor+owner.rotation*new Vector3(Mathf.Sin(angle)*radius,0,-Mathf.Cos(angle)*radius);
+                    if(TryDogSpawnPoint(spot,anchor,checkRoute,out grounded))return true;
+                }
+            }
+            grounded=anchor;return false;
+        }
+        private void PlaceDogOnClearGround(Vector3 preferred,bool keepWait)
+        {
+            if(_adventureKluska==null||_adventurePlayer==null)return;
+            var owner=_adventurePlayer.transform.position;
+            bool safe=TryDogSpawnPoint(preferred,owner,!keepWait,out var grounded);
+            if(!safe&&keepWait)safe=FindClearDogSpawn(preferred,false,out grounded);
+            if(!safe)safe=FindClearDogSpawn(owner,true,out grounded);
+            if(!safe)return;
+            _adventureKluska.transform.position=grounded;
+            if(keepWait){_adventureProgress.waitX=grounded.x;_adventureProgress.waitY=grounded.y;_adventureProgress.waitZ=grounded.z;}
+            _trail.Reset();_trailRetry=0;
+            Physics.SyncTransforms();
         }
         private Vector3 TrailPoint(int x,int z)=>_trailStart+new Vector3(.65f*x,0,.65f*z);
 
