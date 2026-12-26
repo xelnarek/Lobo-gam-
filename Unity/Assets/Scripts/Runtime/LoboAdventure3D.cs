@@ -1196,12 +1196,20 @@ namespace Lobo.UnityRuntime
             UpdateAdventureHud();SaveAdventureProgress();
         }
 
+        private bool _inParish;
         private void UpdateAdventureHud()
         {
             if (!_adventureActive || _adventureProgress == null) return;
             if(_requiredScentControl!=null){
                 _requiredScentControl.style.display=LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
+            }
+            _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
+            if(_inParish&&!_adventureProgress.finaleStarted&&_adventureProgress.parishDecision==0){
+                if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
+                if(_adventureObjective!=null)_adventureObjective.text=AdventureCopy(LoboAdventureRules.ParishGoal(_adventureProgress));
+                if(_adventureClues!=null)_adventureClues.text="GĄDÓW / NOCNY DYŻUR";
+                return;
             }
             if (_adventureObjective != null)
                 _adventureObjective.text = AdventureCopy(LoboAdventureRules.Objective(_adventureProgress));
@@ -1327,6 +1335,7 @@ namespace Lobo.UnityRuntime
                 _adventureJoanna.transform.localRotation=Quaternion.Slerp(_adventureJoanna.transform.localRotation,localHeading,1-Mathf.Exp(-13*step));
             }
             RecoverAdventureGroundIfNeeded();
+            if(_inParish!=(_adventurePlayer.transform.localPosition.z< -112.35f))UpdateAdventureHud();
             TickWhistler();TickLetters();
             UpdateKluskaFollow();
             UpdateAdventureContactShadows();
@@ -1432,6 +1441,17 @@ namespace Lobo.UnityRuntime
                 found=clue;radius=d;
             }
             var goal=found!=null?found.transform.position:owner.position-owner.forward*.68f-owner.right*.85f;
+            // Keep the destination outside solid props. Follow the doorway centre if the shoulder slot is in a wall.
+            if(found!=null){
+                float approach=found.Id switch {
+                    "estate-par-till"=>.96f,"estate-par-book"=>.82f,"estate-par-file"=>1.08f,
+                    "estate-par-door"=>1.12f,"estate-par-lock"=>.76f,"estate-par-grate"=>1.05f,_=>0
+                };
+                goal+=Vector3.forward*approach;
+            }else if(!DogClear(owner.position,goal)||!TryDogGround(goal,out _)){
+                goal=owner.position-owner.forward;
+                if(!DogClear(owner.position,goal)||!TryDogGround(goal,out _))goal=owner.position;
+            }
             goal.y=from.y;
             var ownerGap=from-owner.position;ownerGap.y=0;
             float separation=ownerGap.magnitude;
@@ -1792,7 +1812,7 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
-                    "estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>"WAGA","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",

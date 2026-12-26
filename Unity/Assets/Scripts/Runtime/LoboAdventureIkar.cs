@@ -275,22 +275,67 @@ namespace Lobo.UnityRuntime
             UpdateSeasonalEvent();
         }
 
+        // A shared short look-ahead keeps walkers outside shop counters and other routes.
+        private readonly RaycastHit[] _walkerHits=new RaycastHit[12];
+        private bool WalkerClear(Transform actor,Vector3 direction,float reach){
+            Vector3 foot=actor.position+Vector3.up*.39f;
+            int n=Physics.CapsuleCastNonAlloc(foot,foot+Vector3.up*.97f,.31f,direction,_walkerHits,reach,~0,QueryTriggerInteraction.Ignore);
+            if(n==_walkerHits.Length)return false;
+            for(int i=0;i<n;i++){
+                var hit=_walkerHits[i].collider;
+                if(hit!=null&&!hit.transform.IsChildOf(actor))return false;
+            }
+            if(_adventureKluska!=null){
+                var gap=_adventureKluska.transform.position-actor.position;
+                if(Vector3.Dot(gap,direction)>0&&(gap-direction*reach).sqrMagnitude<.65f)return false;
+            }
+            return true;
+        }
+
+        private void GreetWalker(string id,EstateActor actor){
+            if(Time.unscaledTime<actor.lastGreeting||_adventureRadioOpen||_adventureEnding)return;
+            var t=actor.root.transform;
+            Vector3 eye=t.position+Vector3.up*1.35f;
+            var delta=_adventurePlayer.transform.position-t.position;delta.y=0;
+            if(delta.sqrMagnitude<.01f||Physics.Raycast(eye,delta.normalized,delta.magnitude-.5f,~0,QueryTriggerInteraction.Ignore))return;
+            actor.lastGreeting=Time.unscaledTime+35;
+            actor.motion?.OneShot("wave",.67f);
+            if(Time.unscaledTime<_socialNextAt||_adventureKluska==null)return;
+            bool nearby=(_adventureKluska.transform.position-t.position).sqrMagnitude<10;
+            var p=_adventureProgress;
+            string line=id switch {
+                "estate-courier" when p.estateSecretFound&&!p.courierStamped=>"Paragon zero? Znam adres. Mieszkanie też zero. Winda odmawia współpracy.",
+                "estate-park-mirek" when p.parishDecision!=0=>"Dali mi z powrotem siedemnaście minut. Zdążyłem zadzwonić do córki.",
+                "estate-park-irena" when p.dogCarrying=>"Kluska! Klucz się oddaje, to nie jest kość z wkładką.",
+                "estate-cine-usher" when p.cinemaShown=>"Recenzje świetne. Jedna gwiazdka od każdego z pięciu widzów.",
+                "estate-neighbor" when p.estateSolved=>"Od kiedy wyłączyli antenę, odbieram tylko sąsiada. W stereo.",
+                "estate-mother" when nearby=>"Kluska, pilnuj Asi. Piotra ostatnio puściłam samego po chleb.",
+                "estate-ikar-watch" when nearby=>"Tylko pies czyta tabliczkę o zakazie wstępu. I on jeden ma tu meldunek.",
+                _=>""
+            };
+            if(line.Length==0)return;
+            ShowAmbientLine(t,line,5,true);_socialNextAt=Time.unscaledTime+17;
+            if(nearby&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)=="")_kluskaMotion?.OneShot("wag-tail",.9f);
+        }
+
         private void UpdateIkarWalker(string id,Vector3[] route,ref int stop,ref float wait,float speed)
         {
             if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(_adventureRadioOpen||Vector3.Distance(t.position,_adventurePlayer.transform.position)<2.8f)
+            if(_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.motion?.Locomotion("idle");return;}
+            if((t.position-_adventurePlayer.transform.position).sqrMagnitude<6.25f)
             {
-                actor.motion?.Locomotion("idle");return;
+                GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
             }
             if(Time.unscaledTime<wait){actor.motion?.Locomotion("idle");return;}
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
+                bool breakTime=stop==0&&(route==MotherRoute||route==CourierRoute||route==NeighborRoute);
                 bool buying=route==ParkIrenaRoute&&stop==5;
                 bool vigil=route==ParkMirekRoute&&stop==7;
                 stop=(stop+1)%route.Length;
-                wait=Time.unscaledTime+(buying?14f:vigil?21f:route==ParkIrenaRoute?1.5f:2.8f);
+                wait=Time.unscaledTime+(buying?14f:vigil?21f:breakTime?route==MotherRoute?17:route==CourierRoute?6:11:route==ParkIrenaRoute?1.5f:2.8f);
                 if(buying||vigil){
                     t.localRotation=Quaternion.Euler(0,180,0);
                     actor.motion?.OneShot("wave",1);
@@ -306,12 +351,19 @@ namespace Lobo.UnityRuntime
             }
             float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             Vector3 old=t.localPosition;
-            if(_adventureKluska!=null){
-                var gap=_adventureKluska.transform.position-t.position;
-                if(gap.sqrMagnitude<1.2f&&Vector3.Dot(gap,delta)>0){actor.motion?.Locomotion("idle");return;}
+            Vector3 heading=Time.unscaledTime<actor.detourUntil?actor.detour:delta.normalized;
+            float stride=Mathf.Min(speed*dt,delta.magnitude);
+            if(!WalkerClear(t,heading,stride+.10f)){
+                Vector3 side=Vector3.Cross(Vector3.up,delta.normalized);
+                if(!WalkerClear(t,side,.88f))side=-side;
+                if(!WalkerClear(t,side,.88f)){
+                    actor.retryWalkAt=Time.unscaledTime+.55f;
+                    actor.motion?.Locomotion("idle");return;
+                }
+                heading=actor.detour=side;actor.detourUntil=Time.unscaledTime+.72f/speed;
             }
-            t.localPosition=Vector3.MoveTowards(old,route[stop],speed*dt);
-            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),1-Mathf.Exp(-7f*dt));
+            t.localPosition=old+heading*stride;
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(heading,Vector3.up),1-Mathf.Exp(-7f*dt));
             actor.motion?.MoveAt(Vector3.Distance(old,t.localPosition)/Mathf.Max(.001f,dt),false);
         }
     }

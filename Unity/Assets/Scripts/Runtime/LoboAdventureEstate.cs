@@ -13,6 +13,8 @@ namespace Lobo.UnityRuntime
             public GameObject root;
             public TextMesh caption;
             public AdventureModelMotion motion;
+            public float retryWalkAt,detourUntil,lastGreeting;
+            public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
         private readonly List<MeshRenderer> _estateSigns=new List<MeshRenderer>();
@@ -736,7 +738,7 @@ namespace Lobo.UnityRuntime
                         !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
                 }
             }
-            TickCinema();TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
+            TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

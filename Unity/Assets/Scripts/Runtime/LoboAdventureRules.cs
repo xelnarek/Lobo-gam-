@@ -54,6 +54,7 @@ namespace Lobo.UnityRuntime
         public int parkFoxRewardIndex = -1;
         public bool parkKrasnalFound;
         public bool parkDrainFound;
+        public bool parishBypass;
         public int cinemaBits;
         public bool cinemaShown;
         public int parishEvidence, parishDecision;
@@ -223,7 +224,7 @@ namespace Lobo.UnityRuntime
             if((p.parishEvidence&Till)==0)return "Za parkiem przejdź do sklepu. Odczytaj rolkę przy kasie.";
             if((p.parishEvidence&Register)==0)return "Porównaj godzinę z księgą w kościele za sklepem.";
             if((p.parishEvidence&BrassKey)==0)return "Cmentarz • przy niskiej kracie wybierz PRZYNIEŚ w torbie.";
-            return "Klatka 7C za cmentarzem. Wpisz czas między zakupem a wpisem do księgi lub użyj kalki Michała.";
+            return "Klatka 7C za cmentarzem. Przy regale oblicz różnicę godzin albo użyj wagi z Kluską.";
         }
         public static void RecallDog(LoboAdventureProgress p){
             p.trackingList=p.trackingIkar=p.trackingLetter=p.trackingHoliday=p.trackingDeposit=p.trackingGrazyna=false;
@@ -237,6 +238,12 @@ namespace Lobo.UnityRuntime
             if(p.dogFetch&&atKey){p.dogFetch=false;p.dogCarrying=true;return true;}
             if(p.dogCarrying&&atOwner){p.dogCarrying=false;p.parishEvidence|=BrassKey;return true;}
             return false;
+        }
+        public static bool BypassWithDog(LoboAdventureProgress p,bool onPlate){
+            if(!onPlate||!p.dogStay||p.dogCarrying||p.finaleStarted||p.parishOpen||
+                (p.parishEvidence&(Till|Register|BrassKey))!=(Till|Register|BrassKey))return false;
+            p.parishOpen=p.parishBypass=true;
+            RecallDog(p);return true;
         }
         public static bool UnlockParish(LoboAdventureProgress p,int minutes){
             if(p.parishOpen||(p.parishEvidence&7)!=7||!(minutes==17||minutes==-1&&p.garageProof))return false;
@@ -807,6 +814,7 @@ namespace Lobo.UnityRuntime
                 entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
             if((progress.parishEvidence&Till)!=0)entries.Add("Sklep • 19:51. Piotr kupił znicz i chleb. Dopisek: „Na moje nazwisko”.");
             if((progress.parishEvidence&Register)!=0)entries.Add("Kościół • 20:08. P. odebrał znicz. Księga dyżurów, nie zgonów!");
+            if(progress.parishBypass)entries.Add("Kluska obsłużyła wagę. W protokole widnieje jako drugi pracownik techniczny.");
             if(progress.parishEvidence!=0)entries.Add(ParishGoal(progress));
             for(int i=0;i<CinemaNames.Length;i++)if((progress.cinemaBits&(1<<i))!=0)entries.Add(CinemaNotes[i]);
             if(progress.cinemaShown)entries.Add("Kino pod blokiem • pierwszy tramwaj na Księżyc. Kontrolerzy wrócili autostopem.");
