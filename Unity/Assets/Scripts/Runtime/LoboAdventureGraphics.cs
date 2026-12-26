@@ -13,7 +13,6 @@ namespace Lobo.UnityRuntime
     {
         private readonly List<Mesh> _menuSkyMeshes=new List<Mesh>();
         private readonly List<GameObject> _skyDomes = new List<GameObject>();
-        private readonly List<Transform> _floatingMarkers = new List<Transform>();
         private readonly List<Transform> _pondDucks = new List<Transform>();
         private readonly List<Light> _stationBlinkLights = new List<Light>();
         private ParticleSystem _ambientMotes;
@@ -665,9 +664,21 @@ namespace Lobo.UnityRuntime
             var ring = new GameObject("LOBO / wskaźnik interakcji");
             ring.transform.SetParent(_adventureRoot.transform, false);
             var mat = GraphicsEmissive("focus-ring", new Color(1f, 0.76f, 0.26f), 1.6f);
-            FxPart(ring.transform, "Pierścień", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.85f, 0.015f, 0.85f), mat);
-            var dot = FxPart(ring.transform, "Znacznik", PrimitiveType.Sphere, new Vector3(0, 1.85f, 0), new Vector3(0.16f, 0.16f, 0.16f), mat);
-            _floatingMarkers.Add(dot.transform);
+            const int segments=36;
+            var verts=new Vector3[segments*2];var idx=new int[segments*6];
+            for(int i=0;i<segments;i++){
+                float angle=i*Mathf.PI*2/segments;
+                var dir=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                int v=i*2,next=(v+2)%verts.Length,k=i*6;
+                verts[v]=dir*.415f;verts[v+1]=dir*.435f;
+                idx[k]=v;idx[k+1]=next;idx[k+2]=v+1;
+                idx[k+3]=v+1;idx[k+4]=next;idx[k+5]=next+1;
+            }
+            var mesh=new Mesh{name="Pierścień interakcji",vertices=verts,triangles=idx};
+            mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            ring.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var outline=ring.AddComponent<MeshRenderer>();outline.sharedMaterial=mat;
+            outline.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             ring.SetActive(false);
             _focusRing = ring.transform;
         }
@@ -725,11 +736,10 @@ namespace Lobo.UnityRuntime
                 {
                     Vector3 fp = _adventureFocus.transform.position;
                     _focusRing.gameObject.SetActive(true);
-                    _focusRing.position = new Vector3(fp.x, 0.05f, fp.z);
+                    _focusRing.position = new Vector3(fp.x, _adventurePlayer.transform.position.y+.04f, fp.z);
                     float pulse = _motionReduced ? 1f : 0.92f + 0.14f * Mathf.Sin(t * 4.5f);
                     _focusRing.localScale = new Vector3(pulse, 1f, pulse);
-                    if (_floatingMarkers.Count > 0 && _floatingMarkers[0] != null)
-                        _floatingMarkers[0].localPosition = new Vector3(0, 1.95f + (_motionReduced ? 0 : Mathf.Sin(t * 3.6f) * 0.14f), 0);
+
                 }
             }
             else if (_focusRing != null) _focusRing.gameObject.SetActive(false);
@@ -739,7 +749,6 @@ namespace Lobo.UnityRuntime
         {
             foreach (var dome in _skyDomes) if (dome != null) Destroy(dome);
             _skyDomes.Clear();
-            _floatingMarkers.Clear();
             _pondDucks.Clear();
             _estatePoolLights.Clear();_estatePoolRefreshAt=0;
             _stationBlinkLights.Clear();

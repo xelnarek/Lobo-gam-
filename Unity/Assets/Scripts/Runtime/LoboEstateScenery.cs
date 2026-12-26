@@ -204,7 +204,21 @@ namespace Lobo.UnityRuntime
             Wall("Regał przetworów",-13,.22f,-122,1,.44f,6,pine);
             Wall("Lada",-7,.45f,-123,3,.9f,1,pine);
             Clue("till","Rolka kasy • ostatni klient",-7,1.09f,-122.55f,.65f,.38f,.52f,iron);
-            Part(honey,-7,1.27f,-122.26f,.45f,.12f,.03f);
+            Part(honey,-7,1.22f,-122.26f,.45f,.095f,.03f);
+            var paper=new Color(.91f,.85f,.68f);
+            Part(paper,-7,1.29f,-122.37f,.19f,.018f,.21f);
+            Part(paper,-7,1.41f,-122.46f,.19f,.25f,.015f);
+            for(int j=0;j<4;j++)Part(iron,-7,1.35f+j*.045f,-122.448f,.14f,.011f,.006f);
+            for(int r=0;r<2;r++)for(int col=0;col<5;col++)
+                Part(col==4?brick:paper,-7.2f+.1f*col,1.01f+r*.079f,-122.26f,.069f,.041f,.029f);
+            for(int j=0;j<3;j++){
+                Part(pine,-8,.42f+j*.19f,-122.49f,.65f,.14f,.06f);
+                Part(pine,-6,.42f+j*.19f,-122.49f,.65f,.14f,.06f);
+            }
+            Part(iron,-7,.89f,-122.49f,3.04f,.04f,.04f);
+            Part(paper,-9,2.4f,-125.84f,4.6f,.68f,.046f);
+            Part(iron,-9,2.4f,-125.80f,4.52f,.61f,.043f);
+            EstateSign("ZWROTÓW NIE PRZYJMUJEMY. NAWET CZASU.",new Vector3(-9,2.4f,-125.75f),.108f,180);
             Room("ŚW. JUDA • PATRON SPRAW BEZNADZIEJNYCH",8,-138,11,14,5,brick);
             foreach(int s in new[]{-1,1}){
                 Part(iron,8+s*2.9f,6.42f,-138,6.65f,.29f,14.7f,-s*26);
@@ -228,6 +242,20 @@ namespace Lobo.UnityRuntime
             Part(honey,8,3,-144.8f,.12f,2.6f,.08f);Part(honey,8,3.42f,-144.8f,1.25f,.12f,.08f);
             Wall("Pulpit",8,.5f,-143,.8f,1,.64f,pine);
             Clue("book","Księga dyżurów",8,1.07f,-142.78f,.8f,.14f,.57f,honey);
+            foreach(int s in new[]{-1,1}){
+                Part(paper,8+s*.192f,1.15f,-142.78f,.36f,.023f,.52f,-s*3);
+                for(int line=0;line<6;line++)Part(iron,8+s*.18f,1.166f,-142.98f+line*.069f,.25f,.008f,.009f,-s*3);
+                Part(stone,8+s*2,1.75f,-144.72f,.42f,3.5f,.38f);
+                Part(pine,8+s*2,3.55f,-144.67f,.66f,.15f,.48f);
+                for(int j=0;j<3;j++){
+                    float cx=8+s*(1.08f+j*.22f);
+                    Part(pine,cx,.6f,-144.2f,.17f,1.2f,.17f);
+                    Part(paper,cx,1.3f,-144.2f,.09f,.23f,.09f);
+                    Part(honey,cx,1.47f,-144.2f,.055f,.104f,.047f);
+                }
+            }
+            Part(brick,8,1.17f,-142.72f,.032f,.012f,.63f);
+            Part(pine,8,3.75f,-144.7f,4.88f,.22f,.48f);
             for(int row=0;row<3;row++)foreach(int s in new[]{-1,1}){
                 float x=-10+s*3,z=-133-row*4;
                 Wall("Nagrobek",x,.24f,z,1.65f,.48f,2.5f,stone);

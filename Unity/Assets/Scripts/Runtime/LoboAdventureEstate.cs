@@ -728,7 +728,10 @@ namespace Lobo.UnityRuntime
                 _estateSignRefreshAt=Time.unscaledTime+.12f;
                 var eye=_office.transform.position;
                 foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
-                    sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                    bool front=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                    // Legacy TextMesh draws over solid walls. Stop just short of the mounting plate.
+                    sign.enabled=front&&Vector3.Dot(_office.transform.forward,delta)<0&&
+                        !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
                 }
             }
             TickCinema();TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
