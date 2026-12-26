@@ -36,6 +36,9 @@ test('new AI voice lines are bundled with content hashes, no extra WebGL data or
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  assert.equal(credits.pack,packedFiles[0]);assert.equal(credits.generator,'AI Voice Generator');assert.equal(Object.keys(pack).length,credits.clips.length);
  for(const c of credits.clips){assert.ok(!Object.hasOwn(index,c.line));const ogg=Buffer.from(pack[c.line],'base64');assert.equal(ogg.subarray(0,4).toString(),'OggS');assert.equal(createHash('sha256').update(ogg).digest('hex'),c.sha256)}
+ assert.ok(Object.hasOwn(pack,'Bączek kręci się na placu przed kościołem.'));
+ assert.ok(Object.hasOwn(pack,'Czerwony telefon został na klatce 7C.'));
+ assert.ok(Object.hasOwn(pack,'Powrót do przeszłości. Wystarczy wejść do windy i nacisnąć guzik z napisem „remont 1994”.'));
  assert.ok(Object.keys(pack).some(t=>t.includes('Legnickiej')));assert.ok(Object.keys(pack).some(t=>t.includes('studzienki')||t.includes('wynurzenie')));
 });
 test('packed dialogue fetch is version-pinned; previously recorded voice and missing-line fallback remain',async()=>{
