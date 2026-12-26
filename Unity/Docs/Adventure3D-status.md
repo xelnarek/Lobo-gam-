@@ -241,6 +241,10 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 
 - Test #83: WebGL touch, zeznanie Lidki i głos przy kotle zapisane (covenClues=7, covenVerdict=2); regresja aportu przeszła (parishEvidence=7, dogCarrying=false). Artefakt ujawnił zasłonięcie kamery przez koronę drzewa przy kotle; dwa drzewa przeniesione pod zachodni mur, bez usuwania roślinności. Wymaga sprawdzenia aktualnego WebGL.
 
+- Sabat: nagrano 15 dodatkowych polskich kwestii z głosami Fancy (Wanda), Crisp (Bronka), Delicate (Lidka), Clear (moderator). Zeznanie jest idempotentne, odpowiedź świadkini zależy od tego, czy zebrano komplet; po komplecie zawsze wskazuje kocioł. Parkowanie i werdykt nie zmieniają reguł zagadki. Łącznie 230 nagrań (179 osobnych + 51 w pakiecie), wszystkie 209 wcześniejszych zachowane bit w bit.
+
+- Żywe rozmowy: 4 nowe kwestie Joanny/Asi (dotychczasowy Clear), opowieść Haliny (Delicate) i Wieśka (Deep) spod fryzjera na Ikarze. Po odnalezieniu Piotra Asia nie komentuje dalszego szukania. Reakcje kontekstowe wymagają odpowiedniej pary rozmówców; rzeczywista treść ma 180 s przerwy przed powtórką, po wyczerpaniu dostępnych wariantów zostaje cisza. Istniejące dialogi, zapisy i zadania bez zmian w mechanice.
+
 ### Kontakt stóp z podłożem
 - Pomiar źródłowych skinned GLB w Blenderze wykazał, że w chodzie Asi podeszwa w pierwszej klatce znajduje się ok. 12,5 cm nad pozycją spoczynkową; w biegu maks. ok. 15,7 cm, a kontroler ma dodatkowo skinWidth ok. 4,5 cm. To wyjaśnia lewitowanie nawet gdy root jest uziemiony. Dla psa źródłowa siatka w animacji schodzi ok. 1,4–2,6 cm poniżej spoczynku.
 - Dodano zmierzone profile kontaktu (33 próbki na fazę animacji) dla wszystkich 12 rigów, interpolację przejść, jednorazową kalibrację skutej siatki na rig oraz ograniczony raycast pozwalający uwzględnić wysokość rzeczywistego podłoża. Przesuwany jest wyłącznie model wizualny; kontrolery, nawigacja, tropy i zapis pozostają bez zmian.
