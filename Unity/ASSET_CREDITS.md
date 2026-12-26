@@ -43,3 +43,5 @@ The Wrocław estate is fictional and uses no private photos, real residential ad
 - Additional investigation and resident dialogue: 21 previously unrecorded Polish Piper TTS lines, with the same three licensed voice models as the preceding cinematic package; exact runtime string remains the lookup key, spoken hours use natural Polish wording, existing 268 audio clips are preserved verbatim. Five initially flagged lines already have native Unity Resources recordings and are deliberately not included in the new pack.
 
 - Pan Marek (tata Asi) — intro i pierwsza odpowiedź: AI Voice Generator, Deep; dokładne nagrania zidentyfikowane w packed-credits.json. Pozostałe dialogi bez generowanego głosu urządzenia.
+
+- Dalsza korekta oryginalnych modeli CC0: normalne w Bombel, Sasiad i Michal; wagi Michała i wybrane zgodne krawędzie Kluski (oryginalna siatka Joanny pozostaje bez zmian). Zachowano źródłowe animacje, UV, indeksy i licencje.
