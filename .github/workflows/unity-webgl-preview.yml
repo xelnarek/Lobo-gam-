@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "Unity/Assets/**"
+      - "Unity/Media/**"
+      - "scripts/voice-pack.test.mjs"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
       - "package.json"
@@ -27,6 +29,8 @@ on:
     branches: [main]
     paths:
       - "Unity/Assets/**"
+      - "Unity/Media/**"
+      - "scripts/voice-pack.test.mjs"
       - "Unity/Packages/**"
       - "Unity/ProjectSettings/**"
       - "package.json"
