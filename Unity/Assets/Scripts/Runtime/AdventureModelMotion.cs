@@ -308,7 +308,7 @@ namespace Lobo.UnityRuntime
             var materials=new Dictionary<Material,Material>();
             Material fallback=null;
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
-                if(renderer==_portrait)continue;
+                if(_portraits.Exists(binding=>binding.renderer==renderer))continue;
                 var slots=renderer.sharedMaterials;
                 for(int i=0;i<slots.Length;i++){
                     var original=slots[i];

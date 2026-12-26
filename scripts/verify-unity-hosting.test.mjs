@@ -558,6 +558,8 @@ test('portrait morph weights follow actual imported frames and cannot extrapolat
  assert.match(motion,/GetBlendShapeFrameWeight\(index,frames-1\)/);
  assert.match(motion,/binding\.blinkFull\*blink/);
  assert.match(motion,/binding\.speechFull\*speech/);
+ assert.match(motion,/_portraits\.Exists\(binding=>binding\.renderer==renderer\)/);
+ assert.doesNotMatch(motion,/\b_portrait\b/);
  assert.match(motion,/Mathf\.Clamp01\(\.72f\*_speechWeight\*syllable\)/);
  assert.doesNotMatch(motion,/SetBlendShapeWeight\([^;]*,(?:92|100)\*/);
 });
