@@ -83,6 +83,7 @@ namespace Lobo.UnityRuntime
         }
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
+            RestoreShowingArm();
             if(_lookApplied&&_head!=null)_head.localRotation=_beforeLook;
             _lookApplied=false;
             if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
@@ -199,10 +200,12 @@ namespace Lobo.UnityRuntime
             } else if (resource == "AdventureCC0/Kluska") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/Kluska-albedo");
                 motion.AddKluskaCollar(wrapper, model);
+                motion.WearDetail(motion._dogHead,"KluskaEyes");
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
                        resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
                 motion.AddResidentAccessories(model, resource);
+                if(!civilianVariant&&resource=="AdventureCC0/Piotr")motion.WearDetail(motion._chest,"PiotrChain");
             }
             if(motion._grip!=null&&!civilianVariant)motion.AddShoppingBag();
             return motion;
@@ -341,10 +344,15 @@ namespace Lobo.UnityRuntime
             return go;
         }
 
+        private void WearDetail(Transform joint,string part){
+            if(joint==null)return;
+            Transform detail=FilmPart("CastDetails",part);
+            if(detail!=null)Instantiate(detail,joint,false);
+        }
+
         private void AddJoannaAccessories(GameObject model)
         {
-            var scarfMat = MakeAccessoryMaterial("scarf", new Color(0.72f, 0.16f, 0.14f), 0f, 0.12f);
-            var hatMat = MakeAccessoryMaterial("beret", new Color(0.18f, 0.13f, 0.10f), 0f, 0.18f);
+            WearDetail(_chest,"AsiaCowl");
             var leather = MakeAccessoryMaterial("satchel", new Color(0.32f, 0.18f, 0.09f), 0.05f, 0.32f);
             var brass = MakeAccessoryMaterial("brass", new Color(0.84f, 0.62f, 0.22f), 0.78f, 0.65f);
             var torchMetal = MakeAccessoryMaterial("torch", new Color(0.12f, 0.14f, 0.16f), 0.72f, 0.45f);
@@ -352,21 +360,6 @@ namespace Lobo.UnityRuntime
             torchLens.EnableKeyword("_EMISSION");
             torchLens.SetColor("_EmissionColor", new Color(1f, 0.86f, 0.55f) * 1.4f);
 
-            // Warm crimson detective scarf wrapped around neck/shoulders
-            Transform neck = FindBone(model.transform, "Neck") ?? FindBone(model.transform, "Spine02");
-            if (neck != null)
-            {
-                AccPart(neck, "Joanna / szalik obręcz", PrimitiveType.Cylinder, new Vector3(0, 0.01f, 0), new Vector3(0.18f, 0.045f, 0.18f), scarfMat);
-                AccPart(neck, "Joanna / szalik koniec L", PrimitiveType.Cube, new Vector3(-0.05f, -0.14f, 0.10f), new Vector3(0.055f, 0.22f, 0.025f), scarfMat, new Vector3(12, 0, 8));
-                AccPart(neck, "Joanna / szalik koniec P", PrimitiveType.Cube, new Vector3(0.05f, -0.10f, 0.10f), new Vector3(0.05f, 0.15f, 0.025f), scarfMat, new Vector3(8, 0, -6));
-            }
-            // Stylish tilted detective beret
-            Transform head = FindBone(model.transform, "Head");
-            if (head != null)
-            {
-                AccPart(head, "Joanna / beret detektywki", PrimitiveType.Sphere, new Vector3(0.02f, 0.15f, -0.01f), new Vector3(0.24f, 0.08f, 0.24f), hatMat, new Vector3(6, 0, -14));
-                AccPart(head, "Joanna / przypinka beretu", PrimitiveType.Sphere, new Vector3(0.08f, 0.16f, 0.08f), new Vector3(0.032f, 0.032f, 0.02f), brass);
-            }
             // Crossbody leather satchel on hip
             Transform hips = FindBone(model.transform, "Hips") ?? FindBone(model.transform, "Spine");
             if (hips != null)
@@ -716,12 +709,62 @@ namespace Lobo.UnityRuntime
             _mixer.SetInputWeight(_activeSlot,0f);
             _blendStart=Time.unscaledTime;
         }
+        // A separate target avoids parenting an IK objective to the moving hand.
+        private Transform _shownProp;
+        private float _showStart,_showLength;
+        private bool _phonePose;
+        private Quaternion _beforeUpper,_beforeLower;
+        private bool _showApplied;
+
+        public void PresentToNeighbour(Transform prop,float seconds,bool phone)
+        {
+            if(prop==null||_reachTarget!=null)return;
+            _reachUpper=_rightArm!=null?_rightArm:FindBone(transform,"UpperArm.R");
+            _reachLower=_rightFore!=null?_rightFore:FindBone(transform,"LowerArm.R");
+            _reachHand=FindBone(transform,"RightHand")??FindBone(transform,"Wrist.R")??FindBone(transform,"MiddleHand.R");
+            if(_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            _shownProp=prop;_phonePose=phone;
+            _showStart=Time.unscaledTime;_showLength=Mathf.Max(1,seconds);
+            prop.gameObject.SetActive(true);
+        }
+
+        public void FinishExchange()
+        {
+            if(_shownProp!=null)_shownProp.gameObject.SetActive(false);
+            _shownProp=null;_talkUntil=0;
+            FilmLookRelease();
+        }
+
+        private void RestoreShowingArm()
+        {
+            if(!_showApplied)return;
+            if(_reachUpper!=null)_reachUpper.localRotation=_beforeUpper;
+            if(_reachLower!=null)_reachLower.localRotation=_beforeLower;
+            _showApplied=false;
+        }
+
+        private void ShowNeighbourProp()
+        {
+            float t=Time.unscaledTime-_showStart;
+            if(t>=_showLength){_shownProp.gameObject.SetActive(false);_shownProp=null;return;}
+            float amount=Mathf.SmoothStep(0,1,Mathf.Min(t,_showLength-t)/.52f);
+            float turn=Mathf.SmoothStep(0,1,(t-.72f)/.65f);
+            var point=_reachUpper.position+transform.forward*(_phonePose?.30f:.43f)
+                +transform.right*Mathf.Lerp(-.09f,.04f,turn)
+                +Vector3.up*((_phonePose?-.075f:-.23f)+.024f*Mathf.Sin(4*t));
+            _beforeUpper=_reachUpper.localRotation;_beforeLower=_reachLower.localRotation;_showApplied=true;
+            SolveArm(point,amount);
+            _shownProp.SetPositionAndRotation(_reachHand.position+transform.forward*.048f+Vector3.up*.053f,
+                transform.rotation*Quaternion.Euler(_phonePose?16:6,Mathf.Lerp(-145,-15,turn),6*Mathf.Sin(3*t)));
+        }
+
         // Only used on isolated film doubles. The animator continues to drive the torso.
         private Transform _reachUpper,_reachLower,_reachHand,_reachTarget;
         private float _reachWeight;private bool _reachReleasing;
         private Vector3 _graspOffset;
         public void FilmGrip(Transform prop, Vector3 offset, bool mechanic)
         {
+            RestoreShowingArm();
             if(_bagHandle!=null)_bagHandle.gameObject.SetActive(false);
             _reachTarget=prop;_graspOffset=offset;_reachReleasing=false;
             _reachUpper=FindBone(transform,mechanic?"UpperArm.R":"RightArm");
@@ -736,8 +779,13 @@ namespace Lobo.UnityRuntime
             if(!_reachTarget.gameObject.activeInHierarchy){_reachWeight=0f;return;}
             _reachWeight=Mathf.MoveTowards(_reachWeight,_reachReleasing?0f:1f,Mathf.Min(.08f,Time.unscaledDeltaTime)*5f);
             if(_reachReleasing&&_reachWeight<=.001f){_reachTarget=null;return;}
+            SolveArm(_reachTarget.TransformPoint(_graspOffset),_reachWeight);
+        }
+
+        private void SolveArm(Vector3 point,float weight)
+        {
             var shoulder=_reachUpper.position;
-            var delta=_reachTarget.TransformPoint(_graspOffset)-shoulder;
+            var delta=point-shoulder;
             float a=Vector3.Distance(shoulder,_reachLower.position),b=Vector3.Distance(_reachLower.position,_reachHand.position);
             if(a<.01f||b<.01f||delta.sqrMagnitude<.0001f)return;
             float d=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
@@ -746,9 +794,9 @@ namespace Lobo.UnityRuntime
             var pole=Vector3.ProjectOnPlane(transform.right*.64f-Vector3.up,axis).normalized;
             var elbow=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
             var upper=_reachUpper.rotation;
-            _reachUpper.rotation=Quaternion.Slerp(upper,Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*upper,_reachWeight);
+            _reachUpper.rotation=Quaternion.Slerp(upper,Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*upper,weight);
             var lower=_reachLower.rotation;var targetHand=shoulder+axis*d;
-            _reachLower.rotation=Quaternion.Slerp(lower,Quaternion.FromToRotation(_reachHand.position-_reachLower.position,targetHand-_reachLower.position)*lower,_reachWeight);
+            _reachLower.rotation=Quaternion.Slerp(lower,Quaternion.FromToRotation(_reachHand.position-_reachLower.position,targetHand-_reachLower.position)*lower,weight);
         }
 
         private void LateUpdate()
@@ -845,6 +893,7 @@ namespace Lobo.UnityRuntime
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
             }
             // The film gaze must still run while a character's hand is held on a prop.
+            if(_shownProp!=null&&_reachTarget==null)ShowNeighbourProp();
             if(_reachTarget!=null)ReachForProp();
             if(_reachTarget!=null)return;
             if(!_armOverride)return;

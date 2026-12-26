@@ -403,3 +403,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Dziesięć portretów z osobnymi kształtami powiek i ust. Ruch ust na podstawie czasu wypowiedzi, bez analizy fonemów. Walidacja importu w Unity.
 - Spojrzenia na głowę rozmówcy, gesty odpowiedzi, cięcia między kontrplanami, korekta kadru pod napisy, rekwizyty garażu i ujęcie rancza. Film po Nowej grze bez zmian.
 - Próbna paczka rancza przekroczyła 30 MiB. Kompresja Crunch teł WebGL bez zmiany limitu. Sprawdzić wynik CI i zbliżenia na urządzeniu.
+
+### Sąsiedzi i bohaterowie
+- Płaszcz Asi i plik Joanna.glb bez zmian. Nowy szal na stawie Spine02, łańcuszek Piotra i detale pyska Kluski w CastDetails.glb. Modele dopasowane stylistycznie, bez importowania fotografii do gry. Kluska i Piotr zachowują wagi, klipy i szkielet. Narzędzia w Unity/Tools/Art.
+- Nowe wymiany zdań i pokazywanie telefonu, chleba lub listu dłonią z IK. Skrzynki przy klatce 4, awizo zależne od obecności Haliny i etapu sprawy. Biblioteczka na wschodnim skraju parku, wariant z Kluską. Bez nowych pól zapisu.
+- Sprawdzono geometrię w pozie bazowej w Blenderze, lokalnie 618 testów domeny i 58 testów Node oraz kontrola struktury. Wymagają oględzin w ruchu połączenia dłoni i rekwizytów oraz szal podczas biegu.
