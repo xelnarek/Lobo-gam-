@@ -522,9 +522,9 @@ namespace Lobo.UnityRuntime
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
-            panel.style.position=Position.Absolute;panel.style.left=Length.Percent(NW>NH?22:3);panel.style.right=Length.Percent(NW>NH?22:3);
+            panel.style.position=Position.Absolute;panel.AddToClassList("field-journal");LayoutAdventureDialogue();
             // A content-sized bottom sheet, not a full-height blackout of the scene.
-            panel.style.bottom=8;panel.style.maxHeight=Length.Percent(86);panel.style.flexShrink=0;
+            panel.style.bottom=8;panel.style.flexShrink=0;
             panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
             StyleAdventurePanel(panel,new Color(.035f,.06f,.078f,.98f),Gold);
             _adventureHud.Add(panel);
@@ -538,10 +538,13 @@ namespace Lobo.UnityRuntime
                     if(scroll.panel==null)return;
                     float h=scroll.contentContainer.resolvedStyle.height;
                     if(!float.IsNaN(h)&&h>0)scroll.style.height=Mathf.Clamp(h,82,Mathf.Max(82,NH*.54f));
-                    panel.style.left=panel.style.right=Length.Percent(NW>NH?22:3);
+
                 }).ExecuteLater(45);
             }
             scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_=>FitJournal());
+            panel.RegisterCallback<GeometryChangedEvent>(evt=>{
+                if(Mathf.Abs(evt.oldRect.width-evt.newRect.width)>1)FitJournal();
+            });
             Label moralText=null;
             var moral=FieldMenuButton(headingRow,"MORAŁ",()=>{
                 if(moralText!=null&&moralText.parent!=null){
@@ -556,9 +559,14 @@ namespace Lobo.UnityRuntime
             },false,"microphone");
             moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;
             moral.style.width=108;moral.style.minWidth=108;moral.style.flexShrink=0;moral.style.whiteSpace=WhiteSpace.NoWrap;
-            Button bag=null,notes=null;
+            Button bag=null,notes=null,stats=null;
+            void ClearPage(){
+                if(moralText!=null){NightVoice();moralText=null;}
+                scroll.Clear();
+                scroll.scrollOffset=Vector2.zero;
+            }
             void SelectTab(bool items){
-                SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
+                SetFieldButtonFace(stats,false);SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
                 heading.text=items?"TORBA JOANNY":"TROPY / "+LoboAdventureRules.JournalEntries(_adventureProgress).Length.ToString("00");
             }
             void Close(){
@@ -574,18 +582,19 @@ namespace Lobo.UnityRuntime
                 if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,AdventureCopy(body),14+_captionBoost,false,_paper);line.style.marginBottom=0;
             }
             void Journal(){
-                scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
+                ClearPage();SelectTab(false);
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
                 if(entries.Length==0)Card("Jeszcze nic","Kluska jest w terenie. Internetowy ekspert nie pomógł.","map");
                 for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
                 FitJournal();
             }
             void Items(){
-                scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
+                ClearPage();SelectTab(true);
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)Action(scroll,"KLUSKA • KOMENDY",()=>{
-                    scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                    ClearPage();
+                    heading.text="KLUSKA";
                     Item("Kluska • nocny dyżur",LoboAdventureRules.ParishGoal(p));
                     void Order(string label,System.Action run){
                         Action(scroll,label,()=>{Close();run();_trail.Reset();SaveAdventureProgress();},false);
@@ -595,7 +604,7 @@ namespace Lobo.UnityRuntime
                         if(p.dogCarrying){SetAdventureStatus("Najpierw odbierz klucz.");return;}
                         LoboAdventureRules.RecallDog(p);p.dogStay=true;
                         var pos=_adventureKluska.transform.position;p.waitX=pos.x;p.waitY=pos.y;p.waitZ=pos.z;
-                        SetAdventureStatus("Kluska czeka. Przywołaj ją przez TORBA → CHODŹ.");
+                        SetAdventureStatus("Kluska czeka. W torbie wybierz Kluska → Chodź.");
                     });
                     Order("SZUKAJ",()=>{
                         if(p.dogCarrying)return;
@@ -716,26 +725,29 @@ namespace Lobo.UnityRuntime
                 if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
             void Progress(){
-                scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                ClearPage();
                 SetFieldButtonFace(bag,false);SetFieldButtonFace(notes,false);
-                heading.text="POSTĘP SPRAWY";
+                SetFieldButtonFace(stats,true);heading.text="POSTĘP SPRAWY";
                 var p=_adventureProgress;
                 int mainClues=0;for(int b=0;b<5;b++)if((p.estateClues&(1<<b))!=0)mainClues++;
                 int sideDone=LoboAdventureRules.TotalSideQuestsDone(p);
                 int dwarves=LoboAdventureRules.TotalDwarvesFound(p);
                 int disc=LoboAdventureRules.TotalDiscoveries(p);
                 Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
-                Card("Zadania poboczne",sideDone+" / 10 ukończonych (Nocny dyżur, Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
+                Card("Zadania poboczne · "+sideDone+"/"+LoboAdventureRules.SideQuestCount,
+                    sideDone==0?"Brak ukończonych zadań. Porozmawiaj z mieszkańcami.":LoboAdventureRules.CompletedSideCases(p),"folder");
                 Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
-                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+(LoboAdventureRules.DiscoveryText.Length+6)+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
+                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+LoboAdventureRules.DiscoveryCount+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
                 FitJournal();
             }
             bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=3;
             notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=3;
-            var stats=FieldMenuButton(row,"POSTĘP",Progress,false,"settings");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
+            stats=FieldMenuButton(row,"POSTĘP",Progress,false,"settings");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
             var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
             row.RegisterCallback<GeometryChangedEvent>(evt=>{
                 bool narrow=evt.newRect.width<506;
+                heading.style.fontSize=evt.newRect.width<310?13:16;
+                moral.style.width=moral.style.minWidth=evt.newRect.width<310?90:108;
                 foreach(var tab in new[]{bag,notes,stats,close}){
                     tab.style.whiteSpace=WhiteSpace.NoWrap;
                     tab.style.fontSize=narrow?11:13;
@@ -766,10 +778,10 @@ namespace Lobo.UnityRuntime
             panel.AddToClassList("field-dialogue");panel.style.position=Position.Absolute;panel.style.bottom=5;
             panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
             StyleAdventurePanel(panel,new Color(.022f,.041f,.055f,.98f),Ice);_adventureHud.Add(panel);LayoutAdventureDialogue();
-            var header=new VisualElement();header.style.flexDirection=FlexDirection.Column;header.style.marginBottom=5;panel.Add(header);
+            var header=new VisualElement();header.style.flexDirection=FlexDirection.Column;header.style.marginBottom=5;header.style.flexShrink=0;panel.Add(header);
             var eyebrow=AdventureLabel(header,"ROZMOWA / ŚWIADEK",10,Ice,true);eyebrow.style.marginBottom=1;
             var person=AdventureLabel(header,speaker,18,Gold,true);person.style.minWidth=0;person.style.flexShrink=1;
-            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
+            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;panel.Add(content);
             var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
@@ -796,17 +808,24 @@ namespace Lobo.UnityRuntime
                     foreach(var other in choiceButtons)SetFieldButtonFace(other,other==choiceButtons[choice]);
                     if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
                 });
-                button.style.whiteSpace=WhiteSpace.Normal;button.style.minHeight=44;button.style.height=StyleKeyword.Auto;button.style.fontSize=13+_captionBoost;
+                button.style.whiteSpace=WhiteSpace.Normal;button.style.flexShrink=0;button.style.minHeight=44;button.style.height=StyleKeyword.Auto;button.style.fontSize=13+_captionBoost;
                 button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;
                 choiceButtons.Add(button);if(i==0)_adventureDialogChoice=button;
             }
             _adventureDialogClose=FieldMenuButton(panel,"WRÓĆ DO GRY",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;SaveAdventureProgress();});
-            _adventureDialogClose.style.minHeight=42;_adventureDialogClose.style.marginTop=6;
+            _adventureDialogClose.style.flexShrink=0;_adventureDialogClose.style.minHeight=44;_adventureDialogClose.style.marginTop=6;
         }
 
         private void LayoutAdventureDialogue()
         {
-            if(_adventureModal==null||!_adventureModal.ClassListContains("field-dialogue"))return;
+            if(_adventureModal==null)return;
+            if(_adventureModal.ClassListContains("field-journal")){
+                float inset=Mathf.Max(6,(NW-12-580)*.5f);
+                _adventureModal.style.left=_adventureModal.style.right=inset;
+                _adventureModal.style.maxHeight=Length.Percent(NH<440?97:86);
+                return;
+            }
+            if(!_adventureModal.ClassListContains("field-dialogue"))return;
             float width=Mathf.Min(Mathf.Max(160,NW-24),580);
             _adventureModal.style.width=width;_adventureModal.style.left=Mathf.Max(4,(NW-12-width)*.5f);
             _adventureModal.style.maxHeight=Length.Percent(NH<440?88:69);

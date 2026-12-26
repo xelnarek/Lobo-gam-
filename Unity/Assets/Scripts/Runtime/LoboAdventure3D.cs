@@ -365,8 +365,8 @@ namespace Lobo.UnityRuntime
             };
             if(saved!=null){
                 int clues=0;for(int bit=0;bit<5;bit++)if((saved.estateClues&(1<<bit))!=0)clues++;
-                CoverLabel(details,"Tropy "+clues+"/5 · Zadania "+LoboAdventureRules.TotalSideQuestsDone(saved)+"/9",13,CoverInk,true);
-                CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Notatki "+LoboAdventureRules.TotalDiscoveries(saved)+"/6",12,CoverMuted);
+                CoverLabel(details,"Tropy "+clues+"/5 · Zadania "+LoboAdventureRules.TotalSideQuestsDone(saved)+"/"+LoboAdventureRules.SideQuestCount,13,CoverInk,true);
+                CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Sekrety "+LoboAdventureRules.TotalDiscoveries(saved)+"/"+LoboAdventureRules.DiscoveryCount,12,CoverMuted);
                 CoverLabel(details,LoboAdventureRules.Objective(saved),12,CoverInk);
             }else CoverLabel(details,"Piotr wyszedł po pieczywo. Joanna rozpoczyna dochodzenie z Kluską. Eksploruj, rozmawiaj i odkrywaj sekrety.",13,CoverInk);
             layout.RegisterCallback<GeometryChangedEvent>(e=>{

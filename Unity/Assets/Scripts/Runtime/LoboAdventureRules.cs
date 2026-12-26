@@ -700,21 +700,30 @@ namespace Lobo.UnityRuntime
             if((p.extraDwarvesMask&DwarfZaginionek)!=0)n++;
             return n;
         }
+        private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
+            ("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
+            ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
+            ("Tomasz",p=>p.tomaszQuestDone),("Bułka",p=>p.breadLeadStage==3),
+            ("Grażyna",p=>p.grazynaDone),("Zdzisław",p=>p.zdzislawDone),
+            ("Damian",p=>p.damianDone),("Nocny dyżur",p=>p.parishDecision!=0),
+            ("List do Haliny",p=>p.letterStage==2||p.letterStage==3),
+            ("Cisza w słoiku",p=>p.jarStage==2),("Paczka Zenka",p=>p.parcelChoice==1||p.parcelChoice==2),
+            ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2)
+        };
+        public static int SideQuestCount=>SideCases.Length;
+        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+3; // drain, projection, verdict
         public static int TotalSideQuestsDone(LoboAdventureProgress p)
         {
             if(p==null)return 0;
             int n=0;
-            if(p.ikarSolved)n++;
-            if(p.depositQuestDone)n++;
-            if(p.holidayLightsFixed)n++;
-            if(p.parkGoblinRevealed)n++;
-            if(p.tomaszQuestDone)n++;
-            if(p.breadLeadStage==3)n++;
-            if(p.grazynaDone)n++;
-            if(p.zdzislawDone)n++;
-            if(p.damianDone)n++;
-            if(p.parishDecision!=0)n++;
+            foreach(var entry in SideCases)if(entry.done(p))n++;
             return n;
+        }
+        public static string CompletedSideCases(LoboAdventureProgress p)
+        {
+            var names=new System.Collections.Generic.List<string>();
+            if(p!=null)foreach(var entry in SideCases)if(entry.done(p))names.Add(entry.title);
+            return string.Join(" · ",names);
         }
         public static readonly string[] CinemaNames={"Kaseta VHS","Bączek","Czerwony telefon"};
         public static readonly string[] CinemaNotes={

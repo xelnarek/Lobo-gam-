@@ -880,3 +880,15 @@ Check(exp.busCheckCount == 1 && exp.pigeonScares == 1 && exp.kluskaPets == 1, "E
 Check(LoboAdventureRules.TotalSideQuestsDone(exp) == 3, "side quest counter reflects Grazyna, Zdzislaw, Damian");
 var expJournal = LoboAdventureRules.JournalEntries(exp);
 Check(expJournal.Any(j => j.Contains("Paragon VIP")) && expJournal.Any(j => j.Contains("98,4 MHz")) && expJournal.Any(j => j.Contains("Złota Karta Kawowa")), "new quest lore appears in journal");
+
+var lateQuests=new LoboAdventureProgress{letterStage=1,jarStage=1,cellarRelic=true,tideValves=3,foundWinder=true};
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==0,"unresolved leads stay out of completed cases");
+lateQuests.letterStage=3;lateQuests.jarStage=2;lateQuests.parcelChoice=2;lateQuests.clockRunning=true;lateQuests.tideEnding=2;
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==5 && LoboAdventureRules.CompletedSideCases(lateQuests).Contains("Relikt"),"private decisions and cellar ending appear in progress");
+lateQuests.tideEnding=1;lateQuests.parcelChoice=1;lateQuests.letterStage=2;
+lateQuests.ikarSolved=lateQuests.depositQuestDone=lateQuests.holidayLightsFixed=lateQuests.parkGoblinRevealed=true;
+lateQuests.tomaszQuestDone=lateQuests.grazynaDone=lateQuests.zdzislawDone=lateQuests.damianDone=true;
+lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
+lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;
+Check(LoboAdventureRules.TotalDiscoveries(lateQuests)==LoboAdventureRules.DiscoveryCount,"all secrets reach journal maximum");
