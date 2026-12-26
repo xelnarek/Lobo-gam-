@@ -164,7 +164,7 @@ namespace Lobo.UnityRuntime
             if(benchPrefab!=null)
             {
                 var bench=SpawnAdventureModel(benchPrefab,root,"Menu / ławka wspólnoty",.9f);
-                bench.transform.localPosition=new Vector3(-1.7f,0,-3.3f);
+                bench.transform.localPosition=new Vector3(1.7f,0,-.8f);
                 bench.transform.localRotation=Quaternion.Euler(0,180,0);
             }
             var lampPrefab=LoadAdventureCharacter("Lamp");
@@ -248,9 +248,9 @@ namespace Lobo.UnityRuntime
                 resident.transform.localRotation=Quaternion.Euler(0,180,0);
                 AdventureModelMotion.Attach(resident,"AdventureCC0/"+asset,height);
             }
-            Resident("Bombel","mieszkaniec przy ławce",new Vector3(-4.4f,0,-2.8f),1.79f);
+            Resident("Bombel","mieszkaniec przy ławce",new Vector3(-5.9f,0,2.4f),1.79f);
             Resident("Sasiad","sąsiad przy domofonie",new Vector3(7.4f,0,5.7f),1.77f);
-            Resident("Halina","pani z ogłoszeniami",new Vector3(2.4f,0,-5.7f),1.63f);
+            Resident("Halina","pani z ogłoszeniami",new Vector3(4.4f,0,2.6f),1.63f);
 
             var joannaPrefab=LoadAdventureCharacter("Joanna");
             if(joannaPrefab!=null)
@@ -264,7 +264,7 @@ namespace Lobo.UnityRuntime
             if(kluskaPrefab!=null)
             {
                 var dog=SpawnAdventureModel(kluskaPrefab,root,"Menu / Kluska",.53f);
-                dog.transform.localPosition=new Vector3(-3.85f,0,-2.35f);
+                dog.transform.localPosition=new Vector3(-3.85f,0,-1.55f);
                 dog.transform.localRotation=Quaternion.Euler(0,145,0);
                 AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska",.53f);
             }
@@ -301,7 +301,7 @@ namespace Lobo.UnityRuntime
             float drift=_motionReduced?0:Mathf.Sin(t*.32f)*.18f;
             Vector3 origin=_adventureMenuScene.transform.position;
             Vector3 eye=origin+new Vector3(-3.1f+drift,2.16f,-6.10f);
-            Vector3 focus=origin+new Vector3(wide?-1.35f:-3.05f,.83f,-1.30f);
+            Vector3 focus=origin+new Vector3(wide?-1.35f:-3.05f,wide?.83f:-.15f,-1.30f);
             _office.fieldOfView=wide?49f:Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(18*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,52,84);
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);

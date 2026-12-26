@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { verifyJoannaCoat } from "./verify-joanna-coat.mjs";
 
 const read = (path) => readFileSync(path, "utf8");
 const projectVersion = read("Unity/ProjectSettings/ProjectVersion.txt").trim();
@@ -278,14 +279,23 @@ assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evide
 // garment UVs and crossfade instead of tearing down the graph on every step.
 const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
 const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
-assert.ok(motionArt.includes('bodyMesh.uv = uv') && motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure coat UVs and animation blending required');
-assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/trench'), 'Actual materials must be bound to the estate and character');
-for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-normal.png']) {
+assert.ok(motionArt.includes("fitted coat is part of Joanna's original skinned GLB") && !motionArt.includes("AddDetectiveTrenchCoat"), "Joanna must use the fitted garment directly in her skinned model, never a runtime coat shell");
+verifyJoannaCoat();
+assert.ok(motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure animation blending required');
+assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/Joanna-albedo'), 'Actual materials must be bound to the estate and character');
+for(const asset of ['asphalt.jpg','asphalt-normal.png']) {
   const path='Unity/Assets/Resources/AdventureMaterials/'+asset;
   assert.ok(existsSync(path+'.meta') && readFileSync(path).length>1024, 'Missing bundled material '+asset);
   assert.ok(read(path+'.meta').includes('enableMipMap: 1'), 'Material mipmaps required: '+asset);
   if(asset.includes('-normal'))assert.ok(read(path+'.meta').includes('textureType: 1'), 'Normal importer required: '+asset);
 }
+// The replaced runtime tube's unused textures are retained as source, not shipped in every build.
+for(const asset of ['trench.jpg','trench-normal.png']){
+  const resource='Unity/Assets/Resources/AdventureMaterials/'+asset;
+  const source='Unity/ArtSource/AdventureMaterials/'+asset;
+  assert.ok(!existsSync(resource) && existsSync(source+'.meta') && readFileSync(source).length>1024, 'Archive unused trench source without shipping it: '+asset);
+}
+assert.ok(!motionArt.includes('AdventureMaterials/trench'), 'Fitted outfit must not load obsolete tube materials');
 assert.ok(motionArt.includes('ApplyHeroTexture') && motionArt.includes('AdventureMaterials/Joanna-albedo') && motionArt.includes('AdventureMaterials/Kluska-albedo'), 'Textured main characters require explicit WebGL materials');
 assert.ok(estateArt.includes('LookRotation(-toCamera,Vector3.up)'), 'Estate TextMesh faces must be readable from the camera');
 const adventureHudArt=read('Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs');
