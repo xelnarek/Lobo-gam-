@@ -97,7 +97,7 @@ namespace Lobo.UnityRuntime
             header.style.alignItems=Align.Center;header.style.paddingLeft=header.style.paddingRight=10;
             stage.Add(header);
             header.style.backgroundColor=CoverInk;
-            var heading=CoverLabel(header,preview?"LOBO / ZWIASTUN":"LOBO / PROLOG",IsCompactDevice?13:18,CoverPaper,true);heading.style.flexGrow=1;heading.style.flexShrink=1;
+            var heading=CoverLabel(header,preview?"LOBO / FILM WSTĘPNY":"LOBO / PROLOG",IsCompactDevice?13:18,CoverPaper,true);heading.style.flexGrow=1;heading.style.flexShrink=1;
             _adventureIntroSkip=CoverButton(header,preview?"WRÓĆ":"POMIŃ FILM",FinishAdventureIntro,true);_adventureIntroSkip.style.minHeight=44;
             var picture=new Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};
             picture.style.flexGrow=1;picture.style.flexShrink=1;picture.style.minHeight=0;picture.style.width=Length.Percent(100);
@@ -118,7 +118,16 @@ namespace Lobo.UnityRuntime
             play.style.minHeight=38;
             if(preview){_previewPlayback=play;foot.style.backgroundColor=header.style.backgroundColor;
                 _adventureIntroStatus.style.unityTextAlign=TextAnchor.MiddleCenter;_adventureIntroStatus.style.fontSize=15;}
-            _adventureIntroTexture=new RenderTexture(preview?1280:720,preview?720:1280,0,RenderTextureFormat.ARGB32);
+            // The menu-only film uses a profile-bounded HD surface. The original
+            // portrait prologue remains exactly 720x1280 and is never rescaled here.
+            int previewRank=ResolutionRank(Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3));
+            int previewWidth=preview?(IsCompactDevice?1280:previewRank>=3?1920:previewRank>=2?1600:1280):720;
+            int previewHeight=preview?previewWidth*9/16:1280;
+            _adventureIntroTexture=new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32);
+            _adventureIntroTexture.filterMode=FilterMode.Bilinear;
+            _adventureIntroTexture.wrapMode=TextureWrapMode.Clamp;
+            _adventureIntroTexture.useMipMap=false;
+            _adventureIntroTexture.antiAliasing=1;
             _adventureIntroTexture.Create();
             picture.image=_adventureIntroTexture;
             _adventureIntroDeadline=Time.unscaledTime+18f;
