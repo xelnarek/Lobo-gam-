@@ -304,3 +304,17 @@ test('mushroom has a camera-facing, distance- and occlusion-limited unvoiced sle
   assert.doesNotMatch(audio,/WhistleAt\(/);
   assert.match(game,/target.Id="estate-whistler"/);
 });
+
+test('Adventure settings accessible from menu and active play, with distinct tabs and responsive choices',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const field=runtime('LoboAdventure3D.cs'),dialogue=runtime('LoboAdventureEstate.cs'),shell=runtime('LoboUnityShell.cs');
+ assert.match(field,/AdventureAction\(top,"OPCJE",OpenAdventureSettings\)/);
+ assert.match(field,/else OpenAdventureSettings\(\);/);
+ assert.match(field,/new\[\]\{"Obraz","Dźwięk","Kamera","Gra"\}/);
+ assert.match(field,/SetEstateResolution\(_estateRequestedResolution\)/);
+ assert.match(field,/BeginAdventureTrailer/);
+ assert.match(dialogue,/LayoutAdventureDialogue\(\)/);
+ assert.match(dialogue,/button\.style\.whiteSpace=WhiteSpace\.Normal/);
+ assert.match(dialogue,/button\.style\.minHeight=44/);
+ assert.match(shell,/FontDefinition\.FromFont\(/);
+});

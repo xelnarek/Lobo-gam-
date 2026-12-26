@@ -247,6 +247,8 @@ namespace Lobo.UnityRuntime
             _document = gameObject.AddComponent<UIDocument>();
             _document.panelSettings = _panelSettings;
             _root = _document.rootVisualElement;
+            var uiFont=Resources.Load<Font>("Fonts/LoboJost");
+            if(uiFont!=null)_root.style.unityFontDefinition=FontDefinition.FromFont(uiFont);
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = Color.clear;
             _root.style.backgroundImage = Background.FromTexture2D(_grainTexture);

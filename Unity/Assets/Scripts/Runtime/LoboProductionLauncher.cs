@@ -95,7 +95,7 @@ namespace Lobo.UnityRuntime
             nav.style.alignItems=Align.Center;nav.style.marginBottom=6;content.Add(nav);
             var brand=Text(nav,"LOBO  /  PRZYGODA 3D",11,true,Ice);
             brand.style.flexGrow=1;brand.style.marginBottom=0;
-            var back=AdventureAction(nav,"← WRÓĆ",ShowProductionLauncher);
+            var back=AdventureAction(nav,"WRÓĆ",ShowProductionLauncher);
             back.style.height=44;back.style.minHeight=44;back.style.minWidth=90;back.style.flexShrink=0;
             back.style.whiteSpace=WhiteSpace.NoWrap;
             DrawAdventureEntry(content);

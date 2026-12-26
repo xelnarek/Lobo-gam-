@@ -278,6 +278,14 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Powtarzalne elementy są scalane do czterech siatek i współdzielonych materiałów. Brak dodatkowych obiektów na każdy segment, colliderów i zmian w nawigacji lub kolizjach gracza.
 - Przed scaleniem wymagany pełny Unity WebGL, smoke test w Chrome i kontrola zrzutów obrazu; w razie kolizji wizualnej lub spadku wydajności należy skorygować pozycje i liczbę segmentów.
 
+### Przebudowa interfejsu po uwagach mobilnych
+- Menu przygody: żywy kadr 3D zamiast statycznej planszy, kompaktowy postęp 2×2, krótkie przyciski bez łamania słów. Zwiastun to 16 sekund trzech animowanych ujęć kamery z osobnymi podpisami i dotychczasową nagraną narracją, można pominąć bez rozpoczęcia/zmiany zapisu.
+- Jeden panel ustawień zarówno przed grą, jak i z przycisku OPCJE w grze (Esc na PC). Cztery zakładki, zamknięcie bez utraty zapisu. Jakość renderowania i dźwięk działają od razu; większe detale materiału po ponownym wejściu. Przyciski dotykowe nie sterują Asią przy otwartym panelu. Na telefonie wyświetlany rzeczywiście dostępny profil grafiki.
+- Okno rozmowy: ograniczona i dostosowana do orientacji szerokość, czytelny nagłówek, odpowiedź oddzielona od wyborów, numerowane wielowierszowe przyciski 44 jednostki, stałe wyjście. Bez zmiany opcji fabularnych lub kluczy audio.
+- UI Toolkit: lokalny podzbiór Jost z polskimi znakami i interpunkcją, 20,7 KB, licencja OFL w Jost-OFL.txt; minus ASCII w ustawieniach, bez nowych zewnętrznych usług. Pełny WebGL i rzeczywista kontrola wyglądu/skalowania obowiązkowe przed wdrożeniem.
+
+- Testy #90: rzeczywisty WebGL, trzy ujęcia zwiastuna, ustawienia dotykiem podczas gry (blokada ruchu, regulacja kamery, wznowienie), poziomy ekran, dialogi i zapis sabatu przeszły. Scalone do Main bca18d5c.
+
 
 ### 26.12.2026 — Joanna: skórkowany płaszcz detektywistyczny (gałąź weryfikacyjna)
 - Podłączono istniejący projekt płaszcza do rzeczywistego modelu Joanny. Korpus jest teraz siatką SkinnedMeshRenderer z wagami kości: biodra, kręgosłup i klatka piersiowa; nie jest sztywną bryłą przyklejoną do kontrolera.
