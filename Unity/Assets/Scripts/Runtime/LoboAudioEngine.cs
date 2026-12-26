@@ -14,7 +14,8 @@ namespace Lobo.UnityRuntime
         private AudioClip _pinClip;
         private AudioClip _gavelClip;
         private AudioClip _alertClip;
-        private AudioClip _knocking;
+        private AudioClip _knocking,_tideClip;
+        private AudioSource _tideSource;
         private AudioSource _location;
 
         private bool _sfxEnabled = true;
@@ -64,6 +65,10 @@ namespace Lobo.UnityRuntime
         {
             _sfxEnabled = sfxEnabled;
             _sfxVolume = Mathf.Clamp01(sfxVolume);
+            if(_tideSource!=null){
+                _tideSource.volume=_sfxVolume*.67f;
+                if(!sfxEnabled)_tideSource.Stop();
+            }
             _heat = Mathf.Clamp(heat, 0, 100);
         }
 
@@ -92,6 +97,7 @@ namespace Lobo.UnityRuntime
         {
             if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
             if(_location!=null)_location.Stop();
+            if(_tideSource!=null)_tideSource.Stop();
         }
 
         private void OnDisable()
@@ -110,6 +116,44 @@ namespace Lobo.UnityRuntime
         {
             if (!_audioUnlocked || !_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
+        }
+
+        public void PlayTide()
+        {
+            if(!_audioUnlocked||!_sfxEnabled||_sfxVolume<=0||_sfxSource==null)return;
+            if(_tideSource==null){
+                _tideSource=gameObject.AddComponent<AudioSource>();
+                _tideSource.playOnAwake=false;_tideSource.loop=false;_tideSource.spatialBlend=0;
+            }
+            if(_tideClip==null)_tideClip=BuildTideClip();
+            _tideSource.clip=_tideClip;_tideSource.volume=_sfxVolume*.67f;_tideSource.Play();
+        }
+
+        // A draining pipe, filtered surf and three impacts with short wall echoes.
+        // Generated once in memory, no network fetch or WebGL data asset.
+        private static AudioClip BuildTideClip(){
+            var samples=new float[SampleRate*4];
+            var random=new System.Random(1515);
+            float low=0,air=0,phase=0;
+            const float tau=2*Mathf.PI;
+            for(int i=0;i<samples.Length;i++){
+                float t=i/(float)SampleRate;
+                float noise=(float)random.NextDouble()*2-1;
+                low+=(noise-low)*.028f;air+=(noise-air)*.26f;
+                phase+=tau*(89-10*t+2*Mathf.Sin(3.2f*t))/SampleRate;
+                float swell=Mathf.Sin(Mathf.PI*t/4);
+                float y=swell*(.16f*Mathf.Sin(phase)+.093f*Mathf.Sin(phase*2.015f)+.53f*low+.11f*air);
+                for(int n=0;n<3;n++){
+                    float age=t-(.78f+n*.84f);
+                    if(age<0||age>.72f)continue;
+                    float strike=Mathf.Min(1,age*480)*Mathf.Exp(-age*8);
+                    y+=strike*(.32f*Mathf.Sin(tau*(173-n*14)*age)+.17f*Mathf.Sin(tau*433*age)+.18f*air);
+                    if(i>=3528&&age>.16f)y+=samples[i-3528]*.19f;
+                }
+                samples[i]=Mathf.Clamp(y,-.85f,.85f);
+            }
+            var clip=AudioClip.Create("Ikara 15 / Zaległy przypływ",samples.Length,1,SampleRate,false);
+            clip.SetData(samples,0);return clip;
         }
 
         public void Knock(Vector3 position)

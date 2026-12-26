@@ -333,3 +333,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Drugie podwórko, wschodnie skrzydło na wysokości z = -49,8. Wejście obok skrzynek. Podest, 16 stopni na wspólnej pochylni dla Asi i psa, komórki i warsztat 04. Poziom -2,56 m. Wysokość wznowienia wynika z położenia na biegu schodów.
 - Marek (ojciec Asi) szuka nakrętki. Trzy pytania, kamień do kapusty oraz relikt po rozmowie. Pola metMarek15 i cellarRelic w zapisie v1. Wpis jest zapowiedzią przyszłej misji Cthulhu, nie zmienia dowodów głównych.
 - 562 kontrole C#, 48 testów Node, struktura OK. Do przejścia w WebGL: schody w obie strony, kamera i Kluska, chwyt Marka i wznowienie na dole.
+
+## Ikara 15 — Zaległy przypływ
+- Podniesienie figurki uruchamia czterosekundowy szum rur, trzy uderzenia i przyciemnienie z falującym brzegiem. Tryb ograniczonego ruchu pozostawia łagodne przyciemnienie bez kołysania. Audio powstaje lokalnie i uwzględnia głośność efektów.
+- Stary zapis z reliktem zaczyna od inskrypcji na kamieniu. Zawory są przy komórkach, błąd zeruje ciśnienie. Wybór z Markiem zostawia pieczęć albo uruchamia rozmowę przy domofonie na podeście. Nowe pola zapisu v1 są niezależne od finału Piotra.
+- Naprawiono błąd kompilacji CS1503 przy oku figurki. 570 lokalnych kontroli C#, 48 testów Node, struktura OK. Do oceny w WebGL dotarcie do kół, czytelność efektu i odsłuch na urządzeniu.

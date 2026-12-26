@@ -105,6 +105,9 @@ namespace Lobo.UnityRuntime
         public bool foundWinder,clockRunning;
         public int jarStage;
         public bool metMarek15,cellarRelic;
+        // A legacy save with the figurine already collected begins at the stone.
+        public bool tideInscription;
+        public int tideValves,tideEnding;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -291,6 +294,34 @@ namespace Lobo.UnityRuntime
         public static bool ExamineRelic(LoboAdventureProgress p){
             if(p==null||!p.metMarek15||p.cellarRelic||p.finaleStarted)return false;
             p.cellarRelic=true;return true;
+        }
+        public const string TideClue="Najpierw ostatnia komórka. Potem ta najbliżej schodów. Na końcu ta pomiędzy nimi.";
+        public static bool ReadTideStone(LoboAdventureProgress p){
+            if(p==null||!p.cellarRelic||p.finaleStarted||p.tideEnding!=0)return false;
+            p.tideInscription=true;return true;
+        }
+        public static bool TideValveClosed(LoboAdventureProgress p,int number)
+            =>p!=null&&p.tideInscription&&number>=1&&number<=3&&p.tideValves>=(number==3?1:number+1);
+        // -1 invalid, 0 pressure reset, 1..3 current count. No quest reward on repeats.
+        public static int TurnTideValve(LoboAdventureProgress p,int number){
+            if(p==null||!p.cellarRelic||!p.tideInscription||p.finaleStarted||p.tideEnding!=0||
+               number<1||number>3||p.tideValves<0||p.tideValves>=3||TideValveClosed(p,number))return -1;
+            int next=p.tideValves==0?3:p.tideValves;
+            p.tideValves=number==next?p.tideValves+1:0;
+            return p.tideValves;
+        }
+        public static bool FinishTide(LoboAdventureProgress p,int ending){
+            if(p==null||!p.cellarRelic||!p.tideInscription||p.tideValves!=3||p.finaleStarted||
+               p.tideEnding!=0||(ending!=1&&ending!=2))return false;
+            p.tideEnding=ending;return true;
+        }
+        public static string TideEntry(LoboAdventureProgress p){
+            if(p==null||!p.cellarRelic)return "";
+            if(p.tideEnding==1)return "Zaległy przypływ • Cisza pod piętnastką. Kamień trzyma pieczęć. Marek kisi teraz kapustę pod kompletem encyklopedii.";
+            if(p.tideEnding==2)return "Zaległy przypływ • Nowy lokator. R’lyeh podłączone do domofonu. Od dziś morze płaci za windę. Zadzwoń na podeście przy wyjściu.";
+            if(!p.tideInscription)return "Zaległy przypływ • Ikara 15. Trzy uderzenia w rury. Sprawdź spód kamienia do kapusty.";
+            if(p.tideValves==3)return "Zaległy przypływ • Wróć do Marka i zdecyduj, co zrobić z głosem w rurach.";
+            return "Zaległy przypływ • Zawory w piwnicy Ikara 15 ("+p.tideValves+"/3). "+TideClue;
         }
         public static float AdventureSaveXLimit(float z,bool finale)
             => finale?6.5f:z < -37.4f?18f:8f;
@@ -823,6 +854,7 @@ namespace Lobo.UnityRuntime
             if(progress.metMarek15)entries.Add(progress.cellarRelic?
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
+            if(progress.cellarRelic)entries.Add(TideEntry(progress));
             if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");
             if(progress.parkMusicChoice!=0)entries.Add(progress.parkMusicChoice==1?"Parkowy duet Leona i Marka: pięć złotych za koncert, bis dla Kluski.":"Parkowy duet: Asia wytańczyła bis, Kluska została krytyczką muzyczną.");
             if(progress.parkScuffleState==2)entries.Add("Spór o siatkę z bułkami zakończony. Było więcej emocji niż chleba.");

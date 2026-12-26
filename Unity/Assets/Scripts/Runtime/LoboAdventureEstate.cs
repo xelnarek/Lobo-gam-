@@ -856,7 +856,12 @@ namespace Lobo.UnityRuntime
             float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,_adventurePitch,
                 ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .13f : .07f,
                 Mathf.Infinity,dt);
-            _office.transform.localRotation=Quaternion.Euler(pitch,0,0);
+            float roll=0;
+            if(_tideVeil!=null&&!_motionReduced&&!_adventureRadioOpen){
+                float t=Mathf.Clamp01((Time.unscaledTime-_tideStart)/4);
+                roll=1.65f*Mathf.Sin(t*Mathf.PI)*Mathf.Sin(t*14);
+            }
+            _office.transform.localRotation=Quaternion.Euler(pitch,0,roll);
         }
     }
 }
