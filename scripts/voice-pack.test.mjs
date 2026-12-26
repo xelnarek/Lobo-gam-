@@ -125,7 +125,7 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  assert.ok([...filmKeys].every(line=>filmCredit(line)?.generator==='AI Voice Generator'));
  assert.equal(groups[4][1].length,6);
  groups[4][1].forEach((line,i)=>assert.equal(filmCredit(line).voice,i%2===0?'clear':'normal'));
- assert.ok(Object.keys(index).length+Object.keys(pack).length>=297,'Preserve 291 recordings and add six new Bombel lines');
+ assert.ok(Object.keys(index).length+Object.keys(pack).length >=296,'Preserve 291 recordings and add five distinct new Bombel keys (six takes)');
 
 });
 

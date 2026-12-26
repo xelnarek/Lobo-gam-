@@ -83,7 +83,7 @@ namespace Lobo.UnityRuntime
             "I trzymałeś? Dwie godziny?",
             "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek.",
             "Dobra, a gdzie poszedł po tym wszystkim?",
-            "Do Michała. Garaż obok bloku. Zero pięć to nie numer klatki, tylko kod. Na zamku bez przecinka, pamiętaj!"
+            "Do Michała. Garaż obok bloku. Moje pół litra bez przecinka daje zero pięć. Od tego zaczyna się szyfr."
         };
         private static readonly string[] BombelFilmSpeakers={"JOANNA","BOMBEL","JOANNA","BOMBEL","JOANNA","BOMBEL"};
         private static readonly string[] CinemaFilmLines={

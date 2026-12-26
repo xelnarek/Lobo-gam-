@@ -18,7 +18,8 @@
     {
       "speaker": "Bombel",
       "voice": "normal",
-      "line": "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek."
+      "line": "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek.",
+      "replaceSha256": "567e7123243f5109cf4ab56e5747eac4f78764faa0f26c26de8aa699a27b18cd"
     },
     {
       "speaker": "Joanna",
@@ -28,7 +29,7 @@
     {
       "speaker": "Bombel",
       "voice": "normal",
-      "line": "Do Michała. Garaż obok bloku. Zero pięć to nie numer klatki, tylko kod. Na zamku bez przecinka, pamiętaj!"
+      "line": "Do Michała. Garaż obok bloku. Moje pół litra bez przecinka daje zero pięć. Od tego zaczyna się szyfr."
     }
   ],
   "filmReplacements": [
