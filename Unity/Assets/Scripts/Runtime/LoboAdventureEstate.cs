@@ -123,6 +123,7 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Osiedle / dziedziniec",new Vector3(0,-.2f,-31),new Vector3(23,.4f,22),asphalt);
             _adventureCreateBlock("Osiedle / chodnik lewy",new Vector3(-6,.04f,-31),new Vector3(2,.08f,20),concrete);
             _adventureCreateBlock("Osiedle / chodnik prawy",new Vector3(6,.04f,-31),new Vector3(2,.08f,20),concrete);
+            BuildEstateGroundTreatment();
             BuildTallEstateFacades(plaster,windows,warm,concrete);
             BuildEstatePlayground();
             BuildBiedronkaFront();

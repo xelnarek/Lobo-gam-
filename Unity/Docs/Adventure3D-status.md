@@ -271,6 +271,13 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Zachowano Standard shader/Built-in RP, brak dodatkowych rendererów, colliderów, paczek zewnętrznych i usług.
 - Wymagany test WebGL i ocena zrzutów obrazu; w razie artefaktów lub wzrostu czasu inicjalizacji należy skorygować siłę/rozmiar map, a nie podnosić bezwarunkowo jakość.
 
+
+### 26.12.2026 — Struktura ulicy i chodników (gałąź weryfikacyjna)
+- Dwa chodniki otrzymują segmentowane krawężniki oraz dylatacje dzielące płaskie pasy betonu na czytelne płyty.
+- Dodano dwa wpusty deszczowe w rynsztoku; kratki mają osobną, kontrastową geometrię.
+- Powtarzalne elementy są scalane do czterech siatek i współdzielonych materiałów. Brak dodatkowych obiektów na każdy segment, colliderów i zmian w nawigacji lub kolizjach gracza.
+- Przed scaleniem wymagany pełny Unity WebGL, smoke test w Chrome i kontrola zrzutów obrazu; w razie kolizji wizualnej lub spadku wydajności należy skorygować pozycje i liczbę segmentów.
+
 ### Przebudowa interfejsu po uwagach mobilnych
 - Menu przygody: żywy kadr 3D zamiast statycznej planszy, kompaktowy postęp 2×2, krótkie przyciski bez łamania słów. Zwiastun to 16 sekund trzech animowanych ujęć kamery z osobnymi podpisami i dotychczasową nagraną narracją, można pominąć bez rozpoczęcia/zmiany zapisu.
 - Jeden panel ustawień zarówno przed grą, jak i z przycisku OPCJE w grze (Esc na PC). Cztery zakładki, zamknięcie bez utraty zapisu. Jakość renderowania i dźwięk działają od razu; większe detale materiału po ponownym wejściu. Przyciski dotykowe nie sterują Asią przy otwartym panelu. Na telefonie wyświetlany rzeczywiście dostępny profil grafiki.

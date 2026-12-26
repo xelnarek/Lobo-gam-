@@ -107,6 +107,57 @@ namespace Lobo.UnityRuntime
             go.AddComponent<MeshRenderer>().sharedMaterial=material;
         }
 
+        // Street-scale geometry is grouped into a few meshes: no per-slab GameObjects,
+        // no extra physics colliders, and no new materials per segment.
+        private void BuildEstateGroundTreatment()
+        {
+            var temp=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var cube=temp.GetComponent<MeshFilter>().sharedMesh;
+            temp.SetActive(false);Destroy(temp);
+
+            var kerbs=new List<Matrix4x4>();
+            var joints=new List<Matrix4x4>();
+            var drainBeds=new List<Matrix4x4>();
+            var drainBars=new List<Matrix4x4>();
+
+            for(int side=-1;side<=1;side+=2)
+            {
+                // Both pedestrian routes get continuous, segmented stone edging.
+                for(int edge=0;edge<2;edge++)
+                {
+                    float x=side*(edge==0?4.98f:7.02f);
+                    for(int i=0;i<13;i++)
+                    {
+                        float z=-40.05f+i*1.47f;
+                        kerbs.Add(Matrix4x4.TRS(new Vector3(x,.135f,z),Quaternion.identity,new Vector3(.16f,.19f,1.42f)));
+                    }
+                }
+
+                // Recessed joints divide the broad concrete strips into believable slabs.
+                for(int i=0;i<13;i++)
+                {
+                    float z=-40.35f+i*1.52f;
+                    joints.Add(Matrix4x4.TRS(new Vector3(side*6f,.084f,z),Quaternion.identity,new Vector3(1.91f,.006f,.018f)));
+                }
+                foreach(float offset in new[]{-.65f,.65f})
+                    joints.Add(Matrix4x4.TRS(new Vector3(side*6f+offset,.084f,-31f),Quaternion.identity,new Vector3(.018f,.006f,19.45f)));
+            }
+
+            // Two recessed storm-water grates sit in the asphalt gutter, not in the
+            // walkable centerline. Their bars are batched separately for clear reading.
+            foreach(var drain in new[]{new Vector3(-5.30f,.014f,-34.2f),new Vector3(5.30f,.014f,-27.8f)})
+            {
+                drainBeds.Add(Matrix4x4.TRS(drain,Quaternion.identity,new Vector3(.34f,.025f,.72f)));
+                for(int i=0;i<7;i++)
+                    drainBars.Add(Matrix4x4.TRS(drain+new Vector3(0,.019f,-.27f+i*.09f),Quaternion.identity,new Vector3(.27f,.018f,.025f)));
+            }
+
+            FacadeBatch("Osiedle / segmentowane krawężniki",cube,kerbs,new Color(.43f,.44f,.42f));
+            FacadeBatch("Osiedle / dylatacje płyt chodnikowych",cube,joints,new Color(.235f,.245f,.235f));
+            FacadeBatch("Osiedle / wpusty deszczowe",cube,drainBeds,new Color(.105f,.125f,.13f));
+            FacadeBatch("Osiedle / kratki odpływowe",cube,drainBars,new Color(.34f,.37f,.37f));
+        }
+
         private void BuildTallEstateFacades(Color plaster,Color glass,Color warm,Color concrete)
         {
             var temp=GameObject.CreatePrimitive(PrimitiveType.Cube);
