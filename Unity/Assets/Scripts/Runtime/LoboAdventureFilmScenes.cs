@@ -279,33 +279,40 @@ namespace Lobo.UnityRuntime
             Vector3 targetPosition=_office.transform.position;
             Quaternion targetRotation=_office.transform.rotation;
             float targetLens=_office.fieldOfView;
+            float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             if(beat!=_filmCameraBeat){
+                // First shot may be in an entirely separate film set. Cut to the authored
+                // pose instead of interpolating the gameplay camera through the estate.
+                bool firstShot=_filmCameraBeat<0;
                 _filmCameraFromPosition=_filmCameraLastPosition;
                 _filmCameraFromRotation=_filmCameraLastRotation;
                 _filmCameraFromLens=_filmCameraLastLens;
-                _filmCameraBlendStart=Time.unscaledTime;
+                _filmCameraBlendStart=Time.unscaledTime-(firstShot?duration:0f);
                 _filmCameraBeat=beat;
             }
-            float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_filmCameraBlendStart)/duration));
-            Vector3 blendedPosition=Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha);
-            Vector3 path=blendedPosition-_filmCameraFromPosition;
+            Vector3 path=targetPosition-_filmCameraFromPosition;
             float distance=path.magnitude;
-            if(distance>.12f){
+            if(alpha<1f&&distance>.12f){
+                // Test the whole route, not only the current interpolation step. If it
+                // crosses solid scenery, cut to the independently framed destination;
+                // never park the lens against a wall for the entire dialogue beat.
                 int hits=Physics.SphereCastNonAlloc(_filmCameraFromPosition,.12f,path.normalized,_filmCameraHits,
                     distance,~0,QueryTriggerInteraction.Ignore);
-                float safeDistance=distance;
-                for(int i=0;i<hits;i++){
+                bool obstructed=hits>=_filmCameraHits.Length;
+                for(int i=0;i<hits&&!obstructed;i++){
                     var collider=_filmCameraHits[i].collider;
                     if(collider==null)continue;
                     if(_adventurePlayer!=null&&collider.transform.IsChildOf(_adventurePlayer.transform))continue;
                     if(_subject!=null&&collider.transform.IsChildOf(_subject))continue;
-                    safeDistance=Mathf.Min(safeDistance,Mathf.Max(.24f,_filmCameraHits[i].distance-.08f));
+                    obstructed=true;
                 }
-                if(hits>=_filmCameraHits.Length)safeDistance=Mathf.Min(safeDistance,.24f);
-                if(safeDistance<distance)blendedPosition=_filmCameraFromPosition+path.normalized*safeDistance;
+                if(obstructed){
+                    alpha=1f;
+                    _filmCameraBlendStart=Time.unscaledTime-duration;
+                }
             }
-            _office.transform.SetPositionAndRotation(blendedPosition,
+            _office.transform.SetPositionAndRotation(Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha),
                 Quaternion.Slerp(_filmCameraFromRotation,targetRotation,alpha));
             _office.fieldOfView=Mathf.Lerp(_filmCameraFromLens,targetLens,alpha);
             _filmCameraLastPosition=_office.transform.position;

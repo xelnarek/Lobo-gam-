@@ -356,3 +356,15 @@ test('courier parcel is accessible in front of the solid cabinet',()=>{
  assert.match(social,/estate-minutes[^\n]*depot\+new Vector3\(\.42f,1\.19f,\.12f\)/);
  assert.ok(.42+.54*.5>.72*.5,'pickup volume projects beyond cabinet front');
 });
+
+
+test('film camera cuts to separately framed shots rather than stopping at an obstruction',()=>{
+ const films=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureFilmScenes.cs',import.meta.url),'utf8');
+ const blend=films.slice(films.indexOf('private void BlendInterludeCamera'),films.indexOf('private float FilmLens'));
+ assert.match(blend,/bool firstShot=_filmCameraBeat<0/);
+ assert.match(blend,/_filmCameraBlendStart=Time\.unscaledTime-\(firstShot\?duration:0f\)/);
+ assert.match(blend,/Vector3 path=targetPosition-_filmCameraFromPosition/);
+ assert.match(blend,/if\(alpha<1f&&distance>\.12f\)/);
+ assert.match(blend,/if\(obstructed\)\{\s*alpha=1f;\s*_filmCameraBlendStart=Time\.unscaledTime-duration;/);
+ assert.doesNotMatch(blend,/safeDistance|path\.normalized\*safeDistance/);
+});

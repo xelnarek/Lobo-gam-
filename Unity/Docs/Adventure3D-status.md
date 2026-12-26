@@ -355,3 +355,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Dodatkowe głosy śledztwa i mieszkańców (26.12)
 - Audyt statycznych wywołań dialogowych wykazał 98 kandydatów poza filmami; po dodatkowym sprawdzeniu mapy wbudowanych nagrań Resources stwierdzono, że 5 ma już nagrania, więc pominięto je. Z 93 rzeczywistych statycznych braków uzupełniono 21: Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar, Zdzisław oraz trzy pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
 - W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
+
+- Rzeczywisty przegląd WebGL ujawnił zasłonięte pierwsze ujęcie garażu: blend próbował przesunąć kamerę z rozgrywki do odległej dekoracji i zatrzymywał ją na ścianie. Pierwsze ujęcie teraz od razu używa autorskiego kadru; przy przeszkodzie na trasie kolejnego ujęcia następuje cięcie zamiast blokady kamery. Płynne przejścia pozostają dla wolnej trasy. Wymaga ponownego obejrzenia rzeczywistych kadrów w WebGL.
