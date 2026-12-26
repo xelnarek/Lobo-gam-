@@ -245,6 +245,28 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private void StreetSecret(int n,string title,string setup,string action,string ordinary)
+        {
+            var p=_adventureProgress;
+            OpenEstateDialogue(title,setup,new[]{action,"Sprawdź zwykły trop"},choice=>{
+                if(choice==1){SetAdventureStatus(ordinary);return false;}
+                if(n==1){
+                    if(_adventureKluska==null||(_adventureKluska.transform.position-_adventureFocus.transform.position).sqrMagnitude>16f){
+                        SetAdventureStatus("Kluska jest za daleko. Przywołaj ją z torby i wróć do kratki.");return false;
+                    }
+                    _kluskaMotion?.SpeakFor(.8f);
+                    _kluskaMotion?.OneShot("wag-tail",1f);
+                    EnsureKluskaBark();
+                    if(_sfxEnabled&&_kluskaBarkSource!=null&&_kluskaBarkClip!=null)
+                        _kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.4f*_settings.sfxVolume);
+                }
+                bool fresh=LoboAdventureRules.RecordStreetReel(p,n);
+                if(fresh)_audio?.PlayStamp();
+                SetAdventureStatus((fresh?"Odkrycie • ":"")+LoboAdventureRules.StreetReels[n]);
+                return true;
+            });
+        }
+
         private bool TryNewWroclawInteraction(string id)
         {
             var p = _adventureProgress;
@@ -340,7 +362,8 @@ namespace Lobo.UnityRuntime
                         _audio?.PlayPaperFlip();
                         SetAdventureStatus("ANOMALIA 1/2: " + joke + " (Słupek drży w rytm 98,4 MHz!)");
                     }
-                    else SetAdventureStatus(joke);
+                    else StreetSecret(0,"Przystanek • rozkład nocny",joke+" Pod szybką miga odjazd sprzed trzydziestu lat.",
+                        "Przestaw datownik na 1985 rok","Kurs zastępczy odjeżdża z drugiej strony ulicy. Przejście zamknięte do odwołania.");
                     return true;
 
                 case "estate-manhole":
@@ -349,7 +372,8 @@ namespace Lobo.UnityRuntime
                         _audio?.PlayPaperFlip();
                         SetAdventureStatus("ANOMALIA 2/2: Ze studzienki pachnie ozonem i słychać echo radia: „02:17… numer 217…”");
                     }
-                    else SetAdventureStatus("Studzienka paruje podejrzanie profesjonalnie. Jak czajnik w urzędzie.");
+                    else StreetSecret(1,"Głos z kanału","Spod kratki dobiega pytanie o sens życia. Ktoś na dole nerwowo stuka w kalkulator.",
+                        "Poproś Kluskę, żeby odpowiedziała","Na obręczy wyryto 98,4 MHz. Zdzisław będzie chciał to sprawdzić.");
                     return true;
 
                 case "estate-damian":
@@ -450,11 +474,13 @@ namespace Lobo.UnityRuntime
                 case "estate-dumpsters":
                     LoboAdventureRules.RecordDumpsterRead(p);
                     _audio?.PlayPaperFlip();
-                    SetAdventureStatus("SEGREGACJA: żółty — niespełnione obietnice, niebieski — wnioski, zielony — wolny czas, czarny — „zaraz wracam z zakupów”.");
+                    StreetSecret(2,"Gabaryty • telewizor z kineskopem","Na ekranie płyną zielone cyfry. Pod spodem dopisek: „Sprawny, tylko prawda czasem przebija”.",
+                        "Włóż baterie do obu pilotów","Segregacja: niebieski na wnioski, żółty na obietnice, czarny na „zaraz wracam z zakupów”.");
                     return true;
 
                 case "estate-pigeon-boss":
-                    SetAdventureStatus("Inspektor Gołąb: „Gru-gru. Z moich obserwacji z parapetu wynika, że Piotr poszedł za zapachem ciepłych bułek.”");
+                    StreetSecret(3,"Inspektor Gołąb","Na obrączce ma numer rejestracyjny. Na skrzydle pieczątkę z myjni bezdotykowej.",
+                        "Poproś o dziennik pokładowy","Piotr szedł za zapachem bułek. Gołąb za Piotrem. Obaj zniknęli za kioskiem.");
                     return true;
             }
             return false;

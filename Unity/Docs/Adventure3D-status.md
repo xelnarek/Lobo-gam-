@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Kamera i sekrety uliczne
+
+- Kamera liczy prześwit od Asi, natychmiast skraca dystans przed ścianą i łagodnie wraca. Ciągłe pole widzenia, węższy kadr rozmowy i układ na telefon.
+- Cztery sekrety w dzienniku, reakcje na Ostatni kurs i nowe wymiany zdań po drodze. Zachowana pierwsza interakcja z anomaliami Zdzisława.
+- Naprawiono CS0165 przy tworzeniu przycisków dialogu. 610 kontroli logiki, pomiar na urządzeniu pozostaje do wykonania.
+
 ## Ostatni kurs i rozmowy
 
 - Ada, Mirek i Irena prowadzą śledztwo w parku. Postęp jest zapisywany jako tramBellStage, domyślnie 0. To szesnaste zadanie poboczne.

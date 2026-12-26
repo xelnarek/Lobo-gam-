@@ -776,7 +776,7 @@ namespace Lobo.UnityRuntime
                 if(toward.sqrMagnitude>.04f){
                     _adventureYaw=Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg;
                     _adventurePlayer.transform.localRotation=Quaternion.Euler(0,_adventureYaw,0);
-                    _adventurePitch=11f;if(_office!=null)_office.transform.localRotation=Quaternion.Euler(_adventurePitch,0,0);
+
                 }
             }
             _adventureRadioOpen=true;
@@ -802,8 +802,9 @@ namespace Lobo.UnityRuntime
             review.style.flexDirection=FlexDirection.Row;review.style.flexShrink=0;
             review.style.display=DisplayStyle.None;panel.Add(review);
             int pending=-1;
-            var confirm=FieldMenuButton(review,"ZATWIERDŹ",Commit,true);
-            var undo=FieldMenuButton(review,"COFNIJ",()=>Review(-1));
+            Button confirm=null,undo=null;
+            confirm=FieldMenuButton(review,"ZATWIERDŹ",Commit,true);
+            undo=FieldMenuButton(review,"COFNIJ",()=>Review(-1));
             confirm.style.flexGrow=undo.style.flexGrow=1;
             confirm.style.flexBasis=undo.style.flexBasis=0;
             confirm.style.marginRight=5;
@@ -868,7 +869,7 @@ namespace Lobo.UnityRuntime
             if(!_adventureModal.ClassListContains("field-dialogue"))return;
             float width=Mathf.Min(Mathf.Max(160,NW-24),580);
             _adventureModal.style.width=width;_adventureModal.style.left=Mathf.Max(4,(NW-12-width)*.5f);
-            _adventureModal.style.maxHeight=Length.Percent(NH<440?88:69);
+            _adventureModal.style.maxHeight=Length.Percent(NH<440?82:60);
         }
 
         private static void RefreshSignFace(MeshRenderer sign,Vector3 eye,Vector3 forward)
@@ -943,10 +944,19 @@ namespace Lobo.UnityRuntime
             rig.rotation=Quaternion.Slerp(rig.rotation,Quaternion.Euler(0,_adventureYaw,0),
                 1f-Mathf.Exp(-turnRate*dt));
 
-            bool breadShot=_adventureRadioOpen && _adventureFocus!=null && _adventureFocus.Id=="estate-bread-bag" && !_motionReduced;
-            bool talk=_adventureRadioOpen && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
-            var desired=breadShot?new Vector3(.62f,1.90f,-2.35f):talk?new Vector3(.53f,2.07f,-1.72f):
-                new Vector3(.35f,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
+            bool dialogue=_adventureRadioOpen&&_adventureModal!=null&&_adventureModal.ClassListContains("field-dialogue");
+            bool breadShot=dialogue && _adventureFocus!=null && _adventureFocus.Id=="estate-bread-bag" && !_motionReduced;
+            bool talk=dialogue && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
+            float aspect=_office.aspect;
+            float narrow=Mathf.InverseLerp(1.32f,.54f,aspect);
+            float lens=LoboAdventureRules.StreetLens(aspect);
+            if(talk&&!_motionReduced)lens-=6f;
+            float blend=1f-Mathf.Exp(-8f*dt);
+            _office.fieldOfView=Mathf.Lerp(_office.fieldOfView,lens,blend);
+            float shoulder=Mathf.Lerp(.35f,.13f,narrow);
+            var desired=breadShot?new Vector3(.42f,1.90f,-2.35f):talk&&!_motionReduced?
+                new Vector3(Mathf.Lerp(.68f,.39f,narrow),1.81f,-2.05f):
+                new Vector3(shoulder,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
             Vector3 playerPosition=_adventurePlayer.transform.position;
             float horizontalSpeed=0f;
             if(_adventureCameraHasPlayerSample && dt>.001f)
@@ -962,32 +972,38 @@ namespace Lobo.UnityRuntime
             // Barely perceptible shoulder motion; most screen shake is removed for comfort.
             desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.004f*gait,
                 Mathf.Abs(Mathf.Sin(_adventureCameraGaitPhase*2f))*.007f*gait,0f);
-            Vector3 head=rig.TransformPoint(new Vector3(0,1.55f,0));
-            Vector3 world=rig.TransformPoint(desired);
-            Vector3 dir=world-head;float distance=dir.magnitude;
+            // Sweep from the real player, not the lagging rig. Ease lateral changes
+            // before the sweep so interpolation cannot carry the lens through walls.
+            Vector3 head=playerPosition+Vector3.up*1.55f;
+            Vector3 local=_office.transform.localPosition;
+            desired.x=Mathf.Lerp(local.x,desired.x,blend);
+            desired.y=Mathf.Lerp(local.y,desired.y,blend);
+            if(talk||breadShot)desired.z=Mathf.Lerp(local.z,desired.z,blend);
+            Vector3 dir=rig.TransformPoint(desired)-head;
+            float distance=dir.magnitude;
             if(distance<.01f)return;
-            int hitCount=Physics.SphereCastNonAlloc(head,.18f,dir.normalized,_adventureRayHits,
+            dir/=distance;
+            float halfHeight=_office.nearClipPlane*Mathf.Tan(_office.fieldOfView*Mathf.Deg2Rad*.5f);
+            float radius=Mathf.Clamp(halfHeight*Mathf.Sqrt(1+aspect*aspect)+.035f,.18f,.42f);
+            int hitCount=Physics.SphereCastNonAlloc(head,radius,dir,_adventureRayHits,
                 distance,~0,QueryTriggerInteraction.Ignore);
-            bool obstructed=false;
-            for(int i=0;i<hitCount;i++)
-            {
+            for(int i=0;i<hitCount;i++){
                 var collider=_adventureRayHits[i].collider;
-                if(collider==null || collider.transform==_adventurePlayer.transform ||
-                   collider.transform.IsChildOf(_adventurePlayer.transform) ||
-                   (_adventureKluska!=null && collider.transform.IsChildOf(_adventureKluska.transform)) ||
+                if(collider==null||collider.transform.IsChildOf(_adventurePlayer.transform)||
+                   (_adventureKluska!=null&&collider.transform.IsChildOf(_adventureKluska.transform))||
                    collider.transform.IsChildOf(rig))continue;
-                float safeDistance=Mathf.Max(.38f,_adventureRayHits[i].distance-.24f);
-                if(safeDistance<distance){distance=safeDistance;obstructed=true;}
+                distance=Mathf.Min(distance,Mathf.Max(.08f,_adventureRayHits[i].distance-.045f));
             }
-            if(hitCount==_adventureRayHits.Length){distance=Mathf.Min(distance,.85f);obstructed=true;}
-            Vector3 safe=rig.InverseTransformPoint(head+dir.normalized*distance);
-            if(obstructed)
-                _office.transform.localPosition=Vector3.Lerp(_office.transform.localPosition,safe,1f-Mathf.Exp(-18f*dt));
-            else
-                _office.transform.localPosition=Vector3.SmoothDamp(_office.transform.localPosition,safe,
-                    ref _adventureCameraPositionVelocity,talk ? .18f : (_adventureCameraSmooth ? .22f : .09f),
-                    Mathf.Infinity,dt);
-            float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,_adventurePitch,
+            if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
+            _streetBoom=LoboAdventureRules.CameraBoom(_streetBoom,distance,dt);
+            _office.transform.position=head+dir*_streetBoom;
+            float targetPitch=_adventurePitch;
+            if(talk||breadShot){
+                var aim=_adventureFocus.transform.position+Vector3.up*(talk?1.54f:.12f)-_office.transform.position;
+                float down=Mathf.Atan2(-aim.y,Mathf.Sqrt(aim.x*aim.x+aim.z*aim.z))*Mathf.Rad2Deg;
+                targetPitch=Mathf.Clamp(down+lens*(NH<440?.22f:.18f),4f,49f);
+            }
+            float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,targetPitch,
                 ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .13f : .07f,
                 Mathf.Infinity,dt);
             float roll=0;

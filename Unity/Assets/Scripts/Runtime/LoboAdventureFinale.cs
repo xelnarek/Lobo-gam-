@@ -200,7 +200,7 @@ namespace Lobo.UnityRuntime
                 _adventureCameraRig.transform.position=_adventurePlayer.transform.position;
                 _adventureCameraRig.transform.rotation=Quaternion.identity;
                 _adventureCameraRigVelocity=Vector3.zero;
-                _adventureCameraPositionVelocity=Vector3.zero;
+                _streetBoom=0;
                 _adventureCameraPitchVelocity=0f;
                 _adventureCameraPreviousPlayerPosition=_adventurePlayer.transform.position;
                 _adventureCameraHasPlayerSample=true;_adventureCameraGaitPhase=0f;

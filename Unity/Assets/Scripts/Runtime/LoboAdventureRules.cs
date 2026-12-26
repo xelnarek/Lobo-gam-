@@ -108,7 +108,7 @@ namespace Lobo.UnityRuntime
         // A legacy save with the figurine already collected begins at the stone.
         public bool tideInscription;
         public int tideValves,tideEnding;
-        public int tramBellStage;
+        public int tramBellStage,streetReels;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -278,6 +278,19 @@ namespace Lobo.UnityRuntime
         public const float FrequencyTolerance = 0.06f;
 
         // A HUD cap independent of renderer pixel density and large menu presets.
+        // Vertical FOV is independent of render resolution. Blend through square viewports.
+        public static float StreetLens(float aspect)
+        {
+            float t=Math.Max(0f,Math.Min(1f,(aspect-.52f)/.92f));
+            return 76f-12f*t*t*(3f-2f*t);
+        }
+
+        public static float CameraBoom(float previous,float clear,float dt)
+        {
+            if(previous<=0||clear<=previous)return clear;
+            return previous+(clear-previous)*(1f-(float)Math.Exp(-7*AdventureFrameStep(dt)));
+        }
+
         public static float HudScale(float cssWidth,float cssHeight)
         {
             return Math.Max(.78f,Math.Min(1.05f,Math.Min(cssWidth/360f,cssHeight/390f)));
@@ -757,7 +770,17 @@ namespace Lobo.UnityRuntime
             ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2)
         };
         public static int SideQuestCount=>SideCases.Length;
-        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+3; // drain, projection, verdict
+        public static readonly string[] StreetReels={
+            "Powrót na pętlę • Linia 88 przyjeżdża wczoraj. Skasuj bilet, zanim go kupisz.",
+            "Autostopem przez Gądów • Odpowiedź brzmi 42. Pytanie zaginęło w administracji.",
+            "Matriks na gabarytach • Czerwony pilot pokazuje prawdę o czynszu. Niebieski włącza telezakupy.",
+            "Sokół podwórkowy • Inspektor Gołąb pokonał trasę do piekarni w dwanaście paragonów."
+        };
+        public static bool RecordStreetReel(LoboAdventureProgress p,int n){
+            if(p==null||n<0||n>=StreetReels.Length||(p.streetReels&(1<<n))!=0)return false;
+            p.streetReels|=1<<n;return true;
+        }
+        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+StreetReels.Length+3; // drain, projection, verdict
         public static int TotalSideQuestsDone(LoboAdventureProgress p)
         {
             if(p==null)return 0;
@@ -813,6 +836,7 @@ namespace Lobo.UnityRuntime
             if(p==null)return 0;
             int n=0;
             for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
+            for(int i=0;i<StreetReels.Length;i++)if((p.streetReels&(1<<i))!=0)n++;
             if(p.parkDrainFound)n++;
             for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
             if(p.cinemaShown)n++;
@@ -992,6 +1016,8 @@ namespace Lobo.UnityRuntime
             if((progress.finaleClues&FinaleRule)!=0)entries.Add("Instrukcja urzędu: formularz R-60 dotyczy odzyskania jednej godziny.");
             if((progress.finaleClues&FinaleScent)!=0)entries.Add("Kluska rozpoznała szalik Piotra. Właściciel czeka za bramką poczekalni.");
             if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
+            for(int i=0;i<StreetReels.Length;i++)
+                if((progress.streetReels&(1<<i))!=0)entries.Add(StreetReels[i]);
             if(progress.tramBellStage==1)entries.Add("Ostatni kurs • Ada słyszała tramwaj w parku. Zapytaj Mirka ze słuchawkami, co nagrał na spacerze.");
             if(progress.tramBellStage==2)entries.Add("Ostatni kurs • Dwa dzwonki i szczeknięcie. Poproś Irenę w parku, żeby rozpoznała sygnał.");
             if(progress.tramBellStage==3)entries.Add("Ostatni kurs • Piotr przykręcił dzwonek do balkonika pana Jurka. Przy wschodniej alejce od strony garaży wypadł kluczyk do zegara.");

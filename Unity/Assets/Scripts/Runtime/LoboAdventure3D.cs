@@ -104,7 +104,8 @@ namespace Lobo.UnityRuntime
         private Vector3 _joannaMovementVelocity;
         private Vector3 _adventureSafeGround;
         private GameObject _adventureCameraRig;
-        private Vector3 _adventureCameraRigVelocity,_adventureCameraPositionVelocity;
+        private Vector3 _adventureCameraRigVelocity;
+        private float _streetBoom;
         private float _adventureCameraPitchVelocity;
         private Vector3 _adventureCameraPreviousPlayerPosition;
         private float _adventureCameraGaitPhase;
@@ -597,7 +598,7 @@ namespace Lobo.UnityRuntime
             _adventureCameraSmooth=PlayerPrefs.GetInt("lobo.adventure.camera_smooth",1)==1;
             _adventureInvertLookY=PlayerPrefs.GetInt("lobo.adventure.invert_y",0)==1;
             _adventureClueHints=PlayerPrefs.GetInt("lobo.adventure.dog_hints",1)==1;
-            _adventureCameraRigVelocity=Vector3.zero;_adventureCameraPositionVelocity=Vector3.zero;
+            _adventureCameraRigVelocity=Vector3.zero;_streetBoom=0;
             _adventureCameraPitchVelocity=0f;
             _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
             _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
@@ -1172,12 +1173,12 @@ namespace Lobo.UnityRuntime
             bool narrow=NW<540;
             _adventureHeader.style.flexWrap=Wrap.NoWrap;
             _adventureHeader.style.paddingLeft=_adventureHeader.style.paddingRight=5;
-            _adventureHeaderTitle.text=narrow?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
+            _adventureHeaderTitle.text=NW<325?"LOBO":narrow?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
             _adventureHeaderTitle.style.minWidth=0;_adventureHeaderTitle.style.flexBasis=0;
             _adventureHeaderTitle.style.fontSize=narrow?12:14;
             foreach(var button in new[]{_adventureJournalControl,_adventureOptionsControl,_adventureExitControl}){
                 if(button==null)continue;
-                button.style.width=narrow?62:80;
+                button.style.width=NW<325?58:narrow?62:80;
                 button.style.minWidth=narrow?58:76;
                 button.style.fontSize=narrow?11:12;button.style.paddingLeft=button.style.paddingRight=narrow?4:8;button.style.marginRight=3;
                 button.style.flexShrink=0;button.style.flexGrow=0;
