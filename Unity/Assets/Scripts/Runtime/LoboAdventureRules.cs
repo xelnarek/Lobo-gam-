@@ -54,6 +54,9 @@ namespace Lobo.UnityRuntime
         public int parkFoxRewardIndex = -1;
         public bool parkKrasnalFound;
         public bool parkDrainFound;
+        public int parishEvidence, parishDecision;
+        public bool parishDoor, parishOpen, dogWarn, dogStay, dogFetch, dogCarrying, dogSearch;
+        public float waitX,waitY,waitZ;
         public bool parkFountainReported;
         // Bulwar Ikara expansion: additive v1 save fields preserve all existing saves.
         public bool grazynaStarted;
@@ -169,6 +172,15 @@ namespace Lobo.UnityRuntime
 
         public static string ActiveScent(LoboAdventureProgress p){
             if(p==null||p.finaleStarted)return "";
+            if(p.dogCarrying)return "";
+            if(p.dogFetch)return "estate-par-key";
+            if(p.dogSearch){
+                if((p.parishEvidence&Till)==0)return "estate-par-till";
+                if((p.parishEvidence&Register)==0)return "estate-par-book";
+                if((p.parishEvidence&BrassKey)==0)return "estate-par-grate";
+                if(!p.parishDoor)return "estate-par-door";
+                return p.parishOpen?"estate-par-file":"estate-par-lock";
+            }
             if(p.trackingLetter&&p.whistlerEaten&&p.letterStage==0)return "estate-letter";
             if(p.trackingList&&CanTrackList(p))return "estate-scent";
             if(p.trackingIkar&&CanTrackIkar(p))return "estate-ikar-scent";
@@ -180,6 +192,7 @@ namespace Lobo.UnityRuntime
 
         public static void ToggleLetter(LoboAdventureProgress p){
             if(p==null||!p.whistlerEaten||p.letterStage!=0||p.finaleStarted)return;
+            p.dogSearch=p.dogStay=p.dogFetch=false;
             p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=p.trackingGrazyna=false;
             p.trackingLetter=!p.trackingLetter;
         }
@@ -200,7 +213,37 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
-        public const float EstateWorldMinZ = -111.5f;
+        public const float EstateWorldMinZ = -165f;
+        public const int Till=1, Register=2, BrassKey=4, Statement=8;
+        public static string ParishGoal(LoboAdventureProgress p){
+            if(p.parishDecision!=0)return p.parishDecision==1?"Irena dostała sprostowanie. Piotr żyje.":"Wykaz pracy trafi do raportu. Piotr ratował cudze godziny.";
+            if(p.parishOpen)return "Zajrzyj do szafki za regałem w piwnicy 7C.";
+            if((p.parishEvidence&Till)==0)return "Za parkiem przejdź do sklepu. Odczytaj rolkę przy kasie.";
+            if((p.parishEvidence&Register)==0)return "Porównaj godzinę z księgą w kościele za sklepem.";
+            if((p.parishEvidence&BrassKey)==0)return "Cmentarz • przy niskiej kracie wybierz PRZYNIEŚ w torbie.";
+            return "Klatka 7C za cmentarzem. Wpisz czas między zakupem a wpisem do księgi lub użyj kalki Michała.";
+        }
+        public static void RecallDog(LoboAdventureProgress p){
+            p.trackingList=p.trackingIkar=p.trackingLetter=p.trackingHoliday=p.trackingDeposit=p.trackingGrazyna=false;
+            p.dogStay=p.dogSearch=p.dogFetch=false;
+        }
+        public static bool FetchKey(LoboAdventureProgress p,bool near){
+            if(!near||p.finaleStarted||p.dogCarrying||(p.parishEvidence&BrassKey)!=0)return false;
+            RecallDog(p);p.dogFetch=true;return true;
+        }
+        public static bool MoveKey(LoboAdventureProgress p,bool atKey,bool atOwner){
+            if(p.dogFetch&&atKey){p.dogFetch=false;p.dogCarrying=true;return true;}
+            if(p.dogCarrying&&atOwner){p.dogCarrying=false;p.parishEvidence|=BrassKey;return true;}
+            return false;
+        }
+        public static bool UnlockParish(LoboAdventureProgress p,int minutes){
+            if(p.parishOpen||(p.parishEvidence&7)!=7||!(minutes==17||minutes==-1&&p.garageProof))return false;
+            p.parishOpen=true;return true;
+        }
+        public static bool FileParish(LoboAdventureProgress p,int choice){
+            if(!p.parishOpen||p.parishDecision!=0||choice<1||choice>2)return false;
+            p.parishEvidence|=Statement;p.parishDecision=choice;return true;
+        }
         public const float RequiredFrequency = 98.4f;
         public const float FrequencyTolerance = 0.06f;
 
@@ -304,6 +347,7 @@ namespace Lobo.UnityRuntime
                 "estate-deposit-label" => CanTrackDeposit(p)&&p.trackingDeposit,
                 "estate-holiday-cord" => CanTrackHoliday(p)&&p.trackingHoliday,
                 "estate-grazyna-coin" => CanTrackGrazyna(p)&&p.trackingGrazyna,
+                "estate-par-door" or "estate-par-key" or "estate-par-till" or "estate-par-book" or "estate-par-grate" or "estate-par-file" or "estate-par-lock" => ActiveScent(p)==id,
                 "estate-letter" => ActiveScent(p)==id,
                 "estate-bread-bag" => p.breadLeadStage==1,
                 "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
@@ -366,6 +410,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=ikar ? CanTrackIkar(p)&&!p.trackingIkar : CanTrackList(p)&&!p.trackingList;
+            p.dogSearch=p.dogStay=p.dogFetch=false;
             p.trackingLetter=false;
             p.trackingList=!ikar&&active;
             p.trackingIkar=ikar&&active;
@@ -400,6 +445,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackDeposit(p)&&!p.trackingDeposit;
+            p.dogSearch=p.dogStay=p.dogFetch=false;
             p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;p.trackingGrazyna=false;
             p.trackingDeposit=active;return active;
         }
@@ -428,6 +474,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackHoliday(p)&&!p.trackingHoliday;
+            p.dogSearch=p.dogStay=p.dogFetch=false;
             p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;p.trackingGrazyna=false;
             p.trackingHoliday=active;return active;
         }
@@ -524,6 +571,7 @@ namespace Lobo.UnityRuntime
         {
             if(p==null)return false;
             bool active=CanTrackGrazyna(p)&&!p.trackingGrazyna;
+            p.dogSearch=p.dogStay=p.dogFetch=false;
             p.trackingLetter=p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=false;
             p.trackingGrazyna=active;return active;
         }
@@ -601,6 +649,7 @@ namespace Lobo.UnityRuntime
             if(p.grazynaDone)n++;
             if(p.zdzislawDone)n++;
             if(p.damianDone)n++;
+            if(p.parishDecision!=0)n++;
             return n;
         }
         public static int TotalDiscoveries(LoboAdventureProgress p)
@@ -740,6 +789,9 @@ namespace Lobo.UnityRuntime
             if(progress.parkGoblinRevealed)entries.Add("Plac zabaw: mały pasażer zjeżdżalni to goblin. Twierdzi, że pilnuje piaskownicy od 300 lat.");
             if(progress.parkFoxCaught && progress.parkFoxRewardIndex>=0 && progress.parkFoxRewardIndex<ParkFoxRewards.Length)
                 entries.Add("Lis z parku: złapany. Zdobycz: "+ParkFoxRewards[progress.parkFoxRewardIndex]+".");
+            if((progress.parishEvidence&Till)!=0)entries.Add("Sklep • 19:51. Piotr kupił znicz i chleb. Dopisek: „Na moje nazwisko”.");
+            if((progress.parishEvidence&Register)!=0)entries.Add("Kościół • 20:08. P. odebrał znicz. Księga dyżurów, nie zgonów!");
+            if(progress.parishEvidence!=0)entries.Add(ParishGoal(progress));
             if(progress.parkDrainFound)entries.Add("Sekret parku: czerwony balonik, oczy w studzience i szept 02:17. Kluska nie ufa kanalizacji.");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
             if((progress.extraDwarvesMask&DwarfParagonek)!=0)entries.Add("Krasnal Paragonek (przy Biedronce): nie rusza się bez faktury VAT i pieczątki.");

@@ -448,7 +448,7 @@ namespace Lobo.UnityRuntime
             if(p.y<-.6f)p=_adventureSafeGround;
             float limit=LoboAdventureRules.AdventureSaveXLimit(p.z,_adventureProgress.finaleStarted);
             _adventureProgress.playerX = Mathf.Clamp(p.x,-limit,limit);
-            _adventureProgress.playerY = 0f;
+            _adventureProgress.playerY = p.z < -148 ? Mathf.Clamp(p.y,0,1.18f) : 0f;
             _adventureProgress.playerZ = _adventureProgress.finaleStarted
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
@@ -833,7 +833,7 @@ namespace Lobo.UnityRuntime
         {
             _adventurePlayer = new GameObject("Joanna / Player Controller");
             _adventurePlayer.transform.SetParent(_adventureRoot.transform, false);
-            Vector3 spawn = new Vector3(_adventureProgress.playerX, .08f, _adventureProgress.playerZ);
+            Vector3 spawn = new Vector3(_adventureProgress.playerX, .08f+(_adventureProgress.playerZ < -148?Mathf.Clamp(_adventureProgress.playerY,0,1.18f):0f), _adventureProgress.playerZ);
             if(_adventureProgress.finaleStarted){
                 if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
@@ -856,6 +856,10 @@ namespace Lobo.UnityRuntime
             _adventureKluska = SpawnAdventureModel(kluskaPrefab, _adventureRoot.transform, "Kluska / pies tropiący", .53f);
             _adventureKluska.transform.position = _adventurePlayer.transform.position -
                 _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
+            if(!_adventureProgress.finaleStarted){
+                if(_adventureProgress.dogStay)_adventureKluska.transform.position=new Vector3(_adventureProgress.waitX,_adventureProgress.waitY,_adventureProgress.waitZ);
+                else if(spawn.z<-112)_adventureKluska.transform.position=spawn;
+            }
             _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska");
             _adventureDogAnimator = _adventureKluska.GetComponentInChildren<Animator>();
             if (_adventureDogAnimator != null) _adventureDogAnimator.applyRootMotion = false;
@@ -1385,6 +1389,10 @@ namespace Lobo.UnityRuntime
             var dog=_adventureKluska.transform;var owner=_adventurePlayer.transform;
             var from=dog.position;
             string command=LoboAdventureRules.ActiveScent(_adventureProgress);
+            _kluskaMotion?.DogPose(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted,command!="");
+            if(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted){
+                _trailHint.style.display=DisplayStyle.None;_kluskaMotion?.Locomotion("idle");return;
+            }
             if(command!=_scentId){
                 if(command==""&&_scentId!="")_dogRecallUntil=Time.unscaledTime+5f;
                 else if(command!="")_dogRecallUntil=0;
@@ -1392,7 +1400,7 @@ namespace Lobo.UnityRuntime
                 _trailHint.style.display=DisplayStyle.None;
             }
             LoboAdventureInteractable found=null;
-            float radius=command!=""?float.PositiveInfinity:Time.unscaledTime<_dogRecallUntil?0f:3.0f;
+            float radius=_adventureProgress.dogCarrying&&!_adventureProgress.finaleStarted?0:command!=""?float.PositiveInfinity:Time.unscaledTime<_dogRecallUntil?0f:3.0f;
             foreach(var clue in _adventureClueTargets){
                 if(clue==null||!clue.gameObject.activeInHierarchy||(command!=""&&clue.Id!=command))continue;
                 if(!LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
@@ -1417,7 +1425,8 @@ namespace Lobo.UnityRuntime
                     else {side=from-owner.right*.85f;if(DogClear(from,side)&&TryDogGround(side,out _))goal=side;}
                 }
             }
-            bool waiting=guiding&&separation>4.1f&&Vector3.Dot(goal-from,owner.position-from)<0;
+            if(_adventureProgress.dogCarrying&&!_adventureProgress.finaleStarted){goal=owner.position;goal.y=from.y;}
+            bool waiting=!_adventureProgress.dogFetch&&guiding&&separation>4.1f&&Vector3.Dot(goal-from,owner.position-from)<0;
             if(!guiding&&separation>6f){goal=owner.position;goal.y=from.y;}
             var next=DogWaypoint(from,goal);
             Vector3 delta=next-from;delta.y=0;
@@ -1662,6 +1671,7 @@ namespace Lobo.UnityRuntime
                 return;
 
             LoboAdventureInteractable best = null;
+            if(!_adventureProgress.finaleStarted&&(_adventureProgress.dogStay||_adventureProgress.dogCarrying))return;
             float bestDistance = _adventureClueHints?4.6f:2.8f;
             Vector3 origin = _adventureKluska.transform.position + Vector3.up * .32f;
             foreach (var clue in _adventureClueTargets)
@@ -1760,7 +1770,7 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
-                    "estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
                     "breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",

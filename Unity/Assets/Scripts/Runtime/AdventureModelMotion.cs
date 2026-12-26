@@ -20,6 +20,12 @@ namespace Lobo.UnityRuntime
         private bool _leanApplied;
         private Quaternion _beforeNod;
         private bool _nodding;
+        private float _sniffWeight,_restWeight;
+        public void DogPose(bool rest,bool sniff){
+            float step=Time.deltaTime*3;
+            _sniffWeight=Mathf.MoveTowards(_sniffWeight,sniff?1:0,step);
+            _restWeight=Mathf.MoveTowards(_restWeight,rest?1:0,step);
+        }
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
             if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
@@ -812,10 +818,13 @@ namespace Lobo.UnityRuntime
                 float swingAngle=Mathf.Sin(Time.time*(5+_stride))*Mathf.Min(28,4+_stride*7);
                 _dogTag.localRotation=Quaternion.Euler(90+swingAngle,0,0);
             }
-            if(_dogHead!=null&&Time.unscaledTime<_talkUntil){
+            if(_dogHead!=null&&(Time.unscaledTime<_talkUntil||_sniffWeight>0||_restWeight>0)){
                 float phase=Time.unscaledTime;
                 _beforeNod=_dogHead.localRotation;_nodding=true;
-                _dogHead.localRotation=_beforeNod*Quaternion.Euler(4*Mathf.Sin(phase*7),0,8*Mathf.Sin(phase*2.7f));
+                _dogHead.localRotation=_beforeNod*(phase<_talkUntil
+                    ?Quaternion.Euler(4*Mathf.Sin(phase*7),0,8*Mathf.Sin(phase*2.7f))
+                    :Quaternion.Euler(_sniffWeight*(21+4*Mathf.Sin(phase*12))+_restWeight*(8+2*Mathf.Sin(phase*2)),
+                        _sniffWeight*13*Mathf.Sin(phase*4),_restWeight*7));
             }
             if(_idlePose && _head!=null && _chest!=null){
                 float phase=Time.unscaledTime+_phase;

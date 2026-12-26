@@ -363,7 +363,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
-            if(TryWhistler(id)||TryParkComedyInteraction(id))return true;
+            if(TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
                 if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
@@ -519,6 +519,38 @@ namespace Lobo.UnityRuntime
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(true);
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
+                if(!p.finaleStarted)Action(scroll,"KLUSKA • KOMENDY",()=>{
+                    scroll.Clear();scroll.scrollOffset=Vector2.zero;
+                    Item("Kluska • nocny dyżur",LoboAdventureRules.ParishGoal(p));
+                    void Order(string label,System.Action run){
+                        Action(scroll,label,()=>{Close();run();_trail.Reset();SaveAdventureProgress();},false);
+                    }
+                    Order("CHODŹ",()=>{LoboAdventureRules.RecallDog(p);_dogRecallUntil=Time.unscaledTime+10;SetAdventureStatus("Kluska wraca do nogi.");});
+                    Order("ZOSTAŃ",()=>{
+                        if(p.dogCarrying){SetAdventureStatus("Najpierw odbierz klucz.");return;}
+                        LoboAdventureRules.RecallDog(p);p.dogStay=true;
+                        var pos=_adventureKluska.transform.position;p.waitX=pos.x;p.waitY=pos.y;p.waitZ=pos.z;
+                        SetAdventureStatus("Kluska czeka. Przywołaj ją przez TORBA → CHODŹ.");
+                    });
+                    Order("SZUKAJ",()=>{
+                        if(p.dogCarrying)return;
+                        LoboAdventureRules.RecallDog(p);
+                        if(_adventurePlayer.transform.position.z<-110&&p.parishDecision==0)p.dogSearch=true;
+                        else if(LoboAdventureRules.CanTrackList(p))p.trackingList=true;
+                        else if(LoboAdventureRules.CanTrackIkar(p))p.trackingIkar=true;
+                        else if(p.whistlerEaten&&p.letterStage==0)p.trackingLetter=true;
+                        else if(p.parishDecision==0)p.dogSearch=true;
+                        _kluskaMotion?.OneShot("eat",1);
+                        SetAdventureStatus(p.dogSearch?LoboAdventureRules.ParishGoal(p):"Kluska sprawdza okolicę.");
+                    });
+                    Order("PRZYNIEŚ",AskForKey);
+                    Order(p.dogWarn?"OSTRZEGAJ • WŁ.":"OSTRZEGAJ • WYŁ.",()=>{
+                        p.dogWarn=!p.dogWarn;SetAdventureStatus(p.dogWarn?"Kluska szczeknie przy ukrytych przejściach.":"Kluska pilnuje ciszy nocnej.");
+                    });
+                    FitJournal();
+                },false);
+                if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
+                if(p.parishEvidence!=0)Item("Nocny dyżur",LoboAdventureRules.ParishGoal(p));
                 if(p.whistlerEaten&&!p.finaleStarted){
                     if(p.letterStage==0){
                         Item("Skrawek kapelusza","Od spodu pachnie atramentem. Kluska patrzy w stronę przejścia za klatką.");
@@ -626,7 +658,7 @@ namespace Lobo.UnityRuntime
                 int dwarves=LoboAdventureRules.TotalDwarvesFound(p);
                 int disc=LoboAdventureRules.TotalDiscoveries(p);
                 Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
-                Card("Zadania poboczne",sideDone+" / 9 ukończonych (Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
+                Card("Zadania poboczne",sideDone+" / 10 ukończonych (Nocny dyżur, Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
                 Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
                 Card("Odkrycia & Easter Eggi","Notatki: "+disc+"/6  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
                 FitJournal();
@@ -698,7 +730,7 @@ namespace Lobo.UnityRuntime
                     sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
                 }
             }
-            UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
+            TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

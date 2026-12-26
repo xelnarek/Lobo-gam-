@@ -229,6 +229,18 @@ var discoveryBefore=LoboAdventureRules.TotalDiscoveries(drainSecret);
 Check(LoboAdventureRules.DiscoverParkDrain(drainSecret)&&!LoboAdventureRules.DiscoverParkDrain(drainSecret), "red balloon secret is recorded once");
 var drainLoaded=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(drainSecret,optsBag),optsBag)!;
 Check(drainLoaded.parkDrainFound&&LoboAdventureRules.TotalDiscoveries(drainLoaded)==discoveryBefore+1&&LoboAdventureRules.JournalEntries(drainLoaded).Any(line=>line.Contains("czerwony balonik")), "red balloon discovery persists and adds one journal entry");
+var nightShift=new LoboAdventureProgress{dogStay=true,dogWarn=true};
+Check(!LoboAdventureRules.FetchKey(nightShift,false)&&nightShift.dogStay,"Cannot fetch across estate");
+Check(LoboAdventureRules.FetchKey(nightShift,true)&&!nightShift.dogStay&&LoboAdventureRules.ActiveScent(nightShift)=="estate-par-key","Fetch cancels stay");
+Check(!LoboAdventureRules.MoveKey(nightShift,false,true)&&LoboAdventureRules.MoveKey(nightShift,true,false),"Must reach brass key first");
+nightShift=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(nightShift,optsBag),optsBag)!;
+Check(nightShift.dogWarn&&nightShift.dogCarrying&&LoboAdventureRules.MoveKey(nightShift,false,true)&&!LoboAdventureRules.FetchKey(nightShift,true),"Delivery survives reload and cannot repeat");
+Check(!LoboAdventureRules.UnlockParish(nightShift,17)&&!LoboAdventureRules.FileParish(nightShift,1),"Evidence and lock required");
+nightShift.parishEvidence|=LoboAdventureRules.Register|LoboAdventureRules.Till;
+Check(!LoboAdventureRules.UnlockParish(nightShift,43)&&!LoboAdventureRules.UnlockParish(nightShift,-1)&&LoboAdventureRules.UnlockParish(nightShift,17),"Minutes across midnight hour boundary");
+Check(LoboAdventureRules.FileParish(nightShift,1)&&!LoboAdventureRules.FileParish(nightShift,2)&&LoboAdventureRules.TotalSideQuestsDone(nightShift)==1,"Single original document");
+var workshopCopy=new LoboAdventureProgress{parishEvidence=7,garageProof=true};
+Check(LoboAdventureRules.UnlockParish(workshopCopy,-1)&&LoboAdventureRules.FileParish(workshopCopy,2),"Garage proof provides second solution");
 parkGoblin.parkFoxCaught=true;parkGoblin.parkFoxRewardIndex=3;
 var parkReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
     System.Text.Json.JsonSerializer.Serialize(parkGoblin,optsBag),optsBag)!;

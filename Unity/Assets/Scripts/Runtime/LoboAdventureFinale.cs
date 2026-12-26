@@ -249,6 +249,8 @@ namespace Lobo.UnityRuntime
             Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
             bool report=_adventureProgress.finaleEnding==1;
             Text(_adventureModal,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14,false,Color.white);
+            if(_adventureProgress.parishDecision!=0)
+                Text(_adventureModal,_adventureProgress.parishDecision==1?"Irena zdjęła klepsydrę Piotra. Na odwrocie napisała „Chleb na jutro już opłacony”.":report?"Podpis Piotra uruchomił wypłatę zaległych minut dla nocnej zmiany.":"Protokół został w szufladzie. Dozorca nadal przychodzi siedemnaście minut wcześniej.",14,false,Ice);
             if((_adventureProgress.releasedMask&3)==3)
                 Text(_adventureModal,report?"Na zebranie przyszły też dwa Cienie. Zamiast dowodów osobistych pokazały paski płac. Po raz pierwszy sala wstała dla nocnej zmiany.":"Na klatce ktoś zgasił światło. Dwa Cienie dostały wolne i poszły na ryby.",14,false,Ice);
             else if((_adventureProgress.releasedMask&2)!=0)

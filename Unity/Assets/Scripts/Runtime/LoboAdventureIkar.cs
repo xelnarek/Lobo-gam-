@@ -22,8 +22,12 @@ namespace Lobo.UnityRuntime
         };
         // Routes stay in the open park corridors, clear of the main path, pond and clue points.
         private static readonly Vector3[] ParkAdaRoute={new Vector3(6.7f,0,-77.6f),new Vector3(6.8f,0,-84.4f),new Vector3(8.9f,0,-84.4f),new Vector3(9.0f,0,-77.6f)};
-        private static readonly Vector3[] ParkMirekRoute={new Vector3(-12.2f,0,-99.2f),new Vector3(-12.2f,0,-103.7f),new Vector3(-10.2f,0,-103.7f),new Vector3(-10.2f,0,-99.2f)};
-        private static readonly Vector3[] ParkIrenaRoute={new Vector3(5.5f,0,-96f),new Vector3(5.6f,0,-100.3f),new Vector3(7.4f,0,-100.3f),new Vector3(7.4f,0,-96f)};
+        private static readonly Vector3[] ParkMirekRoute={new Vector3(-12.2f,0,-99.2f),new Vector3(-12.2f,0,-103.7f),new Vector3(-10.2f,0,-103.7f),new Vector3(-10.2f,0,-109),new Vector3(7,0,-109),new Vector3(7,0,-114),
+            new Vector3(8,0,-128),new Vector3(8,0,-135),new Vector3(8,0,-128),
+            new Vector3(7,0,-114),new Vector3(7,0,-109),new Vector3(-10.2f,0,-109),new Vector3(-10.2f,0,-99.2f)};
+        private static readonly Vector3[] ParkIrenaRoute={new Vector3(5.5f,0,-96f),new Vector3(5.6f,0,-100.3f),new Vector3(6,0,-115),new Vector3(-9,0,-116),
+            new Vector3(-9,0,-121),new Vector3(-7,0,-121.4f),new Vector3(-9,0,-121),
+            new Vector3(-9,0,-116),new Vector3(6,0,-115),new Vector3(6,0,-101)};
         private int _parkAdaStop,_parkMirekStop,_parkIrenaStop;
         private float _parkAdaWait,_parkMirekWait,_parkIrenaWait;
         private int _ikarNeighborStop,_ikarCaretakerStop;
@@ -110,6 +114,14 @@ namespace Lobo.UnityRuntime
                         new[]{"Gdzie widziałeś garaże?","Co Kluska tak węszy?"},choice=>{
                             SetAdventureStatus(choice==0?"Wróć na pierwsze podwórze. Garaż Michała jest po prawej od starej bramy.":"Pies ma przynajmniej konkretny cel. Ja od roku próbuję znaleźć sens w liczniku kroków.");return false;});return true;
                 case "estate-park-irena":
+                    if(_adventureProgress.parishEvidence!=0){
+                        ShowAmbientLine(_adventureFocus.transform,_adventureProgress.parishDecision switch {
+                            1=>"Piotr żyje? Zaraz odwołam stypę. Sałatkę, niestety, już wymieszałam.",
+                            2=>"Zatrzymałaś protokół? To zostawię w oknie światło, gdyby wrócił.",
+                            _=>"Znicz z mojej kasy? Piotr pożyczył go dozorcy. Sprawdź księgę w kościele."
+                        },5,true);
+                        SetAdventureStatus(LoboAdventureRules.ParishGoal(_adventureProgress));return true;
+                    }
                     OpenEstateDialogue("Irena","Wieczór w parku jest piękny. Dopóki ktoś nie mówi, że wystawił psa na balkon, żeby się sam wyprowadził.",
                         new[]{"Widzisz coś dziwnego przy fontannie?","Gdzie znaleźć ławkę?"},choice=>{
                             SetAdventureStatus(choice==0?"Przejdź do końca alei. Woda nie leci, ale podobno lis potrafi tam zniknąć.":"Po prawej masz ławki. Zanim usiądziesz, Kluska sprawdzi, czy nie ma okruszków.");return false;});return true;
@@ -275,11 +287,29 @@ namespace Lobo.UnityRuntime
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
-                stop=(stop+1)%route.Length;wait=Time.unscaledTime+2.8f;
+                bool buying=route==ParkIrenaRoute&&stop==5;
+                bool vigil=route==ParkMirekRoute&&stop==7;
+                stop=(stop+1)%route.Length;
+                wait=Time.unscaledTime+(buying?14f:vigil?21f:route==ParkIrenaRoute?1.5f:2.8f);
+                if(buying||vigil){
+                    t.localRotation=Quaternion.Euler(0,180,0);
+                    actor.motion?.OneShot("wave",1);
+                    if(Vector3.Distance(t.position,_adventurePlayer.transform.position)<9&&Time.unscaledTime>=_socialNextAt){
+                        bool dog=_adventureKluska!=null&&Vector3.Distance(t.position,_adventureKluska.transform.position)<5;
+                        ShowAmbientLine(t,dog&&vigil?"Kluska, łapa. O, pierwsza osoba na tym osiedlu, co sama podaje rękę.":dog?"Dla Kluski parówka. Dla pani wydruk składu na własne ryzyko.":vigil?
+                            "Miałem minutę ciszy. Urząd potrącił mi ją z wypłaty.":UnityEngine.Random.value<.5f?
+                            "Bułki są z dziś. Cena już z przyszłego roku.":"Poproszę reklamówkę. Zakupy się nie zmieszczą, ale paragon może.",4,true);
+                        _socialNextAt=Time.unscaledTime+14;
+                    }
+                }
                 actor.motion?.Locomotion("idle");return;
             }
             float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             Vector3 old=t.localPosition;
+            if(_adventureKluska!=null){
+                var gap=_adventureKluska.transform.position-old;
+                if(gap.sqrMagnitude<1.2f&&Vector3.Dot(gap,delta)>0){actor.motion?.Locomotion("idle");return;}
+            }
             t.localPosition=Vector3.MoveTowards(old,route[stop],speed*dt);
             t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(delta.normalized,Vector3.up),1-Mathf.Exp(-7f*dt));
             actor.motion?.MoveAt(Vector3.Distance(old,t.localPosition)/Mathf.Max(.001f,dt),false);

@@ -28,12 +28,16 @@ namespace Lobo.UnityRuntime
             "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
         };
         private static readonly string[,] ResidentPairs={
+            {"estate-watch","estate-halina","Pani Halino, podobno na Gądowie ma być monitoring.","A co, mam już nie wychodzić na balkon?"},
+            {"estate-mother","estate-bombel","Bombel, po co pan z krzesłem na przystanku?","W aplikacji pisze, że tramwaj stoi na Legnickiej. To ja też nie będę stał."},
+            {"estate-ikar-neighbor","estate-michal","Michał, czemu pan zaznaczył kopertę pod garażem?","Listonosz mi wczoraj zostawił awizo na masce. Teraz czekam na samochód."},
             {"estate-mother","estate-bombel","Bombel, masz minutkę?","Mam. Jak pani zdąży, zanim wygada się na piętnaście."},
             {"estate-ikar-neighbor","estate-michal","Widziałem UFO nad garażem.","To suszarka na balkonie. Wiem, bo moja."},
             {"estate-bombel","estate-mother","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
             {"estate-park-bombel","estate-park-shop","Poproszę bułkę, ale taką, po której nie trzeba wracać.","To proszę kupić dwie. Druga na drogę do pierwszej."},
             {"estate-park-neighbor","estate-park-michal","W fontannie wody nie ma, ale zdjęcie wychodzi.","Wystarczy. W internecie każdy ma wodę."},
             {"estate-park-ada","estate-park-neighbor","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
+            {"estate-park-mirek","estate-park-irena","Irenko, czemu znicz ma datę ważności?","Bo wieczny jest odpoczynek. Wkład na dwa dni."},
             {"estate-park-mirek","estate-park-irena","Zrobiłem dziś prawie dziesięć tysięcy kroków.","A ile razy do lodówki? Tego zegarek nie liczy?"},
             {"estate-park-leon","estate-park-marek","Gramy kolejny numer?","Tylko bez solówki na akordeonie. Pies się zagapił."},
             {"estate-watch","estate-halina","Halo, szanowna pani, to nie kolejka, to ławka.","Wszędzie jest kolejka, jeśli usiądzie się na końcu."},

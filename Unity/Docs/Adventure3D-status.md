@@ -208,3 +208,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - CI: testy C# nowych mechanik zaliczone. Kontrola struktury wymagała literalnej nazwy „czarny płaszcz”; istniejący nowy mesh nazwano zgodnie z kontraktem. Ponowny WebGL i kontrola wymagane.
 
 - Test rzeczywisty #79: panel studzienki działał i zapisał parkDrainFound=true, oba dialogi Michała zachowały ich flagi. Lis wygląda i porusza się zgodnie z nowym modelem, lecz przy pierwszej próbie dotknięcia uciekł zanim akcja została wykonana, a dalszy pościg blokowali sąsiedzi. Dodano naturalną reakcję zaskoczenia: tylko gdy gracz widzi lisa w zasięgu 3,6 m, lis na 1,35 s zatrzymuje łapy i spogląda na gracza, potem ucieka; cooldown 5,5 s. Zasady nagrody i zapisu bez zmian. Wymaga powtórzenia kliknięcia i kompilacji Unity.
+
+### Nocny dyżur • Gądów
+- Baza main e6a6c76. Za parkiem (przejście x=4..8) kolejne 53,5 m do z=-165. Sklep, kościół, cmentarz i klatka 7C z piwnicą na poziomie gruntu. Własne detale grupowane po materiale. Odrębne trasy zakupów i dyżuru Ireny i Mirka. Bez nowych plików binarnych.
+- Torba → Kluska • komendy. Wystawiony klucz jest pod niską kratą. Aport ma osobne stany szukania, niesienia i przekazania. Dokumenty 19:51 i 20:08 odblokowują zagadkę, kalka z warsztatu umożliwia obejście rachunku. Rozstrzygnięcie zmienia dialog i epilog. Pola dodane do zapisu v1, bez migracji głównej gry.
+- Testy logiki i struktury lokalne. Do sprawdzenia WebGL, trasa psa i sterowanie mobilne. Animacja głowy na istniejącym szkielecie. Brak pomiaru na sprzętowym Androidzie.
