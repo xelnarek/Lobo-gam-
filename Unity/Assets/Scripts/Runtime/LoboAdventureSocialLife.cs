@@ -22,6 +22,9 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string,float> _ambientLastPlayed=new Dictionary<string,float>();
         private bool CanSpeakAmbient(string line,float now)=>LoboAdventureRules.CanSpeakAmbientLine(_ambientLastPlayed,line,now);
         private static readonly string[] JoannaQuips={
+            "Kluska, ten sam czarny kot przeszedł drugi raz. Albo coś zmienili w Matriksie, albo znowu otworzyli rybny.",
+            "Na klatce napisali, że zima nadchodzi. Pod spodem termin wymiany kaloryferów. Marzec.",
+            "Jedna obrączka, żeby nimi rządzić. A u nas do otwarcia śmietnika trzeba trzech kluczy.",
             "Kluska, dziś jesteś szefem zmiany. Ja tylko noszę torbę.",
             "Piotr po zakupy, a ja po niego. Promocja dwa w jednym.",
             "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
@@ -37,6 +40,12 @@ namespace Lobo.UnityRuntime
             "Piotr ma GPS w telefonie. Szkoda, że zakupy robi na trybie samolotowym."
         };
         private static readonly string[,] ResidentPairs={
+            {"estate-park-ada","estate-park-mirek","Mirek, co ty tam nagrywasz?","Ciszę. Jak się wyprowadzę, puszczę sąsiadom na pożegnanie."},
+            {"estate-park-irena","estate-park-ada","Pani też na ostatni kurs?","Ja na pierwszy. Tak długo już stoję."},
+            {"estate-park-leon","estate-park-marek","Jak nazwiemy naszą trasę koncertową?","Od śmietnika do śmietnika. Będzie można oddać bilet z butelkami."},
+            {"estate-michal","estate-courier","Zenek, silnik do odkurzacza przyszedł?","Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru."},
+            {"estate-ikar-watch","estate-courier","Do kogo ta wielka paczka?","Do sąsiada z góry. Zamówił matę wyciszającą. Pobudka jutro o szóstej, będzie przybijał."},
+            {"estate-shop","estate-halina","Pani Halino, ten chleb jest z wczoraj.","To niech pani jutro odłoży mi ten z dzisiaj."},
             {"estate-shop","estate-halina","Pani Halino, chleb mam krojony.","To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam."},
             {"estate-shop","estate-watch","Kto zabrał ostatni koszyk?","Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę."},
             {"estate-bombel","estate-zdzislaw","Zdzisiu, co ci różdżka pokazuje?","Pół litra czystej. Albo ci rura w kieszeni pękła."},
@@ -206,7 +215,9 @@ namespace Lobo.UnityRuntime
             }
             if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
-            NightVoice(line);
+            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform){NightVoice(line);return;}
+            string role=speaker.gameObject.name.Split('/')[0].Trim();
+            NightVoice(line,false,role);
         }
 
         private void EnsureKluskaBark()
@@ -346,7 +357,13 @@ namespace Lobo.UnityRuntime
         }
         private void LocalExchange(string id,string replyId,ref string first,ref string reply){
             var p=_adventureProgress;
-            if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
+            if(id=="estate-park-ada"&&replyId=="estate-park-mirek"&&p.tramBellStage>=2){
+                first="Mirek, ten dzwonek już mi się śni.";
+                reply=p.tramBellStage==3?"Pan Jurek dołożył kasownik. Teraz nawet na ławce trzeba mieć bilet.":"Irena wie, czyj to dzwonek. Tylko spytaj, zanim skończy zmianę.";
+            }else if(id=="estate-park-irena"&&replyId=="estate-park-ada"&&(p.streetReels&1)!=0){
+                first="Linia osiemdziesiąt osiem odjechała wczoraj.";
+                reply="Wiem, wsiadłam pojutrze. Kontroler jeszcze chodzi do podstawówki.";
+            }else if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
                 first=p.parcelChoice==1?"Zenek, moje minuty też tam są?":"Asia śpi, a kto będzie rządził spółdzielnią?";
                 reply=p.parcelChoice==1?"Są. Tylko proszę je odebrać osobiście między trzynastą a trzynastą.":"Nadal Asia. Zmiany będą niezauważalne.";
             }else if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){

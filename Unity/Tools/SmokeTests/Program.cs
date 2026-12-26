@@ -923,5 +923,14 @@ Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBe
 Check(LoboAdventureRules.DialogueVoice("Bombel")==LoboAdventureRules.DialogueVoice("Bombel / komisja ławkowa")&&LoboAdventureRules.DialogueVoice("Ada")!=LoboAdventureRules.DialogueVoice("Mirek"),"voice profiles persist across topics");
 lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
+Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
+for(int reel=0;reel<4;reel++)
+    Check(LoboAdventureRules.RecordStreetReel(lateQuests,reel)&&!LoboAdventureRules.RecordStreetReel(lateQuests,reel)&&LoboAdventureRules.JournalEntries(lateQuests).Contains(LoboAdventureRules.StreetReels[reel]),"one journal entry per street secret");
+Check(LoboAdventureRules.StreetLens(.5f)==76f&&LoboAdventureRules.StreetLens(1.77f)==64f&&Math.Abs(LoboAdventureRules.StreetLens(1.159f)-LoboAdventureRules.StreetLens(1.161f))<.1f,"continuous aspect framing");
+Check(LoboAdventureRules.CameraBoom(4.65f,.7f,.016f)==.7f&&LoboAdventureRules.CameraBoom(.7f,4.65f,.016f)>.7f&&LoboAdventureRules.CameraBoom(.7f,4.65f,.016f)<1.2f,"camera clears wall immediately and eases back");
+float slowBoom=1,fastBoom=1;
+for(int t=0;t<30;t++)slowBoom=LoboAdventureRules.CameraBoom(slowBoom,5,1f/30);
+for(int t=0;t<60;t++)fastBoom=LoboAdventureRules.CameraBoom(fastBoom,5,1f/60);
+Check(Math.Abs(slowBoom-fastBoom)<.001f,"30 and 60 Hz recover the same camera distance");
 lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;
 Check(LoboAdventureRules.TotalDiscoveries(lateQuests)==LoboAdventureRules.DiscoveryCount,"all secrets reach journal maximum");

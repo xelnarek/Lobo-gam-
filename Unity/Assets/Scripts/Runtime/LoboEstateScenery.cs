@@ -1268,7 +1268,7 @@ namespace Lobo.UnityRuntime
             LayoutAdventureHeader();
             bool landscape=NW>NH*1.16f;
             _adventureTouchMode=touch;
-            float stick=Mathf.Clamp(Mathf.Min(NW*.205f,NH*.22f),60f,92f);
+            float stick=Mathf.Clamp(Mathf.Min(NW*.225f,NH*.235f),66f,98f);
             float width=Mathf.Max(1,NW-12);
             if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=landscape?Mathf.Min(285,width*.42f):width;
             if(_adventureStatusPanel!=null){
@@ -1296,7 +1296,7 @@ namespace Lobo.UnityRuntime
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=touch?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureMoveStick!=null)_adventureMoveStick.style.width=_adventureMoveStick.style.height=stick;
             if(_adventureLookStick!=null)_adventureLookStick.style.width=_adventureLookStick.style.height=stick;
-            if(_office!=null)_office.fieldOfView=landscape?64f:77f;
+            if(_office!=null&&_shot==Interlude.None&&_streetBoom<=0)_office.fieldOfView=LoboAdventureRules.StreetLens(NW/Mathf.Max(NH,1));
             if(!touch)ResetAdventureTouch();
         }
 

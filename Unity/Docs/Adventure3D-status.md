@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Kamera i sekrety uliczne
+
+- Kamera liczy prześwit od Asi, natychmiast skraca dystans przed ścianą i łagodnie wraca. Ciągłe pole widzenia, węższy kadr rozmowy i układ na telefon.
+- Cztery sekrety w dzienniku, reakcje na Ostatni kurs i nowe wymiany zdań po drodze. Zachowana pierwsza interakcja z anomaliami Zdzisława.
+- Naprawiono CS0165 przy tworzeniu przycisków dialogu. 610 kontroli logiki, pomiar na urządzeniu pozostaje do wykonania.
+
 ## Ostatni kurs i rozmowy
 
 - Ada, Mirek i Irena prowadzą śledztwo w parku. Postęp jest zapisywany jako tramBellStage, domyślnie 0. To szesnaste zadanie poboczne.
@@ -408,3 +414,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Lokalne profile mowy urządzenia nie mogą zastępować nagrań w Adventure 3D. Adventure odtwarza dostępne przygotowane klipy bez zmiany tempa przez profil lektora, a brak nagrania pozostawia tekst. Tryby poza Adventure zachowują poprzednie zachowanie. Nowe klipy wyłącznie AI Voice Generator.
 - Przed publikacją wymagana pełna kompilacja, test rzeczywistego dialogu wybierz/cofnij/zatwierdź i pozostałe wcześniej zaplanowane testy.
 - CI #107 wykazało rzeczywisty CS0165 (confirm, undo, LoboAdventureEstate.cs:805). Zainicjalizowano oba przechwytywane przez callback przyciski przed rejestracją funkcji. Testy Core/Quality #107 przeszły, kompilacja Unity nie; wymaga nowej kompilacji pakietu po poprawce.
+- #107 uaktualnione do 4600ce7: dodano cztery sekrety uliczne, reakcje po Ostatnim kursie, adaptację joysticka/HUD i nową geometrię kamery. Własne poprawki kolizji zachowane; konflikt przycisków rozstrzygnięty bez powielania naprawy CS0165. Sprawdzenia wymagają kamera w ciasnych miejscach, wchodzenie/wychodzenie z dialogów, zapis nowych sekretów i przycisk URZĄD.
+- Po drugim połączeniu: 622 kontrole domenowe C# zakończone sukcesem; sześć ukierunkowanych testów Node (kolizje, film, zapis/przejście do finału, polityka nagrań, profil odtwarzacza) zaliczonych. To nie jest jeszcze pełna kompilacja Unity ani odtworzenie nowego WebGL.
