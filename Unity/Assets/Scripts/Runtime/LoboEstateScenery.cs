@@ -180,7 +180,13 @@ namespace Lobo.UnityRuntime
             }
             foreach(int s in new[]{-1,1}){
                 Wall("Mur parafialny",s*18.7f,1,-139, .5f,2,54,brick);
-                for(int i=0;i<5;i++)ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
+                for(int i=0;i<5;i++){
+                    // Leave a clear camera approach to the coven at (-14.65, -144.65).
+                    // Rearranged trees remain on the western wall rather than over the clue space.
+                    if(s<0&&i==2){ParkTree(new Vector3(-17.4f,0,-133.2f),.88f);continue;}
+                    if(s<0&&i==3){ParkTree(new Vector3(-17.3f,0,-152.4f),.92f);continue;}
+                    ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
+                }
             }
             Wall("Mur za zakrystią",0,1,-165.8f,38,2,.4f,brick);
             Part(stone,0,.008f,-139,4,.015f,53);
