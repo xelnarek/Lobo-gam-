@@ -15,7 +15,8 @@ namespace Lobo.UnityRuntime
             public AdventureModelMotion motion;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<Transform> _estateSigns=new List<Transform>();
+        private readonly List<MeshRenderer> _estateSigns=new List<MeshRenderer>();
+        private float _estateSignRefreshAt;
         private GameObject _estateGate;
         private GameObject _breadLeadBag;
 
@@ -33,7 +34,7 @@ namespace Lobo.UnityRuntime
                 plaque.transform.SetParent(board.transform,false);
                 plaque.transform.localScale=new Vector3(w,h,0.06f);
                 plaque.GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.05f,.11f,.13f));
-                Destroy(plaque.GetComponent<Collider>());
+                var plateCollider=plaque.GetComponent<Collider>();if(plateCollider!=null){plateCollider.enabled=false;Destroy(plateCollider);}
                 for(int side=-1;side<=1;side+=2){
                     var face=new GameObject("Napis");
                     face.transform.SetParent(board.transform,false);
@@ -41,21 +42,19 @@ namespace Lobo.UnityRuntime
                     face.transform.localRotation=Quaternion.Euler(0,side>0?180:0,0);
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    face.GetComponent<MeshRenderer>().sharedMaterial=t.font.material;
+                    var faceRenderer=face.GetComponent<MeshRenderer>();faceRenderer.sharedMaterial=t.font.material;_estateSigns.Add(faceRenderer);
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
                 }
-                _estateSigns.Add(board.transform);
                 return;
             }
             var label=new GameObject("Osiedle / napis");
             label.transform.SetParent(_adventureRoot.transform,false);
-            _estateSigns.Add(label.transform);
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.GetComponent<MeshRenderer>().sharedMaterial=text.font.material;
+            var signRenderer=label.GetComponent<MeshRenderer>();signRenderer.sharedMaterial=text.font.material;_estateSigns.Add(signRenderer);
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -74,6 +73,35 @@ namespace Lobo.UnityRuntime
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
             _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset)};
+            ApplyResidentWardrobe(go,id);
+        }
+
+        private static readonly Color[] EstateWardrobe={new Color(.43f,.29f,.19f),new Color(.36f,.42f,.29f),new Color(.29f,.43f,.51f),new Color(.49f,.31f,.34f),new Color(.44f,.45f,.40f),new Color(.23f,.27f,.43f)};
+        private void ApplyResidentWardrobe(GameObject actor,string id)
+        {
+            // Reused lightweight rigs are visually differentiated via per-slot
+            // PBR overrides (no extra texture, material assets or altered faces).
+            uint hash=2166136261;foreach(char ch in id)hash=unchecked((hash^ch)*16777619u);
+            Color tint=EstateWardrobe[(int)(hash%(uint)EstateWardrobe.Length)];
+            foreach(var renderer in actor.GetComponentsInChildren<Renderer>(true)){
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++){
+                    var mat=slots[i];if(mat==null)continue;string n=mat.name.ToLowerInvariant();
+                    bool courierVest=id=="estate-courier"&&renderer.name.Contains("pas odblaskowy");
+                    bool clothing=n=="shirt"||n=="purple"||n=="lightblue"||n=="red_dark"||n=="pants"||n=="lightbrown";
+                    if(!clothing&&!courierVest)continue;
+                    var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block,i);
+                    Color c=courierVest?new Color(.12f,.34f,.65f):tint;
+                    if(mat.HasProperty("baseColorFactor"))block.SetColor("baseColorFactor",c);
+                    else if(mat.HasProperty("_Color"))block.SetColor("_Color",c);
+                    if(mat.HasProperty("metallicFactor"))block.SetFloat("metallicFactor",.015f);
+                    if(mat.HasProperty("roughnessFactor"))block.SetFloat("roughnessFactor",.78f);
+                    if(mat.HasProperty("_Metallic"))block.SetFloat("_Metallic",.015f);
+                    if(mat.HasProperty("_Glossiness"))block.SetFloat("_Glossiness",.22f);
+                    if(courierVest&&mat.HasProperty("_EmissionColor"))block.SetColor("_EmissionColor",Color.black);
+                    renderer.SetPropertyBlock(block,i);
+                }
+            }
         }
 
         private void BuildHousingEstate()
@@ -118,10 +146,10 @@ namespace Lobo.UnityRuntime
             }
             EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
-            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(3.9f,0,-25.1f),1.69f);
+            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(5.8f,0,-28.3f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
-            EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(4.5f,0,-33.5f),1.65f);
-            EstateActorAt("Straznik","estate-courier","Kurier Zenek",new Vector3(-5.8f,0,-34.7f),1.72f);
+            EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(-13.8f,0,-56.9f),1.65f);
+            EstateActorAt("Dozorca","estate-courier","Kurier Zenek",new Vector3(-14.1f,0,-64.2f),1.72f);
             BuildNeighborhoodCharacters();
             // Keep paper targets OUTSIDE the physical bench and witness capsule.
             var discoveries=new[]{new Vector3(6.7f,.15f,-32.0f),new Vector3(2.7f,.15f,-33.5f),new Vector3(-2.2f,.15f,-35.4f),new Vector3(-4.9f,.15f,-29.7f),new Vector3(2.0f,.15f,-23.35f)};
@@ -195,6 +223,8 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
                 new Vector3(.08f,1.9f,1.05f),wood,false);
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
+            EstateSign("NIE TRZASKAĆ – ZUPA W TOKU",new Vector3(-8.57f,1.77f,-30.7f),.052f,-90);
+            EstateSign("SPRZEDAM MALUCHA. STAN: NADZIEJA",new Vector3(-8.57f,1.43f,-33.5f),.057f,-90);
             BuildDistributedEstateProps();
             BuildBreadLeadProp();
             BuildWhistler();BuildLetters();
@@ -376,6 +406,9 @@ namespace Lobo.UnityRuntime
             {
                 actor.motion?.OneShot("wave",.9f);
                 // Witnesses may be questioned in any order; the board still requires all five clues.
+                if(id=="estate-halina"&&(_adventureProgress.estateClues&LoboAdventureRules.EstateHalina)!=0&&_adventureProgress.ikarClues!=0){
+                    return TryIkarInteraction("estate-ikar-halina");
+                }
                 if(id=="estate-halina")
                     OpenEstateDialogue("Pani Halina","Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
                         new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
@@ -647,6 +680,15 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
+            // LegacyRuntime font material renders both sides. Show only the side
+            // facing the actual camera to prevent mirrored overlapping lettering.
+            if(Time.unscaledTime>=_estateSignRefreshAt){
+                _estateSignRefreshAt=Time.unscaledTime+.12f;
+                var eye=_office.transform.position;
+                foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
+                    sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                }
+            }
             UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {

@@ -86,6 +86,12 @@ test('resolution choices offer performance and sharper output',()=>{
   assert.ok(scale(390,844,3,2)>scale(390,844,3,0));
   assert.ok(scale(1920,1080,1,2)>1);
 });
+test('Ultra renders up to a true 4K target on suitable desktop displays',()=>{
+  assert.ok(1920*1080*scale(1920,1080,1,3)**2>=8294399);
+  assert.ok(1366*768*scale(1366,768,1,3)**2>=8294399);
+  assert.ok(3840*2160*scale(3840,2160,3,3)**2<=8294401);
+  assert.ok(390*844*scale(390,844,3,3)**2<=5200001);
+});
 test('resolution respects mode-specific pixel budgets',()=>{
   for (const [mode,budget] of [[0,3600000],[1,1800000],[2,5200000]]) {
     assert.ok(1920*1080*scale(1920,1080,3,mode)**2<=budget+1);
@@ -178,4 +184,38 @@ test('Unity canvas switches backing pixels in place on orientation and profile c
     assert.equal(surface.height,Math.floor(h*scale(w,h,3,mode)));
     [w,h]=[h,w];
   }
+});
+
+// One resident identity per physical NPC; retain old optional-case dialogue IDs
+// only as routes on the existing Bombel/Michał/Halina actor, not cloned agents.
+test('Adventure residents are distributed and named witnesses are not duplicated',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const estate=runtime('LoboAdventureEstate.cs'),scenery=runtime('LoboEstateScenery.cs'),ikar=runtime('LoboAdventureIkar.cs');
+  const spawns=[...`${estate}\n${scenery}\n${ikar}`.matchAll(/EstateActorAt\("([^"]+)","([^"]+)","([^"]+)"/g)];
+  const ids=spawns.map(m=>m[2]);assert.equal(new Set(ids).size,ids.length);
+  for(const name of ['Bombel','Michał','Pani Halina'])assert.equal(spawns.filter(m=>m[3]===name).length,1);
+  for(const clone of ['estate-ikar-bombel','estate-ikar-michal','estate-ikar-halina'])assert.ok(!ids.includes(clone));
+  assert.match(scenery,/EstateActorAt\("Bombel","estate-bombel","Bombel",new Vector3\(-10\.0f,0,-48\.7f\)/);
+  assert.match(scenery,/EstateActorAt\("Michal","estate-michal","Michał",new Vector3\(6\.6f,0,-63\.3f\)/);
+  assert.match(estate,/EstateActorAt\("Dozorca","estate-courier","Kurier Zenek",new Vector3\(-14\.1f,0,-64\.2f\)/);
+  assert.match(scenery,/return TryIkarInteraction\("estate-ikar-michal"\)/);
+  assert.match(scenery,/return TryIkarInteraction\("estate-ikar-bombel"\)/);
+  assert.match(estate,/return TryIkarInteraction\("estate-ikar-halina"\)/);
+});
+
+test('ambient voice creates no automatic world subtitle panels',()=>{
+  const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+  const adventure=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+  assert.doesNotMatch(adventure,/_socialBubble\b/);assert.doesNotMatch(social,/_socialBubble\b/);
+  assert.ok(!social.includes('EnsureSocialBubble'));assert.ok(!social.includes('ambient dialogue bubble'));assert.match(social,/NightVoice\(line\)/);
+});
+
+// The two park inscriptions must be on the inner boundary wall rather than floating
+// where the third-person camera can pass through them.
+test('park wall inscriptions face the walkway and near-camera world signs disappear',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const park=runtime('LoboAdventurePark.cs'),estate=runtime('LoboAdventureEstate.cs');
+  assert.match(park,/ZAKAZ KARMIENIA KACZEK[^\n]*new Vector3\(0,1\.45f,-112\.14f\),\.065f,180\)/);
+  assert.match(park,/SEKTOR ZIELONY[^\n]*new Vector3\(0,1\.95f,-112\.14f\),\.075f,180\)/);
+  assert.match(estate,/delta\.sqrMagnitude>2\.25f&&delta\.sqrMagnitude<3600f&&Vector3\.Dot\(delta,-sign\.transform\.forward\)>0f/);
 });

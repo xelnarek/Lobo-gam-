@@ -217,7 +217,7 @@ namespace Lobo.UnityRuntime
                 bulb.transform.localScale=Vector3.one*.19f;bulb.GetComponent<Renderer>().sharedMaterial=stringBulb;
                 Destroy(bulb.GetComponent<Collider>());
             }
-            var puddleMat=AdventureMenuMaterial("kałuża",new Color(.06f,.11f,.16f),.72f,.94f);
+            var puddleMat=AdventureMenuMaterial("mokry asfalt",new Color(.15f,.19f,.22f),.04f,.67f);
             var mp=GameObject.CreatePrimitive(PrimitiveType.Cylinder);mp.name="Menu / kałuża";
             mp.transform.SetParent(root,false);mp.transform.localPosition=new Vector3(1.5f,.015f,-6.5f);
             mp.transform.localScale=new Vector3(4.5f,.015f,2.6f);mp.GetComponent<Renderer>().sharedMaterial=puddleMat;Destroy(mp.GetComponent<Collider>());
@@ -269,14 +269,7 @@ namespace Lobo.UnityRuntime
             var point=nightLight.AddComponent<Light>();point.type=LightType.Point;
             point.color=new Color(1f,.68f,.39f);point.intensity=2.8f;point.range=18f;
             point.shadows=LightShadows.None;
-            // Subtle volumetric glow cone & cool twilight fill for non-flat 3D separation
-            var coneMat=AdventureMenuMaterial("stożek latarni",new Color(1f,.76f,.42f,.10f));
-            var coneShader=Shader.Find("Sprites/Default")??Shader.Find("Unlit/Color");
-            if(coneShader!=null)coneMat.shader=coneShader;
-            var cone=GameObject.CreatePrimitive(PrimitiveType.Cylinder);cone.name="Menu / stożek";
-            cone.transform.SetParent(root,false);cone.transform.localPosition=new Vector3(5.3f,1.85f,-2.5f);
-            cone.transform.localScale=new Vector3(3.1f,1.85f,3.1f);cone.GetComponent<Renderer>().sharedMaterial=coneMat;
-            Destroy(cone.GetComponent<Collider>());
+            // Real point lighting above; no opaque simulated light cylinder.
             var coolFill=new GameObject("Menu / niebieski kontur");
             coolFill.transform.SetParent(root,false);coolFill.transform.localPosition=new Vector3(-8.5f,6.2f,-8.0f);
             _adventureMenuNeonLight=coolFill.AddComponent<Light>();_adventureMenuNeonLight.type=LightType.Point;

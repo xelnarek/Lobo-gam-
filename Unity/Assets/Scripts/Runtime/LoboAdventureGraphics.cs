@@ -21,6 +21,8 @@ namespace Lobo.UnityRuntime
         private TextMesh _queueDisplay;
         private int _queueDisplayTick;
         private float _queueDisplayAt;
+        private readonly System.Collections.Generic.List<Light> _estatePoolLights=new System.Collections.Generic.List<Light>();
+        private float _estatePoolRefreshAt;
 
         private Material GraphicsEmissive(string key, Color color, float emissionScale = 1.4f)
         {
@@ -31,14 +33,6 @@ namespace Lobo.UnityRuntime
             mat.EnableKeyword("_EMISSION");
             mat.SetColor("_EmissionColor", color * emissionScale);
             _adventureMaterials[lookup] = mat;
-            return mat;
-        }
-
-        private Material GraphicsAdditiveCone(Color tint)
-        {
-            Shader s = Shader.Find("Sprites/Default") ?? Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Unlit/Color");
-            var mat = new Material(s) { name = "LOBO / fx / lamp cone", color = tint };
-            _adventureMaterials[new Color(tint.r, tint.g, tint.b, 0.42f + _adventureMaterials.Count * 0.0001f)] = mat;
             return mat;
         }
 
@@ -179,11 +173,14 @@ namespace Lobo.UnityRuntime
 
         private void AddLampGlowCone(Transform parent, Vector3 topPos, float height, float spread, Color color)
         {
-            var coneMat = GraphicsAdditiveCone(new Color(color.r, color.g, color.b, 0.10f));
-            var bulbMat = GraphicsEmissive("bulb", color, 2.2f);
+            var bulbMat = GraphicsEmissive("bulb", color, 1.8f);
             FxPart(parent, "Latarnia / żarówka", PrimitiveType.Sphere, topPos, new Vector3(0.28f, 0.14f, 0.28f), bulbMat);
-            FxPart(parent, "Latarnia / stożek światła", PrimitiveType.Cylinder,
-                topPos - Vector3.up * (height * 0.5f), new Vector3(spread, height * 0.5f, spread), coneMat);
+            // Actual warm light pools, not an opaque cylinder masking the scene.
+            // Only the nearest two/three lamps stay enabled by distance.
+            var go=new GameObject("Latarnia / światło");go.transform.SetParent(parent,false);go.transform.localPosition=topPos-Vector3.up*.14f;
+            var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;
+            light.range=height+spread*.9f;light.intensity=.85f;light.shadows=LightShadows.None;light.enabled=false;
+            _estatePoolLights.Add(light);
         }
 
         private void AddDetailedCar(Transform parent, Vector3 pos, float yaw, Color bodyColor, bool van = false)
@@ -331,10 +328,20 @@ namespace Lobo.UnityRuntime
 
         private void AddPuddle(Transform parent, Vector3 pos, float sx, float sz)
         {
-            var mat = EstateMaterial(new Color(0.08f, 0.13f, 0.18f));
-            mat.SetFloat("_Metallic", 0.65f);
-            mat.SetFloat("_Glossiness", 0.92f);
-            FxPart(parent, "Kałuża / odbicie", PrimitiveType.Cylinder, pos, new Vector3(sx, 0.012f, sz), mat);
+            // Flat irregular wet patch: avoid a pure black, perfectly round metal disk.
+            var mat = EstateMaterial(new Color(.15f,.19f,.22f));
+            mat.SetFloat("_Metallic", .04f);mat.SetFloat("_Glossiness", .67f);
+            const int segments=24;
+            var v=new Vector3[segments+1];var tris=new int[segments*3];var uv=new Vector2[segments+1];uv[0]=new Vector2(.5f,.5f);
+            for(int i=0;i<segments;i++){
+                float a=i*Mathf.PI*2f/segments,r=.88f+.10f*Mathf.Sin(a*3+pos.x)+.05f*Mathf.Cos(a*7+pos.z);
+                v[i+1]=new Vector3(Mathf.Cos(a)*sx*.5f*r,0,Mathf.Sin(a)*sz*.5f*r);
+                uv[i+1]=new Vector2(.5f+Mathf.Cos(a)*.5f,.5f+Mathf.Sin(a)*.5f);
+                tris[i*3]=0;tris[i*3+1]=(i+1)%segments+1;tris[i*3+2]=i+1;
+            }
+            var mesh=new Mesh{name="LOBO / nieregularna kałuża"};mesh.vertices=v;mesh.uv=uv;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            var patch=new GameObject("Kałuża / mokry asfalt");patch.transform.SetParent(parent,false);patch.transform.localPosition=pos;
+            patch.AddComponent<MeshFilter>().sharedMesh=mesh;patch.AddComponent<MeshRenderer>().sharedMaterial=mat;
         }
 
         private void AddAmbientMotes(Transform parent, Vector3 center, Vector3 boxSize, Color color, int maxParticles = 60, float speed = 0.25f)
@@ -368,9 +375,9 @@ namespace Lobo.UnityRuntime
             var root = _adventureRoot.transform;
 
             // Upgrade courtyard ground textures to wet asphalt & textured panel facades
-            Texture2D panelTex = CreateAdventureTexture(LoboTextures.CreatePanelBlock(256));
+            Texture2D panelTex = CreateAdventureTexture(LoboTextures.CreatePanelBlock(512));
             ApplyAdventureSurface(new Color(.38f,.37f,.33f), panelTex, new Vector2(4f, 6f), new Color(.84f,.82f,.77f), .16f, .02f);
-            Texture2D brickTex = CreateAdventureTexture(LoboTextures.CreateBrickWall(256));
+            Texture2D brickTex = CreateAdventureTexture(LoboTextures.CreateBrickWall(384));
             Texture2D noticeTex = CreateAdventureTexture(LoboTextures.CreateNoticeBoardCollage(256));
             Texture2D metalTex = CreateAdventureTexture(LoboTextures.CreateCorrugatedMetal(192));
             ApplyAdventureSurface(new Color(.19f,.26f,.27f), metalTex, new Vector2(2f, 2f), new Color(.72f,.78f,.80f), .45f, .62f);
@@ -637,6 +644,16 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureGraphics()
         {
             float t = Time.unscaledTime;
+            if(_adventurePlayer!=null&&t>=_estatePoolRefreshAt){
+                _estatePoolRefreshAt=t+.35f;var pos=_adventurePlayer.transform.position;
+                Light first=null,second=null,third=null;float d1=400f,d2=400f,d3=400f;
+                foreach(var lamp in _estatePoolLights){if(lamp==null)continue;float d=(lamp.transform.position-pos).sqrMagnitude;
+                    if(d<d1){third=second;d3=d2;second=first;d2=d1;first=lamp;d1=d;}
+                    else if(d<d2){third=second;d3=d2;second=lamp;d2=d;}else if(d<d3){third=lamp;d3=d;}
+                }
+                bool extra=!IsCompactDevice&&ResolutionRank(_estateResolution)>=2;
+                foreach(var lamp in _estatePoolLights)if(lamp!=null)lamp.enabled=lamp==first||lamp==second||(extra&&lamp==third);
+            }
             // Subtle sky dome follows player horizontally so horizon is never reached
             if (_adventurePlayer != null)
             {
@@ -693,6 +710,7 @@ namespace Lobo.UnityRuntime
             _skyDomes.Clear();
             _floatingMarkers.Clear();
             _pondDucks.Clear();
+            _estatePoolLights.Clear();_estatePoolRefreshAt=0;
             _stationBlinkLights.Clear();
             _ambientMotes = null;
             _beaconSpin = null;

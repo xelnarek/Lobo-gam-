@@ -234,8 +234,9 @@ namespace Lobo.UnityRuntime
             EstateSign("MURAL: WOLNOŚĆ  /  PO UZYSKANIU ZGODY",new Vector3(-17.82f,1.65f,-90.0f),.085f,90);
             EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(0,2.4f,-73.2f),.16f,0f,true);
             EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(0,1.8f,-74.5f),.09f,0f,true);
-            EstateSign("ZAKAZ KARMIENIA KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.6f,-109.4f),.08f,0);
-            EstateSign("WROCŁAW  /  SEKTOR ZIELONY  /  ZGODY: 0",new Vector3(0,2.1f,-111.1f),.08f,0);
+            // Mount lettering to the inward-facing surface of the south boundary wall.
+            EstateSign("ZAKAZ KARMIENIA KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.45f,-112.14f),.065f,180);
+            EstateSign("WROCŁAW  /  SEKTOR ZIELONY  /  ZGODY: 0",new Vector3(0,1.95f,-112.14f),.075f,180);
         }
 
         private void BuildParkPlayground()

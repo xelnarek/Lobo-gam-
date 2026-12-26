@@ -32,17 +32,14 @@ namespace Lobo.UnityRuntime
         private void BuildIkarLife()
         {
             // The second courtyard gets its own residents instead of remaining a dead set.
-            EstateActorAt("Sasiad","estate-ikar-neighbor","Sąsiad z anteną",IkarNeighborRoute[0],1.77f);
-            EstateActorAt("Bombel","estate-ikar-bombel","Bombel / komisja ławkowa",new Vector3(-10.0f,0,-48.7f),1.79f);
-            EstateActorAt("Halina","estate-ikar-halina","Pani Halina z rady",new Vector3(-10.2f,0,-55.4f),1.63f);
+            EstateActorAt("Sasiad","estate-ikar-neighbor","Pan Tadeusz / antena",IkarNeighborRoute[0],1.77f);
             EstateActorAt("Sprzedawczyni","estate-ikar-shop","Pani z punktu odbioru",new Vector3(10.1f,0,-60.4f),1.69f);
-            EstateActorAt("Michal","estate-ikar-michal","Michał / złota rączka",new Vector3(6.6f,0,-63.3f),1.81f);
             EstateActorAt("Dozorca","estate-ikar-watch","Pan Staszek / konserwator",IkarCaretakerRoute[0],1.72f);
             // Background residents across the full park. They have no colliders or interaction targets.
-            EstateActorAt("Sasiad","estate-park-neighbor","Sąsiad z wózkiem",new Vector3(12.5f,0,-86.5f),1.77f,false);
-            EstateActorAt("Bombel","estate-park-bombel","Bombel na spacerze",new Vector3(-12.4f,0,-95.0f),1.79f,false);
-            EstateActorAt("Sprzedawczyni","estate-park-shop","Pani z okienka",new Vector3(-11.8f,0,-82.4f),1.69f,false);
-            EstateActorAt("Michal","estate-park-michal","Michał przy fontannie",new Vector3(8.6f,0,-105.3f),1.81f,false);
+            EstateActorAt("Sasiad","estate-park-neighbor","Marian / spacer z wózkiem",new Vector3(12.5f,0,-86.5f),1.77f,false);
+            EstateActorAt("Bombel","estate-park-bombel","Krzysiek / spacerowicz",new Vector3(-12.4f,0,-95.0f),1.79f,false);
+            EstateActorAt("Sprzedawczyni","estate-park-shop","Pani Jola",new Vector3(-11.8f,0,-82.4f),1.69f,false);
+            EstateActorAt("Michal","estate-park-michal","Rafał przy fontannie",new Vector3(13.9f,0,-98.6f),1.81f,false);
 
             // Three interactive residents use the already bundled adult rigs; no extra skin textures or new packages.
             EstateActorAt("Tesciowa","estate-park-ada","Ada / wraca z pracy",ParkAdaRoute[0],1.66f);
@@ -159,7 +156,7 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-ikar-neighbor":
-                    OpenEstateDialogue("Sąsiad z anteną",
+                    OpenEstateDialogue("Pan Tadeusz / antena",
                         "Ja niczego nie widziałem. Tylko stałem przy oknie, bo antena odbiera lepiej, gdy człowiek trzyma ją za kabel. Kopertę widziałem przy ławce, a Michał kręcił się obok.",
                         new[]{"Zapisz zeznanie o kopercie.","A remont anteny ma zgodę wspólnoty?"},choice=>{
                             if(choice!=0){SetAdventureStatus("Sąsiad: zgoda jest w drodze. Wyszła z urzędu w 2019 roku.");return false;}
