@@ -284,3 +284,5 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Zwiększono gęstość siatki korpusu do 32 segmentów i 7 pierścieni, zachowano mapę tkaniny i tangent-space normal mapę płaszcza, podwójne wyłogi, pasek, klamrę i guziki.
 - Rękawy pozostają przypięte do kości ramion/przedramion; usunięto ich collidery, aby nie zakłócały interakcji, raycastów ani poruszania.
 - Zachowano dotychczasowe animacje, kontroler, zapis, skalowanie modelu i akcesoria Joanny. Wymagany WebGL/Chrome i kontrola zrzutów obrazu przed scaleniem; w razie przenikania siatki należy skorygować profil/pozycję, nie dodawać przypadkowych colliderów.
+
+- Walidacja wizualna PR #91: odwrócone normalne korpusu ujawniły zielone ubranie pod płaszczem. Przywrócono orientację pierścieni zgodną z kolejnością trójkątów; dodano regresję kierunku normalnych. Kompilacja WebGL i ponowna kontrola wizualna wymagane przed publikacją.

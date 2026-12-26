@@ -329,9 +329,9 @@ namespace Lobo.UnityRuntime
                     float angle=-Mathf.PI*2f*segment/segments;
                     int index=ring*stride+segment;
                     vertices[index]=new Vector3(
-                        Mathf.Sin(angle)*halfWidths[ring],
+                        Mathf.Cos(angle)*halfWidths[ring],
                         heights[ring],
-                        Mathf.Cos(angle)*halfDepths[ring]);
+                        Mathf.Sin(angle)*halfDepths[ring]);
                     uv[index]=new Vector2((float)segment/segments,
                         (heights[ring]-heights[0])/(heights[rings-1]-heights[0]));
                     weights[index]=CoatBoneWeight(heights[ring]);
