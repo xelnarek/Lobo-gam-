@@ -178,6 +178,9 @@ namespace Lobo.UnityRuntime
                     material.SetFloat("_Glossiness", .24f);
                     _adventureMaterials[color] = material;
                 }
+                // Primitive props and façade blocks must use the same adaptive surface
+                // treatment as the grouped estate geometry, without extra renderers.
+                ApplyEstateMaterialDetail(material,color);
                 renderer.sharedMaterial = material;
             }
             if (!collider)
@@ -542,14 +545,16 @@ namespace Lobo.UnityRuntime
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogColor = new Color(.115f, .155f, .234f, 1f);
-            RenderSettings.fogDensity = .014f;
-            // Night-noir palette: cool overhead bounce, neutral faces and
-            // warm ground bounce. Built-in pipeline, no new URP dependency.
+            // Keep the distant blocks readable: the old dense blue fog swallowed
+            // façade detail and pushed mid-distance objects into one dark mass.
+            RenderSettings.fogColor = new Color(.135f, .178f, .268f, 1f);
+            RenderSettings.fogDensity = .0105f;
+            // Night-noir palette with a real cool/warm split: readable faces and
+            // props, cool sky fill, warm concrete bounce. Built-in pipeline stays.
             RenderSettings.ambientMode=AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor=new Color(.41f,.49f,.62f);
-            RenderSettings.ambientEquatorColor=new Color(.34f,.375f,.43f);
-            RenderSettings.ambientGroundColor=new Color(.23f,.186f,.155f);
+            RenderSettings.ambientSkyColor=new Color(.50f,.58f,.72f);
+            RenderSettings.ambientEquatorColor=new Color(.405f,.445f,.50f);
+            RenderSettings.ambientGroundColor=new Color(.29f,.245f,.205f);
 
             if(_adventureProgress.finaleStarted){
                 _adventureRoot=new GameObject("LOBO 3D / URZĄD RZECZY ZAGINIONYCH");
@@ -686,7 +691,7 @@ namespace Lobo.UnityRuntime
                     GraphicsEmissive("station-lens",new Color(1,.77f,.47f),.88f));
             }
 
-            var panes=CreateAdventureTexture(LoboTextures.CreateWindowTexture(128,false,1));
+            var panes=CreateAdventureTexture(LoboTextures.CreateWindowTexture(AdventureTextureSize(128),false,1));
             ApplyAdventureSurface(new Color(.07f,.15f,.18f),panes,Vector2.one,new Color(.72f,.88f,.99f),.61f,.14f);
             var key = new GameObject("LOBO Adventure ambient light");
             key.transform.SetParent(_adventureRoot.transform, false);
@@ -704,25 +709,34 @@ namespace Lobo.UnityRuntime
 
             // The chapter uses a compact, locally generated surface set: textured
             // concrete, real plaster and timber. No external runtime requests.
-            ApplyAdventureSurface(floor, CreateAdventureTexture(LoboTextures.CreateConcrete(256)), new Vector2(4, 4),
+            ApplyAdventureSurface(floor, CreateAdventureTexture(LoboTextures.CreateConcrete(AdventureTextureSize(256))), new Vector2(4, 4),
                 new Color(.88f, .91f, .94f), .10f, 0f);
             Texture2D plaster = Resources.Load<Texture2D>("Art/Office/plaster");
-            if (plaster == null) plaster = CreateAdventureTexture(LoboTextures.CreateConcrete(256));
+            if (plaster == null) plaster = CreateAdventureTexture(LoboTextures.CreateConcrete(AdventureTextureSize(256)));
             ApplyAdventureSurface(wall, plaster, new Vector2(3, 2),
                 new Color(.57f, .58f, .56f), .20f, 0f);
             ApplyAdventureSurface(darkWall, plaster, new Vector2(2, 2),
                 new Color(.30f, .34f, .36f), .16f, 0f);
             Texture2D timber = Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
-            if (timber == null) timber = CreateAdventureTexture(LoboTextures.CreateWood(256));
+            if (timber == null) timber = CreateAdventureTexture(LoboTextures.CreateWood(AdventureTextureSize(256)));
             ApplyAdventureSurface(wood, timber, new Vector2(2, 1),
                 new Color(.72f, .58f, .42f), .24f, .02f);
-            ApplyAdventureSurface(concrete, CreateAdventureTexture(LoboTextures.CreateConcrete(256)), new Vector2(7, 4),
+            ApplyAdventureSurface(concrete, CreateAdventureTexture(LoboTextures.CreateConcrete(AdventureTextureSize(256))), new Vector2(7, 4),
                 new Color(.72f, .76f, .78f), .12f, 0f);
-            ApplyAdventureSurface(paper, CreateAdventureTexture(LoboTextures.CreatePaper(128)), new Vector2(1, 1),
+            ApplyAdventureSurface(paper, CreateAdventureTexture(LoboTextures.CreatePaper(AdventureTextureSize(128))), new Vector2(1, 1),
                 Color.white, .18f, 0f);
 
             DressAdventureWorld();
             BuildAdventureDetails();
+        }
+
+        private int AdventureTextureSize(int sourceSize)
+        {
+            int rank=ResolutionRank(_estateResolution);
+            if(IsCompactDevice)return Mathf.Clamp(rank>=2?sourceSize*2:sourceSize,64,512);
+            if(rank>=3)return Mathf.Clamp(sourceSize*4,64,1024);
+            if(rank>=2)return Mathf.Clamp(sourceSize*2,64,512);
+            return Mathf.Clamp(sourceSize,64,256);
         }
 
         private Texture2D CreateAdventureTexture(Texture2D texture)
