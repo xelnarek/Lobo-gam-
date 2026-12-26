@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { verifyJoannaCoat } from './verify-joanna-coat.mjs';
+import { verifyJoannaCoat } from "./verify-joanna-coat.mjs";
 
 const read = (path) => readFileSync(path, "utf8");
 const projectVersion = read("Unity/ProjectSettings/ProjectVersion.txt").trim();
@@ -51,9 +51,6 @@ const story = read("Unity/Assets/Scripts/Runtime/LoboStoryEngine.cs");
 const save = read("Unity/Assets/Scripts/Runtime/LoboSaveStore.cs");
 const textures = read("Unity/Assets/Scripts/Runtime/LoboTextures.cs");
 const estateScenery = read("Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs");
-const modelMotion = read("Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs");
-assert.ok(modelMotion.includes("fitted coat is part of Joanna's original skinned GLB") && !modelMotion.includes("AddDetectiveTrenchCoat"), "Joanna must use the fitted garment directly in her skinned model, never a runtime coat shell");
-verifyJoannaCoat();
 const adventure3d = read("Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs");
 const adventureVisualFx = read("Unity/Assets/Scripts/Runtime/LoboAdventureVisualFX.cs");
 const audio = read("Unity/Assets/Scripts/Runtime/LoboAudioEngine.cs");
@@ -282,14 +279,23 @@ assert.ok(desk.includes('card.transform.TransformPoint') && desk.includes('evide
 // garment UVs and crossfade instead of tearing down the graph on every step.
 const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
 const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
+assert.ok(motionArt.includes("fitted coat is part of Joanna's original skinned GLB") && !motionArt.includes("AddDetectiveTrenchCoat"), "Joanna must use the fitted garment directly in her skinned model, never a runtime coat shell");
+verifyJoannaCoat();
 assert.ok(motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure animation blending required');
 assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/Joanna-albedo'), 'Actual materials must be bound to the estate and character');
-for(const asset of ['asphalt.jpg','asphalt-normal.png','trench.jpg','trench-normal.png']) {
+for(const asset of ['asphalt.jpg','asphalt-normal.png']) {
   const path='Unity/Assets/Resources/AdventureMaterials/'+asset;
   assert.ok(existsSync(path+'.meta') && readFileSync(path).length>1024, 'Missing bundled material '+asset);
   assert.ok(read(path+'.meta').includes('enableMipMap: 1'), 'Material mipmaps required: '+asset);
   if(asset.includes('-normal'))assert.ok(read(path+'.meta').includes('textureType: 1'), 'Normal importer required: '+asset);
 }
+// The replaced runtime tube's unused textures are retained as source, not shipped in every build.
+for(const asset of ['trench.jpg','trench-normal.png']){
+  const resource='Unity/Assets/Resources/AdventureMaterials/'+asset;
+  const source='Unity/ArtSource/AdventureMaterials/'+asset;
+  assert.ok(!existsSync(resource) && existsSync(source+'.meta') && readFileSync(source).length>1024, 'Archive unused trench source without shipping it: '+asset);
+}
+assert.ok(!motionArt.includes('AdventureMaterials/trench'), 'Fitted outfit must not load obsolete tube materials');
 assert.ok(motionArt.includes('ApplyHeroTexture') && motionArt.includes('AdventureMaterials/Joanna-albedo') && motionArt.includes('AdventureMaterials/Kluska-albedo'), 'Textured main characters require explicit WebGL materials');
 assert.ok(estateArt.includes('LookRotation(-toCamera,Vector3.up)'), 'Estate TextMesh faces must be readable from the camera');
 const adventureHudArt=read('Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs');
@@ -297,3 +303,16 @@ assert.ok(adventureHudArt.includes('CreateAdventureStick')&&adventureHudArt.incl
 assert.ok(adventureHudArt.includes('AmbientMode.Trilight') && adventureHudArt.includes('_adventureOldAmbientSky') && adventureHudArt.includes('OpenAdventureJournal'),'Adventure must restore lighting and offer the evidence journal');
 assert.ok(estateArt.includes('LoboAdventureRules.JournalEntries') && estateArt.includes('NightVoice(response)'),'Evidence journal and NPC response playback must be connected');
 assert.ok(adventureHudArt.includes('LayoutAdventureHeader')&&adventureHudArt.includes('_adventureHeaderTitle.style.minWidth=0'),'Adventure header must shrink and keep the exit visible on portrait');
+
+// Cinematic regression: live scenes, real progression and same skip/completion path.
+const filmRuntime=read("Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs");
+const filmScenes=read("Unity/Assets/Scripts/Runtime/LoboAdventureFilmScenes.cs");
+const filmRules=read("Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs");
+const filmEstate=read("Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs");
+const filmCinema=read("Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs");
+assert.ok(filmRules.includes("TryMarkCharacterFilm")&&filmRules.includes("characterFilmMask"),"First-time films must persist independently from quest progress");
+assert.ok(filmRuntime.includes("Interlude.GarageFlashback")&&filmRuntime.includes("Interlude.BombelBriefing")&&filmRuntime.includes("Interlude.Cinema"),"Film states must support distinct actual sequences");
+assert.equal((filmEstate.match(/TryStartCharacterFilm\(id\)/g)||[]).length,2,"Michał and Bombel interactions must launch the actual film");
+assert.ok(filmScenes.includes("BuildGarageFilmStage")&&filmScenes.includes("AdventureModelMotion.Attach")&&filmScenes.includes("FrameGarageFilm"),"Garage flashback must use an isolated animated 3D set");
+assert.ok(filmCinema.includes("StartInterlude(Interlude.Cinema")&&filmScenes.includes("FrameCinemaFilm"),"Projector must enter cinema camera mode");
+assert.ok(filmRuntime.includes("CompleteCharacterFilm")&&filmRuntime.includes("FinishCinemaFilm")&&filmScenes.includes('TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel")'),"Skip and end must return to the correct progression");
