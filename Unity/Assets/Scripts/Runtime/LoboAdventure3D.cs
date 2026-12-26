@@ -704,19 +704,19 @@ namespace Lobo.UnityRuntime
 
             // The chapter uses a compact, locally generated surface set: textured
             // concrete, real plaster and timber. No external runtime requests.
-            ApplyAdventureSurface(floor, CreateAdventureTexture(LoboTextures.CreateConcrete(192)), new Vector2(4, 4),
+            ApplyAdventureSurface(floor, CreateAdventureTexture(LoboTextures.CreateConcrete(256)), new Vector2(4, 4),
                 new Color(.88f, .91f, .94f), .10f, 0f);
             Texture2D plaster = Resources.Load<Texture2D>("Art/Office/plaster");
-            if (plaster == null) plaster = CreateAdventureTexture(LoboTextures.CreateConcrete(192));
+            if (plaster == null) plaster = CreateAdventureTexture(LoboTextures.CreateConcrete(256));
             ApplyAdventureSurface(wall, plaster, new Vector2(3, 2),
                 new Color(.57f, .58f, .56f), .20f, 0f);
             ApplyAdventureSurface(darkWall, plaster, new Vector2(2, 2),
                 new Color(.30f, .34f, .36f), .16f, 0f);
             Texture2D timber = Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
-            if (timber == null) timber = CreateAdventureTexture(LoboTextures.CreateWood(192));
+            if (timber == null) timber = CreateAdventureTexture(LoboTextures.CreateWood(256));
             ApplyAdventureSurface(wood, timber, new Vector2(2, 1),
                 new Color(.72f, .58f, .42f), .24f, .02f);
-            ApplyAdventureSurface(concrete, CreateAdventureTexture(LoboTextures.CreateConcrete(192)), new Vector2(7, 4),
+            ApplyAdventureSurface(concrete, CreateAdventureTexture(LoboTextures.CreateConcrete(256)), new Vector2(7, 4),
                 new Color(.72f, .76f, .78f), .12f, 0f);
             ApplyAdventureSurface(paper, CreateAdventureTexture(LoboTextures.CreatePaper(128)), new Vector2(1, 1),
                 Color.white, .18f, 0f);
@@ -736,7 +736,7 @@ namespace Lobo.UnityRuntime
         {
             if (texture == null || !_adventureMaterials.TryGetValue(key, out Material material) || material == null)
                 return;
-            if(texture is Texture2D tex){tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=IsCompactDevice?2:8;}
+            if(texture is Texture2D tex){tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=IsCompactDevice?4:8;}
             material.mainTexture = texture;
             material.mainTextureScale = tiling;
             material.color = tint;
@@ -1509,19 +1509,18 @@ namespace Lobo.UnityRuntime
         private GameObject _whistler;
         private Transform _cap;
         private Light _sporeLight;
-        private float _nextWhistle;
-        private AudioSource _whistleSource;
+        private TextMesh _mushroomSleep;
 
         private void BuildWhistler()
         {
             if(_adventureProgress.whistlerEaten)return;
-            _whistler=new GameObject("Gwizdek leśny");
+            _whistler=new GameObject("Śpiący grzyb");
             _whistler.transform.SetParent(_adventureRoot.transform,false);
             _whistler.transform.localPosition=new Vector3(2.4f,.02f,-30.45f);
             var hit=_whistler.AddComponent<CapsuleCollider>();
             hit.radius=.33f;hit.height=.76f;hit.center=Vector3.up*.38f;
             var target=_whistler.AddComponent<LoboAdventureInteractable>();
-            target.Id="estate-whistler";target.Prompt="Gwiżdżący grzyb";
+            target.Id="estate-whistler";target.Prompt="Śpiący grzyb";
             // Individual rings describe the curved stem, gills, rim and asymmetric bell.
             Transform Grow(string title,Color color,params Vector2[] rings){
                 const int segments=36;
@@ -1566,10 +1565,22 @@ namespace Lobo.UnityRuntime
             _sporeLight=new GameObject("Poświata").AddComponent<Light>();
             _sporeLight.transform.SetParent(_whistler.transform,false);_sporeLight.transform.localPosition=Vector3.up*.33f;
             _sporeLight.range=2.5f;_sporeLight.color=glow;_sporeLight.shadows=LightShadows.None;
-            _whistleSource=_whistler.AddComponent<AudioSource>();_whistleSource.playOnAwake=false;
-            _whistleSource.spatialBlend=.86f;_whistleSource.rolloffMode=AudioRolloffMode.Linear;
-            _whistleSource.minDistance=2;_whistleSource.maxDistance=13;_whistleSource.dopplerLevel=0;
-            _nextWhistle=Time.unscaledTime+2;
+            // Comic-style sleeping cue, not another sound source or HUD overlay.
+            var sleep=new GameObject("Grzyb / zZzZ");
+            sleep.transform.SetParent(_whistler.transform,false);
+            sleep.transform.localPosition=Vector3.up*1.04f;
+            _mushroomSleep=sleep.AddComponent<TextMesh>();
+            _mushroomSleep.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var letters=sleep.GetComponent<MeshRenderer>();
+            letters.sharedMaterial=_mushroomSleep.font.material;
+            letters.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            letters.receiveShadows=false;
+            _mushroomSleep.text="zZzZ…";
+            _mushroomSleep.fontSize=48;_mushroomSleep.characterSize=.085f;
+            _mushroomSleep.fontStyle=FontStyle.Bold;
+            _mushroomSleep.anchor=TextAnchor.MiddleCenter;_mushroomSleep.alignment=TextAlignment.Center;
+            _mushroomSleep.color=new Color(.75f,1f,.88f);
+            sleep.SetActive(false);
         }
         private void TickWhistler()
         {
@@ -1577,14 +1588,24 @@ namespace Lobo.UnityRuntime
             float t=Time.unscaledTime;
             float distance=Vector3.Distance(_whistler.transform.position,_adventurePlayer.transform.position);
             _sporeLight.enabled=distance<14;
+            if(_mushroomSleep!=null){
+                float phase=_motionReduced?0:Mathf.Repeat(t*.52f,1f);
+                var sleep=_mushroomSleep.transform;
+                sleep.localPosition=new Vector3(.10f+phase*.18f,1.02f+phase*.32f,0f);
+                bool visible=distance<11f&&_office!=null&&
+                    !Physics.Linecast(_office.transform.position,sleep.position,~0,QueryTriggerInteraction.Ignore);
+                sleep.gameObject.SetActive(visible);
+                if(visible){
+                    // TextMesh faces along -Z. Never show mirrored text or through walls.
+                    sleep.rotation=_office.transform.rotation;
+                    sleep.localScale=Vector3.one*(.92f+phase*.25f);
+                    _mushroomSleep.color=new Color(.75f,1f,.88f,_motionReduced?1f:Mathf.Sin(Mathf.PI*Mathf.Clamp(phase,.12f,.88f)));
+                }
+            }
             if(distance>14)return;
             float breath=_motionReduced?0:Mathf.Sin(t*3);
             _cap.localRotation=Quaternion.Euler(0,0,breath*3);
             _sporeLight.intensity=1.35f+.42f*breath;
-            if(distance<11&&t>=_nextWhistle){
-                _nextWhistle=t+6.5f;
-                if(_sfxEnabled)_audio?.WhistleAt(_whistleSource,_settings.sfxVolume);
-            }
         }
 
         private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale }
@@ -1634,7 +1655,6 @@ namespace Lobo.UnityRuntime
             _film.Add(band);_speaker=AdventureLabel(band,"",12,Gold,true);_subtitle=AdventureLabel(band,"",17+_captionBoost,Color.white);
             _subtitle.style.unityTextAlign=_speaker.style.unityTextAlign=TextAnchor.MiddleCenter;
             _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
-            if(kind==Interlude.Whistler)_whistleSource?.Stop();
             _audio?.PlayPin();
         }
         private void TickInterlude()

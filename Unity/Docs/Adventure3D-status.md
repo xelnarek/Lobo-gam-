@@ -243,3 +243,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Pomiar źródłowych skinned GLB w Blenderze wykazał, że w chodzie Asi podeszwa w pierwszej klatce znajduje się ok. 12,5 cm nad pozycją spoczynkową; w biegu maks. ok. 15,7 cm, a kontroler ma dodatkowo skinWidth ok. 4,5 cm. To wyjaśnia lewitowanie nawet gdy root jest uziemiony. Dla psa źródłowa siatka w animacji schodzi ok. 1,4–2,6 cm poniżej spoczynku.
 - Dodano zmierzone profile kontaktu (33 próbki na fazę animacji) dla wszystkich 12 rigów, interpolację przejść, jednorazową kalibrację skutej siatki na rig oraz ograniczony raycast pozwalający uwzględnić wysokość rzeczywistego podłoża. Przesuwany jest wyłącznie model wizualny; kontrolery, nawigacja, tropy i zapis pozostają bez zmian.
 - Test regresji profili i przypisania rigów; przed publikacją pełny WebGL oraz rzeczywiste porównanie nieruchomej postaci i czytelnego chodu.
+
+### Wygładzanie renderu i śpiący grzyb
+- Proceduralne tekstury powierzchni wcześniej wywoływały Apply(true), ale nie alokowały mipmap. Dodano rzeczywiste łańcuchy mipmap, filtr trójliniowy i anizotropię; detale okien, betonu, kostki i nawierzchni placu generowane w 256 px zamiast 160–192 px.
+- Ustawienia Adventure niezależne od głównej produkcji: profil renderu przywraca MSAA 2×/4× odpowiednio do sprzętu, cienie i filtrowanie anizotropowe (zachowanie wcześniejszych ustawień po wyjściu). Wyższa rozdzielczość automatyczna/HD w istniejącym limicie pikseli, automatyczny downgrade po spadku FPS. Tekstury istniejących skinned rigów filtrowane w zależności od dostępności mipmap, bez usuwania animacji/modeli.
+- Śpiący grzyb: usunięto wyłącznie powtarzalny gwizd, dodano unoszące się znaki zZzZ… skierowane do kamery, z ograniczeniem dystansu i widoczności. Zjedzenie grzyba, przerywnik i zapis pozostają zgodne. Dźwięki innych postaci, lokacji i dialogów bez zmian.
+- Przed publikacją testy WebGL i rzeczywista kontrola wyglądu oraz interakcji. 

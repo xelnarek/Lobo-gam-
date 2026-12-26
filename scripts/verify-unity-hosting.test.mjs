@@ -272,3 +272,31 @@ test('measured sole-contact profiles cover human residents and all four dog paws
   assert.match(shell,/AdventureModelMotion\.Attach\(_adventureKluska, "AdventureCC0\/Kluska",\.53f,true\)/);
   assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true\)/);
 });
+
+test('Adventure graphics allocate actual mip chains and restore desk rendering on exit',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const textures=runtime('LoboTextures.cs'),fx=runtime('LoboAdventureVisualFX.cs'),models=runtime('LoboAdventureCombat.cs');
+  assert.match(textures,/new Texture2D\(w, h, TextureFormat.RGBA32, mipmaps, false\)/);
+  for(const name of ['LOBO Concrete','LOBO Park Pavers','LOBO Playground Rubber','LOBO Brick Wall','LOBO Wet Asphalt'])
+    assert.ok(textures.split('\n').some(x=>x.includes('NewTex("'+name+'"')&&x.includes('TextureWrapMode.Repeat, true')));
+  assert.match(textures,/mipmaps \? FilterMode.Trilinear : FilterMode.Bilinear/);
+  assert.match(fx,/QualitySettings.antiAliasing=rank==0\?0:rank>=2&&!compact\?4:2/);
+  assert.match(fx,/QualitySettings.antiAliasing=_depthOldAA/);
+  assert.match(fx,/QualitySettings.shadows=_depthOldShadowQuality/);
+  assert.match(fx,/QualitySettings.anisotropicFiltering=_depthOldAnisotropic/);
+  assert.match(models,/tex.mipmapCount>1\?FilterMode.Trilinear:FilterMode.Bilinear/);
+  assert.ok(scale(390,844,3,0)>=2.5);
+  assert.ok(scale(390,844,3,2)>3);
+});
+
+test('mushroom has a camera-facing, distance- and occlusion-limited unvoiced sleeping cue',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const game=runtime('LoboAdventure3D.cs'),audio=runtime('LoboAudioEngine.cs');
+  assert.match(game,/_mushroomSleep.text="zZzZ…"/);
+  assert.match(game,/sleep.rotation=_office.transform.rotation/);
+  assert.match(game,/distance<11f&&_office!=null&&\s*!Physics.Linecast/);
+  assert.match(game,/_motionReduced\?0:Mathf.Repeat\(t\*\.52f,1f\)/);
+  assert.doesNotMatch(game,/_whistleSource|WhistleAt\(/);
+  assert.doesNotMatch(audio,/WhistleAt\(/);
+  assert.match(game,/target.Id="estate-whistler"/);
+});

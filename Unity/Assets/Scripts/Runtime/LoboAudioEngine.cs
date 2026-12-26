@@ -99,26 +99,6 @@ namespace Lobo.UnityRuntime
             StopAll();
         }
 
-        private AudioClip _whistle;
-        public void WhistleAt(AudioSource at,float volume)
-        {
-            if(!_audioUnlocked || at==null || volume<=0)return;
-            if(_whistle==null){
-                // Breath and a single sliding whistle, generated once after a user gesture.
-                var samples=new float[SampleRate];
-                float phase=0;
-                for(int i=0;i<samples.Length;i++){
-                    float t=i/(float)SampleRate;
-                    float hz=960+700*Mathf.Sin(t*Mathf.PI)+25*Mathf.Sin(43*t);
-                    phase+=2*Mathf.PI*hz/SampleRate;
-                    samples[i]=.22f*Mathf.Sin(phase)*Mathf.Sin(Mathf.PI*t)*(.85f+.15f*Mathf.Sin(31*t));
-                }
-                _whistle=AudioClip.Create("Gwizd spod kapelusza",samples.Length,1,SampleRate,false);
-                _whistle.SetData(samples,0);
-            }
-            at.PlayOneShot(_whistle,Mathf.Clamp01(volume));
-        }
-
         public void PlayTypewriter() => PlayClip(_typeClip, 0.22f);
         public void PlayStamp() => PlayClip(_stampClip, 0.55f);
         public void PlayPaperFlip() => PlayClip(_paperClip, 0.34f);
