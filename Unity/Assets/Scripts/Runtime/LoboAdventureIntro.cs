@@ -9,7 +9,7 @@ namespace Lobo.UnityRuntime
     // Unity controls play/skip and the transition; resuming a save skips it.
     public sealed partial class LoboUnityShell
     {
-        private const string AdventureIntroFile="adventure-intro-9736b60e03ee.mp4";
+        private const string AdventureIntroFile="adventure-intro-95f958e26739.mp4";
         private const string IntroStory="Piotr, mąż Asi, poszedł po zakupy. Dwie godziny później telefon milczy. Asia zakłada płaszcz. Kluska, szukaj!";
         private VideoPlayer _adventureIntroPlayer;
         private RenderTexture _adventureIntroTexture;
@@ -17,7 +17,20 @@ namespace Lobo.UnityRuntime
         private Button _adventureIntroSkip;
         private VisualElement _adventureIntroProgress;
         private float _adventureIntroDeadline;
-        private bool _adventureIntroStarted,_adventureIntroClosing,_adventureIntroFallback;
+        private bool _adventureIntroStarted,_adventureIntroClosing,_adventureIntroFallback,_adventureIntroPreview;
+        private int _introCaptionBeat;
+        private static readonly float[] IntroCaptionTimes={0,3.5f,7.25f,11.75f,14.56f,17.21f,20.81f,24.39f,28.9f};
+        private static readonly string[] IntroCaptions={
+            "Wrocław. Bulwar Ikara i okolice. Tu życie toczy się własnym rytmem.",
+            "Tramwaj jest za pięć minut. Od wczoraj.",
+            "Sąsiad z góry wierci tak równo, że można według niego ustawiać zegarki.",
+            "W garażu Michała nawet radio ma swoje zdanie.",
+            "Bombel zarzeka się, że posiedzi tylko chwilę.",
+            "I właśnie tu, pewnego wieczoru, Piotr wyszedł po bułki.",
+            "Dwie godziny później: telefon milczy, pieczywa brak.",
+            "Joanna uznaje, że czas rozpocząć śledztwo. Kluska już węszy.",
+            "Wrocław, przygotuj się! Ktoś w końcu ustali, co znaczy: zaraz wracam."
+        };
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebIntroMedia(int prepared,int playing,float seconds);
@@ -36,9 +49,12 @@ namespace Lobo.UnityRuntime
             #endif
         }
 
-        private void ShowAdventureIntro()
+        private void ShowAdventureIntro()=>ShowAdventureIntro(false);
+        private void ShowAdventureIntro(bool preview)
         {
             if(_adventureActive || _screen=="adventure-intro")return;
+            _adventureIntroPreview=preview;_introCaptionBeat=-1;
+            ClearAdventureMenuScene();
             NightVoice();
             _audio?.StopAll();
             ReleaseFieldScene();
@@ -48,29 +64,29 @@ namespace Lobo.UnityRuntime
             _root.style.flexDirection=FlexDirection.Column;
             _root.style.paddingLeft=_root.style.paddingRight=_root.style.paddingTop=_root.style.paddingBottom=0;
             var stage=new VisualElement();
-            stage.style.flexGrow=1;stage.style.minHeight=0;stage.style.backgroundColor=new Color(.025f,.055f,.085f,1);
+            stage.style.flexGrow=1;stage.style.minHeight=0;stage.style.backgroundColor=CoverInk;
             stage.style.alignItems=Align.Stretch;
             _root.Add(stage);
             var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;
             header.style.alignItems=Align.Center;header.style.paddingLeft=header.style.paddingRight=10;
             stage.Add(header);
-            header.style.backgroundColor=new Color(.016f,.026f,.042f);
-            var heading=Text(header,"LOBO / PROLOG",IsCompactDevice?13:18,true,Gold);heading.style.flexGrow=1;heading.style.flexShrink=1;
-            _adventureIntroSkip=Action(header,"POMIŃ INTRO",FinishAdventureIntro);_adventureIntroSkip.style.minHeight=44;
+            header.style.backgroundColor=CoverInk;
+            var heading=CoverLabel(header,preview?"LOBO / ZWIASTUN":"LOBO / PROLOG",IsCompactDevice?13:18,CoverPaper,true);heading.style.flexGrow=1;heading.style.flexShrink=1;
+            _adventureIntroSkip=CoverButton(header,preview?"WRÓĆ":"POMIŃ FILM",FinishAdventureIntro,true);_adventureIntroSkip.style.minHeight=44;
             var picture=new Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};
             picture.style.flexGrow=1;picture.style.flexShrink=1;picture.style.minHeight=0;picture.style.width=Length.Percent(100);
             stage.Add(picture);
             var foot=new VisualElement();foot.style.paddingLeft=foot.style.paddingRight=12;foot.style.paddingBottom=8;
-            foot.style.backgroundColor=new Color(.016f,.026f,.042f);stage.Add(foot);
+            foot.style.backgroundColor=CoverInk;stage.Add(foot);
             var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.19f,.29f,.33f);foot.Add(track);
-            _adventureIntroProgress=new VisualElement();_adventureIntroProgress.style.height=3;_adventureIntroProgress.style.width=Length.Percent(0);_adventureIntroProgress.style.backgroundColor=Gold;track.Add(_adventureIntroProgress);
-            _adventureIntroStatus=Text(foot,"Wrocław / godzina 21:15",13,false,Ice);
-            var play=Action(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared)_adventureIntroPlayer.Play();});
+            _adventureIntroProgress=new VisualElement();_adventureIntroProgress.style.height=3;_adventureIntroProgress.style.width=Length.Percent(0);_adventureIntroProgress.style.backgroundColor=CoverBrick;track.Add(_adventureIntroProgress);
+            _adventureIntroStatus=CoverLabel(foot,"Wrocław / Bulwar Ikara",13,CoverPaper);
+            var play=CoverButton(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared)_adventureIntroPlayer.Play();});
             play.style.minHeight=38;
-            _adventureIntroTexture=new RenderTexture(720,1280,0,RenderTextureFormat.ARGB32);
+            _adventureIntroTexture=new RenderTexture(1280,720,0,RenderTextureFormat.ARGB32);
             _adventureIntroTexture.Create();
             picture.image=_adventureIntroTexture;
-            _adventureIntroDeadline=Time.unscaledTime+10f;
+            _adventureIntroDeadline=Time.unscaledTime+18f;
             try
             {
                 _adventureIntroPlayer=gameObject.AddComponent<VideoPlayer>();
@@ -96,7 +112,7 @@ namespace Lobo.UnityRuntime
             if(v!=_adventureIntroPlayer||_screen!="adventure-intro"||_adventureIntroClosing)return;
             bool mute=!_settings.audioEnabled||_settings.subtitlesOnly;
             if(v.audioTrackCount>0){v.SetDirectAudioMute(0,mute);v.SetDirectAudioVolume(0,_narrationVolume);}
-            _adventureIntroStatus.text="Piotr zaginął. Asia i Kluska ruszają na trop.";
+            _adventureIntroStatus.text="Wrocław / Bulwar Ikara";
             v.Play();
         }
         private void OnAdventureIntroEnded(VideoPlayer v){if(v==_adventureIntroPlayer)FinishAdventureIntro();}
@@ -116,8 +132,13 @@ namespace Lobo.UnityRuntime
             var v=_adventureIntroPlayer;
             bool playing=v!=null&&v.isPlaying&&v.time>.08;
             if(playing)_adventureIntroStarted=true;
-            if(v!=null&&v.isPrepared&&v.length>0&&_adventureIntroProgress!=null)
+            if(v!=null&&v.isPrepared&&v.length>0&&_adventureIntroProgress!=null){
                 _adventureIntroProgress.style.width=Length.Percent(100*Mathf.Clamp01((float)(v.time/v.length)));
+                if(_settings.subtitlesOnly||!_settings.audioEnabled||_narrationVolume<=0){
+                    int beat=0;while(beat+1<IntroCaptionTimes.Length&&v.time>=IntroCaptionTimes[beat+1])beat++;
+                    if(beat!=_introCaptionBeat){_introCaptionBeat=beat;_adventureIntroStatus.text=IntroCaptions[beat];}
+                }
+            }
             if(!_adventureIntroStarted&&Time.unscaledTime>_adventureIntroDeadline)FallbackAdventureIntro();
             #if UNITY_WEBGL && !UNITY_EDITOR
             var point=ControlTarget(_adventureIntroSkip);
@@ -144,7 +165,8 @@ namespace Lobo.UnityRuntime
             }
             if(_adventureIntroTexture!=null){_adventureIntroTexture.Release();Destroy(_adventureIntroTexture);_adventureIntroTexture=null;}
             _root.Clear();_adventureIntroStatus=null;_adventureIntroSkip=null;_adventureIntroProgress=null;
-            EnterAdventure(false);
+            bool preview=_adventureIntroPreview;_adventureIntroPreview=false;
+            if(preview)ShowAdventureMenu();else EnterAdventure(false);
         }
     }
 }
