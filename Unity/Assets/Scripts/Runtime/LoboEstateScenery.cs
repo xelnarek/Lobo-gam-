@@ -250,7 +250,7 @@ namespace Lobo.UnityRuntime
             foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
         }
         private void AskForKey(){
-            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.position.z>-138&&Vector3.Distance(_adventurePlayer.transform.position,KeyNiche)<4.9f)){
+            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.localPosition.z>-138&&Vector3.Distance(_adventurePlayer.transform.localPosition,KeyNiche)<4.9f)){
                 SetAdventureStatus((_adventureProgress.parishEvidence&4)!=0?"Klucz 7C jest w torbie.":"Podejdź do kraty między grobami i zawołaj Kluskę.");return;
             }
             SetAdventureStatus("Kluska, pod kratą! Zostaw jej miejsce na powrót.");
@@ -265,8 +265,8 @@ namespace Lobo.UnityRuntime
             if(_adventureRadioOpen||_adventureKluska==null)return;
             var dog=_adventureKluska.transform;
             if(p.dogFetch||p.dogCarrying){
-                if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.position,KeyNiche)<1.02f,
-                    Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.position.z>-137.95f)){
+                if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.localPosition,KeyNiche)<1.02f,
+                    Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.localPosition.z>-137.95f)){
                     _kluskaMotion?.OneShot(p.dogCarrying?"eat":"wag-tail",1);
                     _parishKey.SetActive(p.dogCarrying);
                     SetAdventureStatus(p.dogCarrying?"Ma go! Poczekaj przed kratą.":"Klucz 7C • na breloku „Czas oczekiwania w minutach”.");
@@ -275,7 +275,7 @@ namespace Lobo.UnityRuntime
                 if(p.dogCarrying)_parishKey.transform.position=dog.position+dog.forward*.43f+Vector3.up*.29f;
             }
             if(p.dogWarn&&Time.unscaledTime>=_warnAt&&Vector3.Distance(_adventurePlayer.transform.position,dog.position)<6){
-                bool grate=(p.parishEvidence&4)==0&&Vector3.Distance(dog.position,KeyNiche)<5;
+                bool grate=(p.parishEvidence&4)==0&&Vector3.Distance(dog.localPosition,KeyNiche)<5;
                 bool shelf=!p.parishOpen&&Vector3.Distance(dog.position,_parishShelf.transform.position)<4;
                 if(!grate&&!shelf)return;
                 _warnAt=Time.unscaledTime+22;
