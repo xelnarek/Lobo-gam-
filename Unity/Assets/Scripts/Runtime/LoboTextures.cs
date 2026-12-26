@@ -585,6 +585,67 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // Tangent-space normal maps generated from the same material families.
+        // Generated in linear space and tileable so the Standard shader can use them
+        // without an image-import step or an external texture package.
+        public static Texture2D CreateEstateSurfaceNormal(int kind, int size = 256, float strength = .075f)
+        {
+            kind = Mathf.Clamp(kind, 0, 4);
+            size = Mathf.Clamp(size, 64, 512);
+            strength = Mathf.Clamp(strength, .015f, .16f);
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true, true);
+            tex.name = "LOBO Estate Normal " + kind;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Trilinear;
+            tex.anisoLevel = 8;
+            var pixels = new Color32[size * size];
+            const float tau = 6.28318530718f;
+            float step = 1f / size;
+
+            float Height(float u, float v)
+            {
+                float a = Mathf.Sin(tau * (u * 3f + Mathf.Sin(tau * v * 3f) * .035f));
+                float b = Mathf.Sin(tau * (v * 5f + Mathf.Sin(tau * u * 2f) * .025f));
+                float c = Mathf.Sin(tau * (u * 2f + v * 1.7f));
+                switch (kind)
+                {
+                    case 0: // Aggregate pores in plaster / concrete.
+                        return a * .025f + b * .014f + Mathf.Sin(tau * (u * 7f + v * 4f)) * .008f;
+                    case 1: // Fine directional brushed-metal grooves.
+                        return Mathf.Sin(tau * (v * 42f + Mathf.Sin(tau * u * 2f) * .06f)) * .018f + a * .006f;
+                    case 2: // Timber grain and soft knots.
+                        return Mathf.Sin(tau * (v * 21f + Mathf.Sin(tau * u * 4f) * .12f)) * .031f + c * .012f + a * .008f;
+                    case 3: // Woven cloth, intentionally restrained.
+                        return (Mathf.Sin(tau * u * 64f) * Mathf.Sin(tau * v * 64f)) * .009f + a * .004f;
+                    default: // Organic leaf clusters.
+                        return Mathf.Sin(tau * (u * 13f + Mathf.Sin(tau * v * 7f) * .09f)) * .022f + b * .015f + a * .008f;
+                }
+            }
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    float left = Height(u - step, v);
+                    float right = Height(u + step, v);
+                    float down = Height(u, v - step);
+                    float up = Height(u, v + step);
+                    float dx = (right - left) * size * .5f;
+                    float dy = (up - down) * size * .5f;
+                    Vector3 n = new Vector3(-dx * strength, -dy * strength, 1f).normalized;
+                    pixels[y * size + x] = new Color32(
+                        ToByte(n.x * .5f + .5f),
+                        ToByte(n.y * .5f + .5f),
+                        ToByte(n.z * .5f + .5f), 255);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(true, true);
+            return tex;
+        }
+
         public static Texture2D CreateSkyGradient(int width = 64, int height = 128)
         {
             var tex = NewTex("LOBO Wroclaw Night Sky", width, height, TextureWrapMode.Clamp);
