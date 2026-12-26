@@ -370,6 +370,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryCellar15(id))return true;
             if(TryLostMinutes(id))return true;
             if(TryPromenade(id)||TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
@@ -771,7 +772,7 @@ namespace Lobo.UnityRuntime
                         !Physics.Raycast(eye,-delta.normalized,delta.magnitude-.18f,~0,QueryTriggerInteraction.Ignore);
                 }
             }
-            TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
+            TickMarek15();TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;
@@ -855,7 +856,12 @@ namespace Lobo.UnityRuntime
             float pitch=Mathf.SmoothDampAngle(_office.transform.localEulerAngles.x,_adventurePitch,
                 ref _adventureCameraPitchVelocity,_adventureCameraSmooth ? .13f : .07f,
                 Mathf.Infinity,dt);
-            _office.transform.localRotation=Quaternion.Euler(pitch,0,0);
+            float roll=0;
+            if(_tideVeil!=null&&!_motionReduced&&!_adventureRadioOpen){
+                float t=Mathf.Clamp01((Time.unscaledTime-_tideStart)/4);
+                roll=1.65f*Mathf.Sin(t*Mathf.PI)*Mathf.Sin(t*14);
+            }
+            _office.transform.localRotation=Quaternion.Euler(pitch,0,roll);
         }
     }
 }

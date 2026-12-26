@@ -563,6 +563,287 @@ namespace Lobo.UnityRuntime
             _audio?.PlayPaperFlip();return true;
         }
 
+        // Ikara 15: the pressure wheels share a single torus mesh. Only the handles
+        // rotate, so the interaction volume stays fixed throughout the animation.
+        private readonly Transform[] _tideWheels=new Transform[3];
+        private readonly Renderer[] _tideNeedles=new Renderer[3];
+        private Transform _tideStone;
+        private Image _tideVeil;
+        private float _tideStart;
+        private const string TidePrefix="estate-tide-";
+
+        private void BuildPressureLine(){
+            var root=_adventureRoot.transform;
+            var metal=new Color(.18f,.28f,.29f);
+            var paint=new Color(.66f,.19f,.095f);
+            const int around=24,section=6;
+            var vertices=new Vector3[around*section];
+            var triangles=new int[vertices.Length*6];
+            for(int i=0;i<around;i++){
+                float a=i*2*Mathf.PI/around;
+                var radial=new Vector3(Mathf.Cos(a),Mathf.Sin(a),0);
+                for(int j=0;j<section;j++){
+                    float b=j*2*Mathf.PI/section;
+                    int k=i*section+j,next=i*section+(j+1)%section;
+                    vertices[k]=radial*(.214f+.026f*Mathf.Cos(b))+Vector3.forward*(.026f*Mathf.Sin(b));
+                    int other=(k+section)%vertices.Length,corner=(next+section)%vertices.Length;
+                    triangles[6*k]=k;triangles[6*k+1]=other;triangles[6*k+2]=next;
+                    triangles[6*k+3]=other;triangles[6*k+4]=corner;triangles[6*k+5]=next;
+                }
+            }
+            var rim=new Mesh{name="Ikara / zawory",vertices=vertices,triangles=triangles};
+            rim.RecalculateNormals();rim.RecalculateBounds();_estateMeshes.Add(rim);
+            EstatePipe(root,"Pion odpływu",new Vector3(27.5f,-2.16f,-51.24f),new Vector3(32.76f,-2.16f,-51.24f),.055f,metal);
+            for(int i=0;i<3;i++){
+                float x=28.4f+1.8f*i;
+                var tap=new GameObject("Zawór 0"+(i+1));
+                tap.transform.SetParent(root,false);tap.transform.localPosition=new Vector3(x,-1.47f,-51.06f);
+                tap.AddComponent<BoxCollider>().size=new Vector3(.5f,.5f,.14f);
+                var use=tap.AddComponent<LoboAdventureInteractable>();use.Id=TidePrefix+(i+1);use.Prompt=tap.name;
+                EstatePipe(root,"Odgałęzienie",new Vector3(x,-2.16f,-51.24f),new Vector3(x,-1.47f,-51.24f),.04f,metal);
+                EstatePipe(root,"Trzpień",new Vector3(x,-1.47f,-51.24f),tap.transform.localPosition,.05f,metal);
+                var wheel=_tideWheels[i]=new GameObject("Koło").transform;
+                wheel.SetParent(tap.transform,false);
+                wheel.gameObject.AddComponent<MeshFilter>().sharedMesh=rim;
+                wheel.gameObject.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(paint,1);
+                for(int spoke=0;spoke<3;spoke++){
+                    var arm=ParkPart(wheel,"Szprycha",Vector3.zero,new Vector3(.42f,.032f,.037f),paint);
+                    arm.transform.localRotation=Quaternion.Euler(0,0,60*spoke);
+                }
+                _tideNeedles[i]=ParkPart(wheel,"Znacznik",Vector3.right*.16f+Vector3.forward*.026f,
+                    new Vector3(.12f,.06f,.03f),metal).GetComponent<Renderer>();
+            }
+            RefreshPressureLine(true);
+        }
+
+        private void RefreshPressureLine(bool instant){
+            for(int i=0;i<3;i++){
+                bool closed=LoboAdventureRules.TideValveClosed(_adventureProgress,i+1);
+                _tideNeedles[i].sharedMaterial=closed?GraphicsEmissive("Cisza",new Color(.14f,.87f,.73f)):
+                    EstateMaterial(new Color(.96f,.76f,.41f));
+                if(instant||_motionReduced)_tideWheels[i].localRotation=Quaternion.Euler(0,0,closed?90:0);
+            }
+            if(_adventureProgress.tideEnding==2){
+                _relic15.localPosition=new Vector3(19.86f,1.34f,-51.03f);
+                _relic15.localRotation=Quaternion.Euler(0,90,0);
+                _relic15.GetComponent<LoboAdventureInteractable>().Id="estate-tenant15";
+                _relic15.gameObject.name="Domofon • R’lyeh";_relic15.gameObject.SetActive(true);
+            }
+            if(_adventureProgress.tideEnding==1){
+                _tideStone.localPosition=new Vector3(35,-1.545f,-48.33f);
+                _tideStone.gameObject.name="Pieczęć pod kamieniem";
+            }
+        }
+
+        private void TurnPressureWheel(int index){
+            var p=_adventureProgress;
+            int step=LoboAdventureRules.TurnTideValve(p,index);
+            if(step<0){
+                SetAdventureStatus(!p.cellarRelic?"Pod lakierem wyryto coś, co przypomina skrzela.":
+                    p.tideInscription&&p.tideValves<3?"Ten zawór już milczy. "+LoboAdventureRules.TideClue:LoboAdventureRules.TideEntry(p));return;
+            }
+            RefreshPressureLine(false);
+            if(step==0){_audio?.PlayGavel();SetAdventureStatus("Rury kaszlą solanką. Ciśnienie otworzyło wszystkie zawory. "+LoboAdventureRules.TideClue);}
+            else{
+                _audio?.PlayStamp();
+                SetAdventureStatus(step==3?"Cisza. Z kieszeni Asi odzywa się głos Marka. Prawdziwy Marek stoi przy stole. Porozmawiaj z nim.":
+                    "Zamknięto "+step+"/3. "+LoboAdventureRules.TideClue);
+            }
+        }
+
+        private void AskMarekAboutTide(){
+            var p=_adventureProgress;
+            if(p.tideEnding!=0){
+                SetAdventureStatus(p.tideEnding==1?"Marek: Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.":
+                    "Marek: Dzwonił Cthulhu. Pytał, czy od macki też liczą za śmieci.");return;
+            }
+            if(p.tideValves!=3){
+                SetAdventureStatus("Marek: "+(p.tideInscription?"Numery są nad zaworami. "+LoboAdventureRules.TideClue:
+                    "Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem."));return;
+            }
+            OpenEstateDialogue("Marek i głos z rur","„Ojcze, wpuść mnie”. Marek blednie. „Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?”",
+                new[]{"Przygnieć relikt kamieniem. Zamknij przejście.","Podłącz głos do domofonu. Niech poda nazwisko."},choice=>{
+                    if(!LoboAdventureRules.FinishTide(p,choice+1))return false;
+                    RefreshPressureLine(true);_audio?.PlayStamp();
+                    SetAdventureStatus(LoboAdventureRules.TideEntry(p));return true;
+                });
+        }
+
+        // Soft tentacle silhouettes at the periphery, beneath all HUD controls.
+        // No post-processing pipeline, scene capture or full-screen white flashes.
+        private void StartTideVision(){
+            _audio?.PlayTide();
+            const int size=192;
+            var mask=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float u=(x+.5f)*2/size-1,v=(y+.5f)*2/size-1;
+                float r=Mathf.Sqrt(u*u+v*v);
+                float a=Mathf.Atan2(v,u);
+                float curl=Mathf.Sin(9*a+3*Mathf.Sin(6*r)+1.4f*Mathf.Cos(5*a));
+                float strand=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.89f,.99f,curl));
+                float shade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.42f,1.14f,r+.21f*strand));
+                mask[y*size+x]=new Color32(2,(byte)(43-33*strand),(byte)(52-31*strand),(byte)(232*shade));
+            }
+            var tex=CreateAdventureTexture(new Texture2D(size,size,TextureFormat.RGBA32,false));
+            tex.wrapMode=TextureWrapMode.Clamp;tex.SetPixels32(mask);tex.Apply(false,true);
+            _tideVeil=new Image{image=tex,scaleMode=ScaleMode.StretchToFill,pickingMode=PickingMode.Ignore};
+            var s=_tideVeil.style;s.position=Position.Absolute;s.left=s.right=s.top=s.bottom=Length.Percent(-5);
+            s.opacity=0;_root.Insert(0,_tideVeil);_tideStart=Time.unscaledTime;
+        }
+
+        private void TickTideVision(){
+            if(_tideVeil==null)return;
+            float t=Time.unscaledTime-_tideStart;
+            if(t>=4||_shot!=Interlude.None||_adventureEnding){
+                _tideVeil.RemoveFromHierarchy();_tideVeil=null;return;
+            }
+            float fade=Mathf.SmoothStep(0,1,t/.65f)*Mathf.SmoothStep(0,1,(4-t)/1.1f);
+            if(_motionReduced){
+                _tideVeil.style.opacity=.52f*fade;return;
+            }
+            float wave=Mathf.Sin(4.5f*t);
+            float pulse=Mathf.Exp(-4*Mathf.Abs(t-.78f))+Mathf.Exp(-4*Mathf.Abs(t-1.62f))+Mathf.Exp(-4*Mathf.Abs(t-2.46f));
+            _tideVeil.style.opacity=(.71f+.21f*pulse)*fade;
+            _tideVeil.style.scale=new Scale(new Vector3(1+.037f*wave,1-.031f*wave,1));
+            _tideVeil.style.rotate=new Rotate(new Angle(2.1f*wave,AngleUnit.Degree));
+            _tideVeil.tintColor=Color.Lerp(Color.white,new Color(.56f,1,.65f),pulse);
+        }
+
+        private Transform _marekSearch;
+        private Transform _relic15;
+        private void BuildCellar15()
+        {
+            var root=_adventureRoot.transform;
+            var wall=new Color(.38f,.4f,.42f);var green=new Color(.16f,.32f,.28f);
+            var iron=new Color(.19f,.26f,.27f);var wood=new Color(.42f,.27f,.15f);
+            var brass=new Color(.85f,.54f,.17f);
+            const float floor=-2.56f,z=-49.8f;
+            GameObject Box(string name,float x,float y,float depth,float w,float h,float d,Color c,bool solid=true)
+                =>_adventureCreateBlock("Ikara 15 / "+name,new Vector3(x,y,depth),new Vector3(w,h,d),c,solid);
+            Box("szyld",18.41f,3.14f,z,.13f,.61f,2.7f,green,false);
+            EstateSign("IKARA 15",new Vector3(18.33f,3.14f,z),.165f,90);
+            EstateSign("15  /  PIWNICE  →",new Vector3(3.9f,1.52f,-49.8f),.10f,0,true);
+            Box("słupek",3.9f,.71f,-49.8f,.065f,1.42f,.065f,iron,false);
+            Box("podest",20,-.13f,z,2,.26f,2.8f,wall);
+            Box("strop klatki",23.45f,2.9f,z,7.9f,.2f,3,wall);
+            foreach(float side in new[]{-1f,1f}){
+                float sz=z+side*1.4f;
+                Box("klatka",23.45f,.1f,sz,7.9f,5.8f,.15f,wall);
+                EstatePipe(root,"Poręcz",new Vector3(20.9f,1,sz-side*.17f),new Vector3(27.5f,-1.56f,sz-side*.17f),.036f,green);
+                Box("mur piwnicy",31.7f,floor+1.5f,z+side*3.8f,8.8f,3.1f,.19f,wall);
+                Box("wejście",27.4f,floor+1.5f,z+side*2.6f,.2f,3.1f,2.4f,wall);
+                Box("lamperia",31.7f,floor+.6f,z+side*3.69f,8.5f,1.2f,.04f,green,false);
+                EstatePipe(root,"Rura CO",new Vector3(27.6f,.12f,z+side*.85f),new Vector3(35.9f,.12f,z+side*.85f),.068f,iron);
+            }
+            // Visual treads sit below a continuous collision ramp for both characters.
+            for(int i=0;i<16;i++)
+                Box("stopień",21.2f+.4f*i,-.16f*(i+1)-.10f,z,.4f,.2f,2.66f,wall,false);
+            float slope=Mathf.Atan(.4f);
+            var ramp=Box("bieg",24.2f,-1.28f-.06f/Mathf.Cos(slope),z,6.4f/Mathf.Cos(slope),.12f,2.68f,wall);
+            ramp.transform.localRotation=Quaternion.Euler(0,0,-slope*Mathf.Rad2Deg);
+            ramp.GetComponent<Renderer>().enabled=false;
+            Box("wylewka",31.7f,floor-.13f,z,8.6f,.26f,7.6f,wall);
+            Box("strop",31.7f,.55f,z,8.8f,.2f,7.7f,wall);
+            Box("mur",36,floor+1.5f,z,.2f,3.07f,7.6f,wall);
+            // Slatted storage lockers and stacks of old preserving jars.
+            var planks=new List<Matrix4x4>();var cans=new List<Matrix4x4>();
+            var frame=Box("komórki",30.2f,floor+1.16f,-52.5f,5.4f,2.32f,1.86f,iron);
+            var cube=frame.GetComponent<MeshFilter>().sharedMesh;
+            for(int i=0;i<36;i++)planks.Add(Matrix4x4.TRS(new Vector3(27.58f+i*.15f,floor+1.15f,-51.52f),Quaternion.identity,new Vector3(.126f,2.28f,.055f)));
+            for(int i=0;i<3;i++){
+                float x=28.4f+1.8f*i;
+                Box("skobel",x+.52f,floor+1,-51.46f,.28f,.07f,.05f,brass,false);
+                Box("kłódka",x+.52f,floor+.94f,-51.41f,.09f,.12f,.04f,iron,false);
+                EstateSign("0"+(i+1),new Vector3(x,floor+1.62f,-51.46f),.11f,180);
+            }
+            Box("regał",30.1f,floor+1,-46.48f,4.3f,2,.59f,wood);
+            for(int j=0;j<4;j++){
+                float y=floor+.17f+j*.43f;
+                planks.Add(Matrix4x4.TRS(new Vector3(30.1f,y,-46.93f),Quaternion.identity,new Vector3(4.3f,.06f,.43f)));
+                for(int i=0;i<12-j;i++)
+                    cans.Add(Matrix4x4.TRS(new Vector3(28.24f+i*.32f,y+.17f,-46.93f),Quaternion.identity,new Vector3(.21f,.28f,.21f)));
+            }
+            FacadeBatch("Piwnica / deski",cube,planks,wood);
+            FacadeBatch("Piwnica / weki",cube,cans,new Color(.31f,.42f,.19f));
+            AddBicycle(root,new Vector3(34.1f,floor,-52.8f),0,green);
+            Box("warsztat Marka",35.25f,floor+.45f,-48.9f,1,.9f,2.45f,wood);
+            EstateSign("MAREK  /  04",new Vector3(35.86f,floor+2.03f,-48.9f),.12f,90);
+            _tideStone=AdventureTarget("Kamień do kapusty","estate-stone15","Zbadaj kamień",new Vector3(35,floor+1.015f,-49.58f),new Vector3(.51f,.23f,.38f),new Color(.38f,.34f,.30f),PrimitiveType.Sphere).transform;
+            _relic15=AdventureTarget("Relikt spod kamienia","estate-relic15","Obejrzyj relikt",new Vector3(35,floor+1.07f,-48.33f),new Vector3(.19f,.34f,.21f),new Color(.07f,.30f,.24f),PrimitiveType.Sphere).transform;
+            for(int i=-2;i<=2;i++)
+                ParkPart(_relic15,"Macka",new Vector3(-.26f,-.21f,.18f*i),new Vector3(.64f,.19f,.17f),green,PrimitiveType.Sphere);
+            FxPart(_relic15,"Oko",PrimitiveType.Sphere,new Vector3(-.465f,.12f,0),new Vector3(.11f,.09f,.31f),GraphicsEmissive("Bursztyn",brass));
+            _relic15.gameObject.SetActive(!_adventureProgress.cellarRelic);
+            Box("domofon",19.86f,1.34f,-51.12f,.46f,.68f,.08f,iron,false);
+            BuildPressureLine();
+            EstateActorAt("Dozorca","estate-marek15","Pan Marek",new Vector3(34.28f,floor,-49.1f),1.75f);
+            _marekSearch=new GameObject("Marek / szukanie nakrętki").transform;
+            _marekSearch.SetParent(root,false);
+            _marekSearch.gameObject.SetActive(false);
+            if(_estateActors.TryGetValue("estate-marek15",out var father))
+                father.motion?.FilmGrip(_marekSearch,Vector3.zero,false);
+            AddAdventureLight(new Vector3(20.4f,2.4f,z),new Color(.72f,.87f,1),1.32f,7);
+            AddAdventureLight(new Vector3(28.7f,-.16f,z),new Color(.68f,.83f,.93f),1.4f,7);
+            AddAdventureLight(new Vector3(34,-.16f,-48.9f),new Color(1,.73f,.43f),1.9f,6);
+        }
+
+        private void TickMarek15()
+        {
+            if(_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.x>24&&_tideWheels[0]!=null){
+                for(int i=0;i<3;i++){
+                    var target=Quaternion.Euler(0,0,LoboAdventureRules.TideValveClosed(_adventureProgress,i+1)?90:0);
+                    var wheel=_tideWheels[i];
+                    if(wheel.localRotation!=target)wheel.localRotation=Quaternion.RotateTowards(wheel.localRotation,target,Time.deltaTime*180);
+                }
+            }
+            if(_marekSearch==null||_adventurePlayer==null||!_estateActors.TryGetValue("estate-marek15",out var actor)||actor.root==null)return;
+            bool searching=!_adventureRadioOpen&&_adventurePlayer.transform.localPosition.x>=25&&
+                (_adventureFocus==null||_adventureFocus.Id!="estate-marek15");
+            if(_marekSearch.gameObject.activeSelf!=searching)_marekSearch.gameObject.SetActive(searching);
+            if(!searching)return;
+            var t=actor.root.transform;
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(0,90+22*Mathf.Sin(Time.time*.93f),0),Time.deltaTime*3);
+            _marekSearch.localPosition=new Vector3(34.84f,-1.54f+.09f*Mathf.Sin(Time.time*3),-49.16f+.24f*Mathf.Sin(Time.time*1.6f));
+        }
+
+        private bool TryCellar15(string id)
+        {
+            var p=_adventureProgress;
+            if(id.StartsWith(TidePrefix,System.StringComparison.Ordinal)){
+                TurnPressureWheel(id[id.Length-1]-'0');return true;
+            }
+            if(id=="estate-tenant15"){
+                OpenEstateDialogue("Domofon • mieszkanie poniżej zera","Tu Cthulhu. Ktoś z góry od tysiąca lat przesuwa krzesło. Czy mogę złożyć skargę?",
+                    new[]{"Cisza nocna obowiązuje od dwudziestej drugiej.","Proszę przyjść w godzinach urzędowania."},choice=>{
+                        SetAdventureStatus(choice==0?"Cthulhu: Na dnie oceanu noc trwa od początku świata.":"Cthulhu: Ostatni raz wyszedłem na ląd w kredzie. Jeszcze ten sam zarząd?");return true;
+                    });return true;
+            }
+            if(id=="estate-stone15"){
+                if(p.cellarRelic){
+                    LoboAdventureRules.ReadTideStone(p);
+                    SetAdventureStatus(LoboAdventureRules.TideEntry(p));return true;
+                }
+                SetAdventureStatus(p.metMarek15?"Od spodu czterdzieści kresek. Marek nacinał jedną po każdym kiszeniu. Ostatnia jest mokra.":"Ciężki otoczak pachnie koprem. Tata chyba znowu robi zapasy.");return true;
+            }
+            if(id=="estate-relic15"){
+                if(!LoboAdventureRules.ExamineRelic(p)){SetAdventureStatus("Tata grzebie w skrzynkach. Zapytaj, skąd to ma.");return true;}
+                _relic15.gameObject.SetActive(false);StartTideVision();
+                SetAdventureStatus("CTHULHU. Szum morza. Trzy uderzenia w rury. Na kamieniu do kapusty wykwitły litery. Zbadaj go.");return true;
+            }
+            if(id!="estate-marek15")return false;
+            if(p.cellarRelic){AskMarekAboutTide();return true;}
+            p.metMarek15=true;
+            OpenEstateDialogue("Pan Marek • tata Asi",p.cellarRelic?"Asiu, wyjęłaś to z piwnicy? Dobrze. Teraz sprawdź, czy piwnica wyszła z tobą.":
+                "Asiu! Szukam nakrętki do słoika. Znalazłem kamień do kiszenia kapusty sprzed czterdziestu lat. A pod nim… chodź no tu.",
+                new[]{"Tato, po co ci ten kamień?","A ta zielona figurka?","Piotr tu schodził?"},choice=>{
+                    SetAdventureStatus(choice==0?"Marek: Czterdzieści lat temu dociskał kapustę. Teraz dociska rachunki. Tylko kapusta się poddała.":
+                        choice==1?"Asia: To ma macki! Marek: I napis „R’lyeh”. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.":
+                        "Marek: Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.");
+                    return false;
+                });
+            return true;
+        }
+
         private void BuildIkarCourtyard(Color asphalt,Color concrete,Color plaster,Color glass,Color warm)
         {
             // The passage behind the first courtyard leads directly into the second block.
@@ -572,7 +853,13 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Bulwar Ikara / koniec parku",new Vector3(-7.5f,1.25f,-112.35f),new Vector3(23,2.5f,.35f),concrete);
             _adventureCreateBlock("Mur / przejście na plac",new Vector3(13.5f,1.25f,-112.35f),new Vector3(11,2.5f,.35f),concrete);
             for(int side=-1;side<=1;side+=2){
-                _adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
+                if(side<0)_adventureCreateBlock("Bulwar Ikara / blok",new Vector3(side*19,5.5f,-54),new Vector3(1.0f,11,32),plaster);
+                else{
+                    _adventureCreateBlock("Ikara 15 / skrzydło",new Vector3(19,5.5f,-60.6f),new Vector3(1,11,18.8f),plaster);
+                    _adventureCreateBlock("Ikara 15 / skrzydło",new Vector3(19,5.5f,-43.2f),new Vector3(1,11,10.4f),plaster);
+                    _adventureCreateBlock("Ikara 15 / nadproże",new Vector3(19,6.9f,-49.8f),new Vector3(1,8.2f,2.8f),plaster);
+                    BuildCellar15();
+                }
                 for(int level=0;level<5;level++)for(int bay=0;bay<6;bay++){
                     float z=-68+bay*5.2f;
                     _adventureCreateBlock("Bulwar Ikara / okno",new Vector3(side*18.45f,1.5f+level*1.85f,z),new Vector3(.06f,.8f,1.5f),((level+bay+side)%4==0)?warm:glass,false);
@@ -1017,6 +1304,8 @@ namespace Lobo.UnityRuntime
 
         private void ClearEstateScenery()
         {
+            _tideVeil?.RemoveFromHierarchy();_tideVeil=null;_tideStone=null;
+            for(int i=0;i<3;i++){_tideWheels[i]=null;_tideNeedles[i]=null;}
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _shutter=null;_workshopLoaded=false;
             _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;

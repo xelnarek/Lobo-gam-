@@ -524,10 +524,11 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventureProgress == null || _adventurePlayer == null) return;
             Vector3 p = _adventurePlayer.transform.localPosition;
-            if(p.y<-.6f)p=_adventureSafeGround;
+            bool cellar=!_adventureProgress.finaleStarted&&LoboAdventureRules.InIkar15(p.x,p.z);
+            if(p.y<-.6f&&!cellar){p=_adventureSafeGround;cellar=LoboAdventureRules.InIkar15(p.x,p.z);}
             float limit=LoboAdventureRules.AdventureSaveXLimit(p.z,_adventureProgress.finaleStarted);
-            _adventureProgress.playerX = Mathf.Clamp(p.x,-limit,limit);
-            _adventureProgress.playerY = p.z < -148 ? Mathf.Clamp(p.y,0,1.18f) : 0f;
+            _adventureProgress.playerX = cellar?p.x:Mathf.Clamp(p.x,-limit,limit);
+            _adventureProgress.playerY = cellar?LoboAdventureRules.Ikar15Floor(p.x):p.z < -148 ? Mathf.Clamp(p.y,0,1.18f) : 0f;
             _adventureProgress.playerZ = _adventureProgress.finaleStarted
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
@@ -933,6 +934,8 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.finaleStarted){
                 if(spawn.z<LoboAdventureRules.FinaleMinZ||spawn.z>LoboAdventureRules.FinaleMaxZ||Mathf.Abs(spawn.x)>6.5f)
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
+            }else if(LoboAdventureRules.InIkar15(spawn.x,spawn.z)){
+                spawn.y=LoboAdventureRules.Ikar15Floor(spawn.x)+.12f;
             }else if (spawn.z > 8.2f || spawn.z < LoboAdventureRules.EstateWorldMinZ || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false))
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
@@ -954,6 +957,14 @@ namespace Lobo.UnityRuntime
                 _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
             if(!_adventureProgress.finaleStarted){
                 if(_adventureProgress.dogStay)_adventureKluska.transform.position=new Vector3(_adventureProgress.waitX,_adventureProgress.waitY,_adventureProgress.waitZ);
+                else if(LoboAdventureRules.InIkar15(spawn.x,spawn.z)){
+                    var companion=_adventureKluska.transform.localPosition;
+                    companion.z=Mathf.Clamp(companion.z,-50.75f,-48.85f);
+                    if(spawn.x>27.8f)companion.z=spawn.z;
+                    companion.x=Mathf.Clamp(companion.x,18.1f,35.14f);
+                    companion.y=LoboAdventureRules.Ikar15Floor(companion.x)+.02f;
+                    _adventureKluska.transform.localPosition=companion;
+                }
                 // The normal follow offset above is already world-space; keep it on reload.
             }
             _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska",.53f,true);
@@ -1339,10 +1350,9 @@ namespace Lobo.UnityRuntime
         private void RecoverAdventureGroundIfNeeded()
         {
             var pos=_adventurePlayer.transform.localPosition;
-            if(_adventureController.isGrounded&&pos.y>-.6f)_adventureSafeGround=pos;
-            if(pos.y>=-1.0f)return;
-            // All current walkable floors are around y=0. Recover only from a
-            // genuine fall under the world; never reset quests, inventory or clues.
+            float floor=LoboAdventureRules.InIkar15(pos.x,pos.z)?LoboAdventureRules.Ikar15Floor(pos.x):0;
+            if(_adventureController.isGrounded&&pos.y>floor-.6f)_adventureSafeGround=pos;
+            if(pos.y>=floor-1.0f)return;
             _adventureController.enabled=false;
             _adventurePlayer.transform.localPosition=_adventureSafeGround+Vector3.up*.08f;
             _adventureController.enabled=true;
@@ -1355,6 +1365,7 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
             RefreshAdventureViewport();
+            TickTideVision();
             if(_shot!=Interlude.None){TickInterlude();return;}
             MoveShutter();UpdateEstateBudget();
             if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil)_adventureStatusPanel.style.display=DisplayStyle.None;
@@ -1560,7 +1571,12 @@ namespace Lobo.UnityRuntime
             if(_adventureProgress.dogCarrying&&!_adventureProgress.finaleStarted){goal=owner.position;goal.y=from.y;}
             bool waiting=!_adventureProgress.dogFetch&&guiding&&separation>4.1f&&Vector3.Dot(goal-from,owner.position-from)<0;
             if(!guiding&&separation>6f){goal=owner.position;goal.y=from.y;}
-            var next=DogWaypoint(from,goal);
+            // The trail grid samples a single height. Follow the stair centreline
+            // in short supported steps instead of routing through the ramp.
+            bool stair=from.x>18.3f&&from.x<28.4f&&Mathf.Abs(from.z+49.8f)<1.4f;
+            var next=stair&&Mathf.Abs(goal.x-from.x)>.65f?
+                new Vector3(from.x+Mathf.Sign(goal.x-from.x)*.65f,from.y,Mathf.MoveTowards(from.z,-49.8f,.32f)):
+                DogWaypoint(from,goal);
             Vector3 delta=next-from;delta.y=0;
             float distance=delta.magnitude;
             bool arrived=(goal-from).sqrMagnitude<(found!=null?.64f:.25f);
@@ -1948,6 +1964,7 @@ namespace Lobo.UnityRuntime
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
+                    "estate-tide-1" or "estate-tide-2" or "estate-tide-3"=>"PRZEKRĘĆ","estate-relic15"=>"WEŹ",
                     "estate-coven"=>"GŁOSUJ","estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>"WAGA","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
