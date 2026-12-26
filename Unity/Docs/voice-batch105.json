@@ -1,0 +1,116 @@
+{
+  "newBombel": [
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Bombel, Piotr miał tylko kupić bułki. Minęły dwie godziny. Widziałeś go?"
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "normal",
+      "line": "Widziałem. Piotr mi mówi: zero pięć, potrzymaj mi miejsce w kolejce."
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "I trzymałeś? Dwie godziny?"
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "normal",
+      "line": "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek."
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Dobra, a gdzie poszedł po tym wszystkim?"
+    },
+    {
+      "speaker": "Bombel",
+      "voice": "normal",
+      "line": "Do Michała. Garaż obok bloku. Zero pięć to nie numer klatki, tylko kod. Na zamku bez przecinka, pamiętaj!"
+    }
+  ],
+  "filmReplacements": [
+    {
+      "speaker": "Piotr",
+      "voice": "normal",
+      "line": "Schowaj kopię w skrzynce. Kupię chleb i pójdę odwołać zaginięcie.",
+      "replaceSha256": "54875a251afabf7fca685388bad96b3ffe5a6ad317c2ac073f9e241f78516f3d"
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "clear",
+      "line": "Klient przede mną prosił o chleb na zakwasie i minutę ciszy.",
+      "replaceSha256": "4bc2f24de41f9dac798f2e27a798136c220ab0a82cd4c14ec6b6b6d4f8088f48"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Ktoś umarł?",
+      "replaceSha256": "7b9775a99cd7ae3ff613b420826201b5734bb4181972afe84a25d49ebd77ff46"
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "clear",
+      "line": "Nie. Kasa samoobsługowa przestała mówić. Wszyscy płakali.",
+      "replaceSha256": "bcf97347b1a00c88b373614b5ba72fb284240b0a50d793fb1cfba75b0629315a"
+    },
+    {
+      "speaker": "Wiesiek",
+      "voice": "deep",
+      "line": "Nagrywam całą dobę. Wczoraj ukradli nam pięć minut.",
+      "replaceSha256": "4a438d0b228305013f4d931bfd453b8fac60a974920dfbc555b3e38cf2580186"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Ma pan złodzieja na taśmie?",
+      "replaceSha256": "a3c42633fa602ec957a65edd4376157d2410c6e76865a6acf524e97272b3d1ad"
+    },
+    {
+      "speaker": "Wiesiek",
+      "voice": "deep",
+      "line": "Mam. Przestawiam zegar. Spółdzielnia płaci mi od nadgodzin.",
+      "replaceSha256": "b2a076c24065ea695102dcb75979089acc3f28cc560fcbd5745f816c27348c06"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "crisp",
+      "line": "Wierciłem pod półkę. Sąsiad z dołu zaczął pukać.",
+      "replaceSha256": "5a77d190a1eba332ce068697dc9a100955a9ea665c13a4d43fc4ea6bed9e8af6"
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Przeszkadzał mu hałas?",
+      "replaceSha256": "0f5bb1fcb29004de0203d735c7fd7c4fe7a5e89697279f1c443add75bc57e6b9"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "crisp",
+      "line": "Nie żyje od marca. Teraz pukam pierwszy. Tak mnie wychowali.",
+      "replaceSha256": "bb60f4119b6d4cb9abcf74db6dbcbf4fb285c3b3b8e6a6dcbc3664ee14bed9d0"
+    },
+    {
+      "speaker": "Felek",
+      "voice": "crisp",
+      "line": "Premiera: Ostatni na Księżyce. Tramwaj opóźniony z przyczyn kosmicznych.",
+      "replaceSha256": "c5c6055ed60b285fd06cc4857b18179123601488725c26e12f916a87a3ebc99f"
+    },
+    {
+      "speaker": "Radio",
+      "voice": "crisp",
+      "line": "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
+      "replaceSha256": "dcab83fb06d0d5921eeb512afe8b9ffcd69338fb2c595c24e2206d7a19e843a6"
+    },
+    {
+      "speaker": "Radio",
+      "voice": "crisp",
+      "line": "Kontrola biletów. Księżyc jest już poza granicami Wrocławia.",
+      "replaceSha256": "b77384997d99959e2af9e1a0f1c1f37e303756a48ccc515a42a56d88966f9907"
+    }
+  ],
+  "provider": "AI Voice Generator",
+  "status": "Awaiting actual recorded audio and final timing; this code checkpoint must not be merged or released until all movie tests pass."
+}

@@ -15,12 +15,23 @@
     if(list().length)return;
     pending=item;last=1;timer=window.setTimeout(()=>{if(pending?.id===item.id){pending=null;last=0;}},2500);
   }
-  const packFile=window.loboAdventurePackedFile, packCommit=window.loboAdventureVoiceCommit;
+  const packFiles=Array.isArray(window.loboAdventurePackedFiles)?window.loboAdventurePackedFiles:[window.loboAdventurePackedFile];
+  const packCommit=window.loboAdventureVoiceCommit;
   let packed=null, packLoad=null;
-  if(typeof window.fetch==='function'&&/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(packFile||'')&&/^[a-f0-9]{40}$/.test(packCommit||'')){
-    packLoad=window.fetch('Build/'+packFile+'?v='+packCommit).then(response=>{
+  const validPack=name=>typeof name==='string'&&/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(name);
+  if(typeof window.fetch==='function'&&packFiles.length>=1&&packFiles.length<=2&&
+     packFiles.every(validPack)&&new Set(packFiles).size===packFiles.length&&/^[a-f0-9]{40}$/.test(packCommit||'')){
+    // An unavailable second batch must not silence an existing successful one.
+    packLoad=Promise.all(packFiles.map(file=>window.fetch('Build/'+file+'?v='+packCommit).then(response=>{
       if(!response.ok)throw Error('Voice pack unavailable');return response.json();
-    }).then(data=>{packed=data;return data;}).catch(()=>{packed={};return packed;});
+    }).catch(()=>null))).then(maps=>{
+      packed=Object.create(null);
+      for(const map of maps){
+        if(!map||Array.isArray(map)||typeof map!=='object')continue;
+        for(const [text,clip] of Object.entries(map))if(!Object.prototype.hasOwnProperty.call(packed,text))packed[text]=clip;
+      }
+      return packed;
+    });
   }
   function packedClip(item){
     if(!packed||!Object.prototype.hasOwnProperty.call(packed,item.text))return false;

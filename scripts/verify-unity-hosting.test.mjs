@@ -422,3 +422,55 @@ test('mesh polish preserves triangle indices and every original animation access
   for(const p of prim){const w=access(p.attributes.WEIGHTS_0);for(let i=0;i<w.length;i+=16){let sum=0;for(let k=0;k<4;k++){const x=w.readFloatLE(i+4*k);assert.ok(Number.isFinite(x)&&x>=0);sum+=x;}assert.ok(Math.abs(sum-1)<.01,name+' normalized skin');}}
  }
 });
+
+test('Bombel and witnesses have a dedicated safe set with independent actors, dialogue and camera',()=>{
+ const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),home=runtime('LoboAdventureHome.cs');
+ assert.match(shell,/Interlude.BombelBriefing\)\{TickBombelFilm\(\);return;/);
+ assert.match(shell,/Interlude.BombelBriefing\)\{FrameBombelFilm\(\);return;/);
+ assert.match(films,/BuildBombelFilmStage\(\)/);
+ assert.match(films,/StartInterlude\(garage\?Interlude.GarageFlashback:Interlude.BombelBriefing,garage\?_garageFilmMichal:_conversationFilmActor\)/);
+ assert.match(films,/private static readonly string\[\] BombelFilmSpeakers=\{"JOANNA","BOMBEL","JOANNA","BOMBEL","JOANNA","BOMBEL"\}/);
+ assert.match(films,/NightVoice\(lines\[beat\],true\)/);
+ assert.match(films,/case Interlude.BombelBriefing:return BombelFilmTimes\[BombelFilmTimes.Length-1\]/);
+ assert.match(home,/_conversationFilmActor=_conversationFilmAsia=_conversationFilmDog=null/);
+ assert.match(shell,/Interlude.Witness\)\{TickWitnessFilm\(\);return;/);
+ assert.match(shell,/Interlude.Witness\)\{FrameWitnessFilm\(\);return;/);
+ assert.match(films,/BuildEstateConversationStage\(WitnessAssets\[index\]/);
+ assert.match(shell,/if\(ended==Interlude.Witness\)\{ClearHomeStage\(\);/);
+});
+
+test('two packed assets must be independently hashed, pinned, and contain disjoint dialogue keys',()=>fixture((root,run)=>{
+ const bundle=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const {pack}=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const original=JSON.parse(readFileSync(new URL(pack,bundle),'utf8'));
+ const [a,b]=Object.entries(original).slice(0,2);
+ const make=(key,value)=>{const bytes=Buffer.from(JSON.stringify({[key]:value}));const name='adventure-voice-pack-'+createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.json';writeFileSync(join(root,'Build',name),bytes);return name;};
+ const first=make(...a),second=make(...b);
+ const html=names=>entry+`<script>window.loboAdventurePackedFile='${names[0]}';window.loboAdventurePackedFiles=${JSON.stringify(names)};window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';</script>`;
+ writeFileSync(join(root,'index.html'),html([first,second]));
+ assert.equal(run('--stamp').status,0);assert.equal(run('--check').status,0);
+ writeFileSync(join(root,'index.html'),html([first]));assert.notEqual(run('--stamp').status,0);
+ rmSync(join(root,'Build',second));const duplicate=make(a[0],b[1]);
+ writeFileSync(join(root,'index.html'),html([first,duplicate]));assert.notEqual(run('--stamp').status,0);
+}));
+
+test('film gaze uses face-height moving targets and portrait home shots frame the speaker',()=>{
+ const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+ const motion=runtime('AdventureModelMotion.cs'),home=runtime('LoboAdventureHome.cs'),film=runtime('LoboAdventureFilmScenes.cs');
+ assert.match(motion,/\b_filmLookTarget\.position\+_filmLookOffset\b/);
+ assert.match(home,/FilmLookAt\(_homePiotr,\.42f,Vector3\.up\*1\.64f\)/);
+ assert.match(film,/FilmLookAt\(_garageFilmMichal,\.54f,Vector3\.up\*1\.62f\)/);
+ assert.match(home,/bool portraitSpeaker=aspect<\.92f&&wide/);
+ assert.match(home,/wide\?39f:30f/);
+ assert.match(home,/KOPIA \/ IKAR.*\.011f,dark/);
+});
+
+test('Kluska dream stays in medium framing and uses measured voice-rate beat timing',()=>{
+ const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs');
+ assert.match(shell,/WhistlerFilmTimes=\{0f,4\.9f,9\.5f,15\.2f,20\.6f,25\.6f\}/);
+ assert.match(shell,/WhistlerFilmTimes\[beat\+1\]-WhistlerFilmTimes\[beat\]/);
+ assert.match(shell,/float dist=wide\?3\.30f:reaction\?2\.35f:2\.05f/);
+ assert.match(films,/case Interlude.Whistler:return WhistlerFilmTimes\[WhistlerFilmTimes.Length-1\]/);
+});

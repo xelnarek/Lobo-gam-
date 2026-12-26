@@ -20,7 +20,7 @@ namespace Lobo.UnityRuntime
         private bool _hasYaw,_lookApplied;
         private Quaternion _beforeLook;
         private Transform _filmLookTarget;
-        private Vector3 _filmLookPoint;
+        private Vector3 _filmLookPoint,_filmLookOffset;
         private float _filmLookTargetWeight,_filmLookWeight;
         private bool _filmLookPointValid;
         private Quaternion _beforeLean;
@@ -58,9 +58,9 @@ namespace Lobo.UnityRuntime
 
         // Film doubles keep their body animation; only the head receives a small,
         // eased gaze correction so dialogue feels directed rather than mannequin-still.
-        public void FilmLookAt(Transform target,float weight=.56f)
+        public void FilmLookAt(Transform target,float weight=.56f,Vector3? offset=null)
         {
-            _filmLookTarget=target;
+            _filmLookTarget=target;_filmLookOffset=offset??Vector3.zero;
             _filmLookPointValid=false;
             _filmLookTargetWeight=target!=null?Mathf.Clamp01(weight):0f;
         }
@@ -743,7 +743,7 @@ namespace Lobo.UnityRuntime
                     Quaternion.AngleAxis(nod,transform.right)*_head.rotation;
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
                 if(_filmLookWeight>.002f&&(_filmLookTarget!=null||_filmLookPointValid)){
-                    Vector3 point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
+                    Vector3 point=_filmLookTarget!=null?_filmLookTarget.position+_filmLookOffset:_filmLookPoint;
                     Vector3 direction=point-_head.position;
                     if(direction.sqrMagnitude>.0001f){
                         Vector3 local=_head.parent!=null?_head.parent.InverseTransformDirection(direction.normalized):direction.normalized;

@@ -178,7 +178,7 @@ namespace Lobo.UnityRuntime
                 Color cover=ending==3?new Color(.25f,.40f,.25f):ending==1?new Color(.59f,.22f,.13f):new Color(.20f,.28f,.36f);
                 _homeReport=HomePart("Dom / teczka decyzji",new Vector3(-.48f,1.03f,.25f),new Vector3(.42f,.21f,.045f),cover).transform;
                 HomePart("Kartka w teczce",new Vector3(-.48f,1.04f,.22f),new Vector3(.35f,.14f,.012f),cream);
-                HomeCaption(ending==3?"R-60 / ZWROT":ending==1?"KOPIA / IKAR":"AKTA / DOM",new Vector3(-.48f,1.045f,.21f),.018f,dark);
+                HomeCaption(ending==3?"R-60 / ZWROT":ending==1?"KOPIA / IKAR":"AKTA / DOM",new Vector3(-.48f,1.045f,.21f),.011f,dark);
                 if(ending==3){
                     HomePart("Bon / zwrot 60 min",new Vector3(-.26f,.939f,.13f),new Vector3(.25f,.012f,.12f),cream);
                     HomeCaption("+ 60 MIN",new Vector3(.05f,2.13f,2.44f),.029f,brass);
@@ -236,12 +236,13 @@ namespace Lobo.UnityRuntime
                 _spoken=beat;bool asia=finale?beat==1||beat==3:beat!=1;
                 _speaker.text=(finale?"DOM / 23:17":"WSPOMNIENIE / 19:15")+"  ·  "+(asia?"ASIA":"PIOTR");
                 string line=finale?HomeFinaleLine(_adventureProgress.finaleEnding,beat):HomeMemoryLines[beat];
-                _subtitle.text=AdventureCopy(line);NightVoice(line);
+                _subtitle.text=AdventureCopy(line);NightVoice(line,true);
                 var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);if(!finale||asia||beat>=2)actor?.OneShot("wave",.9f);
                 Transform focus=beat==2?(finale&&_homeReport!=null?_homeReport:!finale&&_homePhone!=null?_homePhone:asia?_homePiotr:_homeAsia):(asia?_homePiotr:_homeAsia);
-                if(asia){_homeAsiaMotion?.FilmLookAt(focus,.62f);_homePiotrMotion?.FilmLookAt(_homeAsia,.42f);}
-                else{_homePiotrMotion?.FilmLookAt(focus,.62f);_homeAsiaMotion?.FilmLookAt(_homePiotr,.42f);}
-                _homeDogMotion?.FilmLookAt(asia?_homeAsia:_homePiotr,.38f);
+                Vector3 focusOffset=focus==_homeAsia?Vector3.up*1.52f:focus==_homePiotr?Vector3.up*1.64f:Vector3.zero;
+                if(asia){_homeAsiaMotion?.FilmLookAt(focus,.62f,focusOffset);_homePiotrMotion?.FilmLookAt(_homeAsia,.42f,Vector3.up*1.52f);}
+                else{_homePiotrMotion?.FilmLookAt(focus,.62f,focusOffset);_homeAsiaMotion?.FilmLookAt(_homePiotr,.42f,Vector3.up*1.64f);}
+                _homeDogMotion?.FilmLookAt(asia?_homeAsia:_homePiotr,.38f,Vector3.up*.90f);
                 if(finale&&beat==1)_homePiotrMotion?.FilmRelease();
                 if((finale&&beat>=3)||(!finale&&beat==3))_homeDogMotion?.OneShot("wag-tail",1.6f);
                 if(finale&&beat==2)_audio?.PlayPaperFlip();else _audio?.PlayPin();
@@ -279,7 +280,7 @@ namespace Lobo.UnityRuntime
                     case 0:eye=new Vector3(.35f,2.05f,-3.50f);look=new Vector3(.35f,1.12f,.74f);lens=54;break;
                     case 1:eye=new Vector3(-.45f,1.62f,-.95f);look=_homeAsia.localPosition+Vector3.up*1.34f;lens=45;break;
                     case 2:eye=new Vector3(-.30f,1.56f,-.78f);look=_homeReport!=null?_homeReport.localPosition:new Vector3(-.48f,1.03f,.25f);lens=37;break;
-                    case 3:eye=new Vector3(-2.50f,.79f,-1.62f);look=_homeDog.localPosition+Vector3.up*.29f;lens=43;break;
+                    case 3:eye=new Vector3(-2.66f,1.00f,-2.46f);look=_homeDog.localPosition+Vector3.up*.29f;lens=43;break;
                     default:eye=new Vector3(-.34f,1.95f,-3.30f);look=new Vector3(-.22f,1.05f,.52f);lens=54;break;
                 }
             }else{
@@ -291,10 +292,16 @@ namespace Lobo.UnityRuntime
                 }
             }
             float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
-            if(aspect<.92f&&wide){
-                eye=beat==0?new Vector3(.35f,2.22f,-5.75f):new Vector3(-.25f,2.20f,-5.35f);
-                look=beat==0?new Vector3(.35f,1.12f,.72f):new Vector3(-.15f,1.10f,.6f);
-                lens=Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(19.5f*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,55f,89f);
+            bool portraitSpeaker=aspect<.92f&&wide;
+            if(portraitSpeaker){
+                // A portrait cannot fit a room-wide composition without empty ceiling and
+                // tiny faces. Follow the speaker through the entrance, then match the eyeline.
+                var speaker=finale?_homePiotr:_homeAsia;
+                Vector3 p=speaker.localPosition;
+                eye=new Vector3(p.x*.72f,1.54f,-2.55f);
+                look=p+Vector3.up*(finale?1.32f:1.26f);
+                if(finale&&beat==0&&_homeBag!=null)look=Vector3.Lerp(look,_homeBag.localPosition,.16f);
+                lens=43;wide=false;
             }
             t=Mathf.SmoothStep(0,1,t);
             eye+=new Vector3(t*.12f,0,t*.12f);
@@ -311,6 +318,8 @@ namespace Lobo.UnityRuntime
             _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=_homeBag=_homeReport=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
             _garageFilmMichal=_garageFilmPiotr=_garageFilmRadio=null;_garageMichalMotion=_garagePiotrMotion=null;_garageRadioLamp=null;
             _benchMotor=_sok=_carbonSlip=null;
+            _conversationFilmActor=_conversationFilmAsia=_conversationFilmDog=null;
+            _conversationActorMotion=_conversationAsiaMotion=_conversationDogMotion=null;
         }
     }
 }

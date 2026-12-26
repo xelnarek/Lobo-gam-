@@ -1731,6 +1731,7 @@ namespace Lobo.UnityRuntime
             "Wy, ludzie, rzucacie nam patyk, a potem pytacie, po co wracamy.",
             "Wracamy po was. A cała prawda o tym świecie jest taka, że…"
         };
+        private static readonly float[] WhistlerFilmTimes={0f,4.9f,9.5f,15.2f,20.6f,25.6f};
         // A reunion is an actual explanation of the investigation, not a greeting.
         private static readonly string[] Reunion={
             "Piotr! Miałeś iść po bułki. Czemu siedziałeś za tą bramką?",
@@ -1750,7 +1751,7 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
             CancelAmbientConversation();_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
-            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.Cinema&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
                 filmActor.caption.gameObject.SetActive(false);
             if(_office!=null){
@@ -1790,41 +1791,25 @@ namespace Lobo.UnityRuntime
         private void TickInterlude()
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
-            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
+            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.Whistler||_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
             if(_filmProgress!=null)_filmProgress.style.width=Length.Percent(100*Mathf.Clamp01(_filmTime/FilmLength()));
             if(HomeInterlude){TickHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
+            if(_shot==Interlude.BombelBriefing){TickBombelFilm();return;}
+            if(_shot==Interlude.Witness){TickWitnessFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
-            bool dog=_shot==Interlude.Whistler,bombel=_shot==Interlude.BombelBriefing,shortFilm=_shot==Interlude.Witness;
-            var lines=dog?Philosophy:shortFilm?WitnessReels[_witnessReel]:bombel?BombelFilmLines:Reunion;
-            var shortTimes=shortFilm?WitnessFilmTimes[_witnessReel]:BombelFilmTimes;
-            int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
-                (_filmTime<shortTimes[1]?0:_filmTime<shortTimes[2]?1:2);
+            // Remaining scene: Kluska's dream. Witnesses and Bombel use directed film sets.
+            bool dog=_shot==Interlude.Whistler;
+            int beat=0;while(beat+1<Philosophy.Length&&_filmTime>=WhistlerFilmTimes[beat+1])beat++;
             if(_filmTime>=FilmLength()){EndInterlude();return;}
             Vector3 face=_adventurePlayer.transform.position-_subject.position;face.y=0;
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
             if(beat!=_spoken){
-                _spoken=beat;_speaker.text=dog?"KLUSKA":beat==1?"JOANNA":shortFilm?WitnessNames[_witnessReel]:bombel?"BOMBEL":"PIOTR";
-                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat],bombel);
-                float spokenSeconds=dog?4f:(shortTimes[beat+1]-shortTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
-                float actorGap=Vector3.ProjectOnPlane(_adventurePlayer.transform.position-_subject.position,Vector3.up).magnitude;
-                if(dog){
-                    _kluskaMotion?.SpeakFor(4f);_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
-                    _kluskaMotion?.FilmLookAt(_adventureJoanna.transform,.42f);
-                    _joannaMotion?.FilmLookAt(_subject,.34f);
-                }
-                else if(beat==1){
-                    _joannaMotion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)_joannaMotion?.OneShot("wave",.8f);
-                    if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:"estate-bombel",out var otherActor))
-                        otherActor.motion?.FilmLookAt(_adventureJoanna.transform,.54f);
-                }
-                else if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:bombel?"estate-bombel":"office-piotr",out var witness)){
-                    witness.motion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)witness.motion?.OneShot(beat==0?"wave":"clapping",.85f);
-                    witness.motion?.FilmLookAt(_adventureJoanna.transform,.62f);
-                    _joannaMotion?.FilmLookAt(witness.root.transform,.58f);
-                    _kluskaMotion?.FilmLookAt(witness.root.transform,.36f);
-                }
+                _spoken=beat;_speaker.text="KLUSKA";_subtitle.text=AdventureCopy(Philosophy[beat]);NightVoice(Philosophy[beat],true);
+                _kluskaMotion?.SpeakFor((WhistlerFilmTimes[beat+1]-WhistlerFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
+                _kluskaMotion?.FilmLookAt(_adventureJoanna.transform.position+Vector3.up*1.52f,.42f);
+                _joannaMotion?.FilmLookAt(_subject.position+Vector3.up*.40f,.34f);
             }
             _kluskaMotion?.Locomotion("idle");
             if(dog&&!_motionReduced)
@@ -1836,24 +1821,26 @@ namespace Lobo.UnityRuntime
             if(_office==null||_subject==null)return;
             if(HomeInterlude){FrameHomeScene();BlendInterludeCamera();return;}
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();BlendInterludeCamera();return;}
+            if(_shot==Interlude.BombelBriefing){FrameBombelFilm();return;}
+            if(_shot==Interlude.Witness){FrameWitnessFilm();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Reunion){FrameReunionFilm();BlendInterludeCamera();return;}
-            bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
-            bool reaction=dream&&_spoken==3;
-            bool wide=!dream&&(_filmTime<1.6f||_filmTime>FilmLength()-2.4f);
-            var actor=reverse||reaction?_adventureJoanna.transform:_subject;
-            var look=wide?Vector3.Lerp(_adventurePlayer.transform.position,_subject.position,.5f)+Vector3.up*1.07f:actor.position+Vector3.up*(reaction?1.38f:dream?.34f:reverse?1.38f:1.55f);
-            var toward=reverse||reaction?_subject.position-actor.position:_adventurePlayer.transform.position-actor.position;
+            // Whistler is the only remaining live dream scene. Keep Kluska's whole
+            // silhouette in frame, with room for a reaction and a final two-shot.
+            int beat=Mathf.Clamp(_spoken,0,Philosophy.Length-1);
+            bool reaction=beat==3,wide=beat==4;
+            Transform actor=reaction?_adventureJoanna.transform:_subject;
+            Vector3 look=wide?Vector3.Lerp(_adventurePlayer.transform.position,_subject.position,.55f)+Vector3.up*.83f:
+                actor.position+Vector3.up*(reaction?1.26f:.39f);
+            Vector3 toward=(reaction?_subject.position:_adventurePlayer.transform.position)-actor.position;
             toward.y=0;if(toward.sqrMagnitude<.01f)toward=actor.forward;
-            float t=_motionReduced?0:_filmTime;
-            float pan=dream?16*Mathf.Sin(t*.46f):Mathf.Lerp(-11,10,Mathf.SmoothStep(0,1,t/FilmLength()));
-            var ray=Quaternion.Euler(0,pan+(reverse?-34:32),0)*toward.normalized;
-            ray=(ray+Vector3.up*(dream?.19f:.095f)).normalized;
-            float dist=dream&&!reaction?1.35f+.10f*Mathf.Sin(t*.9f):wide?3.65f:reverse?1.54f:_spoken==2?1.29f:1.62f;
-            var eye=FilmSafeEye(look,ray,dist,actor);
-            float wave=dream&&!reaction&&!_motionReduced?Mathf.Sin(t*1.2f):0;
-            _office.fieldOfView=FilmLens(dream?46f:wide?54f:43f,wide?38f:29f)+wave*2f;
-            _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye)*Quaternion.Euler(0,0,wave*1.5f));
+            float t=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.InverseLerp(WhistlerFilmTimes[beat],WhistlerFilmTimes[beat+1],_filmTime));
+            Vector3 ray=Quaternion.Euler(0,(reaction?-38f:46f)+t*5f,0)*toward.normalized;
+            ray=(ray+Vector3.up*(reaction?.11f:.17f)).normalized;
+            float dist=wide?3.30f:reaction?2.35f:2.05f;
+            Vector3 eye=FilmSafeEye(look,ray,dist,actor);
+            _office.fieldOfView=FilmLens(wide?48f:42f,wide?40f:32f);
+            _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye,Vector3.up));
             BlendInterludeCamera();
         }
 
@@ -1876,7 +1863,7 @@ namespace Lobo.UnityRuntime
             }
             EndCinematicPresentation();
             _kluskaMotion?.SpeakFor(0);
-            if(ended==Interlude.Witness){TryEstateInteraction(WitnessIds[_witnessReel]);SaveAdventureProgress();return;}
+            if(ended==Interlude.Witness){ClearHomeStage();TryEstateInteraction(WitnessIds[_witnessReel]);SaveAdventureProgress();return;}
             if(ended==Interlude.Cinema){FinishCinemaFilm();return;}
             if(ended==Interlude.GarageFlashback||ended==Interlude.BombelBriefing){CompleteCharacterFilm(ended);return;}
             if(home){ClearHomeStage();SaveAdventureProgress();if(epilogue)ShowCampaignEnding();else SetAdventureStatus("Wspomnienie: telefon został w domu. Kluska już zna kierunek do stacji.");return;}
