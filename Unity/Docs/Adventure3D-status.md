@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ranczo Rafała — Pieczęć narodu
+
+- Wschodnie wyjście z parku na końcu poprzecznej alejki. Cztery wybiegi, otwarta stajnia, po dwa zwierzęta każdego gatunku. Gospodarz uruchamia pomijalną scenę i zadanie nr 17.
+- Cztery poszlaki, udział Kluski przy norze, dwa rozstrzygnięcia i zapis w dzienniku. Osobne granice zapisu po wschodniej stronie parku.
+- 618 kontroli C#, 58 testów Node, struktura i import 5 GLB w Blenderze. Do sprawdzenia w grze kadry sceny, dojście psa do nor i wznowienie za bramą.
+
 ## Kamera i sekrety uliczne
 
 - Kamera liczy prześwit od Asi, natychmiast skraca dystans przed ścianą i łagodnie wraca. Ciągłe pole widzenia, węższy kadr rozmowy i układ na telefon.

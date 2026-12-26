@@ -57,7 +57,7 @@ namespace Lobo.UnityRuntime
             {"estate-park-marek","estate-park-ada","Zaśpiewać coś na drogę?","Proszę zaśpiewać na chodnik. Droga już jest po remoncie."},
             {"estate-park-bombel","estate-park-irena","Pani Irenko, a sklep dziś otwarty?","Dla pana tak. Z drugiej strony drzwi."},
             {"estate-park-irena","estate-park-shop","Jolu, ile mamy na kasie?","Jedną ćmę i czyjś ślubny pierścionek. Wszystko na minusie."},
-            {"estate-park-mirek","estate-park-michal","Rafał, kto dzwonił na mszę?","Automat. Jak człowiek dzwoni, ksiądz odbiera."},
+            {"estate-park-mirek","estate-park-michal","Radek, kto dzwonił na mszę?","Automat. Jak człowiek dzwoni, ksiądz odbiera."},
             {"estate-park-neighbor","estate-park-irena","Gdzie pani idzie o tej porze?","Do pracy. Jak pan chce plotkować, niech pan wymyśli coś lepszego."},
             {"estate-bronka","estate-lidka","Lidka, duch z siódemki znowu chodzi po nocy.","Dostał rozliczenie ogrzewania. Przewraca się w grobie."},
             {"estate-cine-operator","estate-cine-usher","Polu, dlaczego na komedii nikt się nie śmieje?","Bo puściłeś zapis zebrania. Połowa sali się rozpoznała."},

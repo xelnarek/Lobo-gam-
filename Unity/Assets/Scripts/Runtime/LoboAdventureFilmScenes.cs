@@ -91,6 +91,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.Witness:return WitnessTitles[_witnessReel];
                 case Interlude.GarageFlashback:return "GARAŻ MICHAŁA / 18:57";
                 case Interlude.BombelBriefing:return "BULWAR IKARA / ŚWIADEK 05";
+                case Interlude.Ranch:return "RANCZO RAFAŁA / PIECZĘĆ NARODU";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
                 case Interlude.Reunion:return "URZĄD RZECZY ZAGINIONYCH / NUMER 217";
@@ -106,6 +107,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.GarageFlashback:return GarageFilmTimes[GarageFilmTimes.Length-1];
                 case Interlude.Witness:return WitnessFilmTimes[_witnessReel][3];
                 case Interlude.BombelBriefing:return BombelFilmTimes[3];
+                case Interlude.Ranch:return 22f;
                 case Interlude.Cinema:return CinemaFilmTimes[3];
                 case Interlude.Whistler:return 25.6f;
                 case Interlude.Reunion:return ReunionFilmTimes[ReunionFilmTimes.Length-1];

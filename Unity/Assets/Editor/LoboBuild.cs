@@ -93,7 +93,7 @@ namespace Lobo.UnityEditor
             AssetDatabase.SaveAssets();
             ValidateOfficeAssets();
             ValidateFieldAssets();
-            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr"})
+            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
                 if(new[]{"Joanna","Kluska","Halina","Sprzedawczyni","Dozorca","Tesciowa","Piotr"}.Contains(model) &&
@@ -102,7 +102,7 @@ namespace Lobo.UnityEditor
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if(prefab==null || prefab.GetComponentsInChildren<Renderer>(true).Length==0)
                     throw new BuildFailedException("Missing imported CC0 Adventure model: "+model);
-                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
+                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))

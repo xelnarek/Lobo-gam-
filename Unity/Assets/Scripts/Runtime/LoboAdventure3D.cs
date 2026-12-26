@@ -528,7 +528,7 @@ namespace Lobo.UnityRuntime
             bool cellar=!_adventureProgress.finaleStarted&&LoboAdventureRules.InIkar15(p.x,p.z);
             if(p.y<-.6f&&!cellar){p=_adventureSafeGround;cellar=LoboAdventureRules.InIkar15(p.x,p.z);}
             float limit=LoboAdventureRules.AdventureSaveXLimit(p.z,_adventureProgress.finaleStarted);
-            _adventureProgress.playerX = cellar?p.x:Mathf.Clamp(p.x,-limit,limit);
+            _adventureProgress.playerX = cellar||LoboAdventureRules.InRanch(p.x,p.z)?p.x:Mathf.Clamp(p.x,-limit,limit);
             _adventureProgress.playerY = cellar?LoboAdventureRules.Ikar15Floor(p.x):p.z < -148 ? Mathf.Clamp(p.y,0,1.18f) : 0f;
             _adventureProgress.playerZ = _adventureProgress.finaleStarted
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
@@ -939,7 +939,7 @@ namespace Lobo.UnityRuntime
                     spawn=new Vector3(0,.08f,LoboAdventureRules.FinaleSpawnZ);
             }else if(LoboAdventureRules.InIkar15(spawn.x,spawn.z)){
                 spawn.y=LoboAdventureRules.Ikar15Floor(spawn.x)+.12f;
-            }else if (spawn.z > 8.2f || spawn.z < LoboAdventureRules.EstateWorldMinZ || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false))
+            }else if (!LoboAdventureRules.InRanch(spawn.x,spawn.z)&&(spawn.z > 8.2f || spawn.z < LoboAdventureRules.EstateWorldMinZ || Mathf.Abs(spawn.x) > LoboAdventureRules.AdventureSaveXLimit(spawn.z,false)))
                 spawn = new Vector3(0, .08f, -12.8f);
             _adventurePlayer.transform.localPosition = spawn;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0, _adventureYaw, 0);
@@ -960,6 +960,12 @@ namespace Lobo.UnityRuntime
                 _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
             if(!_adventureProgress.finaleStarted){
                 if(_adventureProgress.dogStay)_adventureKluska.transform.position=new Vector3(_adventureProgress.waitX,_adventureProgress.waitY,_adventureProgress.waitZ);
+                else if(LoboAdventureRules.InRanch(spawn.x,spawn.z)){
+                    var companion=spawn;
+                    companion.z=Mathf.MoveTowards(spawn.z,-92f,.85f);
+                    companion.x=Mathf.MoveTowards(spawn.x,25f,.45f);
+                    _adventureKluska.transform.localPosition=companion;
+                }
                 else if(LoboAdventureRules.InIkar15(spawn.x,spawn.z)){
                     var companion=_adventureKluska.transform.localPosition;
                     companion.z=Mathf.Clamp(companion.z,-50.75f,-48.85f);
@@ -1299,7 +1305,12 @@ namespace Lobo.UnityRuntime
             UpdateAdventureHud();SaveAdventureProgress();
         }
 
-        private bool _inParish;
+        private bool _inParish,_inRanch;
+        private bool AtRanch(){
+            if(_adventurePlayer==null||_adventureProgress.finaleStarted)return false;
+            var at=_adventurePlayer.transform.localPosition;
+            return LoboAdventureRules.InRanch(at.x,at.z);
+        }
         private void UpdateAdventureHud()
         {
             if (!_adventureActive || _adventureProgress == null) return;
@@ -1308,6 +1319,13 @@ namespace Lobo.UnityRuntime
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
             }
             _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
+            _inRanch=AtRanch();
+            if(_inRanch){
+                if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
+                if(_adventureObjective!=null)_adventureObjective.text=LoboAdventureRules.RanchGoal(_adventureProgress);
+                if(_adventureClues!=null)_adventureClues.text="RANCZO • PIECZĘĆ NARODU";
+                return;
+            }
             if(_inParish&&!_adventureProgress.finaleStarted&&_adventureProgress.parishDecision==0){
                 if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
                 if(_adventureObjective!=null)_adventureObjective.text=AdventureCopy(LoboAdventureRules.ParishGoal(_adventureProgress));
@@ -1439,7 +1457,7 @@ namespace Lobo.UnityRuntime
                 _adventureJoanna.transform.localRotation=Quaternion.Slerp(_adventureJoanna.transform.localRotation,localHeading,1-Mathf.Exp(-13*step));
             }
             RecoverAdventureGroundIfNeeded();
-            if(_inParish!=(_adventurePlayer.transform.localPosition.z< -112.35f))UpdateAdventureHud();
+            if(_inRanch!=AtRanch()||_inParish!=(_adventurePlayer.transform.localPosition.z< -112.35f))UpdateAdventureHud();
             TickWhistler();TickLetters();
             UpdateKluskaFollow();
             UpdateAdventureContactShadows();
@@ -1720,7 +1738,7 @@ namespace Lobo.UnityRuntime
             _sporeLight.intensity=1.35f+.42f*breath;
         }
 
-        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness }
+        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch }
         private Interlude _shot;
         private VisualElement _film,_wash,_filmProgress;
         private Label _speaker,_subtitle;
@@ -1796,10 +1814,11 @@ namespace Lobo.UnityRuntime
         private void TickInterlude()
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
-            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
+            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema||_shot==Interlude.Ranch)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
             if(_filmProgress!=null)_filmProgress.style.width=Length.Percent(100*Mathf.Clamp01(_filmTime/FilmLength()));
             if(HomeInterlude){TickHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
+            if(_shot==Interlude.Ranch){TickRanchFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
             bool dog=_shot==Interlude.Whistler,bombel=_shot==Interlude.BombelBriefing,shortFilm=_shot==Interlude.Witness;
@@ -1842,6 +1861,7 @@ namespace Lobo.UnityRuntime
             if(_office==null||_subject==null)return;
             if(HomeInterlude){FrameHomeScene();BlendInterludeCamera();return;}
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();BlendInterludeCamera();return;}
+            if(_shot==Interlude.Ranch){FrameRanchFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Reunion){FrameReunionFilm();BlendInterludeCamera();return;}
             bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
@@ -1882,6 +1902,11 @@ namespace Lobo.UnityRuntime
             }
             EndCinematicPresentation();
             _kluskaMotion?.SpeakFor(0);
+            if(ended==Interlude.Ranch){
+                if(_ranchChair!=null)_ranchChair.SetActive(false);
+                _adventureProgress.ranchMet=true;_adventureJoanna.transform.localRotation=Quaternion.identity;
+                UpdateAdventureHud();SaveAdventureProgress();RanchTalk();return;
+            }
             if(ended==Interlude.Witness){TryEstateInteraction(WitnessIds[_witnessReel]);SaveAdventureProgress();return;}
             if(ended==Interlude.Cinema){FinishCinemaFilm();return;}
             if(ended==Interlude.GarageFlashback||ended==Interlude.BombelBriefing){CompleteCharacterFilm(ended);return;}
