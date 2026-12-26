@@ -22,8 +22,108 @@ namespace Lobo.UnityRuntime
             var c=go.GetComponent<Collider>();if(c!=null)c.enabled=false;
             go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(tone);return go;
         }
+        private static readonly string[] CovenNames={"Wanda","Bronka","Lidka"};
+        private static readonly string[] CovenIds={"estate-wanda","estate-bronka","estate-lidka"};
+        private readonly Transform[] _covenSparks=new Transform[9];
+        private Transform _covenPot;
+        private Light _covenLight;
+        private float _nextCovenBeat;
+        private int _covenBeat;
+
+        private void BuildCoven(){
+            Vector3 center=new Vector3(-14.65f,0,-144.65f);
+            var night=new Color(.085f,.06f,.135f);
+            var brass=new Color(.69f,.41f,.16f);
+            var hues=new[]{new Color(.44f,.13f,.26f),new Color(.12f,.4f,.33f),new Color(.28f,.18f,.55f)};
+            var assets=new[]{"Halina","Tesciowa","Sprzedawczyni"};
+            for(int i=0;i<3;i++){
+                string id=CovenIds[i];
+                var pos=center+new Vector3((i-1)*2.12f,0,i==1?-2.25f:-.58f);
+                EstateActorAt(assets[i],id,CovenNames[i]+" / rada sabatu",pos,1.58f+i*.075f);
+                if(!_estateActors.TryGetValue(id,out var witch))continue;
+                var root=witch.root.transform;
+                root.rotation=Quaternion.LookRotation(center-pos);
+                Transform anchor=root;
+                foreach(var bone in root.GetComponentsInChildren<Transform>(true))
+                    if(bone.name=="Head"){anchor=bone;break;}
+                var hat=FoxLoft(anchor,"Sabat / kapelusz "+CovenNames[i],Vector3.zero,
+                    new[]{Vector3.zero,Vector3.up*.034f,Vector3.up*.058f,Vector3.up*.139f,Vector3.up*.29f,new Vector3(.012f,.45f,0),new Vector3(.04f,.51f,0)},
+                    new[]{new Vector2(.37f,.33f),new Vector2(.39f,.35f),new Vector2(.18f,.17f),new Vector2(.16f,.15f),new Vector2(.115f,.11f),new Vector2(.062f,.06f),new Vector2(.008f,.009f)},
+                    new[]{night,hues[i],brass},(r,s)=>r==2?1:r==1&&s%4==0?2:0);
+                float unit=Mathf.Max(.001f,Mathf.Abs(anchor.lossyScale.x));
+                hat.localPosition=Vector3.up*(anchor==root?1.52f+i*.075f:.16f)/unit;
+                hat.localScale=Vector3.one/unit;
+                hat.localRotation=Quaternion.Euler(-5,0,(i-1)*12);
+                var broom=ParkPart(root,"Miotła służbowa",new Vector3(.46f,.81f,0),new Vector3(.032f,.78f,.032f),brass,PrimitiveType.Cylinder);
+                broom.transform.localRotation=Quaternion.Euler(0,0,9);
+                FoxLoft(root,"Wiązka brzozowa",new Vector3(.56f,0,0),
+                    new[]{Vector3.zero,Vector3.up*.24f,Vector3.up*.39f},
+                    new[]{new Vector2(.147f,.09f),new Vector2(.073f,.05f),new Vector2(.032f,.026f)},
+                    new[]{brass,night},(r,s)=>s%3==0?1:0,12);
+            }
+            _covenPot=FoxLoft(_adventureRoot.transform,"Kocioł / czynsz za wieczność",center,
+                new[]{Vector3.up*.1f,Vector3.up*.19f,Vector3.up*.42f,Vector3.up*.61f,Vector3.up*.67f,Vector3.up*.71f},
+                new[]{Vector2.one*.24f,Vector2.one*.42f,Vector2.one*.53f,Vector2.one*.43f,Vector2.one*.5f,Vector2.one*.48f},
+                new[]{night,brass},(r,s)=>r==4?1:0,24);
+            var col=_covenPot.gameObject.AddComponent<CapsuleCollider>();col.radius=.48f;col.center=Vector3.up*.39f;col.height=.85f;
+            var target=_covenPot.gameObject.AddComponent<LoboAdventureInteractable>();target.Id="estate-coven";target.Prompt="Sabat / protokół z kotła";
+            var flame=GraphicsEmissive("sabat",new Color(.23f,.93f,.69f),1.25f);
+            FxPart(_covenPot,"Wywar / mięta",PrimitiveType.Cylinder,Vector3.up*.72f,new Vector3(.84f,.012f,.84f),flame);
+            for(int i=0;i<_covenSparks.Length;i++)
+                _covenSparks[i]=FxPart(_covenPot,"Iskra",PrimitiveType.Sphere,Vector3.up*.77f,Vector3.one*.036f,flame).transform;
+            var glow=new GameObject("Zielona łuna");glow.transform.SetParent(_covenPot,false);glow.transform.localPosition=Vector3.up*1.14f;
+            _covenLight=glow.AddComponent<Light>();_covenLight.color=new Color(.38f,1,.75f);_covenLight.range=5;
+            _covenLight.shadows=LightShadows.None;_covenLight.enabled=false;_estatePoolLights.Add(_covenLight);
+            _nextCovenBeat=0;_covenBeat=0;
+        }
+        private void TickCoven(float now){
+            if(_covenPot==null)return;
+            float distance=(_adventurePlayer.transform.position-_covenPot.position).sqrMagnitude;
+            if(distance>500)return;
+            float time=_motionReduced?0:now;
+            _covenLight.intensity=_adventureProgress.covenVerdict!=0?.72f:1.55f+.21f*Mathf.Sin(time*4);
+            for(int i=0;i<_covenSparks.Length;i++){
+                float h=Mathf.Repeat(i*.618f+time*.49f,1);
+                float a=i*2.4f+time*.79f;
+                _covenSparks[i].localPosition=new Vector3(.33f*Mathf.Cos(a),.75f+h*.84f,.33f*Mathf.Sin(a));
+                _covenSparks[i].localScale=Vector3.one*(.055f*(1-h));
+            }
+            if(distance>81||now<_nextCovenBeat||_adventureRadioOpen)return;
+            _nextCovenBeat=now+4;
+            if(_estateActors.TryGetValue(CovenIds[_covenBeat++%3],out var witch))witch.motion?.OneShot("wave",.95f);
+            if(_adventureKluska!=null&&!_adventureProgress.dogStay&&(_adventureKluska.transform.position-_covenPot.position).sqrMagnitude<5)
+                _kluskaMotion?.OneShot("eat",1);
+        }
+        private bool CovenInteraction(string id){
+            var p=_adventureProgress;
+            int witness=System.Array.IndexOf(CovenIds,id);
+            if(witness>=0){
+                string line=witness switch{
+                    0=>"Wróżę z fusów po zebraniu wspólnoty. Miotła z paragonem odleciała po mnie.",
+                    1=>"Ja lecę ostatnia. Gaszę znicze, zamykam bramę i nastawiam budzik nieboszczykom na kontrolę obecności.",
+                    _=>"Paragon Piotra leciał przed Bronką. Na Gądowie nawet papier ma pierwszeństwo przed lokatorem."
+                };
+                OpenEstateDialogue(CovenNames[witness]+" / Sabat Gądowski",line,new[]{"Zapisz zeznanie","A jak tu z parkowaniem?"},choice=>{
+                    if(choice==0){
+                        p.covenClues|=1<<witness;
+                        SetAdventureStatus(p.covenClues==7?"Trzy zeznania. Przy kotle wskaż, kto przewiózł paragon.":"Zapisane w tropach. Porozmawiaj z pozostałymi członkiniami rady.");
+                    }else SetAdventureStatus(witness==0?"Jedna miotła na lokal. Drugą muszę trzymać na balkonie.":witness==1?"Straż założyła blokadę na brzozę. Przeszłam na grabie.":"Nie parkuję. Od trzech lat krążę nad Legnicką.");
+                    return true;
+                });return true;
+            }
+            if(id!="estate-coven")return false;
+            if(p.covenVerdict!=0){SetAdventureStatus(LoboAdventureRules.CovenResult(p));return true;}
+            if(p.covenClues!=7){SetAdventureStatus("Sabat • kto przewiózł paragon Piotra? Zapytaj trzy czarownice o kolejność lotów.");return true;}
+            OpenEstateDialogue("Sabat • ostatnie głosowanie","Paragon leciał po Wandzie i przed Bronką. Każda leciała raz. Która miała paragon?",CovenNames,i=>{
+                if(!LoboAdventureRules.JudgeCoven(p,i))return false;
+                SetAdventureStatus(LoboAdventureRules.CovenResult(p));_audio?.PlayStamp();
+                _kluskaMotion?.OneShot(p.covenVerdict==1?"wag-tail":"eat",1);return true;
+            });return true;
+        }
+
         private void BuildParkComedy()
         {
+            BuildCoven();
             // Individual musicians with a fictional, voluntary five-zloty busking tip.
             EstateActorAt("Bombel","estate-park-leon","Leon / akordeonista",BuskerHome,1.77f);
             EstateActorAt("Sasiad","estate-park-marek","Marek / drugi głos",BuskerHome+new Vector3(1.25f,0,.4f),1.74f);
@@ -98,6 +198,7 @@ namespace Lobo.UnityRuntime
         }
         private bool TryParkComedyInteraction(string id)
         {
+            if(CovenInteraction(id))return true;
             if(id=="estate-park-leon"||id=="estate-park-marek"){
                 OpenEstateDialogue("Leon i Marek","Dobry wieczór, piękna pani! Pięć złotych za koncert. Dla psa pierwszy refren gratis.",
                     new[]{"Pięć złotych, zagrajcie coś wesołego!","Ja zatańczę, Kluska oceni wykonanie.","Szukam męża, nie zespołu weselnego."},choice=>{
@@ -128,7 +229,7 @@ namespace Lobo.UnityRuntime
         private void UpdateParkComedy()
         {
             if(_adventurePlayer==null||_adventureProgress==null||_adventureProgress.finaleStarted)return;
-            float now=Time.unscaledTime;
+            float now=Time.unscaledTime;TickCoven(now);
             UpdateAccordionVisual();
             if(_accordionBellows!=null&&now>=_accordionNextAt&&Vector3.Distance(_adventurePlayer.transform.localPosition,BuskerHome)<8.5f&&_adventureProgress.parkMusicChoice!=0)PlayParkDuet();
             if(_adventureProgress.parkScuffleState==0&&Vector3.Distance(_adventurePlayer.transform.localPosition,FightAHome)<7.5f)BeginParkScuffle();

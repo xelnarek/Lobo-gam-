@@ -39,12 +39,11 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Sasiad","estate-ikar-neighbor","Pan Tadeusz / antena",IkarNeighborRoute[0],1.77f);
             EstateActorAt("Sprzedawczyni","estate-ikar-shop","Pani z punktu odbioru",new Vector3(10.1f,0,-60.4f),1.69f);
             EstateActorAt("Dozorca","estate-ikar-watch","Pan Staszek / konserwator",IkarCaretakerRoute[0],1.72f);
-            // Background residents across the full park. They have no colliders or interaction targets.
-            EstateActorAt("Sasiad","estate-park-neighbor","Marian / spacer z wózkiem",new Vector3(12.5f,0,-86.5f),1.77f,false);
-            EstateActorAt("Bombel","estate-park-bombel","Krzysiek / spacerowicz",new Vector3(-12.4f,0,-95.0f),1.79f,false);
-            EstateActorAt("Sprzedawczyni","estate-park-shop","Pani Jola",new Vector3(-11.8f,0,-82.4f),1.69f,false);
-            EstateActorAt("Michal","estate-park-michal","Rafał przy fontannie",new Vector3(13.9f,0,-98.6f),1.81f,false);
-
+            // Keep each route clear of the main gates and the queue for the till.
+            for(int i=0;i<Promenades.Length;i++){
+                _promenadeStop[i]=1;_promenadeWait[i]=Time.unscaledTime+2+i*3;
+                EstateActorAt(PromenadeModels[i],PromenadeIds[i],PromenadeNames[i],Promenades[i][0],PromenadeHeight[i]);
+            }
             // Three interactive residents use the already bundled adult rigs; no extra skin textures or new packages.
             EstateActorAt("Tesciowa","estate-park-ada","Ada / wraca z pracy",ParkAdaRoute[0],1.66f);
             EstateActorAt("Dozorca","estate-park-mirek","Mirek / spacerowicz",ParkMirekRoute[0],1.75f);
@@ -265,6 +264,37 @@ namespace Lobo.UnityRuntime
             return false;
         }
 
+        private static readonly string[] PromenadeIds={"estate-park-bombel","estate-park-shop","estate-park-neighbor","estate-park-michal"};
+        private static readonly string[] PromenadeNames={"Krzysiek / ostatni w kolejce","Jola / zmiana nocna","Marian / przewodnik","Rafał / złota rączka"};
+        private static readonly string[] PromenadeModels={"Bombel","Sprzedawczyni","Sasiad","Michal"};
+        private static readonly float[] PromenadeHeight={1.79f,1.69f,1.77f,1.81f};
+        private static readonly Vector3[][] Promenades={
+            new[]{new Vector3(-12,0,-115),new Vector3(-6,0,-115),new Vector3(-6,0,-116.6f),new Vector3(-12,0,-116.6f)},
+            new[]{new Vector3(-5.3f,0,-124.7f),new Vector3(-10.6f,0,-124.7f),new Vector3(-5.3f,0,-124.7f),new Vector3(-5.3f,0,-120)},
+            new[]{new Vector3(12,0,-108),new Vector3(12,0,-116),new Vector3(14,0,-116),new Vector3(14,0,-108)},
+            new[]{new Vector3(5,0,-127),new Vector3(5,0,-121),new Vector3(10,0,-121),new Vector3(10,0,-127)}
+        };
+        private readonly int[] _promenadeStop=new int[4];
+        private readonly float[] _promenadeWait=new float[4];
+        private bool TryPromenade(string id){
+            int i=System.Array.IndexOf(PromenadeIds,id);
+            if(i<0)return false;
+            string line=i switch{
+                0=>"Pani spokojnie wejdzie. Ja tu tylko trzymam miejsce. Dla kogo? To się okaże, jak otworzą drugą kasę.",
+                1=>"Nasz sklep pracuje do ostatniego klienta. Krzysiek wie. Trzeci rok nie możemy zamknąć.",
+                2=>"Po prawej kościół, po lewej cmentarz. W obie strony idzie się na skróty, tylko z jednej można zawrócić.",
+                _=>"Dzwony przestały bić. Przeniosłem je do aplikacji. Parafianie dzwonią teraz do mnie."
+            };
+            OpenEstateDialogue(PromenadeNames[i],line,new[]{"Co wiesz o Piotrze?","Gdzie obraduje rada?"},choice=>{
+                var p=_adventureProgress;
+                SetAdventureStatus(choice==1?p.covenVerdict==1?"Lidka ci oddała paragon? To cud. One normalnie wystawiają tylko klątwy.":"Za kryptą przy zachodnim murze. Szukaj zielonej łuny. Miotły stoją pod zakazem.":
+                    p.parishDecision!=0?"Piotr oddał czas dozorcy. A mówią, że na Gądowie nikt się niczym nie dzieli.":
+                    i<2?"Sprawdź kasę w sklepie i godzinę w kościele. Ktoś wpisał Piotra do dwóch kolejek naraz.":
+                    "Widziałem, jak wypadł mu klucz przy kracie. Ja się nie zmieszczę, ale Kluska ma szansę.");
+                return true;
+            });return true;
+        }
+
         private void UpdateIkarResidents()
         {
             UpdateIkarWalker("estate-ikar-neighbor",IkarNeighborRoute,ref _ikarNeighborStop,ref _ikarNeighborWait,.9f);
@@ -272,6 +302,8 @@ namespace Lobo.UnityRuntime
             UpdateIkarWalker("estate-park-ada",ParkAdaRoute,ref _parkAdaStop,ref _parkAdaWait,1.18f);
             UpdateIkarWalker("estate-park-mirek",ParkMirekRoute,ref _parkMirekStop,ref _parkMirekWait,.88f);
             UpdateIkarWalker("estate-park-irena",ParkIrenaRoute,ref _parkIrenaStop,ref _parkIrenaWait,.70f);
+            for(int i=0;i<Promenades.Length;i++)
+                UpdateIkarWalker(PromenadeIds[i],Promenades[i],ref _promenadeStop[i],ref _promenadeWait[i],.8f+.095f*i);
             UpdateSeasonalEvent();
         }
 
@@ -331,11 +363,17 @@ namespace Lobo.UnityRuntime
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
-                bool breakTime=stop==0&&(route==MotherRoute||route==CourierRoute||route==NeighborRoute);
+                float dwell=route==ParkIrenaRoute?1.5f:2.8f;
+                if(stop==0){
+                    if(route==MotherRoute)dwell=17;
+                    else if(route==CourierRoute)dwell=6;
+                    else if(route==NeighborRoute)dwell=11;
+                    else for(int i=0;i<Promenades.Length;i++)if(route==Promenades[i])dwell=7+3*i;
+                }
                 bool buying=route==ParkIrenaRoute&&stop==5;
                 bool vigil=route==ParkMirekRoute&&stop==7;
                 stop=(stop+1)%route.Length;
-                wait=Time.unscaledTime+(buying?14f:vigil?21f:breakTime?route==MotherRoute?17:route==CourierRoute?6:11:route==ParkIrenaRoute?1.5f:2.8f);
+                wait=Time.unscaledTime+(buying?14f:vigil?21f:dwell);
                 if(buying||vigil){
                     t.localRotation=Quaternion.Euler(0,180,0);
                     actor.motion?.OneShot("wave",1);

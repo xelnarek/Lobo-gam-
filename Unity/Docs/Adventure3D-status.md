@@ -230,3 +230,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Kluska może przytrzymać wagę w 7C, a Asia obsłużyć zamek. Nadal potrzeba obu dokumentów i klucza. Po otwarciu pies wraca, osiągnięcie zostaje w dzienniku. Cel dzielnicy zmienia się przy bramie parku. Podążanie psa uwzględnia szerokość drzwi i odsunięcie od lady, szafki i pulpitu.
 - Wspólny ruch sąsiada, teściowej i kuriera oraz dotychczasowych spacerowiczów. Zróżnicowane przerwy w trasach, kontrola drogi kapsułą, gesty i kwestie zależne od tropów, seansu lub Kluski. Lokalnie 531 testów C#, 25 hostingowych, struktura i diff OK.
 - WebGL c04252a, testy na osobnych pozycjach zapisu w Chromium Android 390×844: dokumenty, otwarcie drzwi 7C, zebranie rekwizytów (1/3/7), uruchomienie seansu i zapis cinemaShown=true. Nie jest to pełne przejście. Wymaga powtórzenia aportu na pakiecie łączonym.
+
+### Sabat Gądowski
+- Cztery postacie z zagęszczonego parku przeniesione na trasy między sklepem, pasażem i placem kościelnym. Każda ma interakcję, własne tempo, przystanki i wskazówki. Postacie kluczowe dla poprzednich zadań pozostają w ich rejonach.
+- Za kryptą pod zachodnim murem Wanda, Lidka i Bronka prowadzą zebranie. Reużyte trzy rigi, proceduralne kapelusze i miotły, kocioł z animowanymi iskrami, oświetlenie w ramach budżetu pobliskich lamp. Trzy zeznania w dzienniku i jednorazowy werdykt. Błąd nie blokuje Piotra ani 7C. Zachowanie starych zapisów.
+- 535 testów C#, 25 hostingowych, struktura i git diff --check OK. WebGL i próba spotkania w przeglądarce do potwierdzenia.

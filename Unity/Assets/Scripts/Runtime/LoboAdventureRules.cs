@@ -55,6 +55,7 @@ namespace Lobo.UnityRuntime
         public bool parkKrasnalFound;
         public bool parkDrainFound;
         public bool parishBypass;
+        public int covenClues,covenVerdict;
         public int cinemaBits;
         public bool cinemaShown;
         public int parishEvidence, parishDecision;
@@ -673,6 +674,13 @@ namespace Lobo.UnityRuntime
             if(p==null||i<0||i>=CinemaNames.Length||(p.cinemaBits&(1<<i))!=0)return false;
             p.cinemaBits|=1<<i;return true;
         }
+        public static bool JudgeCoven(LoboAdventureProgress p,int suspect){
+            if(p==null||p.finaleStarted||p.covenClues!=7||p.covenVerdict!=0||suspect<0||suspect>2)return false;
+            p.covenVerdict=suspect==2?1:2;return true;
+        }
+        public static string CovenResult(LoboAdventureProgress p)=>p.covenVerdict==1?
+            "Lidka oddaje kopię paragonu. Na odwrocie Piotr zapisał: 17 minut dla dozorcy. Kod do 7C!":
+            "Pomyłka. Rada anuluje twój głos i mianuje cię protokolantką do końca wieczności.";
         public static int TotalDiscoveries(LoboAdventureProgress p)
         {
             if(p==null)return 0;
@@ -681,6 +689,7 @@ namespace Lobo.UnityRuntime
             if(p.parkDrainFound)n++;
             for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
             if(p.cinemaShown)n++;
+            if(p.covenVerdict==1)n++;
             return n;
         }
         public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
@@ -817,6 +826,10 @@ namespace Lobo.UnityRuntime
             if(progress.parishBypass)entries.Add("Kluska obsłużyła wagę. W protokole widnieje jako drugi pracownik techniczny.");
             if(progress.parishEvidence!=0)entries.Add(ParishGoal(progress));
             for(int i=0;i<CinemaNames.Length;i++)if((progress.cinemaBits&(1<<i))!=0)entries.Add(CinemaNotes[i]);
+            if((progress.covenClues&1)!=0)entries.Add("Sabat / Wanda: paragon odleciał po niej.");
+            if((progress.covenClues&2)!=0)entries.Add("Sabat / Bronka: zawsze odlatuje ostatnia.");
+            if((progress.covenClues&4)!=0)entries.Add("Sabat / Lidka: paragon leciał przed Bronką.");
+            if(progress.covenVerdict!=0)entries.Add(CovenResult(progress));
             if(progress.cinemaShown)entries.Add("Kino pod blokiem • pierwszy tramwaj na Księżyc. Kontrolerzy wrócili autostopem.");
             if(progress.parkDrainFound)entries.Add("Sekret parku: czerwony balonik, oczy w studzience i szept 02:17. Kluska nie ufa kanalizacji.");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
