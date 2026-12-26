@@ -921,6 +921,14 @@ Check(!LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceB
 lateQuests=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}),new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,3)&&!LoboAdventureRules.AdvanceBell(lateQuests,3),"Mirek and Irena after reload, one completion");
 lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
+Check(LoboAdventureRules.InRanch(18.5f,-92)&&LoboAdventureRules.InRanch(47,-92)&&!LoboAdventureRules.InRanch(18.5f,-88)&&!LoboAdventureRules.InRanch(-34,-92)&&!LoboAdventureRules.InRanch(49,-92),"park gate and one-sided ranch save bounds");
+Check(!LoboAdventureRules.RanchEvidence(lateQuests,0,true),"meet Rafal before ranch quest");
+lateQuests.ranchMet=true;
+Check(!LoboAdventureRules.RanchEvidence(lateQuests,3,false)&&!LoboAdventureRules.DecideRanch(lateQuests,1),"no borrowed dog or early ranch verdict");
+foreach(int pen in new[]{2,1,0,3})Check(LoboAdventureRules.RanchEvidence(lateQuests,pen,true)&&!LoboAdventureRules.RanchEvidence(lateQuests,pen,true),"unique pen clue");
+var ranchJson=System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
+var otherRanch=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(ranchJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
+Check(!LoboAdventureRules.DecideRanch(lateQuests,0)&&LoboAdventureRules.DecideRanch(lateQuests,1)&&!LoboAdventureRules.DecideRanch(lateQuests,2)&&LoboAdventureRules.DecideRanch(otherRanch,2)&&LoboAdventureRules.JournalEntries(otherRanch).Any(x=>x.Contains("prezeską")),"distinct one-time verdicts after save");
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
 for(int reel=0;reel<4;reel++)

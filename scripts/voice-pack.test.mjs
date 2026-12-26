@@ -125,7 +125,7 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  assert.ok([...filmKeys].every(line=>filmCredit(line)?.generator==='AI Voice Generator'));
  assert.equal(groups[4][1].length,6);
  groups[4][1].forEach((line,i)=>assert.equal(filmCredit(line).voice,i%2===0?'clear':'normal'));
- assert.ok(Object.keys(index).length+Object.keys(pack).length >=296,'Preserve 291 recordings and add five distinct new Bombel keys (six takes)');
+ assert.ok(Object.keys(index).length+Object.keys(pack).length >=301,'Preserve 291 recordings and add five distinct Bombel and five Ranch keys');
 
 });
 
@@ -173,4 +173,16 @@ test('two pinned dialogue packs remain independently available when one request 
  const partial=fixture({loboAdventurePackedFiles:names,fetch:async url=>url.includes(names[0])?{ok:true,json:async()=>({[keys[0]]:real[keys[0]]})}:{ok:false}});
  await new Promise(r=>setImmediate(r));partial.window.loboSpeakPolish(keys[0],1,1,false,true);
  assert.equal(partial.played.length,1);assert.equal(partial.spoken.length,0);
+});
+
+// The new Ranch scene must not use a device voice or guessed timing.
+test('Rafał cinematic has five exact AI recordings and timing fits every line',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanch.cs',import.meta.url),'utf8');
+ const lines=Array.from(src.match(/RanchLines\s*=\s*\{([\s\S]*?)\};/)[1].matchAll(/"([^"\n]+)"/g),m=>m[1]);
+ const times=Array.from(src.match(/RanchFilmTimes\s*=\s*\{([\s\S]*?)\};/)[1].matchAll(/([\d.]+)f/g),m=>Number(m[1]));
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const pack=readPacked();
+ assert.equal(lines.length,5);assert.equal(times.length,6);
+ for(let i=0;i<lines.length;i++){const c=credits.clips.find(x=>x.line===lines[i]);assert.ok(c&&pack[lines[i]]);assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,i%2===0?'deep':'clear');assert.ok(times[i+1]-times[i]>=c.duration+.25);}
+ assert.match(src,/NightVoice\(RanchLines\[beat\],true\)/);
 });

@@ -109,6 +109,8 @@ namespace Lobo.UnityRuntime
         public bool tideInscription;
         public int tideValves,tideEnding;
         public int tramBellStage,streetReels;
+        public bool ranchMet;
+        public int ranchClues,ranchVerdict;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -349,6 +351,32 @@ namespace Lobo.UnityRuntime
             if(!p.tideInscription)return "Zaległy przypływ • Ikara 15. Trzy uderzenia w rury. Sprawdź spód kamienia do kapusty.";
             if(p.tideValves==3)return "Zaległy przypływ • Wróć do Marka i zdecyduj, co zrobić z głosem w rurach.";
             return "Zaległy przypływ • Zawory w piwnicy Ikara 15 ("+p.tideValves+"/3). "+TideClue;
+        }
+        public static bool InRanch(float x,float z)=>x>18f&&x<49f&&z> -104f&&z< -80f&&
+            (x>=18.9f||Math.Abs(z+92f)<2.05f);
+        public static string RanchGoal(LoboAdventureProgress p){
+            if(!p.ranchMet)return "Porozmawiaj z Rafałem przy bramie rancza.";
+            if(p.ranchVerdict!=0)return "Zebranie zakończone. Wróć przez zachodnią bramę do parku.";
+            if((p.ranchClues&1)==0)return "Sprawdź poidło kapibar przy pierwszej zagrodzie.";
+            if((p.ranchClues&2)==0)return "Obejrzyj ślady przy koniach naprzeciwko kapibar.";
+            if((p.ranchClues&4)==0)return "Zbadaj paśnik lam w głębi rancza.";
+            if((p.ranchClues&8)==0)return "Przyprowadź Kluskę do królików. Sprawdź tunel przy ogrodzeniu.";
+            return "Powiedz Rafałowi, kto wyniósł pieczątkę i co z nią zrobić.";
+        }
+        public static readonly string[] RanchFindings={
+            "Kapibary • Na mokrym brzegu jest odbitka pieczęci. W środku odciśnięty długi siekacz.",
+            "Konie • Błoto nietknięte. Pod dolną belką płotu ktoś przeciągnął czerwony sznurek.",
+            "Lamy • Na końcu sznurka wisi kępka szarego puchu. Lamy są kremowe i demonstracyjnie obrażone.",
+            "Króliki • Kluska wywęszyła pieczątkę w norze. Na drewnianej rączce ktoś wygryzł dwa uszy."
+        };
+        public static bool RanchEvidence(LoboAdventureProgress p,int pen,bool dog){
+            if(p==null||!p.ranchMet||p.finaleStarted||p.ranchVerdict!=0||pen<0||pen>3||
+                (pen==3&&!dog)||(p.ranchClues&(1<<pen))!=0)return false;
+            p.ranchClues|=1<<pen;return true;
+        }
+        public static bool DecideRanch(LoboAdventureProgress p,int choice){
+            if(p==null||p.finaleStarted||!p.ranchMet||p.ranchClues!=15||p.ranchVerdict!=0||choice<1||choice>2)return false;
+            p.ranchVerdict=choice;return true;
         }
         public static float AdventureSaveXLimit(float z,bool finale)
             => finale?6.5f:z < -37.4f?18f:8f;
@@ -738,7 +766,7 @@ namespace Lobo.UnityRuntime
         }
 
         private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
-            ("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
+            ("Ranczo • Pieczęć narodu",p=>p.ranchVerdict!=0),("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
             ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
             ("Tomasz",p=>p.tomaszQuestDone),("Bułka",p=>p.breadLeadStage==3),
             ("Grażyna",p=>p.grazynaDone),("Zdzisław",p=>p.zdzislawDone),
@@ -912,6 +940,10 @@ namespace Lobo.UnityRuntime
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
             if(progress.cellarRelic)entries.Add(TideEntry(progress));
+            if(progress.ranchMet){
+                entries.Add("Pieczęć narodu • Ranczo na wschód od parku. "+(progress.ranchVerdict==1?"Rafał odzyskał pieczęć. Piotr zostawił kopię kwitu u Michała.":progress.ranchVerdict==2?"Kapibara została prezeską. Piotr zostawił kopię kwitu u Michała.":RanchGoal(progress)));
+                for(int pen=0;pen<4;pen++)if((progress.ranchClues&(1<<pen))!=0)entries.Add(RanchFindings[pen]);
+            }
             if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");
             if(progress.parkMusicChoice!=0)entries.Add(progress.parkMusicChoice==1?"Parkowy duet Leona i Marka: pięć złotych za koncert, bis dla Kluski.":"Parkowy duet: Asia wytańczyła bis, Kluska została krytyczką muzyczną.");
             if(progress.parkScuffleState==2)entries.Add("Spór o siatkę z bułkami zakończony. Było więcej emocji niż chleba.");

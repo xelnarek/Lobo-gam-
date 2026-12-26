@@ -153,5 +153,32 @@
         }
       ]
     }
+  ],
+  "newRanch": [
+    {
+      "speaker": "Rafał",
+      "voice": "deep",
+      "line": "Asiu! Na mojej ziemi nikt mi nie będzie mówił, co mam robić."
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "Rafał, kapibara siedzi na twoim krześle."
+    },
+    {
+      "speaker": "Rafał",
+      "voice": "deep",
+      "line": "Bo jest przewodniczącą. Ja jestem naród."
+    },
+    {
+      "speaker": "Joanna",
+      "voice": "clear",
+      "line": "A Piotr? Mówił, że idzie tylko po zakupy."
+    },
+    {
+      "speaker": "Rafał",
+      "voice": "deep",
+      "line": "Poszedł za pieczątką. Bez niej nawet koń nie może przejść na emeryturę."
+    }
   ]
 }

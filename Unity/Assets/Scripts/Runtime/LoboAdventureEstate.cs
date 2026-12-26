@@ -431,6 +431,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryRanch(id))return true;
             if(TryCellar15(id))return true;
             if(TryLostMinutes(id))return true;
             if(TryPromenade(id)||TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;

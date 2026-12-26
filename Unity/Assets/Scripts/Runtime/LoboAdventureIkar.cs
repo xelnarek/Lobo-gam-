@@ -296,7 +296,7 @@ namespace Lobo.UnityRuntime
         }
 
         private static readonly string[] PromenadeIds={"estate-park-bombel","estate-park-shop","estate-park-neighbor","estate-park-michal"};
-        private static readonly string[] PromenadeNames={"Krzysiek / ostatni w kolejce","Jola / zmiana nocna","Marian / przewodnik","Rafał / złota rączka"};
+        private static readonly string[] PromenadeNames={"Krzysiek / ostatni w kolejce","Jola / zmiana nocna","Marian / przewodnik","Radek / złota rączka"};
         private static readonly string[] PromenadeModels={"Bombel","Sprzedawczyni","Sasiad","Michal"};
         private static readonly float[] PromenadeHeight={1.79f,1.69f,1.77f,1.81f};
         private static readonly Vector3[][] Promenades={

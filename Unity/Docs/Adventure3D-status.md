@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ranczo Rafała — Pieczęć narodu
+
+- Wschodnie wyjście z parku na końcu poprzecznej alejki. Cztery wybiegi, otwarta stajnia, po dwa zwierzęta każdego gatunku. Gospodarz uruchamia pomijalną scenę i zadanie nr 17.
+- Cztery poszlaki, udział Kluski przy norze, dwa rozstrzygnięcia i zapis w dzienniku. Osobne granice zapisu po wschodniej stronie parku.
+- 618 kontroli C#, 58 testów Node, struktura i import 5 GLB w Blenderze. Do sprawdzenia w grze kadry sceny, dojście psa do nor i wznowienie za bramą.
+
 ## Kamera i sekrety uliczne
 
 - Kamera liczy prześwit od Asi, natychmiast skraca dystans przed ścianą i łagodnie wraca. Ciągłe pole widzenia, węższy kadr rozmowy i układ na telefon.
@@ -420,3 +426,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Cofnięcie głosów systemowych z #107 (decyzja Piotra 21:14)
 - Usunięto w całości nowe profile mieszkańców, sloty głosów i zmianę wysokości/tempa lektora. Przywrócono dawną sygnaturę C#/WebGL i odtwarzacz z obsługą dwóch paczek nagrań. Nie zmieniono istniejących plików OGG i indeksów. Adventure nie odtwarza mowy systemowej w miejsce brakującej kwestii; tekst jest czytelny, nowe nagrania tylko AI Voice Generator. Inne tryby zachowują dawną funkcję głosu urządzenia.
 - Zachowano wszystkie pozostałe poprawki #107, w tym weryfikację wyboru, cofanie, kamerę, sekrety, progres i stroje.
+
+## Integracja PR #108 z pakietem filmów i kolizji
+- Zachowano Ranczo Rafała, cztery zagrody, osiem zwierząt, poszlaki z udziałem psa, dwa zakończenia i nowy przerywnik. Scalono jego ścieżkę czasu/obsługę filmu z nowymi scenami Bombla i świadków (bez zastępowania). Nowy film wymaga pięciu prawdziwych nagrań AI; jego tempo będzie wyliczone z długości klipów. Nie przywrócono profili głosów systemowych, również dla Rafała.
+- Potwierdzić budżet WebGL, przejście z parku do rancza, zapis/wznowienie, wszystkie cztery zagrody, Kluskę przy królikach i oba rozstrzygnięcia przed publikacją.

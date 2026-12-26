@@ -30,6 +30,7 @@ const filmSource=runtime('LoboAdventureFilmScenes'),shell=runtime('LoboAdventure
 function lines(src,name){const m=src.match(new RegExp('\\b'+name+'\\s*=\\s*\\{([\\s\\S]*?)\\};'));assert.ok(m,name);return [...m[1].matchAll(/"([^"\n]+)"/g)].map(x=>x[1]);}
 const witness=lines(filmSource,'WitnessReels');
 const cases={
+ ranch:{x:23.3,z:-92.35,yaw:0,target:'estate-ranch-rafal',film:'Ranch',lines:lines(runtime('LoboAdventureRanch'),'RanchLines')},
  collision:{x:5.6,z:-39.65,yaw:180},
  shop:{x:4.05,z:-27.45,target:'estate-shop',film:'Witness',mask:4,lines:witness.slice(0,3)},
  watch:{x:-3.9,z:-21.2,target:'estate-watch',film:'Witness',mask:8,lines:witness.slice(3,6)},
@@ -165,6 +166,7 @@ try{
  const saved=await page.evaluate(async()=>{const db=await new Promise((ok,no)=>{const r=indexedDB.open('/idbfs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});const keys=await new Promise((ok,no)=>{const r=db.transaction('FILE_DATA','readonly').objectStore('FILE_DATA').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});const key=keys.find(k=>String(k).endsWith('/PlayerPrefs'));const old=await new Promise((ok,no)=>{const r=db.transaction('FILE_DATA','readonly').objectStore('FILE_DATA').get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});db.close();const raw=new TextDecoder().decode(old.contents);const match=raw.match(/\{[^{}]*"playerZ"[^{}]*\}/);return match?JSON.parse(match[0]):raw.slice(0,800);});
  if(kind==='ending'){assert.equal(saved.estateClues,31);assert.equal(saved.finaleEnding,ending);assert.equal(saved.homeFinaleSeen,true);assert.equal(saved.metPiotr,true);}
  else if(kind==='memory'){assert.equal(saved.estateClues,31);assert.equal(saved.trackingList,false);assert.equal(saved.homeMemorySeen,true);}
+ else if(kind==='ranch'){assert.equal(saved.ranchMet,true);assert.equal(saved.ranchClues??0,0);}
  else if(spec.mask!==undefined){assert.equal(saved.estateClues,15);assert.equal(saved.neighborhoodClues,0);assert.equal(saved.garageUnlocked,false);assert.equal(saved.characterFilmMask??0,spec.mask);if(kind==='cinema')assert.equal(saved.cinemaShown,true);}
  assert.deepEqual(errors,[],'unhandled page errors');console.log('AFTER',saved);console.log('FILM PASSED',kind);
  }

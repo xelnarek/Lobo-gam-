@@ -5,6 +5,7 @@ import argparse
 p=argparse.ArgumentParser()
 p.add_argument('--credits',type=Path,required=True)
 p.add_argument('--film-source',type=Path,required=True)
+p.add_argument('--ranch-source',type=Path)
 a=p.parse_args()
 credits=json.loads(a.credits.read_text())
 cs=a.film_source.read_text()
@@ -48,3 +49,8 @@ for i,line in enumerate(garage[:-1]):assert ticks[i+1]-ticks[i]>=duration(line)+
 ticks[-1]=max(ticks[-1],math.ceil((ticks[-2]+duration(garage[-1])+.48)*20)/20)
 update('GarageFilmTimes',ticks)
 a.film_source.write_text(cs)
+
+if a.ranch_source:
+    cs=a.ranch_source.read_text()
+    update('RanchFilmTimes',fit(lines('RanchLines')))
+    a.ranch_source.write_text(cs)
