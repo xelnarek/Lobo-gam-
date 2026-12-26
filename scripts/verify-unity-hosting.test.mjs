@@ -289,7 +289,7 @@ test('measured sole-contact profiles cover human residents and all four dog paws
   assert.match(motion,/gap\*_footingHeight/);assert.match(motion,/_footingModel\.localPosition=p/);
   assert.match(shell,/AdventureModelMotion\.Attach\(_adventureJoanna, "AdventureCC0\/Joanna",1\.68f,true\)/);
   assert.match(shell,/AdventureModelMotion\.Attach\(_adventureKluska, "AdventureCC0\/Kluska",\.53f,true\)/);
-  assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true\)/);
+  assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true,civilianVariant\)/);
 });
 
 test('Adventure graphics allocate actual mip chains and restore desk rendering on exit',()=>{
@@ -367,4 +367,29 @@ test('film camera cuts to separately framed shots rather than stopping at an obs
  assert.match(blend,/if\(alpha<1f&&distance>\.12f\)/);
  assert.match(blend,/if\(obstructed\)\{\s*alpha=1f;\s*_filmCameraBlendStart=Time\.unscaledTime-duration;/);
  assert.doesNotMatch(blend,/safeDistance|path\.normalized\*safeDistance/);
+});
+
+test('civilian residents keep an imported rig and separate atlas without worker costumes or hero accessories',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const estate=runtime('LoboAdventureEstate.cs'),motion=runtime('AdventureModelMotion.cs');
+ const wardrobe=estate.slice(estate.indexOf('private static bool CivilianWardrobeId'),estate.indexOf('private static readonly Color[] EstateWardrobe'));
+ for(const id of ['estate-marek15','estate-courier','estate-park-mirek','estate-zdzislaw','estate-park-waldek'])assert.ok(wardrobe.includes(id));
+ assert.ok(!wardrobe.includes('estate-watch')&&!wardrobe.includes('estate-ikar-watch'));
+ assert.match(estate,/if\(civilianVariant\)asset="Piotr"/);
+ assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true,civilianVariant\)/);
+ assert.match(wardrobe,/source\.GetPixels32\(\)/);assert.match(wardrobe,/source\.width,source\.height,TextureFormat\.RGBA32,true,false/);
+ assert.match(wardrobe,/CreateAdventureTexture\(/);assert.match(wardrobe,/variant\.Apply\(true,true\)/);
+ assert.match(motion,/if\(face!=null&&!civilianVariant\)/);assert.match(motion,/if\(motion\._grip!=null&&!civilianVariant\)/);
+});
+
+test('film sets preserve authored surfaces and route hands, props and camera safely',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),home=runtime('LoboAdventureHome.cs'),motion=runtime('AdventureModelMotion.cs');
+ assert.match(shell,/FilmSafeEye\(look,ray,dist,actor\)/);assert.match(films,/FilmSafeEye\(look,ray,dist,_subject\)/);
+ assert.match(films,/Physics\.OverlapSphereNonAlloc\(eye,\.13f,_filmLensOverlap/);assert.match(films,/if\(overlap!=0\)continue/);
+ assert.match(home,/FilmLiftAndPlace\(carry,table,put,1\.27f\)/);assert.match(films,/FilmLiftAndPlace\(held,new Vector3\(\.79f,1\.08f,1\.46f\)/);
+ assert.match(home,/new Vector3\(-1\.9f,0,-1\.03f\)/);assert.match(home,/ApplyEstateMaterialDetail\(material,color,kind\)/);
+ assert.match(home,/FilmBevelMesh\(\)/);assert.match(home,/RecalculateTangents\(\)/);assert.match(home,/FilmCameraObstacle\(name,scale\)/);
+ assert.match(motion,/Mathf\.MoveTowards\(_reachWeight,_reachReleasing\?0f:1f/);assert.match(motion,/Quaternion\.Slerp\(upper,Quaternion\.FromToRotation/);
+ assert.match(shell,/if\(actorGap>1\.55f\)/);assert.match(shell,/NightVoice\(lines\[beat\],bombel\)/);
 });

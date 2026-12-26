@@ -83,7 +83,9 @@
       "line": "Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
       "voice": "normal",
       "file": "adventure-voice-651dcb4f5f5e.ogg",
-      "sha256": "651dcb4f5f5e6e175086e1fd301c37ccc1f181246ea9d2aa79365863007b7cf1"
+      "sha256": "651dcb4f5f5e6e175086e1fd301c37ccc1f181246ea9d2aa79365863007b7cf1",
+      "duration": 6.696009,
+      "generator": "AI Voice Generator"
     },
     {
       "speaker": "Halina",
@@ -286,7 +288,9 @@
       "line": "Pół litra czystej. Zero przecinek pięć. Michał ma zamek bez przecinka, więc zacznij od 05.",
       "voice": "normal",
       "file": "adventure-voice-e0d9b8b98797.ogg",
-      "sha256": "e0d9b8b9879709bd9f92d3701eca706a54d9568b3724dc2fd66a14745773ff25"
+      "sha256": "e0d9b8b9879709bd9f92d3701eca706a54d9568b3724dc2fd66a14745773ff25",
+      "duration": 6.336009,
+      "generator": "AI Voice Generator"
     },
     {
       "speaker": "Bombel / komisja ławkowa",
@@ -1021,7 +1025,9 @@
       "line": "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
       "voice": "clear",
       "file": "adventure-voice-3142a9bc2d4e.ogg",
-      "sha256": "3142a9bc2d4e0d6818fe07ed9f9525c2d3f33a2b4206a2b3ab01366dd999770d"
+      "sha256": "3142a9bc2d4e0d6818fe07ed9f9525c2d3f33a2b4206a2b3ab01366dd999770d",
+      "duration": 3.671973,
+      "generator": "AI Voice Generator"
     },
     {
       "speaker": "Janusz i Waldek",

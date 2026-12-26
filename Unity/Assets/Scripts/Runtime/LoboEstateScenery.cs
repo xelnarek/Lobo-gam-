@@ -666,7 +666,7 @@ namespace Lobo.UnityRuntime
                     if(!LoboAdventureRules.FinishTide(p,choice+1))return false;
                     RefreshPressureLine(true);_audio?.PlayStamp();
                     SetAdventureStatus(LoboAdventureRules.TideEntry(p));return true;
-                });
+                },recordedOnly:true);
         }
 
         // Soft tentacle silhouettes at the periphery, beneath all HUD controls.
@@ -816,7 +816,7 @@ namespace Lobo.UnityRuntime
                 OpenEstateDialogue("Domofon • mieszkanie poniżej zera","Tu Cthulhu. Ktoś z góry od tysiąca lat przesuwa krzesło. Czy mogę złożyć skargę?",
                     new[]{"Cisza nocna obowiązuje od dwudziestej drugiej.","Proszę przyjść w godzinach urzędowania."},choice=>{
                         SetAdventureStatus(choice==0?"Cthulhu: Na dnie oceanu noc trwa od początku świata.":"Cthulhu: Ostatni raz wyszedłem na ląd w kredzie. Jeszcze ten sam zarząd?");return true;
-                    });return true;
+                    },recordedOnly:true);return true;
             }
             if(id=="estate-stone15"){
                 if(p.cellarRelic){
@@ -840,7 +840,7 @@ namespace Lobo.UnityRuntime
                         choice==1?"Asia: To ma macki! Marek: I napis „R’lyeh”. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.":
                         "Marek: Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.");
                     return false;
-                });
+                },recordedOnly:true);
             return true;
         }
 

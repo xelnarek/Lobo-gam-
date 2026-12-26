@@ -357,3 +357,11 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
 
 - Rzeczywisty przegląd WebGL ujawnił zasłonięte pierwsze ujęcie garażu: blend próbował przesunąć kamerę z rozgrywki do odległej dekoracji i zatrzymywał ją na ścianie. Pierwsze ujęcie teraz od razu używa autorskiego kadru; przy przeszkodzie na trasie kolejnego ujęcia następuje cięcie zamiast blokady kamery. Płynne przejścia pozostają dla wolnej trasy. Wymaga ponownego obejrzenia rzeczywistych kadrów w WebGL.
+
+## Marek i cywilne stroje mieszkańców (26.12)
+- Dwa kompletne głosy Marka (AI Voice Generator, Deep) zastępują niepasującą mową urządzenia; 291 nagrań w archiwum. Pozostałe nienagrane kwestie piwnicy i domofonu pozostają jako czytelny tekst do odnowienia bezpłatnego limitu; żadnych nowych głosów Piper ani przeglądarkowych dla tych rozmów.
+- Wiesiek i Staszek pozostają w ubraniach roboczych. Marek, Zenek, Mirek, Zdzisław i Waldek korzystają z pełnej teksturowanej siatki cywilnej o 12,5 tys. trójkątów na istniejącym rigu, bez torby i portretu Piotra. Indywidualne kolory odzieży i siwe włosy, zachowane detale atlasu, mipmapy i animacje.
+
+## Ujęcia filmowe i Bombel (26.12)
+- W czasie bezpłatnego limitu Bombel używa wyłącznie trzech istniejących, kompletnych głosów AI Voice Generator (Bombel Normal, Joanna Clear, Bombel Normal), z dopasowanymi kwestami i czasami. Oryginalne trzy nagrania Piper pozostają w archiwum, nie są odtwarzane w tej scence; oryginalny dialog można przywrócić po wygenerowaniu docelowych AI nagrań.
+- Bezpieczny dobór alternatywnej pozycji kamery w scenach rozmów i spotkania Piotra, łagodna animacja dłoni przy chwytaniu i odkładaniu, unikanie rozległych gestów przy bliskiej postaci. W mieszkaniu torba i w garażu sok idą nad blatem po kontrolowanej trasie, Kluska zatrzymuje się przed miską. Scenografia: fazowane krawędzie na większych rekwizytach, jawnie dobrane materiały PBR z istniejącymi teksturami i normalnymi oraz kolizje kamery w izolowanym planie. Wymaga oglądu uruchomionych scen, nie oznacza pełnej fizyki wszystkich animacji.

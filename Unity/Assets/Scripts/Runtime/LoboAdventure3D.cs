@@ -1806,19 +1806,21 @@ namespace Lobo.UnityRuntime
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text=dog?"KLUSKA":beat==1?"JOANNA":shortFilm?WitnessNames[_witnessReel]:bombel?"BOMBEL":"PIOTR";
-                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat]);
+                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat],bombel);
+                float spokenSeconds=dog?4f:(shortTimes[beat+1]-shortTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
+                float actorGap=Vector3.ProjectOnPlane(_adventurePlayer.transform.position-_subject.position,Vector3.up).magnitude;
                 if(dog){
                     _kluskaMotion?.SpeakFor(4f);_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
                     _kluskaMotion?.FilmLookAt(_adventureJoanna.transform,.42f);
                     _joannaMotion?.FilmLookAt(_subject,.34f);
                 }
                 else if(beat==1){
-                    _joannaMotion?.SpeakFor(1.2f);_joannaMotion?.OneShot("wave",.8f);
+                    _joannaMotion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)_joannaMotion?.OneShot("wave",.8f);
                     if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:"estate-bombel",out var otherActor))
                         otherActor.motion?.FilmLookAt(_adventureJoanna.transform,.54f);
                 }
                 else if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:bombel?"estate-bombel":"office-piotr",out var witness)){
-                    witness.motion?.SpeakFor(4f);witness.motion?.OneShot(beat==0?"wave":"clapping",.85f);
+                    witness.motion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)witness.motion?.OneShot(beat==0?"wave":"clapping",.85f);
                     witness.motion?.FilmLookAt(_adventureJoanna.transform,.62f);
                     _joannaMotion?.FilmLookAt(witness.root.transform,.58f);
                     _kluskaMotion?.FilmLookAt(witness.root.transform,.36f);
@@ -1848,13 +1850,7 @@ namespace Lobo.UnityRuntime
             var ray=Quaternion.Euler(0,pan+(reverse?-34:32),0)*toward.normalized;
             ray=(ray+Vector3.up*(dream?.19f:.095f)).normalized;
             float dist=dream&&!reaction?1.35f+.10f*Mathf.Sin(t*.9f):wide?3.65f:reverse?1.54f:_spoken==2?1.29f:1.62f;
-            int count=Physics.SphereCastNonAlloc(look,.10f,ray,_adventureRayHits,dist,~0,QueryTriggerInteraction.Ignore);
-            for(int i=0;i<count;i++){
-                var h=_adventureRayHits[i];
-                if(h.collider.transform.IsChildOf(actor)||h.collider.transform.IsChildOf(_adventurePlayer.transform))continue;
-                dist=Mathf.Min(dist,Mathf.Max(.3f,h.distance-.04f));
-            }
-            var eye=look+ray*dist;
+            var eye=FilmSafeEye(look,ray,dist,actor);
             float wave=dream&&!reaction&&!_motionReduced?Mathf.Sin(t*1.2f):0;
             _office.fieldOfView=FilmLens(dream?46f:wide?54f:43f,wide?38f:29f)+wave*2f;
             _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye)*Quaternion.Euler(0,0,wave*1.5f));

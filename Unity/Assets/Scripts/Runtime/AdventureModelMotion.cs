@@ -123,7 +123,7 @@ namespace Lobo.UnityRuntime
         private readonly List<Material> _ownedMaterials = new List<Material>();
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
 
-        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false)
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
             motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
@@ -147,7 +147,7 @@ namespace Lobo.UnityRuntime
             if(motion._head!=null){
                 motion._headRest=motion._head.localRotation;
                 var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
-                if(face!=null)Instantiate(face,motion._head,false);
+                if(face!=null&&!civilianVariant)Instantiate(face,motion._head,false);
             }
             if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
@@ -166,7 +166,7 @@ namespace Lobo.UnityRuntime
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
                 motion.AddResidentAccessories(model, resource);
             }
-            if(motion._grip!=null)motion.AddShoppingBag();
+            if(motion._grip!=null&&!civilianVariant)motion.AddShoppingBag();
             return motion;
         }
 
@@ -642,20 +642,24 @@ namespace Lobo.UnityRuntime
         }
         // Only used on isolated film doubles. The animator continues to drive the torso.
         private Transform _reachUpper,_reachLower,_reachHand,_reachTarget;
+        private float _reachWeight;private bool _reachReleasing;
         private Vector3 _graspOffset;
         public void FilmGrip(Transform prop, Vector3 offset, bool mechanic)
         {
             if(_bagHandle!=null)_bagHandle.gameObject.SetActive(false);
-            _reachTarget=prop;_graspOffset=offset;
+            _reachTarget=prop;_graspOffset=offset;_reachReleasing=false;
             _reachUpper=FindBone(transform,mechanic?"UpperArm.R":"RightArm");
             _reachLower=FindBone(transform,mechanic?"LowerArm.R":"RightForeArm");
             _reachHand=FindBone(transform,mechanic?"MiddleHand.R":"RightHand");
         }
 
-        public void FilmRelease()=>_reachTarget=null;
+        public void FilmRelease()=>_reachReleasing=true;
         private void ReachForProp()
         {
-            if(_reachTarget==null||!_reachTarget.gameObject.activeInHierarchy||_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            if(_reachTarget==null||_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            if(!_reachTarget.gameObject.activeInHierarchy){_reachWeight=0f;return;}
+            _reachWeight=Mathf.MoveTowards(_reachWeight,_reachReleasing?0f:1f,Mathf.Min(.08f,Time.unscaledDeltaTime)*5f);
+            if(_reachReleasing&&_reachWeight<=.001f){_reachTarget=null;return;}
             var shoulder=_reachUpper.position;
             var delta=_reachTarget.TransformPoint(_graspOffset)-shoulder;
             float a=Vector3.Distance(shoulder,_reachLower.position),b=Vector3.Distance(_reachLower.position,_reachHand.position);
@@ -665,8 +669,10 @@ namespace Lobo.UnityRuntime
             float along=(d*d+a*a-b*b)/(2*d);
             var pole=Vector3.ProjectOnPlane(transform.right*.64f-Vector3.up,axis).normalized;
             var elbow=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
-            _reachUpper.rotation=Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*_reachUpper.rotation;
-            _reachLower.rotation=Quaternion.FromToRotation(_reachHand.position-_reachLower.position,axis*d-elbow)*_reachLower.rotation;
+            var upper=_reachUpper.rotation;
+            _reachUpper.rotation=Quaternion.Slerp(upper,Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*upper,_reachWeight);
+            var lower=_reachLower.rotation;var targetHand=shoulder+axis*d;
+            _reachLower.rotation=Quaternion.Slerp(lower,Quaternion.FromToRotation(_reachHand.position-_reachLower.position,targetHand-_reachLower.position)*lower,_reachWeight);
         }
 
         private void LateUpdate()

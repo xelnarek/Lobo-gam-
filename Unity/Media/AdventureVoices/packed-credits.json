@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-2567697eba39.json",
+  "pack": "adventure-voice-pack-bf7a903ba63a.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -948,6 +948,24 @@
       "model": "pl_PL-darkman-medium",
       "license": "CC0",
       "gainDb": -7.2
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "voice": "deep",
+      "line": "Asiu! Szukam nakrętki do słoika. Znalazłem kamień do kiszenia kapusty sprzed czterdziestu lat. A pod nim… chodź no tu.",
+      "sha256": "877e843a7a893ad1611470995d4ce53c007e8f51da74c11fda94e6bce139aa6e",
+      "duration": 7.68,
+      "generator": "AI Voice Generator",
+      "contextId": "2e17c5d3ccdc4a15adf73fe9fc39648d"
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "voice": "deep",
+      "line": "Marek: Czterdzieści lat temu dociskał kapustę. Teraz dociska rachunki. Tylko kapusta się poddała.",
+      "sha256": "97f5e01a4b66c1aaac8b8fb46f54a82421e30048521fa757a733a4c391effeea",
+      "duration": 6.048,
+      "generator": "AI Voice Generator",
+      "contextId": "9b371b6af5d1446ea079e416c26cda68"
     }
   ],
   "additionalGenerators": [

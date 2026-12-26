@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -32,15 +33,70 @@ namespace Lobo.UnityRuntime
         private static readonly float[] HomeFinaleVoiceDurations={5.5f,6.2f,7.5f,5.9f,5.6f};
         private bool HomeInterlude => _shot==Interlude.HomeMemory||_shot==Interlude.HomeFinale;
 
+        private readonly Dictionary<(Color,int),Material> _filmSetMaterials=new Dictionary<(Color,int),Material>();
+        private Mesh _filmBevelMesh;
+        private int FilmSurfaceKind(string name)
+        {
+            if(name.Contains("posadzka")||name.Contains("ściana")||name.Contains("Ściana / tynk")||name.Contains("sufit"))return 0;
+            if(name.Contains("Brama")||name.Contains("brama")||name.Contains("stalowa")||name.Contains("narzędzi"))return 1;
+            if(name.Contains("parkiet")||name.Contains("blat")||name.Contains("Blat")||name.Contains("Noga stołu")||name.Contains("Półka")||name.Contains("Drzwi / skrzydło")||name.Contains("drewniana"))return 2;
+            if(name.Contains("Firana")||name.Contains("Bieżnik")||name.Contains("Dywan")||name.Contains("Wycieraczka"))return 3;
+            if(name.Contains("Kafel"))return 4;
+            return -1;
+        }
+        private Material FilmSetMaterial(string name,Color color)
+        {
+            int kind=FilmSurfaceKind(name);if(kind<0)return EstateMaterial(color);
+            var key=(color,kind);if(_filmSetMaterials.TryGetValue(key,out var existing)&&existing!=null)return existing;
+            var shader=Shader.Find("Standard");if(shader==null)return EstateMaterial(color);
+            var material=new Material(shader){name="Film / PBR "+kind,color=color};
+            ApplyEstateMaterialDetail(material,color,kind);_filmSetMaterials[key]=material;
+            return material;
+        }
+        private Mesh FilmBevelMesh()
+        {
+            if(_filmBevelMesh!=null)return _filmBevelMesh;
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
+            float[] grid={-.5f,-.46f,.46f,.5f};
+            foreach(Vector3 face in new[]{Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back}){
+                Vector3 u=Mathf.Abs(face.y)>.9f?Vector3.right:Vector3.Cross(Vector3.up,face).normalized;
+                Vector3 v=Vector3.Cross(face,u).normalized;int start=vertices.Count;
+                for(int y=0;y<4;y++)for(int x=0;x<4;x++){
+                    Vector3 p=face*.5f+u*grid[x]+v*grid[y];
+                    Vector3 core=new Vector3(Mathf.Clamp(p.x,-.46f,.46f),Mathf.Clamp(p.y,-.46f,.46f),Mathf.Clamp(p.z,-.46f,.46f));
+                    Vector3 n=(p-core).normalized;vertices.Add(core+n*.04f);normals.Add(n);uv.Add(new Vector2(grid[x]+.5f,grid[y]+.5f));
+                }
+                for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+                    int a=start+y*4+x;triangles.Add(a);triangles.Add(a+1);triangles.Add(a+4);triangles.Add(a+1);triangles.Add(a+5);triangles.Add(a+4);
+                }
+            }
+            _filmBevelMesh=new Mesh{name="LOBO / fazowane rekwizyty filmowe"};_filmBevelMesh.SetVertices(vertices);
+            _filmBevelMesh.SetNormals(normals);_filmBevelMesh.SetUVs(0,uv);_filmBevelMesh.SetTriangles(triangles,0);_filmBevelMesh.RecalculateTangents();_filmBevelMesh.RecalculateBounds();return _filmBevelMesh;
+        }
+        private bool FilmCameraObstacle(string name,Vector3 scale)
+            =>name.Contains("Ściana /")||name.Contains("Warsztat / tylna ściana")||name.Contains("Warsztat / ściana boczna")||
+                name.Contains("Stół / blat")||name.Contains("Stół warsztatowy / blat")||name.Contains("Szafka / korpus")||
+                name.Contains("Skrzynka narzędziowa")||name.Contains("Warsztat / brama");
         private GameObject HomePart(string name,Vector3 position,Vector3 scale,Color color,PrimitiveType shape=PrimitiveType.Cube,Vector3? rotation=null,Transform parent=null)
         {
             var go=GameObject.CreatePrimitive(shape);go.name=name;
             go.transform.SetParent(parent!=null?parent:_homeStage.transform,false);
             go.transform.localPosition=position;go.transform.localScale=scale;
             if(rotation.HasValue)go.transform.localRotation=Quaternion.Euler(rotation.Value);
-            var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
-            go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color);
+            // Isolated-set obstacles protect cinematic camera transitions only.
+            var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=FilmCameraObstacle(name,scale);
+            var renderer=go.GetComponent<Renderer>();renderer.sharedMaterial=FilmSetMaterial(name,color);
+            if(shape==PrimitiveType.Cube&&Mathf.Min(scale.x,Mathf.Min(scale.y,scale.z))>=.05f&&
+                (name.Contains("blat")||name.Contains("Szafka / korpus")||name.Contains("Front szafki")||name.Contains("Skrzynka narzędziowa")||name.Contains("drewniana obudowa")||name.Contains("Torba / papier")))
+                go.GetComponent<MeshFilter>().sharedMesh=FilmBevelMesh();
             return go;
+        }
+        private GameObject FilmStageAsset(string resource,string name,Vector3 position,float height,float yaw=0)
+        {
+            var prefab=Resources.Load<GameObject>(resource);if(prefab==null||_homeStage==null)return null;
+            var prop=SpawnAdventureModel(prefab,_homeStage.transform,name,height);
+            prop.transform.localPosition=position;prop.transform.localRotation=Quaternion.Euler(0,yaw,0);
+            return prop;
         }
         private void HomeLamp(string name,Vector3 position,Color color,float intensity,float range)
         {
@@ -134,6 +190,8 @@ namespace Lobo.UnityRuntime
             HomePart("Miska / wnętrze",new Vector3(-1.9f,.117f,-.54f),new Vector3(.27f,.013f,.27f),dark,PrimitiveType.Cylinder);
             if(finale)HomePart("Nagroda Kluski",new Vector3(-1.9f,.147f,-.54f),new Vector3(.12f,.045f,.065f),new Color(.68f,.42f,.20f),PrimitiveType.Cube,new Vector3(0,24,0));
             HomePart("Dywan",new Vector3(0,.012f,-1.62f),new Vector3(2.65f,.022f,1.15f),sage);
+            FilmStageAsset("Art/Office/chair","Dom / krzesło z gotowej siatki",new Vector3(-2.72f,0,1.1f),.88f,35f);
+            FilmStageAsset("Art/Field/alarm_clock_01","Dom / budzik na szafce",new Vector3(1.67f,1.095f,2.01f),.17f,-15f);
             HomePart("Ramka / obraz",new Vector3(1.55f,1.91f,2.49f),new Vector3(.76f,.58f,.05f),wood);
             HomePart("Obraz / papier",new Vector3(1.55f,1.91f,2.455f),new Vector3(.66f,.49f,.018f),milk);
             HomeCaption("DOM / WROCŁAW",new Vector3(1.55f,1.91f,2.43f),.025f,dark);
@@ -179,7 +237,7 @@ namespace Lobo.UnityRuntime
                 _speaker.text=(finale?"DOM / 23:17":"WSPOMNIENIE / 19:15")+"  ·  "+(asia?"ASIA":"PIOTR");
                 string line=finale?HomeFinaleLine(_adventureProgress.finaleEnding,beat):HomeMemoryLines[beat];
                 _subtitle.text=AdventureCopy(line);NightVoice(line);
-                var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);actor?.OneShot("wave",.9f);
+                var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);if(!finale||asia||beat>=2)actor?.OneShot("wave",.9f);
                 Transform focus=beat==2?(finale&&_homeReport!=null?_homeReport:!finale&&_homePhone!=null?_homePhone:asia?_homePiotr:_homeAsia):(asia?_homePiotr:_homeAsia);
                 if(asia){_homeAsiaMotion?.FilmLookAt(focus,.62f);_homePiotrMotion?.FilmLookAt(_homeAsia,.42f);}
                 else{_homePiotrMotion?.FilmLookAt(focus,.62f);_homeAsiaMotion?.FilmLookAt(_homePiotr,.42f);}
@@ -196,13 +254,14 @@ namespace Lobo.UnityRuntime
                     Vector3 carry=_homePiotr.localPosition+new Vector3(-.36f,.72f,-.11f);
                     Vector3 table=new Vector3(.38f,1.06f,.20f);
                     float put=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.1f,4.7f,_filmTime));
-                    _homeBag.localPosition=Vector3.Lerp(carry,table,put);
+                    _homeBag.localPosition=FilmLiftAndPlace(carry,table,put,1.27f);
                     if(put>=.99f)_homePiotrMotion?.FilmRelease();
                 }
             }
             if((finale&&beat>=3)||(!finale&&beat>=2)){
-                var old=_homeDog.localPosition;var target=finale?new Vector3(-1.9f,0,-.52f):new Vector3(-.7f,0,-.90f);
+                var old=_homeDog.localPosition;var target=finale?new Vector3(-1.9f,0,-1.03f):new Vector3(-.7f,0,-.90f);
                 _homeDog.localPosition=Vector3.MoveTowards(old,target,Time.unscaledDeltaTime*.62f);
+                if(finale)_homeDog.localRotation=Quaternion.Slerp(_homeDog.localRotation,Quaternion.Euler(0,0,0),1-Mathf.Exp(-5*Time.unscaledDeltaTime));
                 _homeDogMotion?.MoveAt(Vector3.Distance(old,_homeDog.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),true);
             }
             if(!finale&&beat==2&&_homePhone!=null)_homePhone.GetChild(0).GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.82f,.48f,.25f));
@@ -247,6 +306,8 @@ namespace Lobo.UnityRuntime
         private void ClearHomeStage()
         {
             if(_homeStage!=null){_homeStage.SetActive(false);Destroy(_homeStage);}
+            foreach(var material in _filmSetMaterials.Values)if(material!=null)Destroy(material);_filmSetMaterials.Clear();
+            if(_filmBevelMesh!=null){Destroy(_filmBevelMesh);_filmBevelMesh=null;}
             _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=_homeBag=_homeReport=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
             _garageFilmMichal=_garageFilmPiotr=_garageFilmRadio=null;_garageMichalMotion=_garagePiotrMotion=null;_garageRadioLamp=null;
             _benchMotor=_sok=_carbonSlip=null;

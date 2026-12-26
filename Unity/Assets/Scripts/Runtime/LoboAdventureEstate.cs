@@ -63,8 +63,17 @@ namespace Lobo.UnityRuntime
 
         private void EstateActorAt(string asset,string id,string name,Vector3 pos,float scale,bool interactable=true)
         {
+            bool civilianVariant=asset=="Dozorca"&&CivilianWardrobeId(id);
+            if(civilianVariant)asset="Piotr";
             var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
             var go=SpawnAdventureModel(prefab,_adventureRoot.transform,name,scale);
+            if(civilianVariant){
+                // Subtle body-build differences without moving the rig, changing
+                // height, reducing triangles or introducing new collision proxies.
+                var model=go.transform.GetChild(0);var body=model.localScale;
+                float width=id=="estate-marek15"?1.06f:id=="estate-zdzislaw"?.94f:id=="estate-park-waldek"?1.10f:id=="estate-courier"?.97f:1f;
+                model.localScale=new Vector3(body.x*width,body.y,body.z*width);
+            }
             go.transform.localPosition=pos;
             go.transform.localRotation=Quaternion.Euler(0,180,0);
             if(interactable){
@@ -74,8 +83,54 @@ namespace Lobo.UnityRuntime
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
-            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true)};
+            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
             ApplyResidentWardrobe(go,id);
+            if(civilianVariant)ApplyCivilianWardrobe(go,id);
+        }
+
+        // Preserve the textured, rigged 12.5k-triangle civilian model. Only the two
+        // actual caretakers keep the construction-worker outfit. No bag/portrait from Piotr.
+        private static bool CivilianWardrobeId(string id)=>id=="estate-marek15"||id=="estate-courier"||
+            id=="estate-park-mirek"||id=="estate-zdzislaw"||id=="estate-park-waldek";
+
+        private void ApplyCivilianWardrobe(GameObject actor,string id)
+        {
+            var source=Resources.Load<Texture2D>("AdventureMaterials/Piotr-albedo");
+            if(source==null||!source.isReadable)return;
+            Color32 shirt,pants;bool greyHair=false;
+            switch(id){
+                case "estate-marek15":shirt=new Color32(93,142,91,255);pants=new Color32(153,116,76,255);greyHair=true;break;
+                case "estate-courier":shirt=new Color32(70,118,182,255);pants=new Color32(64,70,78,255);break;
+                case "estate-park-mirek":shirt=new Color32(70,153,154,255);pants=new Color32(90,105,143,255);break;
+                case "estate-zdzislaw":shirt=new Color32(143,80,124,255);pants=new Color32(135,135,125,255);greyHair=true;break;
+                default:shirt=new Color32(164,77,68,255);pants=new Color32(102,110,117,255);break;
+            }
+            // Source atlas colour clusters: grey cloth and blue denim. Keep skin
+            // and highlights unmodified, preserve seams and the original texels' luminance.
+            var pixels=source.GetPixels32();
+            for(int i=0;i<pixels.Length;i++){
+                Color32 p=pixels[i];int max=Mathf.Max(p.r,Mathf.Max(p.g,p.b)),min=Mathf.Min(p.r,Mathf.Min(p.g,p.b));
+                bool denim=p.b>p.r+5&&p.b>p.g+2&&max<160;
+                bool cloth=max-min<=25&&max>42&&max<185;
+                bool darkBrown=greyHair&&p.r>p.g+8&&p.g>p.b+5&&max<96;
+                if(!denim&&!cloth&&!darkBrown)continue;
+                Color32 tint=denim?pants:darkBrown?new Color32(159,153,145,255):shirt;
+                float brightness=(.299f*p.r+.587f*p.g+.114f*p.b)/92f;
+                pixels[i]=new Color32((byte)Mathf.Clamp(tint.r*brightness,0,255),(byte)Mathf.Clamp(tint.g*brightness,0,255),(byte)Mathf.Clamp(tint.b*brightness,0,255),p.a);
+            }
+            var variant=CreateAdventureTexture(new Texture2D(source.width,source.height,TextureFormat.RGBA32,true,false));
+            variant.name="LOBO / cywilny strój "+id;variant.filterMode=FilterMode.Trilinear;variant.anisoLevel=source.anisoLevel;
+            variant.wrapMode=source.wrapMode;variant.SetPixels32(pixels);variant.Apply(true,true);
+            foreach(var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++){
+                    var material=slots[i];if(material==null)continue;
+                    string property=material.HasProperty("baseColorTexture")&&material.GetTexture("baseColorTexture")==source?"baseColorTexture":
+                        material.HasProperty("_MainTex")&&material.GetTexture("_MainTex")==source?"_MainTex":null;
+                    if(property==null)continue;
+                    var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block,i);block.SetTexture(property,variant);renderer.SetPropertyBlock(block,i);
+                }
+            }
         }
 
         private static readonly Color[] EstateWardrobe={new Color(.43f,.29f,.19f),new Color(.36f,.42f,.29f),new Color(.29f,.43f,.51f),new Color(.49f,.31f,.34f),new Color(.44f,.45f,.40f),new Color(.23f,.27f,.43f)};
@@ -692,7 +747,7 @@ namespace Lobo.UnityRuntime
             Items();FitJournal();_audio?.PlayPaperFlip();
         }
 
-        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react)
+        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false)
         {
             CancelAmbientConversation();
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
@@ -718,7 +773,7 @@ namespace Lobo.UnityRuntime
             var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
-            NightVoice(line);
+            NightVoice(line,recordedOnly);
             var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
             reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
@@ -733,7 +788,7 @@ namespace Lobo.UnityRuntime
                     bool finished=react(choice);
                     string response=_lastAdventureLine;
                     if(!string.IsNullOrEmpty(response)){
-                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
                         content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
                     }
                     if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();

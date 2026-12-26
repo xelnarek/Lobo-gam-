@@ -40,7 +40,7 @@ namespace Lobo.UnityRuntime
         #endif
 
         private bool _nightPreparedPlayback;
-        private void NightVoice(string line="")
+        private void NightVoice(string line="",bool recordedOnly=false)
         {
             // Cancel both engines first: never overlap a recorded clip and device TTS.
             _nightPreparedPlayback=false;
@@ -54,7 +54,7 @@ namespace Lobo.UnityRuntime
             if(_tts!=null && _tts.TryPlayPreparedClip(resource,line,_narrationVolume,_settings.speechRate))
             { _nightPreparedPlayback=true;return; }
             #if UNITY_WEBGL && !UNITY_EDITOR
-            LoboDeviceVoice(line,_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
+            LoboDeviceVoice(line,_narrationVolume,_settings.speechRate,recordedOnly?2:_networkPolishVoice?1:0);
             #endif
         }
 

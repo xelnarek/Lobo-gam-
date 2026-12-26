@@ -101,6 +101,8 @@ test('original dialogue is preserved byte for byte while adding a second video',
 test('all new cinematic lines resolve to recorded speech with enough time before the next shot',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const indexedCredits=JSON.parse(readFileSync(new URL('credits.json',bundle),'utf8'));
+ const filmCredit=line=>credits.clips.find(x=>x.line===line)||indexedCredits.clips.find(x=>x.line===line);
  const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
  const shell=runtime('LoboAdventure3D'),films=runtime('LoboAdventureFilmScenes'),home=runtime('LoboAdventureHome');
@@ -109,14 +111,16 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  const ticks=(s,n)=>[...array(s,n).matchAll(/\d+(?:\.\d+)?f?/g)].map(m=>Number(m[0].replace('f','')));
  const homeLines=[...home.match(/private string HomeFinaleLine\([^]*?\n        private readonly float/)[0].matchAll(/"([^"\n]+)"/g)].map(m=>m[1]);
  const groups=[['reunion',lines(shell,'Reunion')],['home',homeLines],['garage',lines(films,'GarageFilmLines')],['witness',lines(films,'WitnessReels')],['bombel',lines(films,'BombelFilmLines')],['cinema',lines(films,'CinemaFilmLines')]];
- for(const [scene,dialogue] of groups)for(const line of dialogue){assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),scene+' missing voice: '+line);const c=credits.clips.find(x=>x.line===line);assert.ok(c&&c.duration>0,'Missing measured duration: '+line);assert.ok(['AI Voice Generator','Piper TTS'].includes(c.generator),'Missing audio origin: '+line);}
- const check=(dialogue,timing)=>{assert.equal(timing.length,dialogue.length+1);for(let i=0;i<dialogue.length;i++){const c=credits.clips.find(x=>x.line===dialogue[i]);assert.ok(timing[i+1]-timing[i]>=c.duration+.25,'Audio cut off: '+c.line)}};
+ for(const [scene,dialogue] of groups)for(const line of dialogue){assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),scene+' missing voice: '+line);const c=filmCredit(line);assert.ok(c&&c.duration>0,'Missing measured duration: '+line);assert.ok(['AI Voice Generator','Piper TTS'].includes(c.generator),'Missing audio origin: '+line);}
+ const check=(dialogue,timing)=>{assert.equal(timing.length,dialogue.length+1);for(let i=0;i<dialogue.length;i++){const c=filmCredit(dialogue[i]);assert.ok(timing[i+1]-timing[i]>=c.duration+.25,'Audio cut off: '+c.line)}};
  check(groups[0][1],ticks(shell,'ReunionFilmTimes'));check(groups[2][1],ticks(films,'GarageFilmTimes'));check(groups[4][1],ticks(films,'BombelFilmTimes'));check(groups[5][1],ticks(films,'CinemaFilmTimes'));
  const witnessTimes=[...array(films,'WitnessFilmTimes').matchAll(/new\[\]\{([^}]+)\}/g)].map(m=>[...m[1].matchAll(/\d+(?:\.\d+)?f?/g)].map(x=>Number(x[0].replace('f',''))));assert.equal(witnessTimes.length,3);for(let i=0;i<3;i++)check(groups[3][1].slice(3*i,3*i+3),witnessTimes[i]);
- const homeTimes=ticks(home,'HomeFinaleVoiceDurations');const max=(xs)=>Math.max(...xs.map(line=>credits.clips.find(x=>x.line===line).duration));const homeBeats=[[homeLines[0]],[homeLines[1]],homeLines.slice(2,5),[homeLines[5]],homeLines.slice(6)];for(let i=0;i<5;i++)assert.ok(homeTimes[i]+.85>=max(homeBeats[i])+.25,'Home beat can truncate speech');
- const filmKeys=new Set(groups.flatMap(g=>g[1]));const added=credits.clips.filter(c=>c.generator==='Piper TTS'&&filmKeys.has(c.line));assert.equal(added.length,16);assert.ok(added.every(c=>/^pl_PL-(gosia|darkman|mc_speech)-medium$/.test(c.model)&&c.license==='CC0'));
- assert.equal(credits.clips.filter(c=>c.generator==='AI Voice Generator'&&filmKeys.has(c.line)).length,22);
- assert.equal(Object.keys(index).length+Object.keys(pack).length,289);
+ const homeTimes=ticks(home,'HomeFinaleVoiceDurations');const max=(xs)=>Math.max(...xs.map(line=>filmCredit(line).duration));const homeBeats=[[homeLines[0]],[homeLines[1]],homeLines.slice(2,5),[homeLines[5]],homeLines.slice(6)];for(let i=0;i<5;i++)assert.ok(homeTimes[i]+.85>=max(homeBeats[i])+.25,'Home beat can truncate speech');
+ const filmKeys=new Set(groups.flatMap(g=>g[1]));const added=credits.clips.filter(c=>c.generator==='Piper TTS'&&filmKeys.has(c.line));assert.equal(added.length,13);assert.ok(added.every(c=>/^pl_PL-(gosia|darkman|mc_speech)-medium$/.test(c.model)&&c.license==='CC0'));
+ assert.equal([...credits.clips,...indexedCredits.clips].filter(c=>c.generator==='AI Voice Generator'&&filmKeys.has(c.line)).length,25);
+ assert.ok(groups[4][1].every(line=>filmCredit(line).generator==='AI Voice Generator'));
+ assert.equal(filmCredit(groups[4][1][0]).voice,'normal');assert.equal(filmCredit(groups[4][1][1]).voice,'clear');assert.equal(filmCredit(groups[4][1][2]).voice,'normal');
+ assert.equal(Object.keys(index).length+Object.keys(pack).length,291);
 });
 
 
@@ -128,4 +132,22 @@ test('key investigation responses and resident exchanges use local recordings',(
  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');const resources=rules.match(/public static string AdventureNarrationResource\([^]*?\n        };\n/)[0];for(const row of expected)assert.ok(!resources.includes('\"'+row.line+'\"=>'), 'Already has Unity Resources recording: '+row.line);
  for(const row of expected){const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+row.source,import.meta.url),'utf8');assert.ok(src.includes(row.line),'Stale runtime key: '+row.line);assert.ok(Object.hasOwn(pack,row.line),'Unrecorded: '+row.line);const c=credits.clips.find(x=>x.line===row.line);assert.equal(c?.generator,'Piper TTS');assert.equal(c?.speaker,row.speaker);assert.ok(c?.duration>0);}
  assert.equal(expected.length,21);
+});
+
+test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
+ const f=fixture();f.window.loboSpeakPolish('Witaj Asiu',1,1,false,true);assert.equal(f.played.length,1);
+ f.played[0].onerror();assert.equal(f.spoken.length,0);
+ f.window.loboSpeakPolish('Brakujący głos Marka',1,1,true,true);assert.equal(f.spoken.length,0);
+ const delayed=fixture({loboAdventurePackedFile:packedFiles[0],fetch:async()=>({ok:true,json:async()=>({})})});
+ delayed.window.loboSpeakPolish('Brak w paczce',1,1,true,true);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(delayed.spoken.length,0);
+});
+
+
+test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,2);
+ assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
+ assert.equal([...scenery.matchAll(/recordedOnly:true/g)].length,3);
 });
