@@ -35,6 +35,7 @@ namespace Lobo.UnityRuntime
         private Quaternion _filmCameraFromRotation,_filmCameraLastRotation;
         private float _filmCameraFromLens,_filmCameraLastLens,_filmCameraBlendStart;
         private int _filmCameraBeat=-2;
+        private readonly RaycastHit[] _filmCameraHits=new RaycastHit[12];
         private VisualElement _filmLetterboxTop,_filmLetterboxBottom,_filmColorGrade;
         private static readonly string[] GarageFilmLines={
             "Wymieniam silniczek. Pradziad tym odkurzał, jak jeszcze było co dziedziczyć.",
@@ -284,8 +285,24 @@ namespace Lobo.UnityRuntime
             }
             float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_filmCameraBlendStart)/duration));
-            _office.transform.SetPositionAndRotation(
-                Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha),
+            Vector3 blendedPosition=Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha);
+            Vector3 path=blendedPosition-_filmCameraFromPosition;
+            float distance=path.magnitude;
+            if(distance>.12f){
+                int hits=Physics.SphereCastNonAlloc(_filmCameraFromPosition,.12f,path.normalized,_filmCameraHits,
+                    distance,~0,QueryTriggerInteraction.Ignore);
+                float safeDistance=distance;
+                for(int i=0;i<hits;i++){
+                    var collider=_filmCameraHits[i].collider;
+                    if(collider==null)continue;
+                    if(_adventurePlayer!=null&&collider.transform.IsChildOf(_adventurePlayer.transform))continue;
+                    if(_subject!=null&&collider.transform.IsChildOf(_subject))continue;
+                    safeDistance=Mathf.Min(safeDistance,Mathf.Max(.24f,_filmCameraHits[i].distance-.08f));
+                }
+                if(hits>=_filmCameraHits.Length)safeDistance=Mathf.Min(safeDistance,.24f);
+                if(safeDistance<distance)blendedPosition=_filmCameraFromPosition+path.normalized*safeDistance;
+            }
+            _office.transform.SetPositionAndRotation(blendedPosition,
                 Quaternion.Slerp(_filmCameraFromRotation,targetRotation,alpha));
             _office.fieldOfView=Mathf.Lerp(_filmCameraFromLens,targetLens,alpha);
             _filmCameraLastPosition=_office.transform.position;
