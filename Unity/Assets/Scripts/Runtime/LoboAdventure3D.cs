@@ -1250,7 +1250,7 @@ namespace Lobo.UnityRuntime
                 _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
                 if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var speakingActor))
                     speakingActor.motion?.Locomotion("idle");
-                ResetAdventureTouch();return;
+                UpdateAccordionVisual();ResetAdventureTouch();return;
             }
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -1523,10 +1523,11 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private enum Interlude { None, Whistler, Reunion }
+        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale }
         private Interlude _shot;
         private VisualElement _film,_wash;
         private Label _speaker,_subtitle;
+        private Button _interludeSkip;
         private float _filmTime,_oldLens;
         private int _spoken;
         private Vector3 _oldEye;
@@ -1552,7 +1553,7 @@ namespace Lobo.UnityRuntime
             if(_socialBubble!=null)_socialBubble.SetActive(false);
             _socialReplyLine=null;_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
-            if(facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(!HomeInterlude&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
                 filmActor.caption.gameObject.SetActive(false);
             if(_office!=null){
@@ -1563,7 +1564,7 @@ namespace Lobo.UnityRuntime
             _film.style.left=_film.style.right=_film.style.top=_film.style.bottom=0;
             _root.Add(_film);
             _wash=new VisualElement{pickingMode=PickingMode.Ignore};_wash.style.flexGrow=1;_film.Add(_wash);
-            var skip=AdventureAction(_wash,"POMIŃ",EndInterlude);
+            var skip=_interludeSkip=AdventureAction(_wash,"POMIŃ",EndInterlude);
             skip.style.alignSelf=Align.FlexEnd;skip.style.marginTop=16;skip.style.marginRight=16;
             var band=new VisualElement();band.style.backgroundColor=new Color(.018f,.035f,.055f,.94f);
             band.style.paddingLeft=band.style.paddingRight=18;band.style.paddingTop=10;band.style.paddingBottom=19;
@@ -1577,6 +1578,7 @@ namespace Lobo.UnityRuntime
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
             _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime);
+            if(HomeInterlude){TickHomeScene();return;}
             bool dog=_shot==Interlude.Whistler;
             var lines=dog?Philosophy:Reunion;
             int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
@@ -1598,16 +1600,18 @@ namespace Lobo.UnityRuntime
 
         private void FrameInterlude(){
             if(_office==null||_subject==null)return;
+            if(HomeInterlude){FrameHomeScene();return;}
             bool dream=_shot==Interlude.Whistler,reverse=!dream&&_spoken==1;
+            bool wide=!dream&&(_filmTime<1.6f||_filmTime>9.6f);
             var actor=reverse?_adventureJoanna.transform:_subject;
-            var look=actor.position+Vector3.up*(dream?.34f:reverse?1.38f:1.55f);
+            var look=wide?Vector3.Lerp(_adventurePlayer.transform.position,_subject.position,.5f)+Vector3.up*1.07f:actor.position+Vector3.up*(dream?.34f:reverse?1.38f:1.55f);
             var toward=reverse?_subject.position-actor.position:_adventurePlayer.transform.position-actor.position;
             toward.y=0;if(toward.sqrMagnitude<.01f)toward=actor.forward;
             float t=_motionReduced?0:_filmTime;
             float pan=dream?22*Mathf.Sin(t*.46f):Mathf.Lerp(-22,25,t/12f);
             var ray=Quaternion.Euler(0,pan+(reverse?-34:32),0)*toward.normalized;
             ray=(ray+Vector3.up*(dream?.19f:.095f)).normalized;
-            float dist=dream?1.35f+.15f*Mathf.Sin(t*.9f):1.72f;
+            float dist=dream?1.35f+.15f*Mathf.Sin(t*.9f):wide?3.15f:1.72f;
             int count=Physics.SphereCastNonAlloc(look,.10f,ray,_adventureRayHits,dist,~0,QueryTriggerInteraction.Ignore);
             for(int i=0;i<count;i++){
                 var h=_adventureRayHits[i];
@@ -1616,14 +1620,14 @@ namespace Lobo.UnityRuntime
             }
             var eye=look+ray*dist;
             float wave=dream?Mathf.Sin(t*2.1f):0;
-            _office.fieldOfView=(dream?44f:40f)+wave*5f;
+            _office.fieldOfView=(dream?44f:wide?52f:40f)+wave*5f;
             _office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye)*Quaternion.Euler(0,0,wave*4));
         }
 
         private void EndInterlude(){
             if(_shot==Interlude.None)return;
-            bool dream=_shot==Interlude.Whistler;
-            _shot=Interlude.None;_film.RemoveFromHierarchy();_subject=null;
+            bool dream=_shot==Interlude.Whistler,home=HomeInterlude,epilogue=_shot==Interlude.HomeFinale;
+            _shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_interludeSkip=null;_subject=null;
             _adventureJoanna.transform.localRotation=Quaternion.identity;
             _socialNextAt=Time.unscaledTime+12;
             _adventureHeader.style.display=_adventureHud.style.display=DisplayStyle.Flex;
@@ -1632,6 +1636,7 @@ namespace Lobo.UnityRuntime
                 _office.fieldOfView=_oldLens;_office.transform.localPosition=_oldEye;_office.transform.localRotation=_oldView;
             }
             _kluskaMotion?.SpeakFor(0);
+            if(home){ClearHomeStage();SaveAdventureProgress();if(epilogue)ShowCampaignEnding();else SetAdventureStatus("Wspomnienie: telefon został w domu. Kluska już zna kierunek do stacji.");return;}
             if(dream){
                 _audio?.PlayStamp();_kluskaMotion?.OneShot("wag-tail",1.2f);
                 EnsureKluskaBark();
@@ -1970,6 +1975,8 @@ namespace Lobo.UnityRuntime
 
             ResetAdventureTouch();
             ClearAdventureSocialLife();
+            ClearParkComedy();
+            ClearHomeStage();
             ClearAdventureCombat();
             ResetAdventureTouch();
             ClearAdventureCombat();

@@ -18,14 +18,32 @@ namespace Lobo.UnityRuntime
         private AudioClip _kluskaBarkClip;
         private float _kluskaBarkNextAt;
 
-        private static readonly string[] JoannaQuips =
-        {
-            "Ehhh... znowu go wcięło.",
-            "Ja mu dam! Tylko go znajdę.",
-            "Kluska, nos w dół. Szukamy dalej.",
-            "Pewnie kasa samoobsługowa wzywa asystenta. Po raz siódmy.",
-            "Dwie godziny. Nawet obiad stygnie szybciej.",
-            "Kluska, jak ktoś powie „przecież to proste”, nie gryź."
+        private int _lastSocialExchange=-1,_lastJoannaQuip=-1;
+        private static readonly string[] JoannaQuips={
+            "Kluska, dziś jesteś szefem zmiany. Ja tylko noszę torbę.",
+            "Piotr po zakupy, a ja po niego. Promocja dwa w jednym.",
+            "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
+            "Niech mi ktoś jeszcze powie, że trzeba było zamówić dostawę.",
+            "Kluska, tylko nie ufaj człowiekowi, który mówi, że zna skrót.",
+            "Wrocław: jedyne miasto, gdzie wersja piesza też ma korki.",
+            "Nie patrz tak na mnie. Też bym już chciała siedzieć na kanapie.",
+            "Jak go znajdę, wpiszę mu zakupy do kalendarza na cały dzień.",
+            "Kluska, bez podjadania dowodów. To nie są degustacje.",
+            "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
+        };
+        private static readonly string[,] ResidentPairs={
+            {"estate-halina","estate-bombel","Bombel, masz minutkę?","Mam. Jak pani zdąży, zanim wygada się na piętnaście."},
+            {"estate-neighbor","estate-michal","Widziałem UFO nad garażem.","To suszarka na balkonie. Wiem, bo moja."},
+            {"estate-ikar-bombel","estate-ikar-halina","Pani, ja dziś tylko spaceruję.","A butelkę niesie pan dla kondycji czy dla towarzystwa?"},
+            {"estate-park-bombel","estate-park-shop","Poproszę bułkę, ale taką, po której nie trzeba wracać.","To proszę kupić dwie. Druga na drogę do pierwszej."},
+            {"estate-park-neighbor","estate-park-michal","W fontannie wody nie ma, ale zdjęcie wychodzi.","Wystarczy. W internecie każdy ma wodę."},
+            {"estate-park-ada","estate-park-neighbor","Chciałam spokojnie wrócić z pracy.","Pomyliła pani miasto z odpowiednim momentem."},
+            {"estate-park-mirek","estate-park-irena","Zrobiłem dziś prawie dziesięć tysięcy kroków.","A ile razy do lodówki? Tego zegarek nie liczy?"},
+            {"estate-park-leon","estate-park-marek","Gramy kolejny numer?","Tylko bez solówki na akordeonie. Pies się zagapił."},
+            {"estate-watch","estate-halina","Halo, szanowna pani, to nie kolejka, to ławka.","Wszędzie jest kolejka, jeśli usiądzie się na końcu."},
+            {"estate-mother","estate-courier","Czy pan nie wozi przypadkiem mojego zięcia?","Paczkę doręczę, człowieka to musiałbym zważyć."},
+            {"estate-ikar-shop","estate-ikar-michal","Panie Michale, nie ma drobnych.","To mam wziąć rozmienione śrubki?"},
+            {"estate-bombel","estate-neighbor","Zgadnij, ile razy dzisiaj powiedziałem: na chwilę.","Nie wiem. Ale nagrałem wszystkie."}
         };
 
         private void BuildDistributedEstateProps()
@@ -86,9 +104,15 @@ namespace Lobo.UnityRuntime
             _socialBubble.transform.localPosition=Vector3.up*height;
             _socialBubble.transform.localRotation=Quaternion.identity;
             _socialBubble.SetActive(true);
-            _socialBubbleText.text=line;
-            float width=Mathf.Clamp(1.15f+line.Length*.036f,1.8f,3.6f);
-            _socialBubble.transform.GetChild(0).localScale=new Vector3(width,.48f,.035f);
+            // Break at word boundaries; keep the exact unbroken transcript for the recorded voice.
+            var display=new System.Text.StringBuilder();int chars=0,rows=1,max=0;
+            foreach(var word in line.Split(' ')){
+                if(chars>0&&chars+word.Length+1>39){max=Mathf.Max(max,chars);display.Append('\n');chars=0;rows++;}
+                if(chars>0){display.Append(' ');chars++;}display.Append(word);chars+=word.Length;
+            }
+            max=Mathf.Max(max,chars);_socialBubbleText.text=display.ToString();
+            float width=Mathf.Clamp(.65f+max*.051f,1.7f,3.0f);
+            _socialBubble.transform.GetChild(0).localScale=new Vector3(width,.28f+rows*.18f,.035f);
             _socialBubbleSpeaker=speaker;
             _socialBubbleUntil=Time.unscaledTime+seconds;
             if(voice&&NarrationAllowed())NightVoice(line);
@@ -141,46 +165,28 @@ namespace Lobo.UnityRuntime
 
         private bool TryStartResidentConversation()
         {
-            string[,] pairs={
-                {"estate-halina","estate-bombel"},
-                {"estate-neighbor","estate-michal"},
-                {"estate-ikar-bombel","estate-ikar-halina"},
-                {"estate-park-bombel","estate-park-shop"},
-                {"estate-park-neighbor","estate-park-michal"}
-            };
-            string[] first={
-                "Mówię panu, że ławka była przesunięta o trzy centymetry.",
-                "Sąsiadzie, znowu pan filmuje krzak?",
-                "Komisja zebrała się bez protokołu. To skandal.",
-                "Pani, lis znowu chodzi po alei. Ma chyba abonament.",
-                "Ta fontanna działa tylko wtedy, kiedy nikt nie patrzy."
-            };
-            string[] second={
-                "Niemożliwe. Regulamin dopuszcza dwa i pół.",
-                "Nie krzak, tylko dowód rzeczowy. Widać liście.",
-                "Bez protokołu? To już nawet nie jest spotkanie.",
-                "To jego teren. Ja tu jestem tylko gościem.",
-                "To oszczędzanie wody w systemie miejskim."
-            };
-            int start=UnityEngine.Random.Range(0,pairs.GetLength(0));
-            for(int n=0;n<pairs.GetLength(0);n++)
+            int start=UnityEngine.Random.Range(0,ResidentPairs.GetLength(0));
+            for(int n=0;n<ResidentPairs.GetLength(0);n++)
             {
-                int i=(start+n)%pairs.GetLength(0);
-                if(!_estateActors.TryGetValue(pairs[i,0],out var a)||a.root==null||
-                   !_estateActors.TryGetValue(pairs[i,1],out var b)||b.root==null)continue;
+                int i=(start+n)%ResidentPairs.GetLength(0);
+                if(i==_lastSocialExchange&&n<ResidentPairs.GetLength(0)-1)continue;
+                if(!_estateActors.TryGetValue(ResidentPairs[i,0],out var a)||a.root==null||
+                   !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
                 float between=Vector3.Distance(a.root.transform.position,b.root.transform.position);
                 float near=Vector3.Distance((a.root.transform.position+b.root.transform.position)*.5f,_adventurePlayer.transform.position);
-                if(between<2.2f||between>17f||near>28f)continue;
+                if(between<1.0f||between>15f||near>19f)continue;
                 Vector3 lookA=b.root.transform.position-a.root.transform.position;lookA.y=0;
                 Vector3 lookB=-lookA;
                 if(lookA.sqrMagnitude>.01f)a.root.transform.rotation=Quaternion.LookRotation(lookA);
                 if(lookB.sqrMagnitude>.01f)b.root.transform.rotation=Quaternion.LookRotation(lookB);
                 a.motion?.OneShot("wave",.55f);
-                ShowAmbientLine(a.root.transform,first[i],2.65f,true);
+                _lastSocialExchange=i;
+                string first=ResidentPairs[i,2];float seconds=Mathf.Clamp(2.4f+first.Length*.035f,3.2f,6f);
+                ShowAmbientLine(a.root.transform,first,seconds,true);
                 _socialReplySpeaker=b.root.transform;
-                _socialReplyLine=second[i];
-                _socialReplyAt=Time.unscaledTime+2.1f;
-                _socialNextAt=Time.unscaledTime+28f+UnityEngine.Random.Range(0f,9f);
+                _socialReplyLine=ResidentPairs[i,3];
+                _socialReplyAt=Time.unscaledTime+seconds;
+                _socialNextAt=Time.unscaledTime+26f+UnityEngine.Random.Range(0f,12f);
                 return true;
             }
             return false;
@@ -199,10 +205,10 @@ namespace Lobo.UnityRuntime
                     if(toward.sqrMagnitude>.001f)_socialBubble.transform.rotation=Quaternion.LookRotation(toward,Vector3.up);
                 }
             }
-            if(_adventureRadioOpen||_adventureEnding)return;
+            if(_adventureRadioOpen||_adventureEnding||_parkFightActive)return;
             if(!string.IsNullOrEmpty(_socialReplyLine)&&now>=_socialReplyAt)
             {
-                ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,2.7f,true);
+                ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,Mathf.Clamp(2.4f+_socialReplyLine.Length*.035f,3.2f,6f),true);
                 _socialReplyLine=null;_socialReplySpeaker=null;
                 _socialNextAt=now+25f+UnityEngine.Random.Range(0f,10f);
             }
@@ -210,12 +216,14 @@ namespace Lobo.UnityRuntime
             {
                 if(UnityEngine.Random.value<.37f)
                 {
-                    ShowAmbientLine(_adventurePlayer.transform,JoannaQuips[UnityEngine.Random.Range(0,JoannaQuips.Length)],2.8f,true);
+                    int pick=UnityEngine.Random.Range(0,JoannaQuips.Length-1);if(pick>=_lastJoannaQuip&&_lastJoannaQuip>=0)pick++;
+                    _lastJoannaQuip=pick;ShowAmbientLine(_adventurePlayer.transform,JoannaQuips[pick],4.6f,true);
                     _socialNextAt=now+22f+UnityEngine.Random.Range(0f,16f);
                 }
                 else if(!TryStartResidentConversation())
                 {
-                    ShowAmbientLine(_adventurePlayer.transform,"No dobrze... sprawdzamy dalej.",2.2f,true);
+                    int pick=UnityEngine.Random.Range(0,JoannaQuips.Length-1);if(pick>=_lastJoannaQuip&&_lastJoannaQuip>=0)pick++;
+                    _lastJoannaQuip=pick;ShowAmbientLine(_adventurePlayer.transform,JoannaQuips[pick],4.6f,true);
                     _socialNextAt=now+22f;
                 }
             }
@@ -232,6 +240,12 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private void CancelAmbientConversation(){
+            _socialReplyLine=null;_socialReplySpeaker=null;_socialReplyAt=0;
+            if(_socialBubble!=null)_socialBubble.SetActive(false);
+            _socialNextAt=Time.unscaledTime+15f;
+        }
+
         private void ClearAdventureSocialLife()
         {
             if(_socialBubble!=null)Destroy(_socialBubble);
@@ -240,7 +254,7 @@ namespace Lobo.UnityRuntime
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;
             _socialReplyLine=null;_socialReplySpeaker=null;
-            _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;
+            _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=_lastJoannaQuip=-1;
         }
     }
 }

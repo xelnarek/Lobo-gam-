@@ -868,6 +868,391 @@
       "voice": "deep",
       "file": "adventure-voice-f1057539c9fb.ogg",
       "sha256": "f1057539c9fb3316945179a3830f5ce2d7d68330876c46c15c75a4305555b0a3"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Zaraz wracam. Mam listę, portfel i plan. Czego więcej potrzeba?",
+      "voice": "deep",
+      "file": "adventure-voice-08be1b0f4715.ogg",
+      "sha256": "08be1b0f471580f49f3c251bcda4a751fcd6f36ddbbaf0b0a493a3d39481ce58"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Piotr, po chleb. Nie po przygodę życia.",
+      "voice": "clear",
+      "file": "adventure-voice-789091906c75.ogg",
+      "sha256": "789091906c75661657a1f12d3128f822b027d77d9103e386483ec14f2c02169b"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Dwie godziny. Następnym razem zamawiam ci eskortę do piekarni.",
+      "voice": "clear",
+      "file": "adventure-voice-52c7d8aecdb1.ogg",
+      "sha256": "52c7d8aecdb1eb39eb4dfc31edbc75896bbe538e1af545c5db59e4370196d9f2"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, widziałaś? Plan miał wszystko oprócz planu B.",
+      "voice": "clear",
+      "file": "adventure-voice-cc918ad5d2b7.ogg",
+      "sha256": "cc918ad5d2b727a1e1b8f6add7628d9c498ce2a1cbfe5b2a927b30a712c17246"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Telefon. Zostawiłeś go przy czajniku, geniuszu.",
+      "voice": "clear",
+      "file": "adventure-voice-42a0aac30717.ogg",
+      "sha256": "42a0aac30717a0e571013272d4aa06d9a6d98cd11e32388daa99ff2c01493e65"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Jestem! Bułki całe, ale paragon przeżył przygodę większą ode mnie.",
+      "voice": "deep",
+      "file": "adventure-voice-8a79c07e7a38.ogg",
+      "sha256": "8a79c07e7a38fc720ff26431ef8485783e4d00c2fad0bf1d5e0269e989f8496a"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Marek: Szkoda. Mamy wolny termin, nawet na rocznicę zaginięcia.",
+      "voice": "normal",
+      "file": "adventure-voice-f64d077b8a52.ogg",
+      "sha256": "f64d077b8a52fb0331d1cee3cd5996dec1683752e6c72e4428bdb1ba7ccb9372"
+    },
+    {
+      "speaker": "Janusz i Waldek",
+      "line": "Dobra, po sprawie. Podzieliliśmy bułki. Został tylko spór o mak.",
+      "voice": "deep",
+      "file": "adventure-voice-33be45d51f8d.ogg",
+      "sha256": "33be45d51f8d901e4473431aefe05531f192761f7794859a3fb7a8badfb64569"
+    },
+    {
+      "speaker": "Piotr",
+      "line": "Kluska dostaje premię. W końcu ma lepszą nawigację niż ja.",
+      "voice": "deep",
+      "file": "adventure-voice-fb4e2b994beb.ogg",
+      "sha256": "fb4e2b994beb8c3a6096bd0fe394b6d030210f128c9e4c41f8a931bbc78ceca7"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Piotr, odłóż torbę. Kluska już przeprowadza kontrolę jakości.",
+      "voice": "clear",
+      "file": "adventure-voice-0382f377889a.ogg",
+      "sha256": "0382f377889ab6b1a3607412f9f9884f879e863f78c44b118938ea007090b5ca"
+    },
+    {
+      "speaker": "Janusz i Waldek",
+      "line": "To moja siatka! Nie, moja! Obaj zapomnieli, że kupili ten sam kolor.",
+      "voice": "deep",
+      "file": "adventure-voice-4963130a463d.ogg",
+      "sha256": "4963130a463d3a417cb113aba20e78a5b160f36e43632e0aec0b5542a1b862a2"
+    },
+    {
+      "speaker": "Leon i Marek",
+      "line": "Dobry wieczór, piękna pani! Pięć złotych za koncert. Dla psa pierwszy refren gratis.",
+      "voice": "normal",
+      "file": "adventure-voice-ad23b9f8bd31.ogg",
+      "sha256": "ad23b9f8bd31690c36b32013f95893c9d2d6afdd8cb3a982602e0eb68fd6b53a"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Waldek: Racja. Nie chcemy dogrywki.",
+      "voice": "normal",
+      "file": "adventure-voice-8fd2bac29506.ogg",
+      "sha256": "8fd2bac29506cb6c4c25d02a8e4158a77dce5e31a58784b0b56d7c4b129d2e57"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Leon: Piątka przyjęta. Kluska zamówiła bis spojrzeniem.",
+      "voice": "normal",
+      "file": "adventure-voice-9debfb8027c3.ogg",
+      "sha256": "9debfb8027c3cc7368db7ac388eeb76cbeab96dcc0d84c48df0990516f35bce9"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Waldek: Dobra, pół na pół. Pies patrzy tak, że głupio się dalej kłócić.",
+      "voice": "normal",
+      "file": "adventure-voice-b1087e9b5418.ogg",
+      "sha256": "b1087e9b5418f89eccf7fc609a3fbfdd6eb99c7e656bf4a9dd9a8540866b00bf"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Leon: Bis już opłacony. Nie prowadzimy abonamentu!",
+      "voice": "normal",
+      "file": "adventure-voice-52f793fc4e2c.ogg",
+      "sha256": "52f793fc4e2c6623baaaa413bcdf7483045a1f32ed2a377006e3dcf1cc43e5c6"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Janusz: Rzeczywiście. Mój paragon ma pierogi. Przepraszam, Waldek.",
+      "voice": "normal",
+      "file": "adventure-voice-33e57f1bfa1a.ogg",
+      "sha256": "33e57f1bfa1a1e6adda91b493eaeeed17c09f21cc9cda2a25f3047a79ef13cfd"
+    },
+    {
+      "speaker": "Park comedy",
+      "line": "Marek: Pani ma rytm. Pies ma najlepszą publiczność. To zaczynamy!",
+      "voice": "normal",
+      "file": "adventure-voice-8853b2422444.ogg",
+      "sha256": "8853b2422444eac10b4c42e90b330fe55820d0143a9404b7660791ab900907e5"
+    },
+    {
+      "speaker": "Janusz i Waldek",
+      "line": "A mój paragon? To nie jest twój paragon!",
+      "voice": "deep",
+      "file": "adventure-voice-16606b370aa9.ogg",
+      "sha256": "16606b370aa912d8ccad98b092f8f649b031c62bdafec3ad1b76258047fefd16"
+    },
+    {
+      "speaker": "Janusz i Waldek",
+      "line": "Moja siatka! Uważaj na te bułki!",
+      "voice": "deep",
+      "file": "adventure-voice-0065eb119877.ogg",
+      "sha256": "0065eb119877c603b6ec2e91a6bb21516525844dc34aa958e84b693c8294815d"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, tylko nie ufaj człowiekowi, który mówi, że zna skrót.",
+      "voice": "clear",
+      "file": "adventure-voice-1e390a373335.ogg",
+      "sha256": "1e390a3733359c8796e3b7341765840ceca37dc669f477e9658fa97a1ffb513d"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
+      "voice": "clear",
+      "file": "adventure-voice-3142a9bc2d4e.ogg",
+      "sha256": "3142a9bc2d4e0d6818fe07ed9f9525c2d3f33a2b4206a2b3ab01366dd999770d"
+    },
+    {
+      "speaker": "Janusz i Waldek",
+      "line": "Dobra, potrzebny nam sędzia. Pani Asiu?",
+      "voice": "deep",
+      "file": "adventure-voice-31231cb98a76.ogg",
+      "sha256": "31231cb98a76d027d61a083756e5abff1f132454cc81703dec6c324de18babc3"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, dziś jesteś szefem zmiany. Ja tylko noszę torbę.",
+      "voice": "clear",
+      "file": "adventure-voice-adfd6c758f4d.ogg",
+      "sha256": "adfd6c758f4d625c67d4fda0b5d1d350a9482e386d97dd136c415f8f42d2922b"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Piotr po zakupy, a ja po niego. Promocja dwa w jednym.",
+      "voice": "clear",
+      "file": "adventure-voice-0c34301aacdb.ogg",
+      "sha256": "0c34301aacdb5f1328ccea042603189dd07f72c56218468e087e762985d4f828"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Niech mi ktoś jeszcze powie, że trzeba było zamówić dostawę.",
+      "voice": "clear",
+      "file": "adventure-voice-0cf7e0c66682.ogg",
+      "sha256": "0cf7e0c666824976671977ac84a84df36a34c97057a6741a4044c4d7ffeed22f"
+    },
+    {
+      "speaker": "estate-halina",
+      "line": "Bombel, masz minutkę?",
+      "voice": "delicate",
+      "file": "adventure-voice-77b90f83dad5.ogg",
+      "sha256": "77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Nie patrz tak na mnie. Też bym już chciała siedzieć na kanapie.",
+      "voice": "clear",
+      "file": "adventure-voice-4593c2d6f67e.ogg",
+      "sha256": "4593c2d6f67eee5bbc4f012308f096cac6647f032c826878c89c11ffacfc4fbe"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Wrocław: jedyne miasto, gdzie wersja piesza też ma korki.",
+      "voice": "clear",
+      "file": "adventure-voice-b49b163b91c5.ogg",
+      "sha256": "b49b163b91c54e1a5be7d6fe09a27a00980d1c43831797fa214ff08834b38415"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd.",
+      "voice": "clear",
+      "file": "adventure-voice-ddbcee583a8f.ogg",
+      "sha256": "ddbcee583a8f9462b978d734d0057c9b3fa9e61dffefb2066a5cccab7c00a42c"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Jak go znajdę, wpiszę mu zakupy do kalendarza na cały dzień.",
+      "voice": "clear",
+      "file": "adventure-voice-e5019b88734a.ogg",
+      "sha256": "e5019b88734ab2d2519e74fbea097b334689196b4406dd769fd601277ba2b47a"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, bez podjadania dowodów. To nie są degustacje.",
+      "voice": "clear",
+      "file": "adventure-voice-caa772a550df.ogg",
+      "sha256": "caa772a550df6c7213e0d52dbe040b3459bc1121e9abdeb3b88eb89244a8fc06"
+    },
+    {
+      "speaker": "estate-neighbor",
+      "line": "Widziałem UFO nad garażem.",
+      "voice": "crisp",
+      "file": "adventure-voice-8b93a3eaf2c0.ogg",
+      "sha256": "8b93a3eaf2c0abf6ef0f22cb8dc83afa1d54d89ddee52e9415a97c36b0a27249"
+    },
+    {
+      "speaker": "estate-michal",
+      "line": "To suszarka na balkonie. Wiem, bo moja.",
+      "voice": "deep",
+      "file": "adventure-voice-e70a75206a03.ogg",
+      "sha256": "e70a75206a03d3281c441b88933e8062cc80b7ec87c1a4fd0fd373a0b0c27398"
+    },
+    {
+      "speaker": "estate-park-bombel",
+      "line": "Poproszę bułkę, ale taką, po której nie trzeba wracać.",
+      "voice": "normal",
+      "file": "adventure-voice-40b0f0febf38.ogg",
+      "sha256": "40b0f0febf38092239a540d7d39dfb65bbc23cdfb21cdb4389ab2a0a4da20fed"
+    },
+    {
+      "speaker": "estate-ikar-bombel",
+      "line": "Pani, ja dziś tylko spaceruję.",
+      "voice": "normal",
+      "file": "adventure-voice-28f2059ef4b0.ogg",
+      "sha256": "28f2059ef4b0d4f5b977bd46c960f3fb3ef8b13d4f64f99972ba47a55773620e"
+    },
+    {
+      "speaker": "estate-bombel",
+      "line": "Mam. Jak pani zdąży, zanim wygada się na piętnaście.",
+      "voice": "normal",
+      "file": "adventure-voice-0d008e59504d.ogg",
+      "sha256": "0d008e59504d60ec27d81ad87f0c85396f286b5bd3892fb46650d5335abd53a6"
+    },
+    {
+      "speaker": "estate-ikar-halina",
+      "line": "A butelkę niesie pan dla kondycji czy dla towarzystwa?",
+      "voice": "delicate",
+      "file": "adventure-voice-5da6603e18b0.ogg",
+      "sha256": "5da6603e18b01d10060c1bcd6f330bbd92965a84b85abe845ef42c8c47195a83"
+    },
+    {
+      "speaker": "estate-park-ada",
+      "line": "Chciałam spokojnie wrócić z pracy.",
+      "voice": "clear",
+      "file": "adventure-voice-2043044a97d6.ogg",
+      "sha256": "2043044a97d6ce17ef860e9abb3f7443d4d7e7037993db76bd9fc255f5e41f73"
+    },
+    {
+      "speaker": "estate-park-michal",
+      "line": "Wystarczy. W internecie każdy ma wodę.",
+      "voice": "deep",
+      "file": "adventure-voice-9942af1f0c5f.ogg",
+      "sha256": "9942af1f0c5fa4b587437fb970beb89df8dc0d7590e8813486fcaa1f6a75fa32"
+    },
+    {
+      "speaker": "estate-park-mirek",
+      "line": "Zrobiłem dziś prawie dziesięć tysięcy kroków.",
+      "voice": "deep",
+      "file": "adventure-voice-290f9ff47601.ogg",
+      "sha256": "290f9ff476015a9f34c2f336fa554f27e415687634bda7453e60b55f52527a1b"
+    },
+    {
+      "speaker": "estate-park-neighbor",
+      "line": "W fontannie wody nie ma, ale zdjęcie wychodzi.",
+      "voice": "crisp",
+      "file": "adventure-voice-8c62d74dfd36.ogg",
+      "sha256": "8c62d74dfd36a362a973f8d2cb3f35a57afe5759e05e8c520efccbf453c6086c"
+    },
+    {
+      "speaker": "estate-park-neighbor",
+      "line": "Pomyliła pani miasto z odpowiednim momentem.",
+      "voice": "crisp",
+      "file": "adventure-voice-5150a77ef3f1.ogg",
+      "sha256": "5150a77ef3f14e04d9f7ab2a15fd73a571045de0022810bee57e239fe6c3e22a"
+    },
+    {
+      "speaker": "estate-park-shop",
+      "line": "To proszę kupić dwie. Druga na drogę do pierwszej.",
+      "voice": "clear",
+      "file": "adventure-voice-ef84a71cfbfc.ogg",
+      "sha256": "ef84a71cfbfcb488c952354f6200a5b2b3faee8dd88b8238c871d088c3430c72"
+    },
+    {
+      "speaker": "estate-mother",
+      "line": "Czy pan nie wozi przypadkiem mojego zięcia?",
+      "voice": "delicate",
+      "file": "adventure-voice-15c11c67a8c7.ogg",
+      "sha256": "15c11c67a8c74c37d7b0271e3be9f91a7f8da0ca2c96401457221739ac8d381b"
+    },
+    {
+      "speaker": "estate-park-irena",
+      "line": "A ile razy do lodówki? Tego zegarek nie liczy?",
+      "voice": "delicate",
+      "file": "adventure-voice-e04f782053fc.ogg",
+      "sha256": "e04f782053fc4c69c09248c6b6f781cdc9e19e3c102090d2ab6300b8efc78fee"
+    },
+    {
+      "speaker": "estate-park-leon",
+      "line": "Gramy kolejny numer?",
+      "voice": "normal",
+      "file": "adventure-voice-b75bc8d574a2.ogg",
+      "sha256": "b75bc8d574a29f5049c2a1823c85657c9ef35a92d556ff1cbdfb1525046cc2f8"
+    },
+    {
+      "speaker": "estate-watch",
+      "line": "Halo, szanowna pani, to nie kolejka, to ławka.",
+      "voice": "deep",
+      "file": "adventure-voice-8e99ab0df086.ogg",
+      "sha256": "8e99ab0df0868adf5c49c140fecb6a5c09a1dbf9493c8c47292fd5392b1af5a8"
+    },
+    {
+      "speaker": "estate-park-marek",
+      "line": "Tylko bez solówki na akordeonie. Pies się zagapił.",
+      "voice": "normal",
+      "file": "adventure-voice-c08a1e1452a1.ogg",
+      "sha256": "c08a1e1452a13d0d0cef29e4061e66079fb36aab4f194f1365c77658864ec36c"
+    },
+    {
+      "speaker": "estate-halina",
+      "line": "Wszędzie jest kolejka, jeśli usiądzie się na końcu.",
+      "voice": "delicate",
+      "file": "adventure-voice-8b5845daf5f5.ogg",
+      "sha256": "8b5845daf5f5368217fb26d28ad9e769ee7e6588f579f4b0576ef7724d4acbe4"
+    },
+    {
+      "speaker": "estate-ikar-michal",
+      "line": "To mam wziąć rozmienione śrubki?",
+      "voice": "deep",
+      "file": "adventure-voice-cab084339a22.ogg",
+      "sha256": "cab084339a22bdb0596c385ac7913f1878822a18cf54557548c750a3b281b838"
+    },
+    {
+      "speaker": "estate-courier",
+      "line": "Paczkę doręczę, człowieka to musiałbym zważyć.",
+      "voice": "deep",
+      "file": "adventure-voice-a30d66257318.ogg",
+      "sha256": "a30d662573188eb3afa142740b55365b06ab2f44f55b18950b5ea1d5c06b1fa4"
+    },
+    {
+      "speaker": "estate-neighbor",
+      "line": "Nie wiem. Ale nagrałem wszystkie.",
+      "voice": "crisp",
+      "file": "adventure-voice-241623e3ef4a.ogg",
+      "sha256": "241623e3ef4aa01675743d00ef300b619a1bd86f05328c9607313e21ddd2f4a5"
+    },
+    {
+      "speaker": "estate-ikar-shop",
+      "line": "Panie Michale, nie ma drobnych.",
+      "voice": "clear",
+      "file": "adventure-voice-3cc85b0bdb92.ogg",
+      "sha256": "3cc85b0bdb9227a5504295014053888965c120667591a58f28dc67e506d7ede6"
+    },
+    {
+      "speaker": "estate-bombel",
+      "line": "Zgadnij, ile razy dzisiaj powiedziałem: na chwilę.",
+      "voice": "normal",
+      "file": "adventure-voice-271242a07114.ogg",
+      "sha256": "271242a0711470e136762bb3461566a195d7ab70103c2135fa9beb2142d54b52"
     }
   ],
   "pending": [

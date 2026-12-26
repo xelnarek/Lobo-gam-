@@ -231,6 +231,18 @@ Check(parkReload.parkGoblinRevealed&&parkReload.parkKrasnalFound&&parkReload.par
 Check(LoboAdventureRules.EstateWorldMinZ < -110f&&LoboAdventureRules.AdventureSaveXLimit(-90,false)==18f,
     "player save bounds cover the continuous new park district");
 
+var comedy=new LoboAdventureProgress();
+LoboAdventureRules.InitializeEstate(comedy,false);
+Check(!LoboAdventureRules.TryMarkHomeScene(comedy,false)&&!LoboAdventureRules.TryMarkHomeScene(comedy,true),"home cinematics cannot unlock before the clues and finale");
+comedy.estateClues=31;
+Check(LoboAdventureRules.TryMarkHomeScene(comedy,false)&&!LoboAdventureRules.TryMarkHomeScene(comedy,false),"home memory plays once after scarf");
+Check(!LoboAdventureRules.TryMarkHomeScene(comedy,true),"home epilogue requires Piotr's ending");
+Check(!LoboAdventureRules.RecordParkMusicChoice(comedy,0)&&LoboAdventureRules.RecordParkMusicChoice(comedy,2)&&!LoboAdventureRules.RecordParkMusicChoice(comedy,1),"optional musician interaction records only one choice");
+Check(!LoboAdventureRules.ResolveParkScuffle(comedy)&&LoboAdventureRules.StartParkScuffle(comedy)&&!LoboAdventureRules.StartParkScuffle(comedy)&&LoboAdventureRules.ResolveParkScuffle(comedy),"comic scuffle starts and resolves once");
+comedy.finaleStarted=true;comedy.finaleGateOpened=true;
+Check(LoboAdventureRules.FinishFinale(comedy,2)&&LoboAdventureRules.TryMarkHomeScene(comedy,true)&&!LoboAdventureRules.TryMarkHomeScene(comedy,true),"chosen ending unlocks home epilogue once");
+var comedySaved=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(comedy,optsBag),optsBag)!;
+Check(comedySaved.homeMemorySeen&&comedySaved.homeFinaleSeen&&comedySaved.parkMusicChoice==2&&comedySaved.parkScuffleState==2&&comedySaved.estateClues==31,"cinematic and comedy flags survive save without altering clues or ending");
 var dogGuide=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(dogGuide,false);
 Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");

@@ -154,6 +154,7 @@ namespace Lobo.UnityRuntime
                 AdventureTarget("Ogłoszenie z bulwaru","estate-discovery-5","Zbadaj ogłoszenie pod latarnią.",new Vector3(3.2f,.15f,-54),new Vector3(.35f,.05f,.28f),new Color(.83f,.77f,.56f));
             BuildIkarLife();
             BuildParkDistrict();
+            BuildParkComedy();
         }
 
         private void BuildBiedronkaFront()

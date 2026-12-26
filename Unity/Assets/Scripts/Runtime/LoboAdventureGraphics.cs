@@ -45,6 +45,9 @@ namespace Lobo.UnityRuntime
         private GameObject FxPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)
         {
             var go = GameObject.CreatePrimitive(type);
+            // Decorative shapes must not enter the physics world even during this frame.
+            var c = go.GetComponent<Collider>();
+            if (c != null) { c.enabled = false; Destroy(c); }
             go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
@@ -52,8 +55,6 @@ namespace Lobo.UnityRuntime
             if (rot.HasValue) go.transform.localRotation = rot.Value;
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;
-            var c = go.GetComponent<Collider>();
-            if (c != null) Destroy(c);
             return go;
         }
 
@@ -70,10 +71,13 @@ namespace Lobo.UnityRuntime
 
             // Gradient dome cylinder (single-sided inner shell using Unlit/Texture or Standard emissive)
             var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            // Destroy is deferred; the controller is initialized in the same frame.
+            // Disable before scaling, otherwise the 135 m sphere ejects Joanna to the horizon.
+            var skyCollider = dome.GetComponent<Collider>();
+            if (skyCollider != null) { skyCollider.enabled = false; Destroy(skyCollider); }
             dome.name = "Kopuła nieba";
             dome.transform.SetParent(sky.transform, false);
             dome.transform.localScale = Vector3.one * (radius * 2f);
-            Destroy(dome.GetComponent<Collider>());
             // Flip normals inward so the camera inside sees the night sky gradient!
             var mf = dome.GetComponent<MeshFilter>();
             var srcMesh = Instantiate(mf.sharedMesh);

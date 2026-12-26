@@ -77,6 +77,8 @@ namespace Lobo.UnityRuntime
         public bool tomaszQuestDone;
         public bool courierStamped;
         public bool whistlerEaten, trackingLetter, metPiotr;
+        public bool homeMemorySeen, homeFinaleSeen;
+        public int parkMusicChoice, parkScuffleState;
         public int letterStage;
         public bool trackingList;
         public int releasedMask;
@@ -104,6 +106,25 @@ namespace Lobo.UnityRuntime
     public static class LoboAdventureRules
     {
         public const string SaveKey = "lobo.adventure.v1";
+        public static bool TryMarkHomeScene(LoboAdventureProgress p,bool finale){
+            if(p==null)return false;
+            if(finale){if(!CampaignFinished(p)||p.homeFinaleSeen)return false;p.homeFinaleSeen=true;return true;}
+            if(p.homeMemorySeen||p.finaleStarted||(p.estateClues&EstateScent)==0)return false;
+            p.homeMemorySeen=true;return true;
+        }
+        public static bool RecordParkMusicChoice(LoboAdventureProgress p,int choice){
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.parkMusicChoice!=0||(choice!=1&&choice!=2))return false;
+            p.parkMusicChoice=choice;return true;
+        }
+        public static bool StartParkScuffle(LoboAdventureProgress p){
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.parkScuffleState!=0)return false;
+            p.parkScuffleState=1;return true;
+        }
+        public static bool ResolveParkScuffle(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.parkScuffleState!=1)return false;
+            p.parkScuffleState=2;return true;
+        }
+
         // A bounded, incremental search on the flat estate. Only test edges as needed.
         // Coordinates are relative to the dog's actual starting point, in 65 cm steps.
         public sealed class ScentPath
@@ -670,6 +691,9 @@ namespace Lobo.UnityRuntime
         {
             var entries=new System.Collections.Generic.List<string>();
             if(progress==null)return entries.ToArray();
+            if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");
+            if(progress.parkMusicChoice!=0)entries.Add(progress.parkMusicChoice==1?"Parkowy duet Leona i Marka: pięć złotych za koncert, bis dla Kluski.":"Parkowy duet: Asia wytańczyła bis, Kluska została krytyczką muzyczną.");
+            if(progress.parkScuffleState==2)entries.Add("Spór o siatkę z bułkami zakończony. Było więcej emocji niż chleba.");
             if(progress.whistlerEaten){
                 entries.Add("Kluska wygłosiła wykład. Wniosek końcowy brzmiał „hau”.");
                 if(progress.letterStage==0)entries.Add("Na kapeluszu został ślad starego atramentu. W torbie daj go Klusce do powąchania.");
