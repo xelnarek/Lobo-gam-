@@ -188,7 +188,10 @@ namespace Lobo.UnityRuntime
                 look=beat==0?new Vector3(.35f,1.12f,.72f):new Vector3(-.15f,1.10f,.6f);
                 lens=Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(19.5f*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,55f,89f);
             }
-            eye+=new Vector3(t*.16f,0,t*.12f);
+            t=Mathf.SmoothStep(0,1,t);
+            eye+=new Vector3(t*.20f,0,t*.19f);
+            if(beat==1)lens-=t*5;
+            if(beat==2&&_shot==Interlude.HomeFinale)look=Vector3.Lerp(look,_homeDog.localPosition+Vector3.up*.39f,t);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
             _office.fieldOfView=FilmLens(lens,beat==0||beat==3?39f:30f);_office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
@@ -197,6 +200,7 @@ namespace Lobo.UnityRuntime
             if(_homeStage!=null){_homeStage.SetActive(false);Destroy(_homeStage);}
             _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
             _garageFilmMichal=_garageFilmPiotr=_garageFilmRadio=null;_garageMichalMotion=_garagePiotrMotion=null;_garageRadioLamp=null;
+            _benchMotor=_sok=_carbonSlip=null;
         }
     }
 }

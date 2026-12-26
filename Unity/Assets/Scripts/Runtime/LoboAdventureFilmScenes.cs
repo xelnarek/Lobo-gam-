@@ -11,28 +11,57 @@ namespace Lobo.UnityRuntime
         private AdventureModelMotion _garageMichalMotion,_garagePiotrMotion;
         private Renderer _garageRadioLamp;
 
+        private Transform _benchMotor,_sok,_carbonSlip;
         private static readonly string[] GarageFilmLines={
-            "Piotr, radio złapało audycję, która jest dopiero jutro.",
-            "To może wreszcie podadzą wynik meczu przed pierwszym gwizdkiem.",
-            "Komunikat: planowana chwila wolnego została przesunięta na przyszły tydzień.",
-            "Wyjąłem baterie, a ono podziękowało za oszczędzanie energii. Wtedy Piotr poszedł sprawdzić kwitek."
+            "Wymieniam silniczek. Pradziad tym odkurzał, jak jeszcze było co dziedziczyć.",
+            "Michał, mam sok. Kaktus. Dwieście mililitrów.",
+            "Piotrek, to wódka. Sok jest w rubryce «owoce mojej pracy».",
+            "To zostawiam na imieniny odkurzacza. Lecę po bułki.",
+            "Czekaj. Wciągnął kurz, a wypluł ci wezwanie.",
+            "Urząd Rzeczy Zaginionych. Piotr. Zaginie dziś o dziewiętnastej dziesięć.",
+            "Pierwszy raz urząd zdążył przed terminem.",
+            "Schowaj kopię w skrzynce. Kupię chleb i pójdę odwołać zaginięcie."
         };
+        private static readonly string[] GarageSpeakers={"MICHAŁ","PIOTR","MICHAŁ","PIOTR","MICHAŁ","RADIO / KOMUNIKAT","MICHAŁ","PIOTR"};
+        private static readonly string[][] WitnessReels={
+            new[]{"Klient przede mną prosił o chleb na zakwasie i minutę ciszy.",
+                  "Ktoś umarł?","Nie. Kasa samoobsługowa przestała mówić. Wszyscy płakali."},
+            new[]{"Nagrywam całą dobę. Wczoraj ukradli nam pięć minut.",
+                  "Ma pan złodzieja na taśmie?","Mam. Przestawiam zegar. Spółdzielnia płaci mi od nadgodzin."},
+            new[]{"Wierciłem pod półkę. Sąsiad z dołu zaczął pukać.",
+                  "Przeszkadzał mu hałas?","Nie żyje od marca. Teraz pukam pierwszy. Tak mnie wychowali."}
+        };
+        private static readonly string[] WitnessIds={"estate-shop","estate-watch","estate-neighbor"};
+        private static readonly string[] WitnessNames={"PANI BUŁECZKA","WIESIEK","SĄSIAD Z GÓRY"};
+        private static readonly string[] WitnessTitles={"KASA / MINUTA CISZY","MONITORING / ZŁODZIEJ CZASU","PIĘTRO WYŻEJ / SAVOIR-VIVRE"};
+        private int _witnessReel;
+        private bool TryWitnessShort(string id)
+        {
+            int index=System.Array.IndexOf(WitnessIds,id);
+            if(index<0||_shot!=Interlude.None||_office==null||!_estateActors.TryGetValue(id,out var actor)||actor.root==null)return false;
+            int bit=index==0?LoboAdventureRules.FilmShop:index==1?LoboAdventureRules.FilmWatch:LoboAdventureRules.FilmNeighbor;
+            if(!LoboAdventureRules.TryMarkCharacterFilm(_adventureProgress,bit))return false;
+            _witnessReel=index;StartInterlude(Interlude.Witness,actor.root.transform);
+            return true;
+        }
+
         private static readonly string[] BombelFilmLines={
-            "Piotr powiedział, że wyskoczy po bułki. Mówił poważnie. Nawet zapiął kurtkę.",
-            "Bombel, u was ile właściwie trwa chwila?",
-            "Zależy, czy zegar stoi w garażu, czy w lodówce. Dobra, mówmy o konkretach."
+            "Piotr mi mówi: «Zero pięć, potrzymaj mi miejsce w kolejce».",
+            "I trzymałeś?",
+            "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek."
         };
         private static readonly string[] CinemaFilmLines={
             "Premiera: Ostatni na Księżyce. Tramwaj opóźniony z przyczyn kosmicznych.",
             "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
-            "Koniec trasy. Wysiadać! Dalej jest już druga strefa."
+            "Kontrola biletów. Księżyc jest już poza granicami Wrocławia."
         };
-        private static readonly float[] GarageFilmTimes={0,5.1f,10.6f,16.3f,23.5f};
+        private static readonly float[] GarageFilmTimes={0,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
         private string FilmTitle(Interlude kind)
         {
             switch(kind){
-                case Interlude.GarageFlashback:return "RETROSPEKCJA / GARAŻ MICHAŁA";
+                case Interlude.Witness:return WitnessTitles[_witnessReel];
+                case Interlude.GarageFlashback:return "GARAŻ MICHAŁA / 18:57";
                 case Interlude.BombelBriefing:return "BULWAR IKARA / ŚWIADEK 05";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
@@ -46,7 +75,8 @@ namespace Lobo.UnityRuntime
         private float FilmLength()
         {
             switch(_shot){
-                case Interlude.GarageFlashback:return GarageFilmTimes[4];
+                case Interlude.GarageFlashback:return GarageFilmTimes[GarageFilmTimes.Length-1];
+                case Interlude.Witness:
                 case Interlude.BombelBriefing:return 14.5f;
                 case Interlude.Cinema:return 14f;
                 case Interlude.Whistler:return 25.6f;
@@ -74,9 +104,9 @@ namespace Lobo.UnityRuntime
         private bool TryStartCharacterFilm(string id)
         {
             if(!_adventureActive||_shot!=Interlude.None||_office==null||_adventureProgress==null)return false;
-            int bit=id=="estate-michal"?LoboAdventureRules.FilmMichal:id=="estate-bombel"?LoboAdventureRules.FilmBombel:0;
+            int bit=id=="estate-michal"?LoboAdventureRules.FilmMotor:id=="estate-bombel"?LoboAdventureRules.FilmBombel:0;
             if(!LoboAdventureRules.CanMarkCharacterFilm(_adventureProgress,bit)||!_estateActors.TryGetValue(id,out var actor)||actor.root==null)return false;
-            bool garage=bit==LoboAdventureRules.FilmMichal;
+            bool garage=bit==LoboAdventureRules.FilmMotor;
             if(garage&&!BuildGarageFilmStage())return false;
             if(!LoboAdventureRules.TryMarkCharacterFilm(_adventureProgress,bit)){if(garage)ClearHomeStage();return false;}
             StartInterlude(garage?Interlude.GarageFlashback:Interlude.BombelBriefing,garage?_garageFilmMichal:actor.root.transform);
@@ -92,6 +122,13 @@ namespace Lobo.UnityRuntime
             // The very same normal dialogue opens after finishing OR skipping.
             // No clue is granted merely by watching the film.
             TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel");
+        }
+
+        private static Transform GarageProp(string name,Transform parent,Vector3 position)
+        {
+            var source=AdventureModelMotion.FilmPart("GarageSet",name);
+            if(source==null)return null;
+            var prop=Instantiate(source,parent,false);prop.localPosition=position;return prop;
         }
 
         private bool BuildGarageFilmStage()
@@ -122,10 +159,27 @@ namespace Lobo.UnityRuntime
             }
             HomePart("Skrzynka narzędziowa",new Vector3(-1.22f,1.18f,1.65f),new Vector3(.52f,.25f,.37f),rust);
             HomePart("Skrzynka / uchwyt",new Vector3(-1.22f,1.33f,1.65f),new Vector3(.29f,.07f,.055f),steel);
-            HomePart("Kwitek",new Vector3(.76f,1.09f,1.55f),new Vector3(.26f,.015f,.18f),cream,PrimitiveType.Cube,new Vector3(0,12,0));
-            for(int i=0;i<3;i++)HomePart("Nadruk na kwitku",new Vector3(.76f,1.101f,1.51f+i*.04f),new Vector3(.17f,.005f,.011f),dark);
+            var set=_homeStage.transform;
+            GarageProp("Storage",set,Vector3.zero);
+            GarageProp("Vacuum",set,new Vector3(-.44f,1.08f,1.54f));
+            _benchMotor=GarageProp("Motor",set,new Vector3(-.44f,1.55f,1.54f));
+            _sok=GarageProp("Kaktus",set,Vector3.zero);
+            if(_benchMotor==null||_sok==null){ClearHomeStage();return false;}
+            var badge=new GameObject("Kaktus / banderola");badge.transform.SetParent(_sok,false);
+            badge.transform.localPosition=new Vector3(0,.075f,-.041f);
+            var print=badge.AddComponent<TextMesh>();print.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            badge.GetComponent<MeshRenderer>().sharedMaterial=print.font.material;
+            print.text="KAKTUS\n200 ml";print.characterSize=.0028f;print.fontSize=44;print.anchor=TextAnchor.MiddleCenter;
+            print.alignment=TextAlignment.Center;print.color=dark;
+            _sok.gameObject.SetActive(false);
+            _carbonSlip=HomePart("Wezwanie",Vector3.zero,new Vector3(.245f,.147f,.004f),cream).transform;
+            for(int i=0;i<4;i++)HomePart("Maszynopis",new Vector3(-.035f,.04f-i*.023f,-.003f),new Vector3(.125f,.006f,.002f),dark,PrimitiveType.Cube,null,_carbonSlip);
+            HomePart("Pieczęć",new Vector3(.064f,-.015f,-.004f),new Vector3(.065f,.002f,.065f),rust,PrimitiveType.Cylinder,new Vector3(90,0,0),_carbonSlip);
+            _carbonSlip.gameObject.SetActive(false);
+            HomeCaption("CZĘŚCI DOBRE",new Vector3(-2.51f,1.41f,1.28f),.018f,cream);
+            HomeCaption("CZĘŚCI BYŁE",new Vector3(2.4f,1.41f,1.28f),.018f,cream);
             _garageFilmRadio=new GameObject("Radio z przyszłości").transform;_garageFilmRadio.SetParent(_homeStage.transform,false);
-            _garageFilmRadio.localPosition=new Vector3(-.12f,1.23f,1.66f);
+            _garageFilmRadio.localPosition=new Vector3(.41f,1.26f,1.94f);
             HomePart("Radio / drewniana obudowa",Vector3.zero,new Vector3(.63f,.36f,.25f),timber,PrimitiveType.Cube,null,_garageFilmRadio);
             HomePart("Radio / skala",new Vector3(-.10f,.072f,-.134f),new Vector3(.32f,.11f,.018f),dark,PrimitiveType.Cube,null,_garageFilmRadio);
             _garageRadioLamp=HomePart("Radio / święcąca skala",new Vector3(-.10f,.072f,-.148f),new Vector3(.28f,.034f,.009f),glow,PrimitiveType.Cube,null,_garageFilmRadio).GetComponent<Renderer>();
@@ -140,28 +194,58 @@ namespace Lobo.UnityRuntime
             HomeLamp("Garaż / doświetlenie radia",new Vector3(-.15f,1.9f,.85f),new Color(1f,.72f,.41f),.55f,2.8f);
             _garageFilmMichal=SpawnAdventureModel(michal,_homeStage.transform,"Garaż / Michał",1.81f).transform;
             _garageFilmPiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Garaż / Piotr",1.85f).transform;
-            _garageFilmMichal.localPosition=new Vector3(-.92f,0,.52f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
-            _garageFilmPiotr.localPosition=new Vector3(.94f,0,.54f);_garageFilmPiotr.localRotation=Quaternion.Euler(0,-110,0);
+            _garageFilmMichal.localPosition=new Vector3(-.72f,0,1.05f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
+            _garageFilmPiotr.localPosition=new Vector3(1.13f,0,-1.48f);_garageFilmPiotr.localRotation=Quaternion.Euler(0,-110,0);
             _garageMichalMotion=AdventureModelMotion.Attach(_garageFilmMichal.gameObject,"AdventureCC0/Michal",1.81f);
             _garagePiotrMotion=AdventureModelMotion.Attach(_garageFilmPiotr.gameObject,"AdventureCC0/Piotr",1.85f);
-            _garageMichalMotion?.Locomotion("idle");_garagePiotrMotion?.Locomotion("idle");
+            ApplyResidentWardrobe(_garageFilmMichal.gameObject,"estate-michal");
+            _garageMichalMotion.FilmGrip(_benchMotor,Vector3.up*.12f,true);
+            _garagePiotrMotion.FilmGrip(_sok,Vector3.up*.15f,false);
+            _garageMichalMotion.Locomotion("idle");
             return true;
         }
+
+        private float FilmEase(float start,float end)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,_filmTime));
 
         private void TickGarageFilm()
         {
             if(_filmTime>=FilmLength()){EndInterlude();return;}
-            int beat=0;while(beat<3&&_filmTime>=GarageFilmTimes[beat+1])beat++;
+            int beat=0;while(beat+1<GarageFilmLines.Length&&_filmTime>=GarageFilmTimes[beat+1])beat++;
             if(beat!=_spoken){
-                _spoken=beat;_speaker.text=beat==1?"PIOTR":beat==2?"RADIO":"MICHAŁ";
+                _spoken=beat;_speaker.text=GarageSpeakers[beat];
                 _subtitle.text=AdventureCopy(GarageFilmLines[beat]);NightVoice(GarageFilmLines[beat]);
-                var motion=beat==1?_garagePiotrMotion:beat==2?null:_garageMichalMotion;
-                motion?.SpeakFor(GarageFilmTimes[beat+1]-GarageFilmTimes[beat]);motion?.OneShot("wave",.9f);
-                if(beat==2)_audio?.PlayPin();
-                if(beat==3)_garagePiotrMotion?.OneShot("wave",.8f);
-                // One material change per beat, no per-frame material creation or strobe.
+                var motion=beat==5?null:GarageSpeakers[beat]=="PIOTR"?_garagePiotrMotion:_garageMichalMotion;
+                motion?.SpeakFor((GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
+                if(beat==4){
+                    _garagePiotrMotion.FilmRelease();
+                    _garageMichalMotion.FilmGrip(_carbonSlip,new Vector3(-.11f,0,0),true);
+                    _audio?.PlayPaperFlip();
+                }
+                if(beat==6)_garageMichalMotion.FilmRelease();
+                if(beat==5)_audio?.PlayPin();
                 if(_garageRadioLamp!=null)
-                    _garageRadioLamp.sharedMaterial=EstateMaterial(beat==2?new Color(.97f,.72f,.33f):new Color(.47f,.36f,.19f));
+                    _garageRadioLamp.sharedMaterial=EstateMaterial(beat==5?new Color(.97f,.72f,.33f):new Color(.47f,.36f,.19f));
+            }
+            float approach=FilmEase(2.9f,6),leave=FilmEase(38.9f,41.9f);
+            var prior=_garageFilmPiotr.localPosition;
+            _garageFilmPiotr.localPosition=Vector3.Lerp(new Vector3(1.13f,0,-1.48f),new Vector3(.80f,0,.71f),approach-leave);
+            _garagePiotrMotion.MoveAt(Vector3.Distance(prior,_garageFilmPiotr.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),false);
+            _garageFilmPiotr.localRotation=Quaternion.Euler(0,-9-106*FilmEase(4.5f,6)-66*FilmEase(38.5f,39.6f),0);
+            _garageFilmMichal.localRotation=Quaternion.Euler(0,24+81*FilmEase(3.9f,5.8f)-62*FilmEase(19,21)+62*FilmEase(25,27),0);
+            float fit=FilmEase(.8f,3.8f);
+            _benchMotor.localPosition=new Vector3(-.44f,1.59f-.20f*fit,1.54f);
+            if(_filmTime>=3.9f&&beat==0)_garageMichalMotion.FilmRelease();
+            _benchMotor.localRotation=Quaternion.Euler(0,fit*140+FilmEase(20,21)*500,0);
+            _sok.gameObject.SetActive(beat>=1);
+            _sok.localPosition=Vector3.Lerp(Vector3.Lerp(new Vector3(.71f,.82f,.86f),new Vector3(.49f,1.27f,.84f),FilmEase(6,7.3f)),new Vector3(.79f,1.08f,1.46f),FilmEase(16,18.3f));
+            _sok.localRotation=Quaternion.Euler(0,33f*(1-FilmEase(16,18.3f)),0);
+            if(beat>=4){
+                _carbonSlip.gameObject.SetActive(true);
+                float fly=FilmEase(20.6f,22);
+                _carbonSlip.localPosition=Vector3.Lerp(new Vector3(-.44f,1.255f,1.41f),new Vector3(.015f,1.39f,1.22f),fly)+Vector3.up*(Mathf.Sin(fly*Mathf.PI)*.17f);
+                float settle=FilmEase(31.7f,32.5f);
+                _carbonSlip.localPosition=Vector3.Lerp(_carbonSlip.localPosition,new Vector3(.076f,1.086f,1.55f),settle);
+                _carbonSlip.localRotation=Quaternion.Euler(Mathf.Lerp(17,90,settle),5,20-29*fly);
             }
             ApplyFilmFade(FilmLength());
         }
@@ -169,15 +253,20 @@ namespace Lobo.UnityRuntime
         private void FrameGarageFilm()
         {
             if(_office==null||_homeStage==null)return;
-            int beat=Mathf.Clamp(_spoken,0,3);
-            float t=_motionReduced?0:Mathf.Clamp01((_filmTime-GarageFilmTimes[beat])/(GarageFilmTimes[beat+1]-GarageFilmTimes[beat]));
+            int beat=Mathf.Clamp(_spoken,0,GarageFilmLines.Length-1);
+            float t=_motionReduced?0:FilmEase(GarageFilmTimes[beat],GarageFilmTimes[beat+1]);
             Vector3 eye,look;float lens;
-            if(beat==0||beat==3){eye=new Vector3(0,1.78f,-3.15f);look=new Vector3(0,1.13f,.72f);lens=50;}
-            else if(beat==1){eye=new Vector3(-.20f,1.66f,-1.0f);look=_garageFilmPiotr.localPosition+Vector3.up*1.43f;lens=45;}
-            else{eye=new Vector3(-.15f,1.65f,.48f);look=_garageFilmRadio.localPosition;lens=42;}
-            eye+=new Vector3(t*.13f,0,t*.11f);
+            bool wide=beat==0&&_filmTime>3.1f||beat==7&&_filmTime>38.7f;
+            if(wide){eye=new Vector3(0,1.64f,-3.22f);look=new Vector3(0,1.32f,.92f);lens=46;}
+            else if(beat==0){eye=new Vector3(.22f,1.98f,.54f);look=new Vector3(-.44f,1.41f,1.52f);lens=40;}
+            else if(beat==1&&_filmTime>7.45f){eye=new Vector3(.13f,1.45f,.34f);look=_sok.localPosition+Vector3.up*.106f;lens=36;}
+            else if(beat==1||beat==3||beat==7){eye=new Vector3(-.13f,1.59f,-.45f);look=_garageFilmPiotr.localPosition+Vector3.up*1.52f;lens=40;}
+            else if(beat==4){eye=new Vector3(.06f,1.74f,.17f);look=new Vector3(-.20f,1.37f,1.36f);lens=43;}
+            else if(beat==5){eye=new Vector3(.02f,1.56f,.58f);look=Vector3.Lerp(_carbonSlip.localPosition,_garageFilmRadio.localPosition,FilmEase(27,28));lens=35;}
+            else{eye=new Vector3(.24f,1.62f,-.09f);look=_garageFilmMichal.localPosition+Vector3.up*1.53f;lens=39;}
+            eye+=new Vector3(t*.056f,0,t*.081f);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
-            _office.fieldOfView=FilmLens(lens,beat==0||beat==3?39:28);
+            _office.fieldOfView=FilmLens(lens,wide?40:26);
             _office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
 
@@ -201,7 +290,7 @@ namespace Lobo.UnityRuntime
             float t=_motionReduced?0:Mathf.Clamp01(_filmTime/FilmLength());
             bool close=_spoken==1;
             var eye=close?new Vector3(7.7f+t,3.55f,-155.8f):new Vector3(8,3.20f,-148.7f);
-            var look=close?_moonTram.localPosition:new Vector3(8,3.5f,-162.6f);
+            var look=Vector3.Lerp(new Vector3(8,3.5f,-162.6f),_moonTram.localPosition,close?1:.52f);
             var worldEye=_adventureRoot.transform.TransformPoint(eye);var worldLook=_adventureRoot.transform.TransformPoint(look);
             _office.fieldOfView=FilmLens(close?43:53,close?30:43);
             _office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
@@ -211,7 +300,7 @@ namespace Lobo.UnityRuntime
         {
             if(_moonTram!=null){_moonTram.localPosition=new Vector3(10,3.95f,-162.43f);_moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30);}
             _adventureProgress.cinemaShown=true;SaveAdventureProgress();
-            SetAdventureStatus("Koniec trasy. Wysiadać! Dalej jest już druga strefa.");
+            SetAdventureStatus("Kontrola biletów. Księżyc jest już poza granicami Wrocławia.");
         }
     }
 }

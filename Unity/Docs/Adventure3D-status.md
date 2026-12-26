@@ -305,3 +305,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ### 26.12 – rozdzielenie wcześniej przesłanego prologu i nowego zwiastuna
 - Korekta użytkownika: przycisk ZWIASTUN odtwarza nowy film 34,4 s, zaś START/NOWA PRZYGODA odtwarza oryginalny pionowy prolog 10,208 s (`adventure-intro-9736b60e03ee.mp4`) w identycznych bajtach, z zachowanym dźwiękiem i proporcjami. Wznowienie nie odtwarza żadnego filmu. Ręczne podpisy nowego filmu nie nakładają się na stary prolog.
 - Oba niezależne pliki są hashowane i weryfikowane podczas kompilacji i publikacji, bez zwiększania limitu wpisów w ZIP; jedno istniejące nagranie 1,2 s przeniesiono bez zmiany bajtów do pakietu, nadal 230 kwestii.
+
+## 26.12.2026 — Warsztat Michała
+- Wspólny model odkurzacza w warsztacie i retrospekcji. Osiem ujęć dialogowych, w tym montaż silniczka, Piotr z Kaktusem i wezwanie sprzed zaginięcia. Nowe scenki sprzedawczyni, dozorcy i sąsiada. Pominięcie prowadzi do rozmowy. Nowe bity zapisu v1 są niezależne od starej sceny radia i dowodów.
+- Modele GarageSet i Portraits są autorskie. Źródła w Unity/Tools/Art, Blender 4.3.2. Detale twarzy dopasowane do szkieletów dziewięciu obecnych modeli. Nieużywany plakat przeniesiony do ArtSource. Bez zmian plików MP4, pionowy kadr zwiastuna w Unity, oryginalny prolog.
+- Lokalnie 549 kontroli C#, 46 testów hostingu i głosu, struktura OK. Nowe kwestie używają polskiej syntezy urządzenia lub napisów. Test WebGL i publikację dokumentuje CI. Do dalszej oceny zbliżenia, styki dłoni i rekwizytów podczas ruchu oraz fizyczny telefon.
