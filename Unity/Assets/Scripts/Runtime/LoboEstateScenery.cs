@@ -263,10 +263,30 @@ namespace Lobo.UnityRuntime
             Clue("file","Szafka • kopia protokołu",-9,.92f,-162.6f,1.54f,1.84f,.74f,iron);
             Part(honey,-9,1.26f,-162.21f,.54f,.18f,.05f);
             AddAdventureLight(new Vector3(-9,2.55f,-161),glass,1.35f,7);
+            // The same nearest-light budget as the estate. No new shadow maps.
+            foreach(var post in new[]{new Vector3(3,0,-116),new Vector3(-3,0,-129),new Vector3(-8,0,-136),
+                new Vector3(3,0,-146),new Vector3(-6,0,-146),new Vector3(11,0,-160)}){
+                float x=post.x,z=post.z;
+                Part(iron,x,1.71f,z,.09f,3.42f,.09f);
+                Part(iron,x,.32f,z,.23f,.64f,.23f);
+                Part(iron,x,3.46f,z,.74f,.1f,.54f);
+                AddLampGlowCone(_adventureRoot.transform,post+Vector3.up*3.35f,3.4f,3.2f,new Color(1,.73f,.39f));
+            }
+            Part(iron,-10,1.9f,-140,3.25f,.11f,4.45f);
+            Part(stone,-10,2.04f,-140,2.94f,.18f,4.15f);
+            Part(iron,-10,2.22f,-140,2.52f,.18f,3.75f);
+            foreach(int s in new[]{-1,1}){
+                Part(stone,-10+s*1.35f,.2f,-137.95f,.48f,.4f,.42f);
+                Part(iron,-10+s*1.35f,1.62f,-137.95f,.44f,.14f,.38f);
+                Part(honey,-10+s*1.35f,1.43f,-137.79f,.13f,.19f,.14f);
+                Part(iron,-9+s*1.55f,1.6f,-147.82f,.16f,3.2f,.15f);
+            }
+            Part(iron,-10,1.36f,-137.84f,1.45f,.34f,.04f);
+            EstateSign("PAMIĘCI CZASU",new Vector3(-10,1.36f,-137.78f),.055f,180);
             foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
         }
         private void AskForKey(){
-            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.position.z>-138&&Vector3.Distance(_adventurePlayer.transform.position,KeyNiche)<4.9f)){
+            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.localPosition.z>-138&&Vector3.Distance(_adventurePlayer.transform.localPosition,KeyNiche)<4.9f)){
                 SetAdventureStatus((_adventureProgress.parishEvidence&4)!=0?"Klucz 7C jest w torbie.":"Podejdź do kraty między grobami i zawołaj Kluskę.");return;
             }
             SetAdventureStatus("Kluska, pod kratą! Zostaw jej miejsce na powrót.");
@@ -281,8 +301,8 @@ namespace Lobo.UnityRuntime
             if(_adventureRadioOpen||_adventureKluska==null)return;
             var dog=_adventureKluska.transform;
             if(p.dogFetch||p.dogCarrying){
-                if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.position,KeyNiche)<1.02f,
-                    Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.position.z>-137.95f)){
+                if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.localPosition,KeyNiche)<1.02f,
+                    Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.localPosition.z>-137.95f)){
                     _kluskaMotion?.OneShot(p.dogCarrying?"eat":"wag-tail",1);
                     _parishKey.SetActive(p.dogCarrying);
                     SetAdventureStatus(p.dogCarrying?"Ma go! Poczekaj przed kratą.":"Klucz 7C • na breloku „Czas oczekiwania w minutach”.");
@@ -291,7 +311,7 @@ namespace Lobo.UnityRuntime
                 if(p.dogCarrying)_parishKey.transform.position=dog.position+dog.forward*.43f+Vector3.up*.29f;
             }
             if(p.dogWarn&&Time.unscaledTime>=_warnAt&&Vector3.Distance(_adventurePlayer.transform.position,dog.position)<6){
-                bool grate=(p.parishEvidence&4)==0&&Vector3.Distance(dog.position,KeyNiche)<5;
+                bool grate=(p.parishEvidence&4)==0&&Vector3.Distance(dog.localPosition,KeyNiche)<5;
                 bool shelf=!p.parishOpen&&Vector3.Distance(dog.position,_parishShelf.transform.position)<4;
                 if(!grate&&!shelf)return;
                 _warnAt=Time.unscaledTime+22;

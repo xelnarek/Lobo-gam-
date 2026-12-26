@@ -232,3 +232,25 @@ test('park fox has continuous loft meshes and articulated motion, drain has a sa
   assert.match(scenery,/coat.transform.SetParent\(hips,true\)/);assert.match(scenery,/lock1.SetParent\(head,true\)/);
   assert.match(scenery,/Co oznacza twój kod ENIGMA/);
 });
+
+test('packed dialogue asset is stamped and rejects tampering or an unbound HTML entry',()=>fixture((root,run)=>{
+  const data=readFileSync(new URL('../Unity/Media/AdventureVoices/adventure-voice-pack-d84557bd6a03.json',import.meta.url));
+  const hash=createHash('sha256').update(data).digest('hex');const name='adventure-voice-pack-'+hash.slice(0,12)+'.json';
+  const file=join(root,'Build',name);writeFileSync(file,data);
+  writeFileSync(join(root,'index.html'),entry+`<script>window.loboAdventurePackedFile='${name}';window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';</script>`);
+  assert.equal(run('--stamp').status,0);assert.equal(run('--check').status,0);
+  assert.equal(JSON.parse(readFileSync(join(root,'unity-build.json'),'utf8')).sha256['Build/'+name],hash);
+  writeFileSync(file,Buffer.concat([data,Buffer.from(' ')]));assert.notEqual(run('--check').status,0);
+  writeFileSync(file,data);writeFileSync(join(root,'index.html'),entry);assert.notEqual(run('--check').status,0);
+}));
+
+test('parish tracking compares positions in the same frame and keeps the original dog spawn offset',()=>{
+  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+  const scene=runtime('LoboEstateScenery.cs'),player=runtime('LoboAdventure3D.cs'),walker=runtime('LoboAdventureIkar.cs');
+  assert.match(player,/AdventureWorldX\s*=\s*220f/);
+  assert.match(scene,/Vector3\.Distance\(_adventurePlayer\.transform\.localPosition,KeyNiche\)/);
+  assert.match(scene,/Vector3\.Distance\(dog\.localPosition,KeyNiche\)/);
+  assert.doesNotMatch(scene,/Distance\([^\n]*\.position,KeyNiche\)/);
+  assert.doesNotMatch(player,/_adventureKluska\.transform\.position=spawn/);
+  assert.match(walker,/_adventureKluska\.transform\.position-t\.position/);
+});
