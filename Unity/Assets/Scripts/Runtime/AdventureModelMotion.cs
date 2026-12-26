@@ -19,6 +19,41 @@ namespace Lobo.UnityRuntime
         private float _eyeDrift,_lastYaw,_turnWeight,_speechWeight,_gaze,_nextLook;
         private bool _hasYaw,_lookApplied;
         private Quaternion _beforeLook;
+        private SkinnedMeshRenderer _portrait;
+        private int _blink=-1,_speech=-1;
+        private float _nextBlink,_filmYaw,_filmPitch;
+        public void Acknowledge()=>_gestureStart=Time.unscaledTime;
+
+        private void AttachPortrait(Transform face)
+        {
+            var detail=Instantiate(face,_head,false);
+            _portrait=detail.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var mesh=_portrait!=null?_portrait.sharedMesh:null;
+            if(mesh==null||mesh.blendShapeCount!=2)return;
+            _blink=mesh.GetBlendShapeIndex("Blink");
+            _speech=mesh.GetBlendShapeIndex("Speech");
+            // Some glTF importers retain only the morph indices.
+            if(_blink<0)_blink=_speech==0?1:0;
+            if(_speech<0)_speech=1-_blink;
+            _nextBlink=Time.unscaledTime+2.6f+Mathf.Sin(_phase);
+        }
+
+        private void AnimatePortrait(float now)
+        {
+            if(_portrait==null||_blink<0||!_portrait.isVisible)return;
+            float t=now-_nextBlink;
+            if(t>=0){
+                float closure=t<.065f?t/.065f:1-(t-.065f)/.115f;
+                _portrait.SetBlendShapeWeight(_blink,100*Mathf.SmoothStep(0,1,closure));
+                if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
+            }
+            if(_speechWeight>0||_portrait.GetBlendShapeWeight(_speech)>0){
+                float phase=now*23+_phase;
+                float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
+                _portrait.SetBlendShapeWeight(_speech,92*_speechWeight*syllable);
+            }
+        }
+
         private Transform _filmLookTarget;
         private Vector3 _filmLookPoint;
         private float _filmLookTargetWeight,_filmLookWeight;
@@ -61,7 +96,9 @@ namespace Lobo.UnityRuntime
         // eased gaze correction so dialogue feels directed rather than mannequin-still.
         public void FilmLookAt(Transform target,float weight=.56f)
         {
-            _filmLookTarget=target;
+            var partner=target!=null?target.GetComponentInChildren<AdventureModelMotion>():null;
+            _filmLookTarget=partner==null?target:partner._head!=null?partner._head:
+                partner._dogHead!=null?partner._dogHead:target;
             _filmLookPointValid=false;
             _filmLookTargetWeight=target!=null?Mathf.Clamp01(weight):0f;
         }
@@ -94,7 +131,7 @@ namespace Lobo.UnityRuntime
             else if(_gaitState=="run"&&_stride<runAt-.35f)_gaitState="walk";
             else if(_gaitState=="walk"&&_stride>runAt)_gaitState="run";
             string gait=_gaitState;
-            Locomotion(gait);
+            Play(gait,true);
             if(gait=="idle"||_current==null)return;
             float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
             float speed=Mathf.Clamp(_stride/reference,dog ? .48f : .28f,1.48f);
@@ -148,7 +185,7 @@ namespace Lobo.UnityRuntime
             if(motion._head!=null){
                 motion._headRest=motion._head.localRotation;
                 var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
-                if(face!=null&&!civilianVariant)Instantiate(face,motion._head,false);
+                if(face!=null&&!civilianVariant)motion.AttachPortrait(face);
             }
             if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
@@ -245,6 +282,7 @@ namespace Lobo.UnityRuntime
             var materials=new Dictionary<Material,Material>();
             Material fallback=null;
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                if(renderer==_portrait)continue;
                 var slots=renderer.sharedMaterials;
                 for(int i=0;i<slots.Length;i++){
                     var original=slots[i];
@@ -582,6 +620,7 @@ namespace Lobo.UnityRuntime
         public void Locomotion(string id)
         {
             if(Time.unscaledTime<_oneShotUntil)return;
+            if(id=="idle"){_stride=_leanPitch=0;_gaitState="idle";}
             Play(id,true);
         }
         public void OneShot(string id,float seconds)
@@ -754,6 +793,7 @@ namespace Lobo.UnityRuntime
                 _turnWeight=Mathf.Lerp(_turnWeight,target,1-Mathf.Exp(-8*dt));
                 float now=Time.unscaledTime;
                 _speechWeight=Mathf.MoveTowards(_speechWeight,now<_talkUntil?1:0,dt*6);
+                AnimatePortrait(now);
                 if(now>=_nextLook){
                     _nextLook=now+2.6f+1.25f*Mathf.Sin(now+_phase);
                     _gaze=6f*Mathf.Sin(_phase+now*1.7f);
@@ -764,6 +804,24 @@ namespace Lobo.UnityRuntime
             float filmDt=Mathf.Min(.08f,Time.unscaledDeltaTime);
             float filmWeightTarget=(_filmLookTarget!=null||_filmLookPointValid)?_filmLookTargetWeight:0f;
             _filmLookWeight=Mathf.MoveTowards(_filmLookWeight,filmWeightTarget,filmDt*3.6f);
+            // Dampen the actual angles, including changes between two live targets.
+            var pivot=_head!=null?_head:_dogHead;
+            float desiredYaw=0,desiredPitch=0;
+            if(pivot!=null&&filmWeightTarget>0){
+                var point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
+                Vector3 local=transform.InverseTransformDirection((point-pivot.position).normalized);
+                if(local.z>-.7f){
+                    desiredYaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-36,36)*_filmLookWeight;
+                    desiredPitch=Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y,-1,1))*Mathf.Rad2Deg,-23,23)*_filmLookWeight;
+                }
+            }
+            float settle=1-Mathf.Exp(-9*filmDt);
+            _filmYaw=Mathf.Lerp(_filmYaw,desiredYaw,settle);
+            _filmPitch=Mathf.Lerp(_filmPitch,desiredPitch,settle);
+            if(_dogHead!=null&&Mathf.Abs(_filmPitch)+Mathf.Abs(_filmYaw)>.01f){
+                if(!_nodding){_beforeNod=_dogHead.localRotation;_nodding=true;}
+                _dogHead.rotation=Quaternion.AngleAxis(_filmYaw,Vector3.up)*Quaternion.AngleAxis(_filmPitch,transform.right)*_dogHead.rotation;
+            }
             if(_idlePose && _head!=null && _chest!=null){
                 float phase=Time.unscaledTime+_phase;
                 float breath=Mathf.Sin(phase*1.72f);
@@ -780,19 +838,11 @@ namespace Lobo.UnityRuntime
             if(_head!=null&&(_reachTarget==null||_filmLookWeight>.002f)){
                 _beforeLook=_head.localRotation;_lookApplied=true;
                 float nod=_idlePose?0:_speechWeight*2.7f*Mathf.Sin(Time.unscaledTime*6+_phase);
-                _head.rotation=Quaternion.AngleAxis(_eyeDrift+_turnWeight*9,Vector3.up)*
-                    Quaternion.AngleAxis(nod,transform.right)*_head.rotation;
+                float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/.85f);
+                if(!_idlePose)nod+=6*Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*2);
+                _head.rotation=Quaternion.AngleAxis(_filmYaw+_eyeDrift*(1-_filmLookWeight)+_turnWeight*9,Vector3.up)*
+                    Quaternion.AngleAxis(nod+_filmPitch,transform.right)*_head.rotation;
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
-                if(_filmLookWeight>.002f&&(_filmLookTarget!=null||_filmLookPointValid)){
-                    Vector3 point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
-                    Vector3 direction=point-_head.position;
-                    if(direction.sqrMagnitude>.0001f){
-                        Vector3 local=_head.parent!=null?_head.parent.InverseTransformDirection(direction.normalized):direction.normalized;
-                        float yaw=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-27f,27f);
-                        float pitch=Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y,-1f,1f))*Mathf.Rad2Deg,-15f,15f);
-                        _head.localRotation=_head.localRotation*Quaternion.Euler(pitch*_filmLookWeight,yaw*_filmLookWeight,0f);
-                    }
-                }
             }
             // The film gaze must still run while a character's hand is held on a prop.
             if(_reachTarget!=null)ReachForProp();

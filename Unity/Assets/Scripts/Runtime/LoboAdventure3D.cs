@@ -1840,12 +1840,12 @@ namespace Lobo.UnityRuntime
                     _joannaMotion?.FilmLookAt(_subject,.34f);
                 }
                 else if(beat==1){
-                    _joannaMotion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)_joannaMotion?.OneShot("wave",.8f);
+                    _joannaMotion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)_joannaMotion?.Acknowledge();
                     if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:"estate-bombel",out var otherActor))
                         otherActor.motion?.FilmLookAt(_adventureJoanna.transform,.54f);
                 }
                 else if(_estateActors.TryGetValue(shortFilm?WitnessIds[_witnessReel]:bombel?"estate-bombel":"office-piotr",out var witness)){
-                    witness.motion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)witness.motion?.OneShot(beat==0?"wave":"clapping",.85f);
+                    witness.motion?.SpeakFor(spokenSeconds);if(actorGap>1.55f)witness.motion?.Acknowledge();
                     witness.motion?.FilmLookAt(_adventureJoanna.transform,.62f);
                     _joannaMotion?.FilmLookAt(witness.root.transform,.58f);
                     _kluskaMotion?.FilmLookAt(witness.root.transform,.36f);

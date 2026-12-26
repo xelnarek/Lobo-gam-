@@ -398,3 +398,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Wygładzanie bliskich ujęć, siatek i chwytu (26.12)
 - Pomiar duplikatów położenia w GLB: Bombel 1135→661 grup ze skokiem normalnych >12°, Sąsiad 1383→724, Michał 356→256. U Michała 5 grup (34 wierzchołki) o niespójnych wagach tych samych kości ujednolicono; żadnych zmian animacji i liczby trójkątów. W Klusce dopasowano 20 par pewnych krótkich, zgodnych krawędzi; przesunięcie maks. 1.092 mm, bez nowych zdegenerowanych trójkątów. Próbę korekty siatki Asi wycofano, ponieważ naruszyła istniejącą kontrolę integralności oryginalnego ciała i płaszcza. Model Asi pozostaje identyczny bajtowo z #103. Pozostałe większe i niepewne otwory wymagają osobnego retopologizowania, nie przypadkowego wypełnienia. Zachowano wszystkie UV, kości, animacje i tekstury.
 - W WebGL ujęcie soku pokazywało dłoń przechodzącą za blisko butelki, a twarze w domu i garażu były prześwietlone. Butelka po ujawnieniu stoi na blacie, dłoń dotyka boku na krótko; kadr szerszy, zachowany komediowy dialog. Ograniczono natężenie dodatkowych lamp i światła kierunkowego, zachowano ustawienia po filmie. Wymaga porównania rzeczywistego kadru.
+
+### Kadry i mimika
+- Dziesięć portretów z osobnymi kształtami powiek i ust. Ruch ust na podstawie czasu wypowiedzi, bez analizy fonemów. Walidacja importu w Unity.
+- Spojrzenia na głowę rozmówcy, gesty odpowiedzi, cięcia między kontrplanami, korekta kadru pod napisy, rekwizyty garażu i ujęcie rancza. Film po Nowej grze bez zmian.
+- Próbna paczka rancza przekroczyła 30 MiB. Kompresja Crunch teł WebGL bez zmiany limitu. Sprawdzić wynik CI i zbliżenia na urządzeniu.
