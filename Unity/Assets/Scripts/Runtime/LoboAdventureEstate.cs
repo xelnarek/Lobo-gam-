@@ -195,7 +195,7 @@ namespace Lobo.UnityRuntime
             var asphaltTex=Resources.Load<Texture2D>("AdventureMaterials/asphalt");
             if(asphaltTex==null)asphaltTex=CreateAdventureTexture(LoboTextures.CreateConcrete(256));
             Vector2 asphaltTiling=new Vector2(8,6);
-            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.65f,.68f,.72f),.10f,0f);
+            ApplyAdventureSurface(asphalt,asphaltTex,asphaltTiling,new Color(.67f,.71f,.78f),.34f,.025f);
             var asphaltNormal=Resources.Load<Texture2D>("AdventureMaterials/asphalt-normal");
             if(asphaltNormal!=null && _adventureMaterials.TryGetValue(asphalt,out Material asphaltMaterial))
             {

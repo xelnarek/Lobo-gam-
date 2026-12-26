@@ -214,3 +214,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Torba → Kluska • komendy. Wystawiony klucz jest pod niską kratą. Aport ma osobne stany szukania, niesienia i przekazania. Dokumenty 19:51 i 20:08 odblokowują zagadkę, kalka z warsztatu umożliwia obejście rachunku. Rozstrzygnięcie zmienia dialog i epilog. Pola dodane do zapisu v1, bez migracji głównej gry.
 - Testy logiki i struktury lokalne. Do sprawdzenia WebGL, trasa psa i sterowanie mobilne. Animacja głowy na istniejącym szkielecie. Brak pomiaru na sprzętowym Androidzie.
 - Dodatki: bileterka Pola, kinooperator Felek, trzy rekwizyty i aktywowany projektorem animowany tramwaj. Własne bryły i parodystyczne kwestie, bez zewnętrznych plików. Zapis kolekcji i seansu.
+
+### Światło i panorama całego Adventure 3D
+- Baza main c04252a (#80). Poprzedni promień 135 m wykraczał poza far clip 90 m. Panorama dopasowana do 80 m, gwiazdy jako jeden mesh zamiast 70 sfer, dwa zbiorcze meshe okien i bloków. Osobne zwalnianie siatek menu.
+- Menu: korekta mnożenia kolorów tekstur i emisji, filtracja. Gra: chłodne odbicia światła, cieplejsze cienie, asfalt, faktura cegły i witraże. Stacja: szkło i klosze. Urząd: sufit, świetlówki, odtworzenie cieni kontaktowych po zmianie sceny. Bez nowych plików danych i bez zmiany zapisów.
+- Kontrola struktury i diff OK. Wymaga kompilacji i testu obrazu. Brak pomiaru sprzętowego FPS.

@@ -39,6 +39,7 @@ namespace Lobo.UnityRuntime
         private void AdventureMenuSurface(Material material,Texture2D texture,Vector2 tiling,float metallic=0f,float smoothness=.22f)
         {
             if(material==null||texture==null)return;
+            texture.filterMode=FilterMode.Trilinear;texture.anisoLevel=IsCompactDevice?2:4;
             material.mainTexture=texture;material.mainTextureScale=tiling;
             material.SetFloat("_Metallic",metallic);material.SetFloat("_Glossiness",smoothness);
         }
@@ -105,7 +106,12 @@ namespace Lobo.UnityRuntime
             AdventureMenuSurface(brick,AdventureMenuTexture(LoboTextures.CreateBrickWall(256)),new Vector2(4,2),.05f,.14f);
             AdventureMenuSurface(glass,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,false,0)),Vector2.one,.45f,.72f);
             AdventureMenuSurface(warm,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,true,1)),Vector2.one,.05f,.30f);
-            warm.EnableKeyword("_EMISSION");warm.SetColor("_EmissionColor",new Color(1f,.66f,.28f)*.85f);
+            asphalt.color=new Color(.65f,.73f,.81f);
+            concrete.color=new Color(.78f,.81f,.82f);
+            plaster.color=new Color(.77f,.79f,.85f);
+            glass.color=new Color(.52f,.70f,.85f);
+            brick.color=new Color(.88f,.77f,.66f);
+            warm.EnableKeyword("_EMISSION");warm.SetTexture("_EmissionMap",warm.mainTexture);warm.SetColor("_EmissionColor",new Color(1f,.66f,.28f)*.85f);
             // Dramatic Wrocław twilight sky dome + moon + stars + Sky Tower silhouette!
             BuildWroclawSkyDome(root,new Vector3(0,0,0),120f,true);
 
@@ -305,6 +311,8 @@ namespace Lobo.UnityRuntime
         {
             if(_adventureMenuScene!=null)Destroy(_adventureMenuScene);
             _adventureMenuScene=null;_adventureMenuNeonLight=_adventureMenuTorchLight=null;
+            foreach(var mesh in _menuSkyMeshes)if(mesh!=null)Destroy(mesh);
+            _menuSkyMeshes.Clear();
             _skyDomes.Clear();
             foreach(var material in _adventureMenuMaterials)if(material!=null)Destroy(material);
             _adventureMenuMaterials.Clear();

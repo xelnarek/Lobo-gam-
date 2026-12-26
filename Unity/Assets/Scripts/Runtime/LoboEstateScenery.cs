@@ -154,7 +154,15 @@ namespace Lobo.UnityRuntime
             Color brick=new Color(.42f,.22f,.17f),stone=new Color(.38f,.4f,.42f),iron=new Color(.12f,.18f,.21f),
                 pine=new Color(.37f,.22f,.11f),honey=new Color(1,.65f,.2f),glass=new Color(.18f,.48f,.57f);
             GameObject Wall(string label,float x,float y,float z,float w,float h,float d,Color c)
-                =>_adventureCreateBlock(label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+            {
+                var obj=_adventureCreateBlock(label,new Vector3(x,y,z),new Vector3(w,h,d),c);
+                if(c==brick){
+                    var uv=new MaterialPropertyBlock();
+                    uv.SetVector("_MainTex_ST",new Vector4(Mathf.Max(w,d)*.72f,h*1.1f,0,0));
+                    obj.GetComponent<Renderer>().SetPropertyBlock(uv);
+                }
+                return obj;
+            }
             var ground=Wall("Plac św. Judy",0,-.2f,-139.25f,38,.4f,53.5f,new Color(.20f,.30f,.19f));
             var cube=ground.GetComponent<MeshFilter>().sharedMesh;
             var details=new Dictionary<Color,List<Matrix4x4>>();
@@ -205,7 +213,15 @@ namespace Lobo.UnityRuntime
                     Part(pine,8+s*3,.76f,-133.75f-i*2,2.6f,.45f,.08f);
                     Part(i%2==0?honey:glass,8+s*5.36f,2.8f,-134-i*2,.05f,2.7f,.73f);
                 }
-                Part(glass,8+s*3,2.8f,-130.84f,1,3,.08f);
+                float wx=8+s*3;
+                Part(iron,wx,2.8f,-130.84f,1.36f,3.35f,.08f);
+                for(int row=0;row<7;row++)for(int col=-1;col<=1;col++)
+                    Part((row==4||col==0&&row>=1)?honey:glass,wx+col*.39f,1.52f+row*.43f,-130.78f,.34f,.38f,.05f);
+                Part(stone,wx,1.15f,-130.72f,1.64f,.14f,.4f);
+                for(int k=0;k<4;k++){
+                    Part(iron,8+s*5.31f,2.8f,-134-k*2,.05f,2.72f,.052f);
+                    Part(iron,8+s*5.31f,3.21f,-134-k*2,.05f,.065f,.74f);
+                }
             }
             Part(brick,8,6,-131,2.7f,4.2f,2.5f);
             Part(honey,8,8.85f,-131,.12f,2,.14f);Part(honey,8,9.1f,-131,1.12f,.13f,.14f);

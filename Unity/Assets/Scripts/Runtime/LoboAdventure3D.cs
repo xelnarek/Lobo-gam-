@@ -539,14 +539,14 @@ namespace Lobo.UnityRuntime
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogColor = new Color(.045f, .060f, .070f, 1f);
-            RenderSettings.fogDensity = .018f;
+            RenderSettings.fogColor = new Color(.115f, .155f, .234f, 1f);
+            RenderSettings.fogDensity = .014f;
             // Night-noir palette: cool overhead bounce, neutral faces and
             // warm ground bounce. Built-in pipeline, no new URP dependency.
             RenderSettings.ambientMode=AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor=new Color(.38f,.43f,.52f);
-            RenderSettings.ambientEquatorColor=new Color(.26f,.29f,.33f);
-            RenderSettings.ambientGroundColor=new Color(.16f,.14f,.13f);
+            RenderSettings.ambientSkyColor=new Color(.41f,.49f,.62f);
+            RenderSettings.ambientEquatorColor=new Color(.34f,.375f,.43f);
+            RenderSettings.ambientGroundColor=new Color(.23f,.186f,.155f);
 
             if(_adventureProgress.finaleStarted){
                 _adventureRoot=new GameObject("LOBO 3D / URZĄD RZECZY ZAGINIONYCH");
@@ -678,8 +678,13 @@ namespace Lobo.UnityRuntime
                     new Vector3(1.5f, 1.05f, .035f), new Color(.07f, .15f, .18f));
                 _adventureCreateBlock("Oprawa sufitowa", new Vector3(x, 3.48f, 0f),
                     new Vector3(.75f, .08f, .28f), brass);
+                FxPart(_adventureRoot.transform,"Stacja / mleczny klosz",PrimitiveType.Cube,
+                    new Vector3(x,3.418f,0),new Vector3(.68f,.048f,.21f),
+                    GraphicsEmissive("station-lens",new Color(1,.77f,.47f),.88f));
             }
 
+            var panes=CreateAdventureTexture(LoboTextures.CreateWindowTexture(128,false,1));
+            ApplyAdventureSurface(new Color(.07f,.15f,.18f),panes,Vector2.one,new Color(.72f,.88f,.99f),.61f,.14f);
             var key = new GameObject("LOBO Adventure ambient light");
             key.transform.SetParent(_adventureRoot.transform, false);
             key.transform.localPosition = new Vector3(0, 3.2f, -2f);
@@ -728,7 +733,7 @@ namespace Lobo.UnityRuntime
         {
             if (texture == null || !_adventureMaterials.TryGetValue(key, out Material material) || material == null)
                 return;
-            if(texture is Texture2D tex){tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=8;}
+            if(texture is Texture2D tex){tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=IsCompactDevice?2:8;}
             material.mainTexture = texture;
             material.mainTextureScale = tiling;
             material.color = tint;

@@ -11,6 +11,7 @@ namespace Lobo.UnityRuntime
     /// </summary>
     public sealed partial class LoboUnityShell
     {
+        private readonly List<Mesh> _menuSkyMeshes=new List<Mesh>();
         private readonly List<GameObject> _skyDomes = new List<GameObject>();
         private readonly List<Transform> _floatingMarkers = new List<Transform>();
         private readonly List<Transform> _pondDucks = new List<Transform>();
@@ -85,7 +86,10 @@ namespace Lobo.UnityRuntime
             srcMesh.triangles = tris;
             srcMesh.RecalculateNormals();
             mf.sharedMesh = srcMesh;
-            _estateMeshes.Add(srcMesh);
+            var ownedMeshes=isMenu?_menuSkyMeshes:_estateMeshes;
+            ownedMeshes.Add(srcMesh);
+            // Keep the entire moving backdrop inside the 90 m gameplay frustum.
+            if(!isMenu)sky.transform.localScale=Vector3.one*(80f/radius);
 
             Texture2D skyTex = isMenu
                 ? AdventureMenuTexture(LoboTextures.CreateSkyGradient(64, 128))
@@ -113,11 +117,19 @@ namespace Lobo.UnityRuntime
             FxPart(sky.transform, "Księżyc", PrimitiveType.Sphere, moonPos, Vector3.one * 8.5f, moonMat);
             FxPart(sky.transform, "Poświata księżyca", PrimitiveType.Sphere, moonPos + Vector3.forward * 2f, Vector3.one * 18f, haloMat);
 
-            // Twinkling starfield batched into small unlit dots
+            // One inward-facing diamond per star, in one draw.
             var starMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.92f, 0.95f, 1f) };
             if (isMenu) _adventureMenuMaterials.Add(starMat);
             else _adventureMaterials[new Color(0.92f, 0.95f, 1f, 0.99f)] = starMat;
+            void SkyMesh(string name,Mesh mesh,Material mat){
+                ownedMeshes.Add(mesh);
+                var batch=new GameObject(name);batch.transform.SetParent(sky.transform,false);
+                batch.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var r=batch.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
+            }
             int starCount = isMenu ? 55 : 70;
+            var stars=new Vector3[starCount*4];var indices=new int[starCount*6];
             for (int i = 0; i < starCount; i++)
             {
                 float yaw = (i * 137.508f) * Mathf.Deg2Rad;
@@ -125,10 +137,23 @@ namespace Lobo.UnityRuntime
                 float r = radius * 0.88f;
                 Vector3 p = new Vector3(Mathf.Cos(yaw) * Mathf.Cos(elev) * r, Mathf.Sin(elev) * r, Mathf.Sin(yaw) * Mathf.Cos(elev) * r);
                 float s = (i % 5 == 0) ? 0.65f : 0.38f;
-                FxPart(sky.transform, "Gwiazda", PrimitiveType.Sphere, p, Vector3.one * s, starMat);
+                Vector3 side=Vector3.Cross(p,Vector3.up).normalized*s*.42f;
+                Vector3 up=Vector3.Cross(side,p).normalized*s*.58f;
+                int v=4*i,k=6*i;
+                stars[v]=p-side;stars[v+1]=p+up;stars[v+2]=p+side;stars[v+3]=p-up;
+                indices[k]=v;indices[k+1]=v+2;indices[k+2]=v+1;
+                indices[k+3]=v;indices[k+4]=v+3;indices[k+5]=v+2;
             }
 
-            // 360° Wrocław skyline silhouette: distant blocks, Sky Tower & cathedral spires!
+            var starMesh=new Mesh{name="Wrocław / gwiazdy",vertices=stars,triangles=indices};
+            starMesh.RecalculateBounds();starMesh.RecalculateNormals();
+            SkyMesh("Gwiaździste niebo",starMesh,starMat);
+            // Reuse a single primitive mesh for blocks and windows.
+            var source=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            source.SetActive(false);
+            var box=source.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(source);
+            var blocks=new CombineInstance[28];var windows=new CombineInstance[42];int window=0;
             var silMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.045f, 0.062f, 0.115f) };
             var winMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.95f, 0.68f, 0.30f) };
             var redMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.95f, 0.18f, 0.12f) };
@@ -147,17 +172,21 @@ namespace Lobo.UnityRuntime
                 float w = 8f + (i % 4) * 3.5f;
                 Vector3 bp = new Vector3(Mathf.Cos(a) * dist, h * 0.5f - 6f, Mathf.Sin(a) * dist);
                 Quaternion rot = Quaternion.Euler(0, -a * Mathf.Rad2Deg + 90f, 0);
-                FxPart(sky.transform, "Horyzont / blok", PrimitiveType.Cube, bp, new Vector3(w, h, 4f), silMat, rot);
+                blocks[i]=new CombineInstance{mesh=box,transform=Matrix4x4.TRS(bp,rot,new Vector3(w,h,4))};
                 if (i % 2 == 0)
                 {
                     for (int wl = 0; wl < 3; wl++)
                     {
                         Vector3 wp = bp + rot * new Vector3(((i + wl) % 3 - 1) * (w * 0.24f), -h * 0.1f + wl * 3.6f, -2.1f);
-                        FxPart(sky.transform, "Horyzont / okno", PrimitiveType.Cube, wp, new Vector3(0.9f, 0.7f, 0.15f), winMat, rot);
+                        windows[window++]=new CombineInstance{mesh=box,transform=Matrix4x4.TRS(wp,rot,new Vector3(.9f,.7f,.15f))};
                     }
                 }
             }
 
+            var skyline=new Mesh{name="Panorama osiedla"};skyline.CombineMeshes(blocks);
+            var glazing=new Mesh{name="Nocne okna"};glazing.CombineMeshes(windows);
+            SkyMesh("Horyzont / bloki",skyline,silMat);
+            SkyMesh("Horyzont / okna",glazing,winMat);
             // Iconic Wrocław Sky Tower silhouette on the skyline!
             Vector3 stPos = new Vector3(-42f, -6f, 76f);
             FxPart(sky.transform, "Sky Tower / baza", PrimitiveType.Cube, stPos + Vector3.up * 16f, new Vector3(11f, 32f, 7f), silMat);
@@ -378,6 +407,8 @@ namespace Lobo.UnityRuntime
             Texture2D panelTex = CreateAdventureTexture(LoboTextures.CreatePanelBlock(512));
             ApplyAdventureSurface(new Color(.38f,.37f,.33f), panelTex, new Vector2(4f, 6f), new Color(.84f,.82f,.77f), .16f, .02f);
             Texture2D brickTex = CreateAdventureTexture(LoboTextures.CreateBrickWall(384));
+            ApplyAdventureSurface(new Color(.42f,.22f,.17f),brickTex,Vector2.one,Color.white,.18f,0);
+            ApplyAdventureSurface(new Color(.38f,.4f,.42f),panelTex,new Vector2(3,2),new Color(.72f,.76f,.8f),.2f,0);
             Texture2D noticeTex = CreateAdventureTexture(LoboTextures.CreateNoticeBoardCollage(256));
             Texture2D metalTex = CreateAdventureTexture(LoboTextures.CreateCorrugatedMetal(192));
             ApplyAdventureSurface(new Color(.19f,.26f,.27f), metalTex, new Vector2(2f, 2f), new Color(.72f,.78f,.80f), .45f, .62f);
