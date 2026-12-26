@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Lobo.UnityRuntime
@@ -17,7 +18,9 @@ namespace Lobo.UnityRuntime
         private AudioClip _kluskaBarkClip;
         private float _kluskaBarkNextAt;
 
-        private int _lastSocialExchange=-1,_lastJoannaQuip=-1;
+        private int _lastSocialExchange=-1;
+        private readonly Dictionary<string,float> _ambientLastPlayed=new Dictionary<string,float>();
+        private bool CanSpeakAmbient(string line,float now)=>LoboAdventureRules.CanSpeakAmbientLine(_ambientLastPlayed,line,now);
         private static readonly string[] JoannaQuips={
             "Kluska, dziś jesteś szefem zmiany. Ja tylko noszę torbę.",
             "Piotr po zakupy, a ja po niego. Promocja dwa w jednym.",
@@ -28,7 +31,10 @@ namespace Lobo.UnityRuntime
             "Nie patrz tak na mnie. Też bym już chciała siedzieć na kanapie.",
             "Jak go znajdę, wpiszę mu zakupy do kalendarza na cały dzień.",
             "Kluska, bez podjadania dowodów. To nie są degustacje.",
-            "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd."
+            "Wszystkie drogi prowadzą do domu. Piotr najwyraźniej wybrał objazd.",
+            "Kluska, gdybym tyle chodziła po zakupy, ile chodzę po Piotra, mielibyśmy spiżarnię w piwnicy.",
+            "Na Bulwarze Ikara każdy zna skrót. Dlatego wszyscy spotykają się z powrotem pod klatką.",
+            "Piotr ma GPS w telefonie. Szkoda, że zakupy robi na trybie samolotowym."
         };
         private static readonly string[,] ResidentPairs={
             {"estate-shop","estate-halina","Pani Halino, chleb mam krojony.","To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam."},
@@ -65,7 +71,8 @@ namespace Lobo.UnityRuntime
             {"estate-watch","estate-halina","Halo, szanowna pani, to nie kolejka, to ławka.","Wszędzie jest kolejka, jeśli usiądzie się na końcu."},
             {"estate-mother","estate-courier","Czy pan nie wozi przypadkiem mojego zięcia?","Paczkę doręczę, człowieka to musiałbym zważyć."},
             {"estate-ikar-shop","estate-michal","Panie Michale, nie ma drobnych.","To mam wziąć rozmienione śrubki?"},
-            {"estate-bombel","estate-neighbor","Zgadnij, ile razy dzisiaj powiedziałem: na chwilę.","Nie wiem. Ale nagrałem wszystkie."}
+            {"estate-bombel","estate-neighbor","Zgadnij, ile razy dzisiaj powiedziałem: na chwilę.","Nie wiem. Ale nagrałem wszystkie."},
+            {"estate-halina","estate-watch","Wiesiu, podobno pod fryzjerem na Ikarze ktoś biegał z pistoletem.","Na wodę, Halino. Fryzjer pryskał włosy, a pani już nadawała komunikat z oblężenia."}
         };
 
         private void BuildDistributedEstateProps()
@@ -253,24 +260,23 @@ namespace Lobo.UnityRuntime
             var v=b.position-a.position;v.y=0;
             if(v.sqrMagnitude>.04f)a.rotation=Quaternion.RotateTowards(a.rotation,Quaternion.LookRotation(v),Time.deltaTime*195);
         }
-        private void LocalExchange(string id,ref string first,ref string reply){
+        private void LocalExchange(string id,string replyId,ref string first,ref string reply){
             var p=_adventureProgress;
-            if(id=="estate-watch"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
+            if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
                 first="Pani Halino, mówiła pani, że Piotr był tu o dziewiętnastej osiem?";
                 reply="Tak. Wiem, bo o dziewiątej minucie Wiesiek wyłączył mi wizjer. Stanął pod drzwiami.";
-            }else if(id=="estate-ikar-shop"&&p.garageProof){
+            }else if(id=="estate-ikar-shop"&&replyId=="estate-michal"&&p.garageProof){
                 first="Michał, to prawda, że w garażu trzymałeś cudze godziny?";
                 reply="Godziny oddałem. Za przechowanie liczę od minuty.";
-            }else if(id=="estate-cine-operator"&&p.cinemaShown){
+            }else if(id=="estate-cine-operator"&&replyId=="estate-cine-usher"&&p.cinemaShown){
                 first="Polu, widziałaś? Kluska została do końca napisów!";
                 reply="Felku, siedziałeś na jej smyczy.";
-            }else if(id=="estate-wanda"&&p.covenVerdict!=0){
+            }else if(id=="estate-wanda"&&replyId=="estate-bronka"&&p.covenVerdict!=0){
                 first="Bronka, wpisałaś wynik głosowania?";
                 reply=p.covenVerdict==1?"Tak. Lidka oddała paragon i zażądała pokwitowania.":"Nie. Mamy nową protokolantkę. Niech Asia pisze.";
-            }else if(id=="estate-bombel"&&_adventureKluska!=null&&CanHear(_adventureKluska.transform,_adventurePlayer.transform,3)){
+            }else if(id=="estate-bombel"&&replyId=="estate-neighbor"&&_adventureKluska!=null&&CanHear(_adventureKluska.transform,_adventurePlayer.transform,3)){
                 first="Czy ten pies wyczuje, co mam w kieszeni?";
                 reply="Bombel, ja to z balkonu wyczuwam. A mam katar.";
-                _kluskaMotion?.OneShot("wag-tail",.9f);
             }
         }
         private bool TryStartResidentConversation(){
@@ -283,9 +289,13 @@ namespace Lobo.UnityRuntime
                    !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
                 var one=a.root.transform;var two=b.root.transform;var asia=_adventurePlayer.transform;
                 if(!CanHear(asia,one,8)||!CanHear(asia,two,9)||!CanHear(one,two,9))continue;
-                _socialFirst=one;_socialReplySpeaker=two;_lastSocialExchange=i;
-                string first=ResidentPairs[i,2];_socialReplyLine=ResidentPairs[i,3];
-                LocalExchange(ResidentPairs[i,0],ref first,ref _socialReplyLine);
+                float now=Time.unscaledTime;
+                string first=ResidentPairs[i,2],reply=ResidentPairs[i,3];
+                LocalExchange(ResidentPairs[i,0],ResidentPairs[i,1],ref first,ref reply);
+                if(!CanSpeakAmbient(first,now)||!CanSpeakAmbient(reply,now))continue;
+                _socialFirst=one;_socialReplySpeaker=two;_lastSocialExchange=i;_socialReplyLine=reply;
+                _ambientLastPlayed[first]=now;
+                if(first=="Czy ten pies wyczuje, co mam w kieszeni?")_kluskaMotion?.OneShot("wag-tail",.9f);
                 float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
                 a.motion?.OneShot("wave",.65f);a.motion?.SpeakFor(seconds);
                 ShowAmbientLine(one,first,seconds,true);
@@ -325,6 +335,7 @@ namespace Lobo.UnityRuntime
                     if(_socialReplyLine!=null&&now>=_socialReplyAt){
                         var motion=_socialReplySpeaker.GetComponent<AdventureModelMotion>();
                         motion?.OneShot("wave",.7f);motion?.SpeakFor(_conversationUntil-now);
+                        _ambientLastPlayed[_socialReplyLine]=now;
                         ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,_conversationUntil-now,true);
                         _socialReplyLine=null;
                     }
@@ -332,25 +343,42 @@ namespace Lobo.UnityRuntime
             }
             if(now>=_socialNextAt&&!TryStartResidentConversation()){
                 _socialNextAt=now+2.5f;
-                if(now>=_nextQuip&&now>=_adventureToastUntil){
-                    int pick=UnityEngine.Random.Range(0,JoannaQuips.Length-1);if(pick>=_lastJoannaQuip&&_lastJoannaQuip>=0)pick++;
-                    _lastJoannaQuip=pick;
-                    string line=JoannaQuips[pick];
+                if(now>=_nextQuip&&now>=_adventureToastUntil&&(_settings.subtitlesOnly||NarrationAllowed())){
+                    string line="";
                     var p=_adventureProgress;
                     var dog=_adventureKluska!=null&&CanHear(listener,_adventureKluska.transform,3.8f);
-                    if(dog&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)==""){
-                        string aside=area switch {
-                            1 when !p.powerRestored=>"Kluska, węsz za bezpiecznikiem. Ja tu czuję tylko zwarcie i kawę sprzed reformy.",
-                            2 when p.garageUnlocked&&listener.localPosition.x>4=>"Michał ma klucz do wszystkiego. Do własnego garażu akurat szyfr.",
-                            5 when (p.parishEvidence&1)!=0=>"Nie patrz tak. Znicz kupił Piotr, a ciebie interesuje tylko parówka.",
-                            6 when listener.localPosition.x>3=>"Kluska, tu się mówi szeptem. Ty też. Zwłaszcza do gołębi.",
-                            7 when listener.localPosition.x< -3&&!p.parishOpen=>"Ja sprawdzę szafki. Ty sprawdź, dlaczego na wadze są ślady łap.",
-                            0 when p.metPiotr=>"Znalazłaś go, Kluska. Teraz jeszcze powiedz mi, gdzie on zostawił chleb.",
-                            _=>""};
-                        if(aside.Length>0){line=aside;_kluskaMotion?.OneShot("wag-tail",1.3f);}
+                    if(p.metPiotr){
+                        // Never talk as if the search is still ongoing after finding Piotr.
+                        if(dog){
+                            string ending="Piotr odnaleziony. Kluska, teraz tropimy ten legendarny chleb. Podobno był po niego.";
+                            if(CanSpeakAmbient(ending,now))line=ending;
+                            else if(CanSpeakAmbient("Znalazłaś go, Kluska. Teraz jeszcze powiedz mi, gdzie on zostawił chleb.",now))
+                                line="Znalazłaś go, Kluska. Teraz jeszcze powiedz mi, gdzie on zostawił chleb.";
+                        }
+                    }else{
+                        if(dog&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)==""){
+                            string aside=area switch {
+                                1 when !p.powerRestored=>"Kluska, węsz za bezpiecznikiem. Ja tu czuję tylko zwarcie i kawę sprzed reformy.",
+                                2 when p.garageUnlocked&&listener.localPosition.x>4=>"Michał ma klucz do wszystkiego. Do własnego garażu akurat szyfr.",
+                                5 when (p.parishEvidence&1)!=0=>"Nie patrz tak. Znicz kupił Piotr, a ciebie interesuje tylko parówka.",
+                                6 when listener.localPosition.x>3=>"Kluska, tu się mówi szeptem. Ty też. Zwłaszcza do gołębi.",
+                                7 when listener.localPosition.x< -3&&!p.parishOpen=>"Ja sprawdzę szafki. Ty sprawdź, dlaczego na wadze są ślady łap.",
+                                _=>""};
+                            if(CanSpeakAmbient(aside,now)){line=aside;_kluskaMotion?.OneShot("wag-tail",1.3f);}
+                        }
+                        if(line.Length==0){
+                            int start=UnityEngine.Random.Range(0,JoannaQuips.Length);
+                            for(int n=0;n<JoannaQuips.Length;n++){
+                                string candidate=JoannaQuips[(start+n)%JoannaQuips.Length];
+                                if(!dog&&candidate.StartsWith("Kluska",StringComparison.Ordinal))continue;
+                                if(CanSpeakAmbient(candidate,now)){line=candidate;break;}
+                            }
+                        }
                     }
-                    ShowAmbientLine(listener,line,4.6f,true);
-                    _nextQuip=now+32f;_socialNextAt=now+7;
+                    if(line.Length>0){
+                        _ambientLastPlayed[line]=now;ShowAmbientLine(listener,line,4.6f,true);
+                        _nextQuip=now+UnityEngine.Random.Range(34f,50f);_socialNextAt=now+7;
+                    }else _nextQuip=now+12f; // silence is better than immediately repeating a joke
                 }
             }
             if(_kluskaBarkNextAt<=0f)_kluskaBarkNextAt=now+UnityEngine.Random.Range(21f,33f);
@@ -378,7 +406,7 @@ namespace Lobo.UnityRuntime
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;
             _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_nextQuip=_conversationUntil=_socialCheckAt=0;_socialDistrict=-1;
-            _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=_lastJoannaQuip=-1;
+            _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=-1;_ambientLastPlayed.Clear();
         }
     }
 }

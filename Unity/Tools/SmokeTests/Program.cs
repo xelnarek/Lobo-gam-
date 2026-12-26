@@ -230,6 +230,17 @@ Check(LoboAdventureRules.DiscoverParkDrain(drainSecret)&&!LoboAdventureRules.Dis
 var drainLoaded=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(drainSecret,optsBag),optsBag)!;
 Check(drainLoaded.parkDrainFound&&LoboAdventureRules.TotalDiscoveries(drainLoaded)==discoveryBefore+1&&LoboAdventureRules.JournalEntries(drainLoaded).Any(line=>line.Contains("czerwony balonik")), "red balloon discovery persists and adds one journal entry");
 var covenCase=new LoboAdventureProgress{covenClues=3};
+var ambientHistory=new Dictionary<string,float>{{"raz",10f}};
+Check(!LoboAdventureRules.CanSpeakAmbientLine(ambientHistory,"raz",189f)&&LoboAdventureRules.CanSpeakAmbientLine(ambientHistory,"raz",190f),"Actual spoken text repeats after at least three minutes");
+Check(LoboAdventureRules.CanSpeakAmbientLine(ambientHistory,"inna odpowiedź",11f)&&!LoboAdventureRules.CanSpeakAmbientLine(ambientHistory,"",11f),"Fresh response allowed and empty response skipped");
+var covenVoices=new LoboAdventureProgress();
+Check(LoboAdventureRules.RecordCovenWitness(covenVoices,-1)==""&&covenVoices.covenClues==0,"Invalid witness does not mutate clues");
+var wandaReply=LoboAdventureRules.RecordCovenWitness(covenVoices,0);
+Check(covenVoices.covenClues==1&&LoboAdventureRules.RecordCovenWitness(covenVoices,0)==wandaReply&&covenVoices.covenClues==1,"Wanda testimony stays idempotent and uses same reply");
+var bronkaReply=LoboAdventureRules.RecordCovenWitness(covenVoices,1);
+var lidkaComplete=LoboAdventureRules.RecordCovenWitness(covenVoices,2);
+Check(covenVoices.covenClues==7&&covenVoices.covenVerdict==0&&wandaReply!=bronkaReply&&lidkaComplete.Contains("kotle"),"Distinct witnesses and explicit final objective do not judge the puzzle");
+Check(LoboAdventureRules.RecordCovenWitness(covenVoices,0).Contains("kotle")&&LoboAdventureRules.RecordCovenWitness(covenVoices,1).Contains("kotle")&&covenVoices.covenClues==7,"Every completed reply points to cauldron even after revisiting a witness");
 Check(!LoboAdventureRules.JudgeCoven(covenCase,2),"Coven requires testimony of all three witnesses");
 covenCase.covenClues=7;
 Check(!LoboAdventureRules.JudgeCoven(covenCase,3)&&LoboAdventureRules.JudgeCoven(covenCase,2),"Lidka flew second");

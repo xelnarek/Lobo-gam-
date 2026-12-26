@@ -674,6 +674,24 @@ namespace Lobo.UnityRuntime
             if(p==null||i<0||i>=CinemaNames.Length||(p.cinemaBits&(1<<i))!=0)return false;
             p.cinemaBits|=1<<i;return true;
         }
+        // A cooldown on the actual resolved sentence, not the random index or pair.
+        public static bool CanSpeakAmbientLine(System.Collections.Generic.IDictionary<string,float> heard,string line,float now)=>
+            !string.IsNullOrWhiteSpace(line)&&(heard==null||!heard.TryGetValue(line,out float last)||now-last>=180f);
+        public static string RecordCovenWitness(LoboAdventureProgress p,int witness){
+            if(p==null||witness<0||witness>2)return "";
+            p.covenClues|=1<<witness;
+            // Idempotent testimony; the speaker and the next step stay consistent if revisited.
+            if(p.covenClues==7)return witness switch{
+                    0=>"Trzy zeznania są. Wskaż winowajczynię przy kotle, zanim fusy wystygną i zaczną przepowiadać podwyżki.",
+                    1=>"Masz komplet. Wskaż przy kotle, która wiozła paragon. Jak się pomylisz, zostaniesz na nocnej zmianie z nieboszczykami.",
+                    _=>"Masz wszystkie zeznania. Przy kotle wskaż, kto woził paragon, zanim doliczą opłatę za bagaż."
+                };
+            return witness switch{
+                    0=>"Moje zeznanie masz w dzienniku. Popytaj pozostałe, zanim z fusów wyjdzie prognoza pogody.",
+                    1=>"Moje zeznanie zapisane. Poszukaj brakujących świadków. Nawet zmarli nie uciekają tak od odpowiedzi.",
+                    _=>"Mnie już masz w notatkach. Szukaj reszty, bo paragon drugi raz nie poleci."
+                };
+        }
         public static bool JudgeCoven(LoboAdventureProgress p,int suspect){
             if(p==null||p.finaleStarted||p.covenClues!=7||p.covenVerdict!=0||suspect<0||suspect>2)return false;
             p.covenVerdict=suspect==2?1:2;return true;
