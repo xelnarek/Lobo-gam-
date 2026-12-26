@@ -36,7 +36,7 @@ namespace Lobo.UnityRuntime
             _root.Add(scroll);
 
             if(screen=="adventure-menu"){
-                scroll.style.maxWidth=760;
+                scroll.style.maxWidth=1120;
                 scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
                 return scroll;
             }
@@ -51,6 +51,7 @@ namespace Lobo.UnityRuntime
         private void ShowProductionLauncher()
         {
             if (_adventureActive) return;
+            _motionReduced=PlayerPrefs.GetInt("lobo.still",0)==1;
             var content=ProductionRoot("production-selector","Dwie historie. Jedno uniwersum.",
                 "Wybierz osobną grę. Każda zachowuje własny postęp.");
             var grid=new VisualElement();
@@ -90,12 +91,13 @@ namespace Lobo.UnityRuntime
         {
             if (_adventureActive) return;
             var content=ProductionRoot("adventure-menu","","");
+            LoadAdventureReducedMotion(this);
             BuildAdventureMenuScene();
-            var nav=new VisualElement();nav.style.flexDirection=FlexDirection.Row;
-            nav.style.alignItems=Align.Center;nav.style.marginBottom=6;content.Add(nav);
-            var brand=Text(nav,"LOBO  /  PRZYGODA 3D",11,true,Ice);
+            var nav=new VisualElement();nav.style.flexDirection=FlexDirection.Row;nav.style.backgroundColor=CoverInk;
+            nav.style.alignItems=Align.Center;nav.style.paddingLeft=10;nav.style.marginBottom=4;content.Add(nav);
+            var brand=CoverLabel(nav,"LOBO  /  PRZYGODA 3D",13,CoverPaper,true);
             brand.style.flexGrow=1;brand.style.marginBottom=0;
-            var back=AdventureAction(nav,"WRÓĆ",ShowProductionLauncher);
+            var back=CoverButton(nav,"WRÓĆ",ShowProductionLauncher);
             back.style.height=44;back.style.minHeight=44;back.style.minWidth=90;back.style.flexShrink=0;
             back.style.whiteSpace=WhiteSpace.NoWrap;
             DrawAdventureEntry(content);

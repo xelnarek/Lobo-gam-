@@ -106,12 +106,12 @@ namespace Lobo.UnityRuntime
             AdventureMenuSurface(brick,AdventureMenuTexture(LoboTextures.CreateBrickWall(256)),new Vector2(4,2),.05f,.14f);
             AdventureMenuSurface(glass,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,false,0)),Vector2.one,.45f,.72f);
             AdventureMenuSurface(warm,AdventureMenuTexture(LoboTextures.CreateWindowTexture(128,true,1)),Vector2.one,.05f,.30f);
-            asphalt.color=new Color(.65f,.73f,.81f);
+            asphalt.color=new Color(.57f,.62f,.57f);
             concrete.color=new Color(.78f,.81f,.82f);
-            plaster.color=new Color(.77f,.79f,.85f);
-            glass.color=new Color(.52f,.70f,.85f);
+            plaster.color=new Color(.87f,.78f,.65f);
+            glass.color=new Color(.37f,.54f,.50f);
             brick.color=new Color(.88f,.77f,.66f);
-            warm.EnableKeyword("_EMISSION");warm.SetTexture("_EmissionMap",warm.mainTexture);warm.SetColor("_EmissionColor",new Color(1f,.66f,.28f)*.85f);
+            warm.EnableKeyword("_EMISSION");warm.SetTexture("_EmissionMap",warm.mainTexture);warm.SetColor("_EmissionColor",new Color(1f,.62f,.34f)*.95f);
             // Dramatic Wrocław twilight sky dome + moon + stars + Sky Tower silhouette!
             BuildWroclawSkyDome(root,new Vector3(0,0,0),120f,true);
 
@@ -257,16 +257,16 @@ namespace Lobo.UnityRuntime
             {
                 var joanna=SpawnAdventureModel(joannaPrefab,root,"Menu / Joanna, detektywka",1.70f);
                 joanna.transform.localPosition=new Vector3(-2.8f,0,-1.3f);
-                joanna.transform.localRotation=Quaternion.Euler(0,8,0);
+                joanna.transform.localRotation=Quaternion.Euler(0,180,0);
                 AdventureModelMotion.Attach(joanna,"AdventureCC0/Joanna",1.70f);
             }
             var kluskaPrefab=LoadAdventureCharacter("Kluska");
             if(kluskaPrefab!=null)
             {
-                var dog=SpawnAdventureModel(kluskaPrefab,root,"Menu / Kluska",.86f);
+                var dog=SpawnAdventureModel(kluskaPrefab,root,"Menu / Kluska",.53f);
                 dog.transform.localPosition=new Vector3(-3.85f,0,-2.35f);
-                dog.transform.localRotation=Quaternion.Euler(0,18,0);
-                AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska",.86f);
+                dog.transform.localRotation=Quaternion.Euler(0,145,0);
+                AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska",.53f);
             }
             AdventureMenuText(root,"NIE ZASTAWIAĆ DOJŚCIA DO ŚMIETNIKA",new Vector3(-2.0f,1.65f,-7.0f),.075f,new Color(.94f,.84f,.65f));
 
@@ -279,15 +279,15 @@ namespace Lobo.UnityRuntime
             var coolFill=new GameObject("Menu / niebieski kontur");
             coolFill.transform.SetParent(root,false);coolFill.transform.localPosition=new Vector3(-8.5f,6.2f,-8.0f);
             _adventureMenuNeonLight=coolFill.AddComponent<Light>();_adventureMenuNeonLight.type=LightType.Point;
-            _adventureMenuNeonLight.color=new Color(.34f,.66f,1f);_adventureMenuNeonLight.intensity=1.9f;_adventureMenuNeonLight.range=24f;_adventureMenuNeonLight.shadows=LightShadows.None;
+            _adventureMenuNeonLight.color=new Color(.46f,.70f,.58f);_adventureMenuNeonLight.intensity=1.9f;_adventureMenuNeonLight.range=24f;_adventureMenuNeonLight.shadows=LightShadows.None;
             var heroSpot=new GameObject("Menu / światło Joanny");
-            heroSpot.transform.SetParent(root,false);heroSpot.transform.localPosition=new Vector3(-2.4f,2.6f,-4.2f);
+            heroSpot.transform.SetParent(root,false);heroSpot.transform.localPosition=new Vector3(-2.65f,3.0f,-4.2f);
             _adventureMenuTorchLight=heroSpot.AddComponent<Light>();_adventureMenuTorchLight.type=LightType.Point;
-            _adventureMenuTorchLight.color=new Color(1f,.84f,.58f);_adventureMenuTorchLight.intensity=1.6f;_adventureMenuTorchLight.range=9f;_adventureMenuTorchLight.shadows=LightShadows.None;
+            _adventureMenuTorchLight.color=new Color(1f,.81f,.57f);_adventureMenuTorchLight.intensity=3.0f;_adventureMenuTorchLight.range=9f;_adventureMenuTorchLight.shadows=LightShadows.None;
 
             _office.fieldOfView=54f;_office.nearClipPlane=.1f;_office.farClipPlane=220f;
             _office.clearFlags=CameraClearFlags.SolidColor;
-            _office.backgroundColor=new Color(.035f,.055f,.11f);
+            _office.backgroundColor=new Color(.085f,.13f,.12f);
             UpdateAdventureMenuScene();
         }
 
@@ -295,28 +295,23 @@ namespace Lobo.UnityRuntime
         {
             if(_adventureMenuScene==null||_office==null)return;
             float t=_motionReduced?0:Time.unscaledTime;
-            // Gentle mouse/pointer parallax layered onto the cinematic street orbit!
-            float px=_motionReduced?0:Mathf.Clamp((Input.mousePosition.x/Mathf.Max(1,Screen.width)-.5f)*2f,-1f,1f);
-            float py=_motionReduced?0:Mathf.Clamp((Input.mousePosition.y/Mathf.Max(1,Screen.height)-.5f)*2f,-1f,1f);
+            // Character-led cover shot. On desktop keep the heroes on the
+            // left, on phones keep them above the compact bottom dock.
+            float aspect=Mathf.Max(.45f,NW/Mathf.Max(1f,NH));bool wide=aspect>1.15f;
+            float drift=_motionReduced?0:Mathf.Sin(t*.32f)*.18f;
             Vector3 origin=_adventureMenuScene.transform.position;
-            Vector3 eye=origin+new Vector3(13.8f+Mathf.Sin(t*.16f)*2.4f+px*1.3f,5.9f+Mathf.Sin(t*.23f)*.35f+py*.55f,-15.8f+Mathf.Cos(t*.13f)*1.1f);
-            Vector3 focus=origin+new Vector3(-1.4f+px*.55f,2.55f+py*.25f,2.2f);
-            if(_adventureTrailerOverlay!=null&&_adventureTrailerBeat>=0){
-                float beatTime=Mathf.Clamp01((Time.unscaledTime-_adventureTrailerStarted-_adventureTrailerBeat*5.33f)/5.33f);
-                float motion=_motionReduced?0:Mathf.SmoothStep(0,1,beatTime);
-                if(_adventureTrailerBeat==0){eye=origin+Vector3.Lerp(new Vector3(-3.8f,3.8f,2.4f),new Vector3(-4.3f,3.1f,3.8f),motion);focus=origin+new Vector3(-7.2f,1.9f,9.7f);}
-                else if(_adventureTrailerBeat==1){eye=origin+Vector3.Lerp(new Vector3(8.4f,4.2f,-11f),new Vector3(6f,3.4f,-8.7f),motion);focus=origin+new Vector3(0,1.85f,-1.7f);}
-                else{eye=origin+Vector3.Lerp(new Vector3(-1.5f,2.3f,2.7f),new Vector3(-2.2f,1.95f,1.6f),motion);focus=origin+new Vector3(-3.25f,1.15f,-1.7f);}
-            }
+            Vector3 eye=origin+new Vector3(-3.1f+drift,2.16f,-6.10f);
+            Vector3 focus=origin+new Vector3(wide?-1.35f:-3.05f,.83f,-1.30f);
+            _office.fieldOfView=wide?49f:Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(18*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,52,84);
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);
             if(_adventureMenuNeonLight!=null)_adventureMenuNeonLight.intensity=_motionReduced?1.9f:1.65f+.35f*Mathf.Sin(t*.9f);
-            if(_adventureMenuTorchLight!=null)_adventureMenuTorchLight.intensity=_motionReduced?1.6f:1.45f+.28f*Mathf.Sin(t*2.1f);
+            if(_adventureMenuTorchLight!=null)_adventureMenuTorchLight.intensity=_motionReduced?3f:2.9f+.10f*Mathf.Sin(t*.8f);
         }
 
         private void ClearAdventureMenuScene()
         {
-            EndAdventureTrailer();CloseAdventureSettings();
+            CloseAdventureSettings();
             if(_adventureMenuScene!=null)Destroy(_adventureMenuScene);
             _adventureMenuScene=null;_adventureMenuNeonLight=_adventureMenuTorchLight=null;
             foreach(var mesh in _menuSkyMeshes)if(mesh!=null)Destroy(mesh);

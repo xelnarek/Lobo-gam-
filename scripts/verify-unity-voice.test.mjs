@@ -45,11 +45,13 @@ test('Adventure: five exact prepared Polish clips',()=>{
 test('Adventure: previews remain manually readable when Polish audio is disabled',()=>{
   const entry=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
   const journal=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs',import.meta.url),'utf8');
-  assert.match(entry,/FieldMenuButton\(tools,"ZWIASTUN",BeginAdventureTrailer\)/);
-  assert.match(entry,/_adventureTrailerCaption\.text=new\[\]\{/);
-  assert.match(entry,/overlay\.schedule\.Execute\(TickAdventureTrailer\)\.Every\(80\)/);
-  assert.match(entry,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMenuLine:""\)/);
-  assert.doesNotMatch(entry,/trailer\.SetEnabled\(NarrationAllowed\(\)\)/);
+  const intro=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureIntro.cs',import.meta.url),'utf8');
+  assert.match(entry,/CoverButton\(actions,"ZWIASTUN",BeginAdventureTrailer\)/);
+  assert.match(entry,/ShowAdventureIntro\(true\)/);
+  assert.match(intro,/v\.SetDirectAudioMute\(0,mute\)/);
+  assert.match(intro,/IntroCaptions\[beat\]/);
+  assert.match(intro,/if\(preview\)ShowAdventureMenu\(\);else EnterAdventure\(false\)/);
+  assert.doesNotMatch(entry,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMenuLine/);
   assert.match(journal,/scroll\.contentContainer\.Insert\(0,moralText\)/);
   assert.match(journal,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMoralLine:""\)/);
   assert.doesNotMatch(journal,/moral\.SetEnabled\(NarrationAllowed\(\)\)/);

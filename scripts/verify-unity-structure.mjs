@@ -306,3 +306,13 @@ assert.equal((filmEstate.match(/TryStartCharacterFilm\(id\)/g)||[]).length,2,"Mi
 assert.ok(filmScenes.includes("BuildGarageFilmStage")&&filmScenes.includes("AdventureModelMotion.Attach")&&filmScenes.includes("FrameGarageFilm"),"Garage flashback must use an isolated animated 3D set");
 assert.ok(filmCinema.includes("StartInterlude(Interlude.Cinema")&&filmScenes.includes("FrameCinemaFilm"),"Projector must enter cinema camera mode");
 assert.ok(filmRuntime.includes("CompleteCharacterFilm")&&filmRuntime.includes("FinishCinemaFilm")&&filmScenes.includes('TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel")'),"Skip and end must return to the correct progression");
+
+// Adventure cover is independent of the old blue/orange cards; actual video preview
+// is replayable without resetting saves, and reduced motion defaults on.
+const coverIntro=read("Unity/Assets/Scripts/Runtime/LoboAdventureIntro.cs");
+assert.ok(filmRuntime.includes("CoverPaper")&&filmRuntime.includes("CoverBrick")&&filmRuntime.includes("CoverQualityChoices"),"Adventure needs its own visual cover and settings palette");
+assert.ok(filmRuntime.includes('PlayerPrefs.GetInt("lobo.adventure.motion_reduced",1)')&&filmRuntime.includes('PlayerPrefs.SetInt("lobo.adventure.motion_reduced",on?1:0)'),"Adventure reduced camera motion defaults on without replacing the other mode setting");
+assert.ok(coverIntro.includes("ShowAdventureIntro(bool preview)")&&coverIntro.includes("if(preview)ShowAdventureMenu();else EnterAdventure(false)"),"Replayable film must return to menu without replacing save");
+const coverVideo=coverIntro.match(/AdventureIntroFile="(adventure-intro-[a-f0-9]{12}\.mp4)"/)?.[1];
+assert.ok(coverVideo&&existsSync("Unity/Media/"+coverVideo),"the trailer must reference an actual local video file");
+assert.ok(coverIntro.includes("IntroCaptions[beat]")&&!filmRuntime.includes("_adventureTrailerCaption"),"No caption-only fake trailer; authored captions are available in silent mode");

@@ -273,105 +273,127 @@ namespace Lobo.UnityRuntime
             button.style.borderBottomColor=selected?new Color(.64f,.35f,.13f):new Color(.025f,.045f,.06f);
         }
 
-        private VisualElement _fieldSettingsOverlay,_adventureTrailerOverlay;
-        private float _adventureTrailerStarted;
-        private int _adventureTrailerBeat=-1;
-        private Label _adventureTrailerCaption,_adventureTrailerTime;
-        private VisualElement _adventureTrailerProgress;
+        // Adventure identity: warm brick, parchment and forest green, not the
+        // old amber/navy case-file UI. This theme is only used in Adventure menus.
+        private static readonly Color CoverInk=new Color(.085f,.16f,.135f);
+        private static readonly Color CoverPaper=new Color(.96f,.91f,.80f);
+        private static readonly Color CoverBrick=new Color(.63f,.23f,.16f);
+        private static readonly Color CoverMuted=new Color(.35f,.43f,.36f);
+        private static readonly Color CoverBorder=new Color(.73f,.70f,.60f);
+        private VisualElement _fieldSettingsOverlay;
         private bool _adventureOptionsOpen;
+
+        private Label CoverLabel(VisualElement parent,string text,float size,Color color,bool bold=false)
+        {
+            var label=new Label(text);label.style.fontSize=size;label.style.color=color;
+            label.style.whiteSpace=WhiteSpace.Normal;label.style.flexShrink=1;label.style.minWidth=0;
+            label.style.marginLeft=label.style.marginRight=0;label.style.marginTop=label.style.marginBottom=2;
+            if(bold)label.style.unityFontStyleAndWeight=FontStyle.Bold;
+            parent.Add(label);return label;
+        }
+
+        private void SetCoverButtonFace(Button button,bool selected,bool hover=false)
+        {
+            button.EnableInClassList("cover-active",selected);
+            Color bg=selected?CoverBrick:new Color(.89f,.85f,.74f);
+            button.style.backgroundColor=hover?Color.Lerp(bg,Color.white,.12f):bg;
+            button.style.color=selected?Color.white:CoverInk;
+            button.style.borderTopColor=button.style.borderBottomColor=button.style.borderLeftColor=button.style.borderRightColor=selected?CoverBrick:CoverBorder;
+        }
+
+        private Button CoverButton(VisualElement parent,string text,System.Action action,bool selected=false)
+        {
+            var b=new Button(()=>{_audio?.UnlockOnUserGesture();action?.Invoke();}){text=text};
+            b.style.minHeight=44;b.style.minWidth=0;b.style.flexShrink=1;b.style.marginLeft=b.style.marginRight=0;b.style.marginTop=3;b.style.marginBottom=3;
+            b.style.paddingLeft=b.style.paddingRight=10;b.style.paddingTop=b.style.paddingBottom=8;
+            b.style.fontSize=14;b.style.whiteSpace=WhiteSpace.Normal;b.style.unityFontStyleAndWeight=FontStyle.Bold;b.style.unityTextAlign=TextAnchor.MiddleCenter;
+            b.style.borderTopWidth=b.style.borderBottomWidth=b.style.borderLeftWidth=b.style.borderRightWidth=1;
+            b.style.borderTopLeftRadius=b.style.borderTopRightRadius=b.style.borderBottomLeftRadius=b.style.borderBottomRightRadius=4;
+            SetCoverButtonFace(b,selected);
+            b.RegisterCallback<PointerEnterEvent>(_=>SetCoverButtonFace(b,b.ClassListContains("cover-active"),true));
+            b.RegisterCallback<PointerLeaveEvent>(_=>SetCoverButtonFace(b,b.ClassListContains("cover-active")));
+            parent.Add(b);return b;
+        }
+
+        private static void LoadAdventureReducedMotion(LoboUnityShell shell)
+        {
+            // New Adventure-only default. Explicit choices survive restarts;
+            // other modes keep their own existing lobo.still preference.
+            shell._motionReduced=PlayerPrefs.GetInt("lobo.adventure.motion_reduced",1)==1;
+        }
 
         private void DrawAdventureEntry(VisualElement parent)
         {
-            var hero=new VisualElement();hero.style.marginBottom=10;hero.style.paddingLeft=hero.style.paddingRight=3;parent.Add(hero);
-            var sky=new VisualElement{pickingMode=PickingMode.Ignore};sky.style.height=144;sky.style.flexShrink=0;
-            sky.style.justifyContent=Justify.SpaceBetween;sky.style.backgroundColor=new Color(.018f,.035f,.055f,.12f);
-            sky.style.borderTopWidth=2;sky.style.borderTopColor=Ice;sky.style.paddingLeft=sky.style.paddingRight=12;sky.style.paddingTop=sky.style.paddingBottom=9;hero.Add(sky);
-            Text(sky,"WROCŁAW  /  BULWAR IKARA",11,true,Ice);
-            var live=Text(sky,"21:15  •  WIECZÓR, KTÓRY POSZEDŁ NIE TAK",13,true,Gold);live.style.backgroundColor=new Color(.02f,.04f,.05f,.82f);live.style.paddingLeft=live.style.paddingRight=9;live.style.paddingTop=live.style.paddingBottom=5;live.style.alignSelf=Align.FlexStart;
-            var card=new VisualElement();StyleAdventurePanel(card,new Color(.022f,.041f,.055f,.96f),Gold);
-            card.style.paddingLeft=card.style.paddingRight=14;card.style.paddingTop=card.style.paddingBottom=12;hero.Add(card);
-            Text(card,"LOBO • SPRAWA NR 01",11,true,Ice);
-            var name=Text(card,"Dwie godziny po bułkach",25,true,Gold);name.style.marginBottom=2;
-            Text(card,"Dwie godziny ciszy. Jeden pies z planem. Wrocław pełen świadków.",14,false,_paper);
-            LoboAdventureProgress saved=LoadAdventureProgress();
-            if(saved!=null){
-                int mainClues=0;for(int b=0;b<5;b++)if((saved.estateClues&(1<<b))!=0)mainClues++;
-                string[] titles={"Tropy","Zadania","Krasnale","Notatki"};
-                int[] values={mainClues,LoboAdventureRules.TotalSideQuestsDone(saved),LoboAdventureRules.TotalDwarvesFound(saved),LoboAdventureRules.TotalDiscoveries(saved)};
-                int[] totals={5,9,4,6};
-                var stats=new VisualElement();stats.style.marginTop=6;stats.style.marginBottom=7;card.Add(stats);
-                for(int row=0;row<2;row++){
-                    var progressRow=new VisualElement();progressRow.style.flexDirection=FlexDirection.Row;stats.Add(progressRow);
-                    for(int col=0;col<2;col++){
-                        int j=row*2+col;var slot=new VisualElement();slot.style.flexGrow=1;slot.style.flexBasis=0;slot.style.minWidth=0;
-                        slot.style.paddingRight=6;slot.style.marginBottom=5;progressRow.Add(slot);
-                        var caption=AdventureLabel(slot,titles[j]+"   "+values[j]+"/"+totals[j],12,Ice,true);caption.style.whiteSpace=WhiteSpace.NoWrap;
-                        var track=new VisualElement();track.style.height=4;track.style.backgroundColor=new Color(.13f,.23f,.27f);slot.Add(track);
-                        var fill=new VisualElement();fill.style.height=4;fill.style.width=Length.Percent(100*Mathf.Clamp01((float)values[j]/totals[j]));fill.style.backgroundColor=Gold;track.Add(fill);
-                    }
-                }
-            }
-            bool ready=LoadAdventureCharacter("Joanna")!=null && LoadAdventureCharacter("Kluska")!=null;
+            var layout=new VisualElement();layout.style.flexDirection=FlexDirection.Column;layout.style.marginBottom=6;parent.Add(layout);
+            // The live world is the cover, not a dim background behind a giant card.
+            var cover=new VisualElement();cover.style.height=320;cover.style.flexShrink=0;cover.style.justifyContent=Justify.SpaceBetween;cover.style.paddingLeft=cover.style.paddingRight=13;cover.style.paddingTop=10;cover.style.paddingBottom=10;layout.Add(cover);
+            var heading=new VisualElement();heading.style.alignSelf=Align.FlexStart;heading.style.maxWidth=Length.Percent(94);
+            heading.style.paddingLeft=heading.style.paddingRight=9;heading.style.paddingTop=heading.style.paddingBottom=6;
+            heading.style.backgroundColor=new Color(.075f,.13f,.10f,.70f);cover.Add(heading);
+            CoverLabel(heading,"LOBO / WROCŁAW · BULWAR IKARA",11,CoverPaper,true);
+            var name=CoverLabel(heading,"Dwie godziny\npo bułkach",31,CoverPaper,true);name.style.marginBottom=0;
+            var caption=CoverLabel(cover,"21:15  ·  Joanna i Kluska na tropie",12,CoverPaper,true);
+            caption.style.alignSelf=Align.FlexStart;caption.style.backgroundColor=new Color(.075f,.13f,.10f,.78f);caption.style.paddingLeft=caption.style.paddingRight=8;caption.style.paddingTop=caption.style.paddingBottom=4;
+
+            // The interaction dock is light and compact, leaving the actual 3D heroes visible.
+            var dock=new VisualElement();dock.style.backgroundColor=CoverPaper;dock.style.paddingLeft=dock.style.paddingRight=13;dock.style.paddingTop=9;dock.style.paddingBottom=12;dock.style.flexShrink=0;layout.Add(dock);
+            var saved=LoadAdventureProgress();bool inProgress=saved!=null&&!LoboAdventureRules.CampaignFinished(saved);
+            bool ready=LoadAdventureCharacter("Joanna")!=null&&LoadAdventureCharacter("Kluska")!=null;
+            CoverLabel(dock,inProgress?"WRÓĆ DO ŚLEDZTWA":"WIECZÓR, KTÓRY POSZEDŁ NIE TAK",12,CoverBrick,true);
             if(ready){
-                bool inProgress=saved!=null&&!LoboAdventureRules.CampaignFinished(saved);
                 if(inProgress){
-                    var resumeButton=FieldMenuButton(card,saved.completed&&!saved.finaleStarted?"KONTYNUUJ ŚLEDZTWO":"GRAJ DALEJ",()=>EnterAdventure(true),true,"player-play");
+                    var resume=CoverButton(dock,"GRAJ DALEJ",()=>EnterAdventure(true),true);resume.style.minHeight=49;resume.style.fontSize=17;
                     #if UNITY_WEBGL && !UNITY_EDITOR
-                    resumeButton.schedule.Execute(()=>{if(_screen!="adventure-menu")return;var point=ControlTarget(resumeButton);if(point.x>0)LoboWebAdventureResume(point.x,point.y);}).Every(250);
+                    resume.schedule.Execute(()=>{if(_screen!="adventure-menu")return;var point=ControlTarget(resume);if(point.x>0)LoboWebAdventureResume(point.x,point.y);}).Every(250);
                     #endif
                 }
-                var start=FieldMenuButton(card,saved!=null?"NOWA PRZYGODA":"RUSZAJ Z KLUSKĄ",ShowAdventureIntro,!inProgress,"player-play");
-                start.style.minHeight=46;PublishAdventureStart(hero,start);
-                if(inProgress){var checkpoint=Text(card,"Zapis: "+LoboAdventureRules.Objective(saved),12,false,_muted);checkpoint.style.marginBottom=2;}
-            }else Text(card,"Nie można uruchomić przygody: brakuje modeli bohaterów.",13,true,Gold);
-            var tools=new VisualElement();tools.style.flexDirection=FlexDirection.Row;tools.style.marginTop=4;card.Add(tools);
-            var trailer=FieldMenuButton(tools,"ZWIASTUN",BeginAdventureTrailer);
-            var view=FieldMenuButton(tools,"WIDOK 3D",()=>{
-                bool hidden=card.style.display.value==DisplayStyle.None;card.style.display=hidden?DisplayStyle.Flex:DisplayStyle.None;
-                if(!hidden){var restore=FieldMenuButton(hero,"WRÓĆ DO MENU",()=>{card.style.display=DisplayStyle.Flex;});restore.schedule.Execute(()=>{if(card.style.display.value==DisplayStyle.Flex)restore.RemoveFromHierarchy();}).Every(120);}
+                var start=CoverButton(dock,saved!=null?"NOWA PRZYGODA":"ROZPOCZNIJ PRZYGODĘ",()=>{if(inProgress)ConfirmNewAdventure();else ShowAdventureIntro();},!inProgress);
+                start.style.minHeight=inProgress?44:49;start.style.fontSize=inProgress?14:17;PublishAdventureStart(layout,start);
+            }else CoverLabel(dock,"Brakuje modeli bohaterów. Nie można rozpocząć gry.",13,CoverBrick,true);
+
+            var actions=new VisualElement();actions.style.flexDirection=FlexDirection.Row;actions.style.marginTop=3;dock.Add(actions);
+            var film=CoverButton(actions,"ZWIASTUN",BeginAdventureTrailer);
+            var options=CoverButton(actions,"USTAWIENIA",OpenAdventureSettings);
+            foreach(var button in new[]{film,options}){button.style.flexGrow=1;button.style.flexBasis=0;button.style.marginLeft=2;button.style.marginRight=2;button.style.paddingLeft=button.style.paddingRight=3;button.style.fontSize=12;}
+            var more=CoverButton(dock,saved!=null?"POSTĘP I ZAPIS":"O PRZYGODZIE",()=>{});
+            var details=new VisualElement();details.style.display=DisplayStyle.None;dock.Add(details);
+            // Register one independent click action; no state is lost by expanding.
+            more.clicked+=()=>{
+                bool shown=details.style.display.value==DisplayStyle.Flex;
+                details.style.display=shown?DisplayStyle.None:DisplayStyle.Flex;
+                more.text=shown?(saved!=null?"POSTĘP I ZAPIS":"O PRZYGODZIE"):"ZWIŃ SZCZEGÓŁY";
+            };
+            if(saved!=null){
+                int clues=0;for(int bit=0;bit<5;bit++)if((saved.estateClues&(1<<bit))!=0)clues++;
+                CoverLabel(details,"Tropy "+clues+"/5 · Zadania "+LoboAdventureRules.TotalSideQuestsDone(saved)+"/9",13,CoverInk,true);
+                CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Notatki "+LoboAdventureRules.TotalDiscoveries(saved)+"/6",12,CoverMuted);
+                CoverLabel(details,LoboAdventureRules.Objective(saved),12,CoverInk);
+            }else CoverLabel(details,"Piotr wyszedł po pieczywo. Joanna rozpoczyna dochodzenie z Kluską. Eksploruj, rozmawiaj i odkrywaj sekrety.",13,CoverInk);
+            layout.RegisterCallback<GeometryChangedEvent>(e=>{
+                float w=e.newRect.width;if(w<10)return;
+                bool wide=w>680&&NW>NH;
+                layout.style.flexDirection=wide?FlexDirection.Row:FlexDirection.Column;
+                cover.style.width=Length.Percent(wide?57:100);dock.style.width=Length.Percent(wide?43:100);
+                cover.style.height=wide?Mathf.Clamp(NH*.75f,300,620):Mathf.Clamp(NH*.48f,220,375);
+                name.style.fontSize=wide?36:w<340?26:31;
             });
-            var options=FieldMenuButton(tools,"OPCJE",OpenAdventureSettings);
-            foreach(var button in new[]{trailer,view,options}){button.style.flexGrow=1;button.style.flexBasis=0;button.style.marginLeft=2;button.style.marginRight=2;button.style.fontSize=12;button.style.paddingLeft=button.style.paddingRight=3;button.style.whiteSpace=WhiteSpace.NoWrap;}
-            hero.RegisterCallback<GeometryChangedEvent>(e=>{
-                float w=e.newRect.width;if(w<10)return;sky.style.height=Mathf.Clamp(w*.34f,108,175);name.style.fontSize=w<340?22:27;
-            });
+        }
+
+        private void ConfirmNewAdventure()
+        {
+            var overlay=new VisualElement();overlay.style.position=Position.Absolute;overlay.style.left=overlay.style.right=overlay.style.top=overlay.style.bottom=0;
+            overlay.style.backgroundColor=new Color(.055f,.095f,.075f,.87f);overlay.style.alignItems=Align.Center;overlay.style.justifyContent=Justify.Center;_root.Add(overlay);
+            var prompt=new VisualElement();prompt.style.width=Length.Percent(89);prompt.style.maxWidth=400;prompt.style.backgroundColor=CoverPaper;
+            prompt.style.paddingLeft=prompt.style.paddingRight=18;prompt.style.paddingTop=prompt.style.paddingBottom=16;overlay.Add(prompt);
+            CoverLabel(prompt,"Rozpocząć od nowa?",22,CoverInk,true);
+            CoverLabel(prompt,"Po rozpoczęciu nowej gry dotychczasowe śledztwo zostanie zastąpione.",14,CoverMuted);
+            CoverButton(prompt,"ZACHOWAJ ZAPIS",()=>overlay.RemoveFromHierarchy());
+            CoverButton(prompt,"NOWA PRZYGODA",()=>{overlay.RemoveFromHierarchy();ShowAdventureIntro();},true);
         }
 
         private void BeginAdventureTrailer()
         {
-            if(_adventureActive||_screen!="adventure-menu"||_adventureTrailerOverlay!=null)return;
-            _adventureTrailerStarted=Time.unscaledTime;_adventureTrailerBeat=-1;
-            var overlay=_adventureTrailerOverlay=new VisualElement();overlay.style.position=Position.Absolute;overlay.style.left=overlay.style.right=overlay.style.top=overlay.style.bottom=0;
-            overlay.style.backgroundColor=new Color(.015f,.03f,.05f,.13f);overlay.style.justifyContent=Justify.SpaceBetween;_root.Add(overlay);
-            var top=new VisualElement();top.style.flexDirection=FlexDirection.Row;top.style.alignItems=Align.Center;top.style.paddingLeft=top.style.paddingRight=12;top.style.paddingTop=top.style.paddingBottom=8;top.style.backgroundColor=new Color(.015f,.028f,.042f,.92f);overlay.Add(top);
-            _adventureTrailerTime=AdventureLabel(top,"ZWIASTUN",14,Gold,true);_adventureTrailerTime.style.flexGrow=1;
-            FieldMenuButton(top,"POMIŃ",EndAdventureTrailer).style.minWidth=88;
-            var bottom=new VisualElement();bottom.style.backgroundColor=new Color(.015f,.03f,.045f,.95f);bottom.style.paddingLeft=bottom.style.paddingRight=16;bottom.style.paddingTop=bottom.style.paddingBottom=14;overlay.Add(bottom);
-            _adventureTrailerCaption=AdventureLabel(bottom,"",20,Color.white,true);
-            var track=new VisualElement();track.style.height=4;track.style.marginTop=12;track.style.backgroundColor=new Color(.17f,.27f,.33f);bottom.Add(track);
-            _adventureTrailerProgress=new VisualElement();_adventureTrailerProgress.style.height=4;_adventureTrailerProgress.style.backgroundColor=Gold;track.Add(_adventureTrailerProgress);
-            NightVoice(NarrationAllowed()?LoboAdventureRules.FieldMenuLine:"");TickAdventureTrailer();
-            overlay.schedule.Execute(TickAdventureTrailer).Every(80);
-        }
-        private void TickAdventureTrailer()
-        {
-            if(_adventureTrailerOverlay==null)return;
-            if(_screen!="adventure-menu"||_adventureTrailerOverlay.panel==null){EndAdventureTrailer();return;}
-            float elapsed=Time.unscaledTime-_adventureTrailerStarted;
-            if(elapsed>=16){EndAdventureTrailer();return;}
-            int beat=Mathf.Min(2,(int)(elapsed/5.33f));
-            if(beat!=_adventureTrailerBeat){
-                _adventureTrailerBeat=beat;
-                _adventureTrailerTime.text=new[]{"19:15 • OSTATNIE WYJŚCIE","21:15 • TELEFON MILCZY","21:16 • AKCJA KLUSKA"}[beat];
-                _adventureTrailerCaption.text=new[]{"Piotr: tylko skoczę po bułki. Dwie godziny później osiedle ma już trzy wersje wydarzeń.","Piotr zaginął. Telefon wyłączony. Każdy coś widział, nikt niczego nie pamięta.","Joanna podejmuje śledztwo. Kluska bierze trop. Pamiętaj: po bułki nie wychodzi się bez alibi."}[beat];
-            }
-            _adventureTrailerCaption.style.opacity=_motionReduced?1:Mathf.Clamp01(.4f+(elapsed-beat*5.33f)*2.5f);
-            _adventureTrailerProgress.style.width=Length.Percent(elapsed/16f*100);
-        }
-        private void EndAdventureTrailer()
-        {
-            if(_adventureTrailerOverlay==null)return;
-            _adventureTrailerOverlay.RemoveFromHierarchy();_adventureTrailerOverlay=null;_adventureTrailerCaption=_adventureTrailerTime=null;_adventureTrailerProgress=null;_adventureTrailerBeat=-1;NightVoice();
+            if(!_adventureActive&&_screen=="adventure-menu")ShowAdventureIntro(true);
         }
 
         private void OpenAdventureSettings()
@@ -380,29 +402,76 @@ namespace Lobo.UnityRuntime
             bool inGame=_adventureActive;
             if(inGame&&(_adventureRadioOpen||_adventureEnding||_shot!=Interlude.None))return;
             if(!inGame&&_screen!="adventure-menu")return;
-            EndAdventureTrailer();
             if(inGame){CancelAmbientConversation();ResetAdventureTouch();NightVoice();_adventureOptionsOpen=true;_adventureRadioOpen=true;}
             var overlay=_fieldSettingsOverlay=new VisualElement();overlay.style.position=Position.Absolute;overlay.style.left=overlay.style.right=overlay.style.top=overlay.style.bottom=0;
-            overlay.style.backgroundColor=new Color(.012f,.026f,.036f,.78f);overlay.style.alignItems=Align.Center;overlay.style.justifyContent=Justify.Center;_root.Add(overlay);
+            overlay.style.backgroundColor=new Color(.055f,.095f,.075f,.84f);overlay.style.alignItems=Align.Center;overlay.style.justifyContent=Justify.Center;_root.Add(overlay);
             if(inGame)_adventureModal=overlay;
-            var card=new VisualElement();card.style.width=Length.Percent(94);card.style.maxWidth=550;card.style.height=Length.Percent(86);card.style.maxHeight=560;card.style.minHeight=0;card.style.flexShrink=1;
-            StyleAdventurePanel(card,new Color(.027f,.047f,.060f,.99f),Ice);card.style.paddingLeft=card.style.paddingRight=12;card.style.paddingTop=card.style.paddingBottom=10;overlay.Add(card);
-            var heading=new VisualElement();heading.style.flexDirection=FlexDirection.Row;heading.style.alignItems=Align.Center;card.Add(heading);
-            var title=AdventureLabel(heading,"USTAWIENIA PRZYGODY",19,Gold,true);title.style.flexGrow=1;title.style.flexShrink=1;title.style.minWidth=0;
-            var close=FieldMenuButton(heading,inGame?"WZNÓW":"WRÓĆ",CloseAdventureSettings);close.style.minWidth=85;close.style.flexShrink=0;
-            var tabs=new VisualElement();tabs.style.flexDirection=FlexDirection.Row;tabs.style.marginTop=3;tabs.style.marginBottom=6;card.Add(tabs);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.flexShrink=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=ScrollerVisibility.Auto;card.Add(scroll);
-            string[] pages=new[]{"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[pages.Length];
-            void Select(int page){for(int i=0;i<buttons.Length;i++)if(buttons[i]!=null)SetFieldButtonFace(buttons[i],i==page);scroll.Clear();DrawAdventureOptionsPage(scroll,page);scroll.scrollOffset=Vector2.zero;}
-            for(int i=0;i<pages.Length;i++){int index=i;buttons[i]=FieldMenuButton(tabs,pages[i],()=>Select(index),i==0);buttons[i].style.flexGrow=1;buttons[i].style.flexBasis=0;buttons[i].style.fontSize=12;buttons[i].style.paddingLeft=buttons[i].style.paddingRight=3;buttons[i].style.whiteSpace=WhiteSpace.NoWrap;buttons[i].style.marginLeft=buttons[i].style.marginRight=2;}
+            var sheet=new VisualElement();sheet.style.width=Length.Percent(94);sheet.style.maxWidth=650;sheet.style.height=Length.Percent(90);sheet.style.maxHeight=660;sheet.style.minHeight=0;sheet.style.flexShrink=1;
+            sheet.style.backgroundColor=CoverPaper;sheet.style.paddingLeft=sheet.style.paddingRight=12;sheet.style.paddingTop=sheet.style.paddingBottom=12;
+            sheet.style.borderTopWidth=5;sheet.style.borderTopColor=CoverBrick;overlay.Add(sheet);
+            var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;header.style.alignItems=Align.Center;sheet.Add(header);
+            var brand=new VisualElement();brand.style.flexGrow=1;brand.style.minWidth=0;header.Add(brand);
+            CoverLabel(brand,"LOBO / USTAWIENIA",11,CoverBrick,true);CoverLabel(brand,"Twój sposób gry",21,CoverInk,true);
+            var close=CoverButton(header,inGame?"WZNÓW":"WRÓĆ",CloseAdventureSettings,true);close.style.minWidth=78;close.style.flexShrink=0;
+            var tabs=new VisualElement();tabs.style.flexDirection=FlexDirection.Row;tabs.style.marginTop=4;tabs.style.marginBottom=5;sheet.Add(tabs);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=ScrollerVisibility.Auto;sheet.Add(scroll);
+            CoverLabel(sheet,"Zmiany ustawień zapisują się automatycznie.",11,CoverMuted);
+            string[] names={"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[names.Length];
+            void Select(int tab){for(int i=0;i<buttons.Length;i++)if(buttons[i]!=null)SetCoverButtonFace(buttons[i],i==tab);scroll.Clear();DrawAdventureOptionsPage(scroll,tab);scroll.scrollOffset=Vector2.zero;}
+            for(int i=0;i<names.Length;i++){int index=i;buttons[i]=CoverButton(tabs,names[i],()=>Select(index),i==0);buttons[i].style.flexGrow=1;buttons[i].style.flexBasis=0;buttons[i].style.paddingLeft=buttons[i].style.paddingRight=2;buttons[i].style.fontSize=12;buttons[i].style.marginLeft=buttons[i].style.marginRight=2;}
             Select(0);
         }
+
         private void CloseAdventureSettings()
         {
             if(_fieldSettingsOverlay==null)return;
             _fieldSettingsOverlay.RemoveFromHierarchy();_fieldSettingsOverlay=null;
             if(_adventureOptionsOpen){_adventureOptionsOpen=false;_adventureRadioOpen=false;_adventureModal=null;ResetAdventureTouch();UpdateAdventureHud();}
         }
+
+        private VisualElement CoverOption(VisualElement parent,string title,string hint)
+        {
+            var item=new VisualElement();item.style.paddingTop=item.style.paddingBottom=8;item.style.flexShrink=0;
+            item.style.borderBottomWidth=1;item.style.borderBottomColor=CoverBorder;parent.Add(item);
+            CoverLabel(item,title,15,CoverInk,true);CoverLabel(item,hint,12,CoverMuted);return item;
+        }
+
+        private void CoverSwitch(VisualElement parent,string title,string hint,bool current,System.Action<bool> change)
+        {
+            var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.alignItems=Align.Center;
+            row.style.paddingTop=row.style.paddingBottom=7;row.style.borderBottomWidth=1;row.style.borderBottomColor=CoverBorder;row.style.flexShrink=0;parent.Add(row);
+            var copy=new VisualElement();copy.style.flexGrow=1;copy.style.minWidth=0;copy.style.paddingRight=7;row.Add(copy);
+            CoverLabel(copy,title,14,CoverInk,true);CoverLabel(copy,hint,12,CoverMuted);
+            bool state=current;Button toggle=null;
+            toggle=CoverButton(row,state?"WŁ.":"WYŁ.",()=>{state=!state;change(state);toggle.text=state?"WŁ.":"WYŁ.";SetCoverButtonFace(toggle,state);},state);
+            toggle.style.width=68;toggle.style.flexShrink=0;
+        }
+
+        private void CoverStepper(VisualElement parent,string title,string hint,float initial,float min,float max,float step,System.Func<float,string> format,System.Action<float> change)
+        {
+            var item=CoverOption(parent,title,hint);var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.alignItems=Align.Center;item.Add(row);
+            float value=initial;Button minus=null,plus=null;var center=new VisualElement();center.style.flexGrow=1;center.style.minWidth=0;
+            var label=CoverLabel(center,format(value),17,CoverInk,true);label.style.unityTextAlign=TextAnchor.MiddleCenter;
+            var track=new VisualElement();track.style.height=4;track.style.backgroundColor=CoverBorder;track.style.marginLeft=track.style.marginRight=8;center.Add(track);
+            var fill=new VisualElement();fill.style.height=4;fill.style.backgroundColor=CoverBrick;track.Add(fill);
+            void Update(){label.text=format(value);fill.style.width=Length.Percent(100*Mathf.Clamp01((value-min)/Mathf.Max(.001f,max-min)));minus.SetEnabled(value>min+.001f);plus.SetEnabled(value<max-.001f);}
+            void Step(int direction){value=LoboControlPolicy.Step(value,min,max,step,direction);change(value);Update();}
+            minus=CoverButton(row,"-",()=>Step(-1));minus.style.width=44;minus.style.flexShrink=0;row.Add(center);
+            plus=CoverButton(row,"+",()=>Step(1));plus.style.width=44;plus.style.flexShrink=0;Update();
+        }
+
+        private void CoverQualityChoices(VisualElement panel)
+        {
+            var block=CoverOption(panel,"Profil grafiki","Gra adaptacyjnie zmniejsza rozdzielczość przy spadku płynności; nie przekracza wybranego profilu. Tekstury o wyższej jakości wczytują się po ponownym wejściu.");
+            string[] labels=IsCompactDevice?new[]{"Wydajny","Zbalansowany","Wysoki"}:new[]{"Wydajny","Zbalansowany","Wysoki","Ultra"};
+            string[] desc={"Mniejszy koszt obrazu i cieni; dla słabszych urządzeń.","Kompromis pomiędzy szczegółami a płynnością.","Ostrzejszy obraz i cienie; większe obciążenie.", "Najwyższy dostępny profil PC; wymaga sprawnej karty graficznej."};
+            int selected=Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,labels.Length-1);var buttons=new Button[labels.Length];
+            var note=CoverLabel(block,desc[selected],12,CoverInk,true);
+            for(int i=0;i<labels.Length;i++){
+                int index=i;buttons[i]=CoverButton(block,labels[i],()=>{selected=index;for(int j=0;j<buttons.Length;j++)if(buttons[j]!=null)SetCoverButtonFace(buttons[j],j==selected);note.text=desc[selected];ApplyFieldGraphics(index);},i==selected);
+            }
+        }
+
         private void ApplyFieldGraphics(int quality)
         {
             PlayerPrefs.SetInt("lobo.adventure.graphics",quality);PlayerPrefs.Save();
@@ -413,29 +482,29 @@ namespace Lobo.UnityRuntime
         private void DrawAdventureOptionsPage(VisualElement panel,int page)
         {
             if(page==0){
-                OptionBlock(panel,"OBRAZ I WYDAJNOŚĆ",IsCompactDevice?"Telefon: adaptacyjne HD+. Ultra jest przeznaczone dla PC.":"Rozdzielczość i cienie zmienią się od razu; szczegóły tekstur po ponownym wejściu do lokacji.");
-                string[] quality=IsCompactDevice?new[]{"Niska","Średnia","Wysoka"}:new[]{"Niska","Średnia","Wysoka","Ultra"};
-                OptionChoices(panel,"Jakość grafiki",quality,Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,quality.Length-1),ApplyFieldGraphics);
-                OptionSwitch(panel,"Większe napisy",PlayerPrefs.GetInt("lobo.adventure.largeText",0)==1,on=>{PlayerPrefs.SetInt("lobo.adventure.largeText",on?1:0);PlayerPrefs.Save();_captionBoost=on?2:0;if(_adventureObjective!=null)_adventureObjective.style.fontSize=13+_captionBoost;if(_adventurePrompt!=null)_adventurePrompt.style.fontSize=14+_captionBoost;if(_adventureStatus!=null)_adventureStatus.style.fontSize=15+_captionBoost;});
-                OptionSwitch(panel,"Ogranicz ruch kamery",_motionReduced,on=>{_motionReduced=on;PlayerPrefs.SetInt("lobo.still",on?1:0);PlayerPrefs.Save();});
+                CoverLabel(panel,"OBRAZ I CZYTELNOŚĆ",18,CoverInk,true);
+                CoverQualityChoices(panel);
+                CoverSwitch(panel,"Większy tekst","Powiększa tekst celu, interakcji i rozmów; nie zmienia rozdzielczości 3D.",PlayerPrefs.GetInt("lobo.adventure.largeText",0)==1,on=>{PlayerPrefs.SetInt("lobo.adventure.largeText",on?1:0);PlayerPrefs.Save();_captionBoost=on?2:0;if(_adventureObjective!=null)_adventureObjective.style.fontSize=13+_captionBoost;if(_adventurePrompt!=null)_adventurePrompt.style.fontSize=14+_captionBoost;if(_adventureStatus!=null)_adventureStatus.style.fontSize=15+_captionBoost;});
             }else if(page==1){
-                OptionBlock(panel,"DŹWIĘK I NARRACJA","Dostosuj głosy postaci bez wychodzenia ze śledztwa.");
-                OptionSwitch(panel,"Efekty dźwiękowe",_sfxEnabled,on=>{_sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();UpdateAudioConfig();});
-                OptionSwitch(panel,"Polski lektor",_settings.audioEnabled,on=>{_settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();if(!on){_tts?.Stop();NightVoice();}});
-                OptionSwitch(panel,"Tylko napisy",_settings.subtitlesOnly,on=>{_settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();if(on){_tts?.Stop();NightVoice();}});
-                OptionStepper(panel,"Głośność lektora",_narrationVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_narrationVolume=v;PlayerPrefs.SetFloat("lobo.narration_vol",v);PlayerPrefs.Save();_tts?.ApplyPlaybackSettings(v,_settings.speechRate);});
-                OptionStepper(panel,"Głośność efektów",_settings.sfxVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_settings.sfxVolume=v;PlayerPrefs.SetFloat("lobo.sfx_vol",v);PlayerPrefs.Save();UpdateAudioConfig();});
+                CoverLabel(panel,"DŹWIĘK I NARRACJA",18,CoverInk,true);
+                CoverSwitch(panel,"Efekty dźwiękowe","Kroki, szczeknięcia, sygnały i odgłosy interakcji.",_sfxEnabled,on=>{_sfxEnabled=on;PlayerPrefs.SetInt("lobo.sfx",on?1:0);PlayerPrefs.Save();UpdateAudioConfig();});
+                CoverSwitch(panel,"Polski lektor","Odtwarza dialogi, kwestie postaci i narrację. Wyłączenie zatrzymuje głos.",_settings.audioEnabled,on=>{_settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();if(!on){_tts?.Stop();NightVoice();}});
+                CoverSwitch(panel,"Tylko napisy","Pozostawia tekst rozmów i scen, bez narracji głosowej.",_settings.subtitlesOnly,on=>{_settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();if(on){_tts?.Stop();NightVoice();}});
+                CoverStepper(panel,"Głośność lektora","Reguluje głos postaci i narratora, nie efekty świata.",_narrationVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_narrationVolume=v;PlayerPrefs.SetFloat("lobo.narration_vol",v);PlayerPrefs.Save();_tts?.ApplyPlaybackSettings(v,_settings.speechRate);if(v<=0)NightVoice();});
+                CoverStepper(panel,"Głośność efektów","Reguluje dźwięki otoczenia i sygnały interakcji.",_settings.sfxVolume,0,1,.1f,v=>Mathf.RoundToInt(v*100)+"%",v=>{_settings.sfxVolume=v;PlayerPrefs.SetFloat("lobo.sfx_vol",v);PlayerPrefs.Save();UpdateAudioConfig();});
+                CoverStepper(panel,"Tempo dialogów","Zmienia szybkość lektora w rozgrywce; filmowa zapowiedź zachowuje zsynchronizowane tempo.",_settings.speechRate,.75f,1.35f,.05f,v=>v.ToString("0.00")+"×",v=>{_settings.speechRate=v;PlayerPrefs.SetFloat("lobo.narration_rate",v);PlayerPrefs.Save();_tts?.ApplyPlaybackSettings(_narrationVolume,v);});
             }else if(page==2){
-                OptionBlock(panel,"KAMERA","Dopasuj widok podczas ruchu i eksploracji.");
-                OptionStepper(panel,"Czułość kamery",_adventureCameraSensitivity,.5f,2f,.1f,v=>v.ToString("0.0")+"×",v=>{_adventureCameraSensitivity=v;PlayerPrefs.SetFloat("lobo.adventure.camera_sensitivity",v);PlayerPrefs.Save();});
-                OptionStepper(panel,"Odległość kamery",_adventureCameraDistance,3.2f,5.8f,.2f,v=>v.ToString("0.0")+" m",v=>{_adventureCameraDistance=v;PlayerPrefs.SetFloat("lobo.adventure.camera_distance",v);PlayerPrefs.Save();});
-                OptionSwitch(panel,"Płynne prowadzenie kamery",_adventureCameraSmooth,on=>{_adventureCameraSmooth=on;PlayerPrefs.SetInt("lobo.adventure.camera_smooth",on?1:0);PlayerPrefs.Save();});
-                OptionSwitch(panel,"Odwróć oś pionową",_adventureInvertLookY,on=>{_adventureInvertLookY=on;PlayerPrefs.SetInt("lobo.adventure.invert_y",on?1:0);PlayerPrefs.Save();});
+                CoverLabel(panel,"KAMERA / WIDOK",18,CoverInk,true);
+                CoverSwitch(panel,"Ogranicz ruch kamery","Domyślnie włączone. Mniej kołysania, automatycznych ruchów i efektów kamery podczas gry i scen.",_motionReduced,on=>{_motionReduced=on;PlayerPrefs.SetInt("lobo.adventure.motion_reduced",on?1:0);PlayerPrefs.Save();});
+                CoverStepper(panel,"Czułość kamery","Określa szybkość obracania widoku myszą lub drążkiem.",_adventureCameraSensitivity,.5f,2f,.1f,v=>v.ToString("0.0")+"×",v=>{_adventureCameraSensitivity=v;PlayerPrefs.SetFloat("lobo.adventure.camera_sensitivity",v);PlayerPrefs.Save();});
+                CoverStepper(panel,"Odległość od postaci","Większa daje szerszy widok otoczenia i Kluski.",_adventureCameraDistance,3.2f,5.8f,.2f,v=>v.ToString("0.0")+" m",v=>{_adventureCameraDistance=v;PlayerPrefs.SetFloat("lobo.adventure.camera_distance",v);PlayerPrefs.Save();});
+                CoverSwitch(panel,"Płynne prowadzenie","Wygładza podążanie kamery za Joanną. Wyłączenie daje szybszą reakcję.",_adventureCameraSmooth,on=>{_adventureCameraSmooth=on;PlayerPrefs.SetInt("lobo.adventure.camera_smooth",on?1:0);PlayerPrefs.Save();});
+                CoverSwitch(panel,"Odwróć oś pionową","Odwraca kierunek patrzenia w górę i w dół podczas przesuwania kamery.",_adventureInvertLookY,on=>{_adventureInvertLookY=on;PlayerPrefs.SetInt("lobo.adventure.invert_y",on?1:0);PlayerPrefs.Save();});
             }else{
-                OptionBlock(panel,"ŚLEDZTWO I STEROWANIE","Podpowiedzi nie rozwiązują zagadek za gracza.");
-                OptionSwitch(panel,"Podpowiedzi Kluski",_adventureClueHints,on=>{_adventureClueHints=on;PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();},"Większy zasięg sygnału, gdy pies wyczuje trop.");
-                Text(panel,"PC: WASD i Shift – ruch, prawy przycisk myszy – kamera, E – interakcja, I – torba, F – latarka, Esc – opcje.",13,false,_paper);
-                Text(panel,"Telefon: lewy drążek – ruch, prawy – kamera, przyciski ekranowe – akcje.",13,false,_paper);
+                CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
+                CoverSwitch(panel,"Podpowiedzi Kluski","Większy zasięg sygnału, gdy pies wyczuje trop. Nie dodaje dowodów ani nie rozwiązuje zagadek.",_adventureClueHints,on=>{_adventureClueHints=on;PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
+                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · I: torba · F: latarka · Esc: ustawienia.");
+                CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
         }
 
@@ -482,6 +551,7 @@ namespace Lobo.UnityRuntime
 
             // The menu set is only a backdrop. Release its models before creating the playable world.
             ClearAdventureMenuScene();
+            LoadAdventureReducedMotion(this);
             _tts?.Stop();
             _audio?.StopAll();
             ReleaseFieldScene();
@@ -1670,16 +1740,16 @@ namespace Lobo.UnityRuntime
             // Cinematic chrome is distinct from the play HUD and stays out of the picture.
             var head=new VisualElement();head.style.flexDirection=FlexDirection.Row;head.style.alignItems=Align.Center;
             head.style.paddingLeft=head.style.paddingRight=12;head.style.paddingTop=head.style.paddingBottom=6;
-            head.style.backgroundColor=new Color(.016f,.025f,.039f,.97f);_film.Add(head);
-            var title=AdventureLabel(head,FilmTitle(kind),12,Gold,true);title.style.flexGrow=1;title.style.flexShrink=1;title.style.minWidth=0;
-            var skip=_interludeSkip=AdventureAction(head,"POMIŃ",EndInterlude);skip.style.minHeight=44;skip.style.flexShrink=0;
+            head.style.backgroundColor=new Color(.075f,.16f,.135f,.98f);_film.Add(head);
+            var title=AdventureLabel(head,FilmTitle(kind),12,CoverPaper,true);title.style.flexGrow=1;title.style.flexShrink=1;title.style.minWidth=0;
+            var skip=_interludeSkip=CoverButton(head,"POMIŃ",EndInterlude);skip.style.minHeight=44;skip.style.flexShrink=0;
             _wash=new VisualElement{pickingMode=PickingMode.Ignore};_wash.style.flexGrow=1;_wash.style.minHeight=0;_film.Add(_wash);
-            var band=new VisualElement();band.style.backgroundColor=new Color(.018f,.028f,.044f,.98f);
+            var band=new VisualElement();band.style.backgroundColor=new Color(.075f,.16f,.135f,.98f);
             band.style.paddingLeft=band.style.paddingRight=16;band.style.paddingTop=8;band.style.paddingBottom=13;
             band.style.flexShrink=0;_film.Add(band);
-            var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.19f,.29f,.33f);track.style.marginBottom=8;band.Add(track);
-            _filmProgress=new VisualElement();_filmProgress.style.height=3;_filmProgress.style.width=Length.Percent(0);_filmProgress.style.backgroundColor=Gold;track.Add(_filmProgress);
-            _speaker=AdventureLabel(band,"",12,Gold,true);_subtitle=AdventureLabel(band,"",IsCompactDevice?15+_captionBoost:17+_captionBoost,Color.white);
+            var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.28f,.36f,.30f);track.style.marginBottom=8;band.Add(track);
+            _filmProgress=new VisualElement();_filmProgress.style.height=3;_filmProgress.style.width=Length.Percent(0);_filmProgress.style.backgroundColor=CoverBrick;track.Add(_filmProgress);
+            _speaker=AdventureLabel(band,"",12,new Color(.92f,.65f,.43f),true);_subtitle=AdventureLabel(band,"",IsCompactDevice?15+_captionBoost:17+_captionBoost,Color.white);
             _subtitle.style.unityTextAlign=_speaker.style.unityTextAlign=TextAnchor.MiddleCenter;
             _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
             _audio?.PlayPin();

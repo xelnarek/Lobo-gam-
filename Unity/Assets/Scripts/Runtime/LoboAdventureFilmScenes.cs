@@ -107,8 +107,9 @@ namespace Lobo.UnityRuntime
             var cream=new Color(.80f,.76f,.63f);var dark=new Color(.055f,.069f,.08f);
             var glow=new Color(.95f,.61f,.25f);
             HomePart("Warsztat / posadzka",new Vector3(0,-.08f,-.5f),new Vector3(6.5f,.16f,7),concrete);
-            HomePart("Warsztat / tylna ściana",new Vector3(0,1.5f,2.4f),new Vector3(6.5f,3,.18f),new Color(.44f,.42f,.36f));
-            HomePart("Warsztat / ściana boczna",new Vector3(-3.17f,1.5f,0),new Vector3(.16f,3,4.8f),concrete);
+            HomePart("Warsztat / tylna ściana",new Vector3(0,2.15f,2.4f),new Vector3(6.5f,4.3f,.18f),new Color(.44f,.42f,.36f));
+            HomePart("Warsztat / ściana boczna",new Vector3(-3.17f,2.15f,0),new Vector3(.16f,4.3f,4.8f),concrete);
+            HomePart("Warsztat / sufit",new Vector3(0,4.25f,0),new Vector3(6.5f,.15f,6f),steel);
             HomePart("Warsztat / brama",new Vector3(2.2f,1.18f,2.30f),new Vector3(1.7f,2.36f,.09f),steel);
             for(int i=0;i<8;i++)HomePart("Brama / lamela",new Vector3(2.2f,.17f+i*.29f,2.24f),new Vector3(1.7f,.035f,.055f),dark);
             HomePart("Stół warsztatowy / blat",new Vector3(-.25f,1.02f,1.77f),new Vector3(3.1f,.12f,.85f),timber);
@@ -139,8 +140,8 @@ namespace Lobo.UnityRuntime
             HomeLamp("Garaż / doświetlenie radia",new Vector3(-.15f,1.9f,.85f),new Color(1f,.72f,.41f),.55f,2.8f);
             _garageFilmMichal=SpawnAdventureModel(michal,_homeStage.transform,"Garaż / Michał",1.81f).transform;
             _garageFilmPiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Garaż / Piotr",1.85f).transform;
-            _garageFilmMichal.localPosition=new Vector3(-1.10f,0,.52f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
-            _garageFilmPiotr.localPosition=new Vector3(1.13f,0,.54f);_garageFilmPiotr.localRotation=Quaternion.Euler(0,-110,0);
+            _garageFilmMichal.localPosition=new Vector3(-.92f,0,.52f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
+            _garageFilmPiotr.localPosition=new Vector3(.94f,0,.54f);_garageFilmPiotr.localRotation=Quaternion.Euler(0,-110,0);
             _garageMichalMotion=AdventureModelMotion.Attach(_garageFilmMichal.gameObject,"AdventureCC0/Michal",1.81f);
             _garagePiotrMotion=AdventureModelMotion.Attach(_garageFilmPiotr.gameObject,"AdventureCC0/Piotr",1.85f);
             _garageMichalMotion?.Locomotion("idle");_garagePiotrMotion?.Locomotion("idle");
@@ -171,7 +172,7 @@ namespace Lobo.UnityRuntime
             int beat=Mathf.Clamp(_spoken,0,3);
             float t=_motionReduced?0:Mathf.Clamp01((_filmTime-GarageFilmTimes[beat])/(GarageFilmTimes[beat+1]-GarageFilmTimes[beat]));
             Vector3 eye,look;float lens;
-            if(beat==0||beat==3){eye=new Vector3(0,2.12f,-4.65f);look=new Vector3(0,1.15f,.88f);lens=54;}
+            if(beat==0||beat==3){eye=new Vector3(0,1.78f,-3.15f);look=new Vector3(0,1.13f,.72f);lens=50;}
             else if(beat==1){eye=new Vector3(-.20f,1.66f,-1.0f);look=_garageFilmPiotr.localPosition+Vector3.up*1.43f;lens=45;}
             else{eye=new Vector3(-.15f,1.65f,.48f);look=_garageFilmRadio.localPosition;lens=42;}
             eye+=new Vector3(t*.13f,0,t*.11f);
