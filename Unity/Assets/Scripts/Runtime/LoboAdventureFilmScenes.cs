@@ -79,11 +79,11 @@ namespace Lobo.UnityRuntime
         // A self-contained exchange: the question, the anecdote, and the actual lead.
         private static readonly string[] BombelFilmLines={
             "Bombel, Piotr miał tylko kupić bułki. Minęły dwie godziny. Widziałeś go?",
-            "Widziałem. Piotr mi mówi: zero pięć, potrzymaj mi miejsce w kolejce.",
+            "Widziałem. Piotr mi mówi: Bombel, potrzymaj mi miejsce w kolejce, tylko na chwilę.",
             "I trzymałeś? Dwie godziny?",
             "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek.",
             "Dobra, a gdzie poszedł po tym wszystkim?",
-            "Do Michała. Garaż obok bloku. Moje pół litra bez przecinka daje zero pięć. Od tego zaczyna się szyfr."
+            "Skręcił do Michała, do garażu za rogiem. Ja zostałem z numerkiem. Chyba dopiszę go do testamentu."
         };
         private static readonly string[] BombelFilmSpeakers={"JOANNA","BOMBEL","JOANNA","BOMBEL","JOANNA","BOMBEL"};
         private static readonly string[] CinemaFilmLines={

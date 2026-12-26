@@ -121,6 +121,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<int,Vector2> _adventureLookPointers = new Dictionary<int,Vector2>();
 
         private LoboAdventureProgress _adventureProgress;
+        private string _adventureLastPersistedJson;
         private GameObject _adventureRoot;
         private GameObject _adventurePlayer;
         private GameObject _adventureJoanna;
@@ -533,9 +534,12 @@ namespace Lobo.UnityRuntime
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
-            PlayerPrefs.SetString(AdventureSaveKey, JsonUtility.ToJson(_adventureProgress));
+            string json=JsonUtility.ToJson(_adventureProgress);
+            _adventureSaveAt=Time.unscaledTime;
+            if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey))return;
+            PlayerPrefs.SetString(AdventureSaveKey,json);
             PlayerPrefs.Save();
-            _adventureSaveAt = Time.unscaledTime;
+            _adventureLastPersistedJson=json;
         }
 
         private void EnterAdventure(bool resume)
@@ -557,13 +561,15 @@ namespace Lobo.UnityRuntime
             _audio?.StopAll();
             ReleaseFieldScene();
             _adventureProgress = resume ? LoadAdventureProgress() : null;
+            _adventureLastPersistedJson=null;
             bool oldSave=_adventureProgress!=null && !LoboAdventureRules.CampaignFinished(_adventureProgress);
             if (_adventureProgress == null || LoboAdventureRules.CampaignFinished(_adventureProgress))
                 _adventureProgress = new LoboAdventureProgress();
             LoboAdventureRules.InitializeEstate(_adventureProgress,oldSave);
             // Adventure is an exploration game. Existing saves remain readable.
             _adventureProgress.combatInitialized = false;
-            if(resume&&_adventureProgress.completed&&!_adventureProgress.finaleStarted)LoboAdventureRules.StartFinale(_adventureProgress);
+            // A completed station chapter is not permission to leave the estate.
+            // Legacy saves retain their position and may finish optional investigations.
 
             _adventureOldFog = RenderSettings.fog;
             _adventureOldFogColor = RenderSettings.fogColor;
@@ -1002,7 +1008,7 @@ namespace Lobo.UnityRuntime
             _adventureFlashlight.enabled = _adventureFlashlightOn;
         }
 
-        private Button _adventureTaskToggle,_requiredScentControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
+        private Button _adventureTaskToggle,_requiredScentControl,_finaleTravelControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
         private Button _adventureDialogChoice,_adventureDialogClose;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
@@ -1109,6 +1115,9 @@ namespace Lobo.UnityRuntime
             _adventureTaskToggle.style.width=60;_adventureTaskToggle.style.flexShrink=0;
             _adventureClues=AdventureLabel(missionRow,"",11,Ice);
             _adventureClues.style.flexGrow=1;_adventureClues.style.flexShrink=1;_adventureClues.style.minWidth=0;
+            _finaleTravelControl=AdventureAction(missionRow,"URZĄD",ShowFinaleTravelChoice,true);
+            _finaleTravelControl.style.width=70;_finaleTravelControl.style.flexShrink=0;
+            _finaleTravelControl.style.display=DisplayStyle.None;
             _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
             _trail.Reset();_trailRetry=_nextHint=_dogRecallUntil=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
@@ -1300,6 +1309,7 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureHud()
         {
             if (!_adventureActive || _adventureProgress == null) return;
+            if(_finaleTravelControl!=null)_finaleTravelControl.style.display=LoboAdventureRules.CanEnterFinale(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
             if(_requiredScentControl!=null){
                 _requiredScentControl.style.display=LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
@@ -1372,6 +1382,7 @@ namespace Lobo.UnityRuntime
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if(_adventureOptionsOpen){CloseAdventureSettings();return;}
+                if(_adventureEnding&&LoboAdventureRules.CanEnterFinale(_adventureProgress)){ContinueAdventureExploration();return;}
                 if (_adventureRadioOpen)
                 {
                     NightVoice();
@@ -2146,27 +2157,40 @@ namespace Lobo.UnityRuntime
         private void CompleteAdventure()
         {
             if (!LoboAdventureRules.Complete(_adventureProgress)) return;
-            _adventureEnding = true;
+            if(_adventureArchiveFile!=null)_adventureArchiveFile.SetActive(false);
             SaveAdventureProgress();
-            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
-            _adventureModal = new VisualElement();
-            _adventureModal.style.position = Position.Absolute;
-            _adventureModal.style.left = Length.Percent(8);
-            _adventureModal.style.right = Length.Percent(8);
-            _adventureModal.style.top = Length.Percent(27);
-            _adventureModal.style.paddingLeft = 18; _adventureModal.style.paddingRight = 18;
-            _adventureModal.style.paddingTop = 20; _adventureModal.style.paddingBottom = 20;
-            _adventureModal.style.backgroundColor = new Color(.018f, .032f, .042f, .98f);
-            _adventureModal.style.borderTopWidth = 2; _adventureModal.style.borderTopColor = Gold;
-            _adventureHud.Add(_adventureModal);
-            Text(_adventureModal, "AKTA ZABEZPIECZONE", 24, true, Gold);
-            Text(_adventureModal,
-                "Joanna odzyskała dokument 02:17. Kluska odnajduje ślad prowadzący poza teren stacji. " +
-                "W aktach znajduje się adres Urzędu Rzeczy Zaginionych. Piotr czeka na odzyskanie godziny.",
-                14, false, Color.white);
-            Text(_adventureModal, "ROZDZIAŁ I  /  MARTWA ANTENA", 11, true, Ice);
-            Action(_adventureModal, "IDŹ DO URZĘDU", EnterFinaleOffice, true);
-            Action(_adventureModal, "ZAPISZ I WRÓĆ", ExitAdventure);
+            ShowFinaleTravelChoice();
+        }
+
+        private void ShowFinaleTravelChoice()
+        {
+            if(!_adventureActive||_adventureRadioOpen||_adventureEnding||_shot!=Interlude.None||!LoboAdventureRules.CanEnterFinale(_adventureProgress))return;
+            CancelAmbientConversation();NightVoice();ResetAdventureTouch();
+            _adventureEnding=_adventureRadioOpen=true;
+            _adventureModal?.RemoveFromHierarchy();
+            var panel=_adventureModal=new VisualElement();
+            panel.AddToClassList("field-dialogue");
+            panel.style.position=Position.Absolute;panel.style.bottom=8;
+            panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
+            StyleAdventurePanel(panel,new Color(.022f,.041f,.055f,.98f),Gold);
+            _adventureHud.Add(panel);LayoutAdventureDialogue();
+            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
+            AdventureLabel(content,"AKTA ZABEZPIECZONE",20,Gold,true);
+            AdventureLabel(content,"Piotr czeka w Urzędzie Rzeczy Zaginionych. Wybierz, kiedy tam pójdziecie.",14+_captionBoost,Color.white);
+            AdventureLabel(content,LoboAdventureRules.FinaleTravelHint(_adventureProgress),13+_captionBoost,Ice);
+            _adventureDialogChoice=FieldMenuButton(content,"IDŹ DO URZĘDU",EnterFinaleOffice,true);
+            _adventureDialogClose=FieldMenuButton(content,"ZOSTAŃ NA OSIEDLU",ContinueAdventureExploration);
+            FieldMenuButton(content,"ZAPISZ I WRÓĆ DO MENU",ExitAdventure);
+        }
+
+        private void ContinueAdventureExploration()
+        {
+            if(!LoboAdventureRules.CanEnterFinale(_adventureProgress))return;
+            _adventureModal?.RemoveFromHierarchy();_adventureModal=null;
+            _adventureDialogChoice=_adventureDialogClose=null;
+            _adventureRadioOpen=_adventureEnding=false;
+            ResetAdventureTouch();UpdateAdventureHud();SaveAdventureProgress();
+            SetAdventureStatus("Dokończ sprawy osiedla. Gdy zechcesz, wybierz URZĄD w panelu celu.");
         }
 
         private void ToggleAdventureFlashlight()
@@ -2182,6 +2206,7 @@ namespace Lobo.UnityRuntime
             NightVoice();
             _audio?.StopAll();
             SaveAdventureProgress();
+            EndCinematicPresentation();
             SetEstateResolution(_previousResolution);
             ClearAdventureDepthLighting();
             _estateSun=null;
@@ -2209,12 +2234,10 @@ namespace Lobo.UnityRuntime
 
             ResetAdventureTouch();
             ClearAdventureSocialLife();
-            _adventureOptionsControl=null;
+            _adventureOptionsControl=null;_finaleTravelControl=null;
             ClearParkComedy();
             _shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
             ClearHomeStage();
-            ClearAdventureCombat();
-            ResetAdventureTouch();
             ClearAdventureCombat();
             _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);

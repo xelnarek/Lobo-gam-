@@ -329,12 +329,15 @@ namespace Lobo.UnityRuntime
         // A radial deadzone removes tiny unintended motion and caps diagonals.
         public static (float X,float Y) TouchVector(float x,float y,float radius)
         {
-            if(radius<=0 || float.IsNaN(x)||float.IsNaN(y)||float.IsInfinity(x)||float.IsInfinity(y))return (0,0);
-            x/=radius;y/=radius;
-            float length=(float)Math.Sqrt(x*x+y*y);
-            if(length<=.12f)return (0,0);
-            float strength=Math.Min(1f,(length-.12f)/.88f);
-            return (x/length*strength,-y/length*strength);
+            if(radius<=0||float.IsNaN(radius)||float.IsInfinity(radius)||
+                float.IsNaN(x)||float.IsNaN(y)||float.IsInfinity(x)||float.IsInfinity(y))return (0,0);
+            // Calculate in double precision so a resize with a very small radius,
+            // or an extreme finite pointer coordinate, never overflows to NaN.
+            double nx=(double)x/radius,ny=(double)y/radius;
+            double length=Math.Sqrt(nx*nx+ny*ny);
+            if(length<=.12)return (0,0);
+            double strength=Math.Min(1.0,(length-.12)/.88);
+            return ((float)(nx/length*strength),(float)(-ny/length*strength));
         }
 
         public static bool WantsDirectAdventure(string url)
@@ -1066,9 +1069,22 @@ namespace Lobo.UnityRuntime
         public const int FinaleReceipt=1,FinaleRule=2,FinaleScent=4,FinaleAll=7;
         public const float FinaleSpawnZ=28.7f,FinaleMinZ=27.8f,FinaleMaxZ=44.6f;
         public static bool CampaignFinished(LoboAdventureProgress progress)=>progress!=null&&progress.finaleEnding!=0;
+        public static bool CanEnterFinale(LoboAdventureProgress progress)
+            =>progress!=null&&progress.completed&&!progress.finaleStarted&&!CampaignFinished(progress);
+        public static string FinaleTravelHint(LoboAdventureProgress progress)
+        {
+            if(!CanEnterFinale(progress))return "";
+            if(CanRefundTime(progress))return "Wspólny zwrot czasu jest gotowy. Po wejściu do urzędu nie wrócisz już na osiedle.";
+            if(progress.parcelChoice==2)return "Wybrałaś prywatny bon na drzemkę. Wspólny zwrot jest niedostępny. Możesz jeszcze dokończyć inne sprawy na osiedlu.";
+            if(progress.parcelChoice==1)return "Paczka Zenka już czeka. Napraw zegar u Michała, jeśli chcesz odzyskać czas mieszkańców. Po wejściu do urzędu nie wrócisz na osiedle.";
+            return "Jeśli chcesz odzyskać czas mieszkańców, oddaj paczkę Zenka lokatorom i napraw zegar u Michała. Po wejściu do urzędu nie wrócisz na osiedle.";
+        }
         public static bool StartFinale(LoboAdventureProgress progress)
         {
-            if(progress==null||!progress.completed||progress.finaleStarted||CampaignFinished(progress))return false;
+            if(!CanEnterFinale(progress))return false;
+            // Do not carry outstanding commands or an undelivered parish key into
+            // the new map; completed evidence and optional outcomes stay intact.
+            RecallDog(progress);progress.dogCarrying=false;
             progress.finaleStarted=true;progress.playerX=0;progress.playerY=0;progress.playerZ=FinaleSpawnZ;progress.playerYaw=0;return true;
         }
         public static bool RecordFinaleClue(LoboAdventureProgress progress,int clue)
@@ -1129,7 +1145,7 @@ namespace Lobo.UnityRuntime
         {
             if (progress == null) return "Rozpocznij nocną zmianę.";
             if(progress.finaleStarted)return FinaleObjective(progress);
-            if (progress.completed) return "Stacja: sprawa zamknięta. Otwórz dalszy trop do urzędu.";
+            if (progress.completed) return "Stacja: sprawa zamknięta. Dokończ sprawy osiedla lub wybierz URZĄD.";
             string estate=EstateObjective(progress);if(!string.IsNullOrEmpty(estate))return estate;
             if (!progress.entryOpened) return "Otwórz drzwi stacji i wejdź do środka z Kluską.";
             if (!progress.fuseCollected) return "Znajdź bezpiecznik w pomieszczeniu ochrony.";

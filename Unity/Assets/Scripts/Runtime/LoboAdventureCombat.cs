@@ -55,14 +55,14 @@ namespace Lobo.UnityRuntime
         private void PublishAdventureFrame(VisualElement panel,Button exit)
         {
             #if UNITY_WEBGL && !UNITY_EDITOR
+            int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
+                (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
             panel.schedule.Execute(()=>{
                 if(panel.panel==null || !_adventureActive || _adventurePlayer==null)return;
                 var point=ControlTarget(exit);
                 // Publish the real scene even while the layout settles. The
                 // smoke test still independently requires a visible exit.
                 var pos=_adventurePlayer.transform.localPosition;
-                int rigged=(_adventureJoanna.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0)+
-                    (_adventureKluska.GetComponentInChildren<SkinnedMeshRenderer>()!=null?1:0);
                 LoboWebAdventureFrame(pos.x,pos.y,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
                 PublishAdventureTouch();
                 var interact=_adventureInteractControl!=null&&_adventureInteractControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_adventureInteractControl):new Vector2(-1,-1);
@@ -73,7 +73,8 @@ namespace Lobo.UnityRuntime
                 var answer=ControlTarget(_adventureDialogChoice);var close=ControlTarget(_adventureDialogClose);
                 LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y);
                 var dog=_adventureKluska.transform.position;
-                var guide=_requiredScentControl!=null&&_requiredScentControl.resolvedStyle.display==DisplayStyle.Flex&&_adventureTaskExpanded?ControlTarget(_requiredScentControl):new Vector2(-1,-1);
+                var guide=_requiredScentControl!=null&&_requiredScentControl.resolvedStyle.display==DisplayStyle.Flex&&_adventureTaskExpanded?ControlTarget(_requiredScentControl):
+                    !_adventureRadioOpen&&!_adventureEnding&&_finaleTravelControl!=null&&_finaleTravelControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_finaleTravelControl):new Vector2(-1,-1);
                 LoboWebAdventureDog(dog.x,dog.y,dog.z,_scentId,guide.x,guide.y);
                 var skip=ControlTarget(_interludeSkip);
                 LoboWebAdventureFilm(_shot.ToString(),skip.x,skip.y,_adventureProgress.parkMusicChoice,_adventureProgress.parkScuffleState,Time.unscaledTime<_accordionUntil?1:0);
@@ -119,6 +120,41 @@ namespace Lobo.UnityRuntime
             }
             foreach(var hit in model.GetComponentsInChildren<Collider>())hit.enabled=false;
             return wrapper;
+        }
+
+        // A static model is centered and scaled once by SpawnAdventureModel.
+        // Derive its actual local footprint after import instead of enabling
+        // arbitrary embedded colliders or applying invisible global walls.
+        private void AddModeledObstacle(GameObject root)
+        {
+            if(root==null||root.GetComponent<Collider>()!=null)return;
+            Bounds local=new Bounds();bool any=false;
+            foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true)){
+                if(!renderer.enabled)continue;
+                var b=renderer.localBounds;
+                for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)for(int z=-1;z<=1;z+=2){
+                    Vector3 corner=b.center+Vector3.Scale(b.extents,new Vector3(x,y,z));
+                    Vector3 point=root.transform.InverseTransformPoint(renderer.transform.TransformPoint(corner));
+                    if(!any){local=new Bounds(point,Vector3.zero);any=true;}else local.Encapsulate(point);
+                }
+            }
+            if(!any||local.size.sqrMagnitude<.01f)return;
+            var hit=root.AddComponent<BoxCollider>();hit.center=local.center;
+            // Keep the collider just inside the rendered envelope.
+            hit.size=Vector3.Max(local.size-Vector3.one*.02f,Vector3.one*.03f);
+        }
+
+        private void AddLampObstacle(GameObject root)
+        {
+            if(root==null||root.GetComponent<Collider>()!=null)return;
+            // The authored Lamp GLB has its shaft at local x=z=0, whereas
+            // SpawnAdventureModel centers the whole overhanging arm. Use the actual
+            // imported mesh transform to locate the shaft, not the wrapper centre.
+            var part=root.GetComponentInChildren<MeshFilter>(true);
+            if(part==null||part.sharedMesh==null)return;
+            Vector3 foot=root.transform.InverseTransformPoint(part.transform.TransformPoint(new Vector3(0,part.sharedMesh.bounds.min.y,0)));
+            var hit=root.AddComponent<CapsuleCollider>();hit.direction=1;hit.radius=.13f;
+            hit.height=2.30f;hit.center=foot+Vector3.up*1.15f;
         }
 
         private void DressAdventureWorld()

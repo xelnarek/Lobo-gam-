@@ -194,7 +194,7 @@ namespace Lobo.UnityRuntime
             if(benchPrefab!=null){
                 var bench=SpawnAdventureModel(benchPrefab,_adventureRoot.transform,"Ławka Haliny",.85f);
                 bench.transform.localPosition=new Vector3(-6.3f,0,-28.3f);bench.transform.localRotation=Quaternion.Euler(0,90,0);
-                var solid=bench.AddComponent<BoxCollider>();solid.center=Vector3.up*.39f;solid.size=new Vector3(1.9f,.78f,.60f);
+                AddModeledObstacle(bench);
             }
             _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
             var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
@@ -212,7 +212,7 @@ namespace Lobo.UnityRuntime
             var kiosk=LoadAdventureCharacter("Kiosk");if(kiosk!=null)
             {
                 var store=SpawnAdventureModel(kiosk,_adventureRoot.transform,"Kiosk osiedlowy",2.5f);
-                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;
+                store.transform.localPosition=new Vector3(7.6f,0,-32.2f);store.transform.localRotation=Quaternion.identity;AddModeledObstacle(store);
             }
             EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
@@ -285,10 +285,10 @@ namespace Lobo.UnityRuntime
             {
                 var lamp=SpawnAdventureModel(streetLamp,_adventureRoot.transform,"Latarnia osiedlowa",4.1f);
                 lamp.transform.localPosition=new Vector3(-7.2f,0,-29.4f);
-                lamp.transform.localRotation=Quaternion.Euler(0,18,0);
+                lamp.transform.localRotation=Quaternion.Euler(0,18,0);AddLampObstacle(lamp);
             }
             _adventureCreateBlock("Kosz na odpady",new Vector3(7.7f,.44f,-29.4f),
-                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),false);
+                new Vector3(.65f,.88f,.58f),new Color(.075f,.095f,.11f),true);
             _adventureCreateBlock("Schodek do klatki",new Vector3(-8.8f,.11f,-31.0f),
                 new Vector3(1.0f,.22f,1.35f),concrete,false);
             _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
