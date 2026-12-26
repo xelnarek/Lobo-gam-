@@ -258,3 +258,11 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Tekstury rosną wraz z profilem jakości: do 1024 px na Ultra/PC, do 512 px na High oraz ograniczone rozmiary na urządzeniach kompaktowych. Tekstury są zwalniane wraz z lokacją; bez nowych assetów binarnych i bez zewnętrznych usług.
 - Zwiększono czytelność nocnego oświetlenia: jaśniejsze odbicie nieba i gruntu, mniej gęsta mgła, jaśniejsze światło kluczowe i mniejszy shadow normal bias. Zachowano klimat nocnego Wrocławia i Built-in Render Pipeline.
 - PR wymaga pełnej weryfikacji kompilacji Unity/WebGL, testów struktury, rzeczywistego smoke w Chromium, zrzutów obrazu oraz budżetu pamięci/FPS. Nie publikować przed pozytywnym wynikiem.
+
+
+### 26.12.2026 — Relief materiałów (gałąź weryfikacyjna)
+- Każda rodzina materiałów osiedla ma własną, okresową mapę normalną w przestrzeni tangentowej. Relief jest liczony lokalnie z funkcji wysokości, bez pobierania tekstur w runtime.
+- Mapa normalna jest liniowa, z mipmapami i filtrowaniem anizotropowym; używa wspólnego tilingu z albedo. Siła reliefu jest ograniczona osobno dla metalu, drewna, tkaniny, betonu i zieleni, aby nie uzyskać efektu gumy lub plastiku.
+- Rozdzielczość map normalnych jest limitowana niezależnie od albedo: 512 px na High/Ultra PC, 256 px na urządzeniach kompaktowych, 128 px na profilu niskim. Tekstury są zwalniane przy wyjściu z lokacji.
+- Zachowano Standard shader/Built-in RP, brak dodatkowych rendererów, colliderów, paczek zewnętrznych i usług.
+- Wymagany test WebGL i ocena zrzutów obrazu; w razie artefaktów lub wzrostu czasu inicjalizacji należy skorygować siłę/rozmiar map, a nie podnosić bezwarunkowo jakość.

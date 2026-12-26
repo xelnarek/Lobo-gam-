@@ -8,6 +8,7 @@ namespace Lobo.UnityRuntime
     {
         private readonly List<Mesh> _estateMeshes=new List<Mesh>();
         private readonly Dictionary<int,Texture2D> _estateDetailTextures=new Dictionary<int,Texture2D>();
+        private readonly Dictionary<int,Texture2D> _estateDetailNormalTextures=new Dictionary<int,Texture2D>();
         private Transform _estateSwing;
         private VisualElement _adventureMissionPanel,_adventurePromptPanel,_adventureStatusPanel,_adventureMobileControls;
         private readonly List<CombineInstance> _estateBatch=new List<CombineInstance>();
@@ -36,17 +37,48 @@ namespace Lobo.UnityRuntime
             return texture;
         }
 
+        private Texture2D EstateSurfaceNormalTexture(int kind)
+        {
+            if(_estateDetailNormalTextures.TryGetValue(kind,out var cached)&&cached!=null)return cached;
+            int rank=ResolutionRank(_estateResolution);
+            int size=IsCompactDevice?(rank>=2?256:128):rank>=2?512:256;
+            float strength=kind==1?.065f:kind==2?.09f:kind==3?.045f:kind==4?.075f:.07f;
+            var texture=CreateAdventureTexture(LoboTextures.CreateEstateSurfaceNormal(kind,size,strength));
+            if(texture!=null){
+                texture.filterMode=FilterMode.Trilinear;
+                texture.anisoLevel=IsCompactDevice?4:8;
+                _estateDetailNormalTextures[kind]=texture;
+            }
+            return texture;
+        }
+
         private void ApplyEstateMaterialDetail(Material material,Color color,int requestedKind=-1)
         {
-            if(material==null||!material.HasProperty("_MainTex")||material.mainTexture!=null)return;
+            if(material==null||!material.HasProperty("_MainTex"))return;
             int kind=requestedKind>=0?Mathf.Clamp(requestedKind,0,4):ResolveEstateSurfaceKind(color);
-            var texture=EstateSurfaceTexture(kind);
-            if(texture==null)return;
-            material.mainTexture=texture;
-            material.mainTextureScale=kind==2?new Vector2(1.35f,3.8f):
-                kind==3?new Vector2(2.4f,2.4f):new Vector2(2.1f,2.1f);
-            material.SetFloat("_Metallic",kind==1?.28f:kind==2?.07f:.015f);
-            material.SetFloat("_Glossiness",kind==1?.30f:kind==2?.23f:kind==3?.12f:kind==4?.18f:.16f);
+            bool suppliedAlbedo=material.mainTexture!=null;
+            if(!suppliedAlbedo){
+                var texture=EstateSurfaceTexture(kind);
+                if(texture==null)return;
+                material.mainTexture=texture;
+                material.mainTextureScale=kind==2?new Vector2(1.35f,3.8f):
+                    kind==3?new Vector2(2.4f,2.4f):new Vector2(2.1f,2.1f);
+            }
+            // Preserve authored albedo and normal maps; fill only missing channels.
+            var normal=material.HasProperty("_BumpMap")?material.GetTexture("_BumpMap"):null;
+            if(normal==null){
+                normal=EstateSurfaceNormalTexture(kind);
+                if(normal!=null&&material.HasProperty("_BumpMap")){
+                    material.EnableKeyword("_NORMALMAP");
+                    material.SetTexture("_BumpMap",normal);
+                    material.SetTextureScale("_BumpMap",material.mainTextureScale);
+                    material.SetFloat("_BumpScale",kind==1?.12f:kind==2?.24f:kind==3?.10f:kind==4?.18f:.16f);
+                }
+            }
+            if(!suppliedAlbedo){
+                material.SetFloat("_Metallic",kind==1?.28f:kind==2?.07f:.015f);
+                material.SetFloat("_Glossiness",kind==1?.30f:kind==2?.23f:kind==3?.12f:kind==4?.18f:.16f);
+            }
         }
 
         private Material EstateMaterial(Color color,int surfaceKind=-1)
@@ -916,7 +948,7 @@ namespace Lobo.UnityRuntime
         {
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _shutter=null;_workshopLoaded=false;
-            _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateSwing=null;
+            _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
             _adventureHeader=null;_adventureHeaderTitle=null;_adventureJournalControl=_adventureExitControl=null;
