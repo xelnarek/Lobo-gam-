@@ -184,6 +184,11 @@ namespace Lobo.UnityRuntime
                 // treatment as the grouped estate geometry, without extra renderers.
                 ApplyEstateMaterialDetail(material,color);
                 renderer.sharedMaterial = material;
+                // Keep world-scale surface detail proportional on broad walkable slabs.
+                // Property blocks leave the shared material, geometry and physics unchanged.
+                if(type==PrimitiveType.Cube&&scale.y<=.45f&&scale.x>=1.8f&&scale.z>=1.8f&&
+                    (collider||name.IndexOf("droga",StringComparison.OrdinalIgnoreCase)>=0))
+                    ApplyWalkSurfaceDensity(renderer,material,scale);
             }
             if (!collider)
             {

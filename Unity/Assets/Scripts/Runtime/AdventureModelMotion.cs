@@ -105,6 +105,7 @@ namespace Lobo.UnityRuntime
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
         private void Update(){
             RestoreShowingArm();
+            RestoreBodyClearance();
             if(_lookApplied&&_head!=null)_head.localRotation=_beforeLook;
             _lookApplied=false;
             if(_leanApplied&&_chest!=null)_chest.localRotation=_beforeLean;
@@ -179,6 +180,33 @@ namespace Lobo.UnityRuntime
         private float _oneShotUntil;
         private bool _loop;
         private Transform _rightArm,_rightFore;
+        private Transform _clearanceLeftUpper,_clearanceLeftLower,_clearanceRightUpper,_clearanceRightLower;
+        private Quaternion _clearanceLeftBefore,_clearanceRightBefore;
+        private bool _clearanceLeftApplied,_clearanceRightApplied;
+        private void RestoreBodyClearance(){
+            if(_clearanceLeftApplied&&_clearanceLeftUpper!=null)_clearanceLeftUpper.localRotation=_clearanceLeftBefore;
+            if(_clearanceRightApplied&&_clearanceRightUpper!=null)_clearanceRightUpper.localRotation=_clearanceRightBefore;
+            _clearanceLeftApplied=_clearanceRightApplied=false;
+        }
+        private bool ClearLowArm(Transform upper,Transform lower,out Quaternion before){
+            before=Quaternion.identity;
+            if(upper==null||lower==null)return false;
+            var direction=(lower.position-upper.position).normalized;
+            float side=Mathf.Sign(Vector3.Dot(upper.position-transform.position,transform.right));
+            float down=Mathf.Clamp01((-Vector3.Dot(direction,Vector3.up)-.45f)/.45f);
+            float outward=Vector3.Dot(direction,transform.right)*side;
+            float angle=10f*down*Mathf.Clamp01((.74f-outward)/.44f);
+            if(angle<.01f)return false;
+            before=upper.localRotation;
+            upper.rotation=Quaternion.AngleAxis(side*angle,transform.forward)*upper.rotation;
+            return true;
+        }
+        private void ApplyBodyClearance(){
+            // Avoid altering authored hand contact, shown objects, or action override.
+            if((_clearanceLeftUpper==null&&_clearanceRightUpper==null)||_shownProp!=null||_reachTarget!=null||_armOverride)return;
+            _clearanceLeftApplied=ClearLowArm(_clearanceLeftUpper,_clearanceLeftLower,out _clearanceLeftBefore);
+            _clearanceRightApplied=ClearLowArm(_clearanceRightUpper,_clearanceRightLower,out _clearanceRightBefore);
+        }
         private Quaternion _armBase,_foreBase;
         private float _swingStart=-100f;
         private bool _armOverride;
@@ -205,6 +233,12 @@ namespace Lobo.UnityRuntime
                 if(bone.name=="Spine02")motion._chest=bone;
                 if(bone.name.EndsWith("RightArm",StringComparison.OrdinalIgnoreCase))motion._rightArm=bone;
                 if(bone.name.EndsWith("RightForeArm",StringComparison.OrdinalIgnoreCase))motion._rightFore=bone;
+                if(resource=="AdventureCC0/Bombel"){
+                    if(bone.name=="UpperArm.L")motion._clearanceLeftUpper=bone;
+                    if(bone.name=="LowerArm.L")motion._clearanceLeftLower=bone;
+                    if(bone.name=="UpperArm.R")motion._clearanceRightUpper=bone;
+                    if(bone.name=="LowerArm.R")motion._clearanceRightLower=bone;
+                }
             }
             if(motion._head!=null){
                 motion._headRest=motion._head.localRotation;
@@ -915,6 +949,7 @@ namespace Lobo.UnityRuntime
                     Quaternion.AngleAxis(nod+_filmPitch,transform.right)*_head.rotation;
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
             }
+            ApplyBodyClearance();
             // The film gaze must still run while a character's hand is held on a prop.
             if(_shownProp!=null&&_reachTarget==null)ShowNeighbourProp();
             if(_reachTarget!=null)ReachForProp();

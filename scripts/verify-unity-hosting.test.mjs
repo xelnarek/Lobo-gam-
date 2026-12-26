@@ -572,3 +572,21 @@ test('dog initialization finds supported unoccupied ground rather than keeping a
  const follow=adventure.slice(adventure.indexOf('private void UpdateKluskaFollow()'),adventure.indexOf('private GameObject _whistler'));
  assert.doesNotMatch(follow,/PlaceDogOnClearGround/);
 });
+
+test('resident polish keeps physical materials and bounded non-accumulating arm clearance',()=>{
+ const motion=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs',import.meta.url),'utf8');
+ assert.match(motion,/RestoreBodyClearance\(\);/);
+ assert.match(motion,/float angle=10f\*down\*Mathf\.Clamp01/);
+ assert.match(motion,/_shownProp!=null\|\|_reachTarget!=null\|\|_armOverride/);
+ for(const name of ['Bombel','Michal','Sasiad','Rafal']){
+  const b=readFileSync(new URL(`../Unity/Assets/Resources/AdventureCC0/${name}.glb`,import.meta.url));
+  const d=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
+  const cloth=d.materials.filter(m=>['lightbrown','lightblue','shirt','pants','purple','rafal_workshirt','socks'].includes(m.name.toLowerCase()));
+  assert.ok(cloth.length>0&&cloth.every(m=>m.pbrMetallicRoughness.metallicFactor===0&&m.pbrMetallicRoughness.baseColorTexture&&m.normalTexture));
+  assert.ok(d.materials.filter(m=>m.name.toLowerCase().startsWith('skin')).every(m=>m.pbrMetallicRoughness.metallicFactor===0));
+ }
+ const surfaces=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
+ assert.match(surfaces,/ApplyWalkSurfaceDensity\(Renderer renderer,Material material,Vector3 scale\)/);
+ assert.match(surfaces,/block.SetVector\("_MainTex_ST",/);
+ assert.match(surfaces,/block.SetVector\("_BumpMap_ST",/);
+});
