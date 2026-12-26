@@ -238,3 +238,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Rozmowy w całej przygodzie: dodatkowe pary, kwestia i odpowiedź dopasowane do stanu sprawy, widoczność obu rozmówców, pauza w spacerze, zwrot do rozmówcy, gest i przerwanie po odejściu. Przy samotnych lokacjach komentarze Asi z reakcją psa. Sprzedawczyni przeniesiona poza kolider pawilonu. Nagrania pozostają dla rozpoznanych kwestii, pozostałe korzystają z lektora systemowego lub ręcznie wybranego trybu tekstowego. Testy hostingu i głosu 31/31.
 
 - Test #83: WebGL touch, zeznanie Lidki i głos przy kotle zapisane (covenClues=7, covenVerdict=2); regresja aportu przeszła (parishEvidence=7, dogCarrying=false). Artefakt ujawnił zasłonięcie kamery przez koronę drzewa przy kotle; dwa drzewa przeniesione pod zachodni mur, bez usuwania roślinności. Wymaga sprawdzenia aktualnego WebGL.
+
+### Kontakt stóp z podłożem
+- Pomiar źródłowych skinned GLB w Blenderze wykazał, że w chodzie Asi podeszwa w pierwszej klatce znajduje się ok. 12,5 cm nad pozycją spoczynkową; w biegu maks. ok. 15,7 cm, a kontroler ma dodatkowo skinWidth ok. 4,5 cm. To wyjaśnia lewitowanie nawet gdy root jest uziemiony. Dla psa źródłowa siatka w animacji schodzi ok. 1,4–2,6 cm poniżej spoczynku.
+- Dodano zmierzone profile kontaktu (33 próbki na fazę animacji) dla wszystkich 12 rigów, interpolację przejść, jednorazową kalibrację skutej siatki na rig oraz ograniczony raycast pozwalający uwzględnić wysokość rzeczywistego podłoża. Przesuwany jest wyłącznie model wizualny; kontrolery, nawigacja, tropy i zapis pozostają bez zmian.
+- Test regresji profili i przypisania rigów; przed publikacją pełny WebGL oraz rzeczywiste porównanie nieruchomej postaci i czytelnego chodu.

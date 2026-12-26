@@ -165,7 +165,7 @@ namespace Lobo.UnityRuntime
             warning.GetComponent<Renderer>().sharedMaterial=mat;_adventureMaterials[new Color(.9f,.12f,.06f,index==0?.97f:.98f)]=mat;
             warning.SetActive(false);
             _threats.Add(new StationThreat{index=index,health=LoboAdventureRules.EnemyHealth(index),name=name,root=go,warning=warning,controller=cc,
-                motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset),spawn=go.transform.position});
+                motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,index==0?1.64f:1.82f,true),spawn=go.transform.position});
         }
 
         private bool ClearStrike(Vector3 start,Vector3 end,GameObject target)

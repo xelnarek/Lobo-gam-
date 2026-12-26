@@ -859,7 +859,7 @@ namespace Lobo.UnityRuntime
             _adventureController.skinWidth = .045f;
 
             _adventureJoanna = SpawnAdventureModel(joannaPrefab, _adventurePlayer.transform, "Joanna / detektywka", 1.68f);
-            _joannaMotion = AdventureModelMotion.Attach(_adventureJoanna, "AdventureCC0/Joanna");
+            _joannaMotion = AdventureModelMotion.Attach(_adventureJoanna, "AdventureCC0/Joanna",1.68f,true);
 
             _adventureKluska = SpawnAdventureModel(kluskaPrefab, _adventureRoot.transform, "Kluska / pies tropiący", .53f);
             _adventureKluska.transform.position = _adventurePlayer.transform.position -
@@ -868,7 +868,7 @@ namespace Lobo.UnityRuntime
                 if(_adventureProgress.dogStay)_adventureKluska.transform.position=new Vector3(_adventureProgress.waitX,_adventureProgress.waitY,_adventureProgress.waitZ);
                 // The normal follow offset above is already world-space; keep it on reload.
             }
-            _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska");
+            _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska",.53f,true);
             _adventureDogAnimator = _adventureKluska.GetComponentInChildren<Animator>();
             if (_adventureDogAnimator != null) _adventureDogAnimator.applyRootMotion = false;
 

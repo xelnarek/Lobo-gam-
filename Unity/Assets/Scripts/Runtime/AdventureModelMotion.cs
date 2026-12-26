@@ -21,6 +21,18 @@ namespace Lobo.UnityRuntime
         private Quaternion _beforeNod;
         private bool _nodding;
         private float _sniffWeight,_restWeight;
+        private Transform _footingModel;
+        private Renderer _footingRenderer;
+        private Vector3 _footingRestPosition;
+        private string _footingAsset;
+        private float _footingHeight,_restGap,_terrainOffset,_nextTerrainProbe;
+        private bool _terrainFooting,_terrainReady,_alwaysFooting;
+        private float[] _contactCurve,_outgoingContactCurve;
+        private AnimationClip _outgoingContactClip;
+        private bool _outgoingContactLoop;
+        private static readonly RaycastHit[] FootingHits=new RaycastHit[12];
+        private static readonly Dictionary<string,float> RestGapByAsset=new Dictionary<string,float>();
+
         public void DogPose(bool rest,bool sniff){
             float step=Time.deltaTime*3;
             _sniffWeight=Mathf.MoveTowards(_sniffWeight,sniff?1:0,step);
@@ -81,12 +93,13 @@ namespace Lobo.UnityRuntime
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
         private readonly List<Texture2D> _ownedTextures = new List<Texture2D>();
 
-        public static AdventureModelMotion Attach(GameObject wrapper,string resource)
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
             motion._phase=(unchecked(_nextPhase++)&255)*.07f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
+            motion.ConfigureFooting(model,resource,targetHeight,terrainContact);
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
             motion._animator.applyRootMotion=false;
             // NPCs outside the camera do not need to evaluate every bone transform.
@@ -123,6 +136,66 @@ namespace Lobo.UnityRuntime
             return motion;
         }
 
+
+        private void ConfigureFooting(GameObject model,string resource,float height,bool terrain){
+            if(height<=0)return;
+            _footingModel=model.transform;_footingRestPosition=model.transform.localPosition;
+            _footingAsset=resource.Substring(resource.LastIndexOf('/')+1);_footingHeight=height;_terrainFooting=terrain;
+            _alwaysFooting=_footingAsset=="Joanna"||_footingAsset=="Kluska";
+            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            _footingRenderer=skins.Length>0?skins[0]:null;
+            // Renderer bounds are conservative; measure the real rest sole once per rig.
+            if(!RestGapByAsset.TryGetValue(_footingAsset,out float ratio)){
+                var mesh=new Mesh();float low=float.PositiveInfinity;
+                try{
+                    foreach(var skin in skins){
+                        if(!skin.enabled||skin.sharedMesh==null)continue;
+                        skin.BakeMesh(mesh);
+                        foreach(var v in mesh.vertices)low=Mathf.Min(low,skin.transform.TransformPoint(v).y);
+                    }
+                }catch(Exception){low=float.PositiveInfinity;}
+                finally{Destroy(mesh);}
+                ratio=float.IsInfinity(low)?0:(low-transform.position.y)/Mathf.Max(.01f,height);
+                if(float.IsNaN(ratio)||Mathf.Abs(ratio)>.18f)ratio=0;
+                RestGapByAsset[_footingAsset]=ratio;
+            }
+            _restGap=ratio*height;
+            // The heroes always update; NPCs stagger their small ground queries.
+            _nextTerrainProbe=0;
+        }
+        private void ProbeFootingTerrain(){
+            if(!_terrainFooting||Time.unscaledTime<_nextTerrainProbe)return;
+            _nextTerrainProbe=Time.unscaledTime+(_alwaysFooting?.10f:.18f+Mathf.Repeat(_phase,.05f));
+            Vector3 p=transform.position;float best=float.PositiveInfinity,offset=0;
+            int n=Physics.RaycastNonAlloc(p+Vector3.up*.29f,Vector3.down,FootingHits,.68f,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<n;i++){
+                var h=FootingHits[i];if(h.collider==null||h.normal.y<.72f||h.collider.transform.IsChildOf(transform))continue;
+                if(h.collider.GetComponentInParent<AdventureModelMotion>()!=null||h.collider.GetComponentInParent<LoboAdventureInteractable>()!=null)continue;
+                float dy=h.point.y-p.y;
+                if(dy < -.32f||dy > .24f||h.distance>=best)continue;
+                best=h.distance;offset=dy;
+            }
+            if(!float.IsInfinity(best)){_terrainOffset=offset;_terrainReady=true;}
+        }
+        private static float ClipPhase(AnimationClip clip,double time,bool loop){
+            if(clip==null||clip.length<.001f)return 0;
+            return loop?Mathf.Repeat((float)time/clip.length,1f):Mathf.Clamp01((float)time/clip.length);
+        }
+        private void ApplyFooting(){
+            if(_footingModel==null)return;
+            if(!_alwaysFooting&&_footingRenderer!=null&&!_footingRenderer.isVisible)return;
+            ProbeFootingTerrain();
+            double time=_play.IsValid()?_play.GetTime():_legacy!=null&&_current!=null&&_legacy[_current.name]!=null?_legacy[_current.name].time:0;
+            float gap=LoboAdventureFooting.Sample(_contactCurve,ClipPhase(_current,time,_loop));
+            if(_outgoing.IsValid()&&_outgoingContactClip!=null&&_mixer.IsValid()){
+                float old=LoboAdventureFooting.Sample(_outgoingContactCurve,ClipPhase(_outgoingContactClip,_outgoing.GetTime(),_outgoingContactLoop));
+                gap=Mathf.Lerp(old,gap,_mixer.GetInputWeight(_activeSlot));
+            }
+            // Correct only the visual child, not spawn, navigation, collisions or saved coordinates.
+            float shift=(_terrainReady?_terrainOffset:0)-_restGap-gap*_footingHeight;
+            var p=_footingRestPosition;p.y+=Mathf.Clamp(shift,-.26f,.26f)/Mathf.Max(.01f,Mathf.Abs(transform.lossyScale.y));
+            _footingModel.localPosition=p;
+        }
 
         // Preserve the imported glTF materials and two-sided rendering: the source
         // models have open scans, so replacing them with single-sided Standard
@@ -751,7 +824,7 @@ namespace Lobo.UnityRuntime
             _mixer.DisconnectInput(slot);
             _mixer.SetInputWeight(slot,0f);
             _graph.DestroyPlayable(_outgoing);
-            _outgoing=default;
+            _outgoing=default;_outgoingContactClip=null;_outgoingContactCurve=null;
         }
         private void Select(AnimationClip clip,bool loop)
         {
@@ -761,7 +834,9 @@ namespace Lobo.UnityRuntime
             bool keepPhase=loop&&_loop&&_current!=null&&_current.length>.01f&&_play.IsValid()&&
                 (_current==Find("walk")||_current==Find("run"))&&(clip==Find("walk")||clip==Find("run"));
             if(keepPhase)phase=(float)(_play.GetTime()%_current.length)/_current.length;
+            var priorClip=_current;var priorCurve=_contactCurve;bool priorLoop=_loop;
             _current=clip;_loop=loop;
+            _contactCurve=LoboAdventureFooting.Profile(_footingAsset,clip.name);
             if(clip.legacy)
             {
                 if(_graph.IsValid())_graph.Destroy();
@@ -790,7 +865,7 @@ namespace Lobo.UnityRuntime
                 return;
             }
             ClearOutgoing();
-            _outgoing=_play;
+            _outgoing=_play;_outgoingContactClip=priorClip;_outgoingContactCurve=priorCurve;_outgoingContactLoop=priorLoop;
             _mixer.SetInputWeight(_activeSlot,1f);
             _activeSlot=1-_activeSlot;
             _play=AnimationClipPlayable.Create(_graph,clip);
@@ -810,6 +885,7 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
             }
+            ApplyFooting();
             if(_bagHandle!=null&&_grip!=null){
                 _bagHandle.position=_grip.position+transform.right*(-.085f)+transform.forward*.055f;
                 _bagHandle.rotation=transform.rotation*Quaternion.Euler(3*Mathf.Sin(Time.time*1.6f),0,-5);
