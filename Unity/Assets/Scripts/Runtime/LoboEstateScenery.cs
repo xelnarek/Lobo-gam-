@@ -304,7 +304,7 @@ namespace Lobo.UnityRuntime
                 tris.Add(a);tris.Add(c);tris.Add(b);tris.Add(b);tris.Add(c);tris.Add(d);
             }
             var mesh=new Mesh{name="Tomasz / otwarty płaszcz z fałdami"};mesh.SetVertices(verts);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
-            var coat=new GameObject("Tomasz / płaszcz z rozcięciem");coat.transform.SetParent(root,false);
+            var coat=new GameObject("Tomasz / czarny płaszcz z rozcięciem");coat.transform.SetParent(root,false);
             coat.AddComponent<MeshFilter>().sharedMesh=mesh;
             var coatRenderer=coat.AddComponent<MeshRenderer>();coatRenderer.sharedMaterial=EstateMaterial(cloth);
             var inner=new GameObject("Tomasz / podszewka");inner.transform.SetParent(coat.transform,false);
