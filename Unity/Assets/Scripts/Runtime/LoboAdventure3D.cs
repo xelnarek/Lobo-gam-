@@ -388,6 +388,9 @@ namespace Lobo.UnityRuntime
                 _settings.audioEnabled=on;PlayerPrefs.SetInt("lobo.voice",on?1:0);PlayerPrefs.Save();
                 if(!on){_tts?.Stop();NightVoice();}
             });
+            OptionSwitch(optionsPanel,"Większe napisy",PlayerPrefs.GetInt("lobo.adventure.largeText",0)==1,on=>{
+                PlayerPrefs.SetInt("lobo.adventure.largeText",on?1:0);PlayerPrefs.Save();
+            });
             OptionSwitch(optionsPanel,"Tylko napisy",_settings.subtitlesOnly,on=>{
                 _settings.subtitlesOnly=on;PlayerPrefs.SetInt("lobo.captions",on?1:0);PlayerPrefs.Save();
                 if(on){_tts?.Stop();NightVoice();}
@@ -904,12 +907,20 @@ namespace Lobo.UnityRuntime
         private Button _adventureDialogChoice,_adventureDialogClose;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
+        private int _captionBoost;
+        private string _lastAdventureLine="";
+        // The built-in font lacks some punctuation. Keep the original line for voice lookup.
+        private static string AdventureCopy(string value){
+            if(string.IsNullOrEmpty(value))return "";
+            return value.Replace('„','"').Replace('”','"').Replace('“','"').Replace('’',(char)39)
+                .Replace("…","...").Replace("→",">").Replace("•","/").Replace('—','-').Replace('–','-').Replace('·','/');
+        }
         private bool _adventureTaskExpanded;
         private bool _adventureInCombat;
 
         private Label AdventureLabel(VisualElement parent,string text,int size,Color color,bool bold=false)
         {
-            var label=new Label(text){pickingMode=PickingMode.Ignore};
+            var label=new Label(AdventureCopy(text)){pickingMode=PickingMode.Ignore,enableRichText=false};
             label.style.fontSize=size;label.style.color=color;
             label.style.whiteSpace=WhiteSpace.Normal;label.style.marginBottom=0;
             if(bold)label.style.unityFontStyleAndWeight=FontStyle.Bold;
@@ -969,6 +980,8 @@ namespace Lobo.UnityRuntime
             _root.style.flexGrow=1;
             _root.style.backgroundColor=Color.clear;
             _root.style.color=Color.white;
+            _captionBoost=PlayerPrefs.GetInt("lobo.adventure.largeText",0)==1?2:0;
+            _lastAdventureLine="";_adventureToastUntil=0;
             _adventureTaskExpanded=true;_adventureInCombat=false;
             var top=_adventureHeader=new VisualElement();
             top.style.position=Position.Absolute;top.style.left=6;top.style.right=6;top.style.top=4;
@@ -1001,7 +1014,7 @@ namespace Lobo.UnityRuntime
             _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
             _trail.Reset();_trailRetry=_nextHint=_dogRecallUntil=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
-            _adventureObjective=AdventureLabel(_adventureTaskBody,"",12,Color.white,true);
+            _adventureObjective=AdventureLabel(_adventureTaskBody,"",13+_captionBoost,Color.white,true);
             _requiredScentControl=AdventureAction(_adventureTaskBody,"TROP Z KLUSKĄ",ToggleRequiredScent,true);
             _requiredScentControl.style.alignSelf=Align.FlexStart;
             _requiredScentControl.style.display=DisplayStyle.None;
@@ -1010,7 +1023,7 @@ namespace Lobo.UnityRuntime
 
             var promptPanel=_adventurePromptPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             promptPanel.style.position=Position.Absolute;promptPanel.style.alignItems=Align.Center;_adventureHud.Add(promptPanel);
-            _adventurePrompt=AdventureLabel(promptPanel,"",12,Color.white,true);
+            _adventurePrompt=AdventureLabel(promptPanel,"",14+_captionBoost,Color.white,true);
             StyleAdventurePanel(_adventurePrompt,new Color(.018f,.032f,.043f,.90f),Ice);
             _adventurePrompt.style.paddingLeft=_adventurePrompt.style.paddingRight=10;
             _adventurePrompt.style.paddingTop=_adventurePrompt.style.paddingBottom=4;
@@ -1029,7 +1042,10 @@ namespace Lobo.UnityRuntime
             statusPanel.style.position=Position.Absolute;statusPanel.style.right=0;
             statusPanel.style.paddingLeft=statusPanel.style.paddingRight=8;statusPanel.style.paddingTop=statusPanel.style.paddingBottom=5;
             StyleAdventurePanel(statusPanel,new Color(.018f,.034f,.046f,.88f),Gold);_adventureHud.Add(statusPanel);
-            _adventureStatus=AdventureLabel(statusPanel,"",12,Gold,true);
+            _adventureStatus=AdventureLabel(statusPanel,"",15+_captionBoost,new Color(1f,.96f,.86f));
+            _adventureStatus.style.unityTextAlign=TextAnchor.MiddleLeft;
+            _adventureStatus.style.paddingTop=_adventureStatus.style.paddingBottom=3;
+            _adventureStatus.style.minWidth=0;_adventureStatus.style.flexShrink=1;
             statusPanel.style.display=DisplayStyle.None;
             BuildAdventureMobileControls();
             mission.RegisterCallback<GeometryChangedEvent>(evt=>{
@@ -1188,7 +1204,7 @@ namespace Lobo.UnityRuntime
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
             }
             if (_adventureObjective != null)
-                _adventureObjective.text = LoboAdventureRules.Objective(_adventureProgress);
+                _adventureObjective.text = AdventureCopy(LoboAdventureRules.Objective(_adventureProgress));
             if (_adventureClues != null)
             {
                 if(_adventureProgress.finaleStarted){
@@ -1205,8 +1221,9 @@ namespace Lobo.UnityRuntime
 
         private void SetAdventureStatus(string message)
         {
-            if (_adventureStatus != null) _adventureStatus.text = message;
-            _adventureToastUntil=Time.unscaledTime+Mathf.Clamp(2.5f+(message?.Length??0)*.023f,3.2f,6f);
+            _lastAdventureLine=message??"";
+            if (_adventureStatus != null) _adventureStatus.text = AdventureCopy(message);
+            _adventureToastUntil=Time.unscaledTime+Mathf.Clamp(1.35f+_lastAdventureLine.Length/(_captionBoost>0?12f:15f),3.6f,13f);
             if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.Flex;
         }
 
@@ -1594,7 +1611,7 @@ namespace Lobo.UnityRuntime
             skip.style.alignSelf=Align.FlexEnd;skip.style.marginTop=16;skip.style.marginRight=16;
             var band=new VisualElement();band.style.backgroundColor=new Color(.018f,.035f,.055f,.94f);
             band.style.paddingLeft=band.style.paddingRight=18;band.style.paddingTop=10;band.style.paddingBottom=19;
-            _film.Add(band);_speaker=AdventureLabel(band,"",12,Gold,true);_subtitle=AdventureLabel(band,"",16,Color.white);
+            _film.Add(band);_speaker=AdventureLabel(band,"",12,Gold,true);_subtitle=AdventureLabel(band,"",17+_captionBoost,Color.white);
             _subtitle.style.unityTextAlign=_speaker.style.unityTextAlign=TextAnchor.MiddleCenter;
             _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
             if(kind==Interlude.Whistler)_whistleSource?.Stop();
@@ -1614,7 +1631,7 @@ namespace Lobo.UnityRuntime
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text=dog?"KLUSKA":beat==1?"JOANNA":"PIOTR";
-                _subtitle.text=lines[beat];NightVoice(lines[beat]);
+                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat]);
                 if(dog){_kluskaMotion?.SpeakFor(4f);_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);}
                 else if(beat==1){_joannaMotion?.SpeakFor(1.2f);_joannaMotion?.OneShot("wave",.8f);}
                 else if(_estateActors.TryGetValue("office-piotr",out var piotr)){piotr.motion?.SpeakFor(4f);piotr.motion?.OneShot("wave",1f);}
@@ -1771,7 +1788,7 @@ namespace Lobo.UnityRuntime
             if(best==_adventureFocus&&best!=null&&_adventurePrompt.style.display.value==DisplayStyle.Flex)return;
             _adventureFocus=best;
             bool talk=best!=null&&_estateActors.ContainsKey(best.Id);
-            _adventurePrompt.text=best!=null?(talk?best.Prompt:best.name)+(_adventureTouchMode?"":" [E]"):"";
+            _adventurePrompt.text=best!=null?AdventureCopy(talk?best.Prompt:best.name)+(_adventureTouchMode?"":" [E]"):"";
             _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{

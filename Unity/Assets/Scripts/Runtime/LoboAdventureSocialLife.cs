@@ -73,12 +73,19 @@ namespace Lobo.UnityRuntime
                 new Vector3(1.2f,.62f,1.0f),concrete,false);
         }
 
-        // Ambient conversation is audio only. The player explicitly disabled
+        // Ambient conversation defaults to audio. The player disabled
         // automatic world-space subtitles, which previously obstructed dialogs.
         // Explicit dialog panels, clue prompts and cutscene captions stay intact.
         private void ShowAmbientLine(Transform speaker,string line,float seconds=2.8f,bool voice=true)
         {
-            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding||!NarrationAllowed())return;
+            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding)return;
+            if(_settings.subtitlesOnly){
+                if(_adventurePlayer!=null&&Time.unscaledTime>=_adventureToastUntil&&
+                   Vector3.Distance(speaker.position,_adventurePlayer.transform.position)<=9)
+                    SetAdventureStatus(speaker.gameObject.name.Split('/')[0].Trim()+": "+line);
+                return;
+            }
+            if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
             NightVoice(line);
         }
@@ -234,7 +241,7 @@ namespace Lobo.UnityRuntime
                 ShowAmbientLine(a.root.transform,first,seconds,true);
                 _socialReplySpeaker=b.root.transform;
                 _socialReplyLine=ResidentPairs[i,3];
-                _socialReplyAt=Time.unscaledTime+seconds;
+                _socialReplyAt=_settings.subtitlesOnly?Mathf.Max(_adventureToastUntil+.1f,Time.unscaledTime+seconds):Time.unscaledTime+seconds;
                 _socialNextAt=Time.unscaledTime+26f+UnityEngine.Random.Range(0f,12f);
                 return true;
             }

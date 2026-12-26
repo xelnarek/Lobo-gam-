@@ -818,13 +818,13 @@ namespace Lobo.UnityRuntime
                 float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:42;
                 if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=42;
                 _adventureStatusPanel.style.top=landscape?0:missionHeight+5;
-                _adventureStatusPanel.style.maxWidth=landscape?Mathf.Min(300,width*.45f):Mathf.Min(285,width*.80f);
+                _adventureStatusPanel.style.maxWidth=landscape?Mathf.Min(425,width*.51f):Mathf.Min(450,width);
             }
             if(_adventurePromptPanel!=null){
                 float inset=touch&&landscape?stick+9:0;
                 _adventurePromptPanel.style.left=inset;_adventurePromptPanel.style.right=inset;
                 _adventurePromptPanel.style.bottom=touch?(landscape?4f:stick+7):12;
-                if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(280,width-inset*2));
+                if(_adventurePrompt!=null)_adventurePrompt.style.maxWidth=Mathf.Max(90,Mathf.Min(360,width-inset*2));
             }
             if(_adventureActionRow!=null){
                 float space=width-(touch&&landscape?(stick+9)*2:0);

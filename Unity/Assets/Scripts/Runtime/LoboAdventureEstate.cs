@@ -506,7 +506,7 @@ namespace Lobo.UnityRuntime
                 var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
                 if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=34;thumb.style.height=34;thumb.style.flexShrink=0;thumb.style.marginRight=10;item.Add(thumb);}
                 var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
-                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,body,13,false,_paper);line.style.marginBottom=0;
+                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,AdventureCopy(body),14+_captionBoost,false,_paper);line.style.marginBottom=0;
             }
             void Journal(){
                 scroll.Clear();scroll.scrollOffset=Vector2.zero;SelectTab(false);
@@ -692,11 +692,11 @@ namespace Lobo.UnityRuntime
             panel.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);panel.style.borderTopWidth=2;panel.style.borderTopColor=Ice;
             _adventureHud.Add(panel);AdventureLabel(panel,speaker,16,Gold,true);
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
-            AdventureLabel(content,line,13,Color.white);
+            AdventureLabel(content,line,15+_captionBoost,Color.white);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
             NightVoice(line);
-            var reply=AdventureLabel(content,"",13,Ice,true);
+            var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);
             reply.style.display=DisplayStyle.None;
             var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;
             for(int i=0;i<choices.Length;i++)
@@ -705,10 +705,12 @@ namespace Lobo.UnityRuntime
                     int before=_adventureProgress.estateClues;
                     if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
                         witness.motion?.OneShot("wave",.75f);
+                    _lastAdventureLine="";
                     bool finished=react(choice);
-                    string response=_adventureStatus?.text??"";
+                    string response=_lastAdventureLine;
                     if(!string.IsNullOrEmpty(response)){
-                        reply.text=response;reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response);
+                        content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
                     }
                     if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
                     UpdateAdventureHud();SaveAdventureProgress();
@@ -739,7 +741,7 @@ namespace Lobo.UnityRuntime
             {
                 if(actor.caption==null)continue;
                 bool focused=_adventureFocus!=null&&_adventureFocus.gameObject==actor.root;
-                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen);
+                actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen && !_adventureTouchMode);
                 if(!focused)continue;
                 if(_adventurePlayer!=null&&actor.root!=null){
                     Vector3 toward=_adventurePlayer.transform.position-actor.root.transform.position;toward.y=0;
