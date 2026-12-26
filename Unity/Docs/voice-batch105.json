@@ -113,7 +113,7 @@
     }
   ],
   "provider": "AI Voice Generator",
-  "status": "Awaiting actual recorded audio and final timing; this code checkpoint must not be merged or released until all movie tests pass.",
+  "status": "24 AI Voice Generator takes downloaded and repacked: 10 new keys, 14 replacements; all other existing recordings byte-identical. Film timing measured from actual OGG duration; pending Unity build and browser QA.",
   "optionalMarek": [
     {
       "speaker": "Asia + Pan Marek (tata Asi)",

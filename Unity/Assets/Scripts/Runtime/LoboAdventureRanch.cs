@@ -203,7 +203,7 @@ namespace Lobo.UnityRuntime
             "A Piotr? Mówił, że idzie tylko po zakupy.",
             "Poszedł za pieczątką. Bez niej nawet koń nie może przejść na emeryturę."
         };
-        private static readonly float[] RanchFilmTimes={0f,4.4f,8.2f,12f,16f,22f};
+        private static readonly float[] RanchFilmTimes={0f,4.45f,7.55f,10.75f,13.9f,19.5f};
         private void TickRanchFilm()
         {
             if(_filmTime>=FilmLength()){EndInterlude();return;}

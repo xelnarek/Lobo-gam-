@@ -91,10 +91,10 @@ namespace Lobo.UnityRuntime
             "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
             "Kontrola biletów. Księżyc jest już poza granicami Wrocławia."
         };
-        private static readonly float[][] WitnessFilmTimes={new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f}};
-        private static readonly float[] BombelFilmTimes={0f,6.7f,13.8f,16.9f,24.3f,28.2f,37.4f};
-        private static readonly float[] CinemaFilmTimes={0f,4.6f,9.5f,14.0f};
-        private static readonly float[] GarageFilmTimes={0,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
+        private static readonly float[][] WitnessFilmTimes={new[]{0f,4.5f,5.85f,10.2f},new[]{0f,4.15f,6.55f,10.85f},new[]{0f,4f,5.9f,10.15f}};
+        private static readonly float[] BombelFilmTimes={0f,5.5f,11.15f,13.45f,19f,22.05f,29.05f};
+        private static readonly float[] CinemaFilmTimes={0f,4.95f,10.45f,15f};
+        private static readonly float[] GarageFilmTimes={0f,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
         private string FilmTitle(Interlude kind)
         {
