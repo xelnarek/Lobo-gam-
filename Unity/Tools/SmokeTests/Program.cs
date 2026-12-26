@@ -349,6 +349,21 @@ var resumedTide=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgres
 Check(LoboAdventureRules.TideValveClosed(resumedTide,3)&&LoboAdventureRules.TideValveClosed(resumedTide,1)&&!LoboAdventureRules.TideValveClosed(resumedTide,2)&&LoboAdventureRules.TurnTideValve(resumedTide,2)==3,"valves survive resume");
 Check(LoboAdventureRules.FinishTide(resumedTide,1)&&!LoboAdventureRules.FinishTide(resumedTide,2)&&resumedTide.estateClues==0&&resumedTide.finaleEnding==0,"seal is final and independent of campaign");
 Check(LoboAdventureRules.TurnTideValve(loadedCellar,2)==3&&LoboAdventureRules.FinishTide(loadedCellar,2)&&LoboAdventureRules.TideEntry(loadedCellar).Contains("domofonu"),"intercom route has separate epilogue");
+foreach(int rate in new[]{30,60})
+foreach(int slot in new[]{0,1,2,3})
+foreach(int metres in new[]{5,25,55}){
+    float pending=0f,total=0f;
+    int steps=0;
+    for(int frame=0;frame<rate;frame++){
+        float step=LoboAdventureRules.WalkerStep(ref pending,frame,slot,metres*metres,1f/rate);
+        if(step>0)steps++;
+        total+=step;
+    }
+    Check(Math.Abs(total+pending-1f)<.0001f && (metres==5?steps==rate:steps<=rate/2+1),
+        $"walker timing at {rate} Hz, slot {slot}, {metres} m");
+}
+float walkerDebt=.05f;
+Check(LoboAdventureRules.WalkerStep(ref walkerDebt,1,0,2500f,5f)==.10f&&walkerDebt==0f,"walker drops stall debt");
 var dogGuide=new LoboAdventureProgress();
 LoboAdventureRules.InitializeEstate(dogGuide,false);
 Check(!LoboAdventureRules.RequiredScentPending(dogGuide),"required scent button hidden before the four main clues");
@@ -894,3 +909,19 @@ Check(exp.busCheckCount == 1 && exp.pigeonScares == 1 && exp.kluskaPets == 1, "E
 Check(LoboAdventureRules.TotalSideQuestsDone(exp) == 3, "side quest counter reflects Grazyna, Zdzislaw, Damian");
 var expJournal = LoboAdventureRules.JournalEntries(exp);
 Check(expJournal.Any(j => j.Contains("Paragon VIP")) && expJournal.Any(j => j.Contains("98,4 MHz")) && expJournal.Any(j => j.Contains("Złota Karta Kawowa")), "new quest lore appears in journal");
+
+var lateQuests=new LoboAdventureProgress{letterStage=1,jarStage=1,cellarRelic=true,tideValves=3,foundWinder=true};
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==0,"unresolved leads stay out of completed cases");
+lateQuests.letterStage=3;lateQuests.jarStage=2;lateQuests.parcelChoice=2;lateQuests.clockRunning=true;lateQuests.tideEnding=2;
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==5 && LoboAdventureRules.CompletedSideCases(lateQuests).Contains("Relikt"),"private decisions and cellar ending appear in progress");
+lateQuests.tideEnding=1;lateQuests.parcelChoice=1;lateQuests.letterStage=2;
+lateQuests.ikarSolved=lateQuests.depositQuestDone=lateQuests.holidayLightsFixed=lateQuests.parkGoblinRevealed=true;
+lateQuests.tomaszQuestDone=lateQuests.grazynaDone=lateQuests.zdzislawDone=lateQuests.damianDone=true;
+Check(!LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,1),"bell needs Ada first");
+lateQuests=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}),new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
+Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,3)&&!LoboAdventureRules.AdvanceBell(lateQuests,3),"Mirek and Irena after reload, one completion");
+Check(LoboAdventureRules.DialogueVoice("Bombel")==LoboAdventureRules.DialogueVoice("Bombel / komisja ławkowa")&&LoboAdventureRules.DialogueVoice("Ada")!=LoboAdventureRules.DialogueVoice("Mirek"),"voice profiles persist across topics");
+lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
+Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
+lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;
+Check(LoboAdventureRules.TotalDiscoveries(lateQuests)==LoboAdventureRules.DiscoveryCount,"all secrets reach journal maximum");

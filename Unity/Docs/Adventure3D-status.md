@@ -1,5 +1,22 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ostatni kurs i rozmowy
+
+- Ada, Mirek i Irena prowadzą śledztwo w parku. Postęp jest zapisywany jako tramBellStage, domyślnie 0. To szesnaste zadanie poboczne.
+- Wybór odpowiedzi można cofnąć przed zatwierdzeniem. Dopiero zatwierdzenie wywołuje skutki. Test przeglądarkowy sprawdza anulowanie i zapis tropu Haliny.
+- Siedem zestawów dodatków na istniejących szkieletach. Profile tempa i barwy polskiej syntezy zależą od głosów urządzenia. Pierwszeństwo mają nagrania.
+
+## Dziennik i rozmowy
+
+- Wspólne liczniki menu i torby dla wszystkich 15 zadań oraz sekretów. Zakładka Postęp pokazuje ukończone wątki bez zdradzania pozostałych.
+- Szerokość panelu dopasowana po obrocie ekranu, osobne zaznaczenie Postępu, stały przycisk powrotu w rozmowie. Testy obejmują oba wybory reliktu oraz maksymalne liczniki.
+
+## Płynność na osiedlu
+
+- Widoczni i bliscy przechodnie zachowują pełny rytm ruchu. Poza kadrem od 20 i 40 m rozkładamy testy kolizji na 2 i 4 klatki z limitem kroku 100 ms.
+- Szyldy w czterech grupach, obie strony razem. Podpowiedź co 45 ms, ponowna kontrola przy akcji. Pomijamy identyczne zapisy. Profil 30 FPS na PC uwzględnia limit klatek.
+- Lokalnie 595 kontroli C# i 57 testów hostingu i głosu. Pozostaje pomiar czasu klatek w WebGL na urządzeniu.
+
 Aktualizacja: 25.12.2026, 16:53 CET.
 
 ## Wieczór na Ikarze — ruch i światło
@@ -385,3 +402,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Bombel: poszerzenie istniejącej skórkowanej siatki, bez zmiany animacji i indeksów. Do sprawdzenia wizualnego w scenie i podczas rozgrywki.
 - Lokalnie 582 kontrole C# przeszły, podobnie dedykowane testy statyczne dotyczące nowych zmian. Nie oznacza to jeszcze kompilacji Unity, rzeczywistego testu WebGL ani publikacji.
 - Reprodukcja rzeczywista #104: pobrano publiczny ZIP 6374cf7d, uruchomiono w Chromium (390×844, dotyk). Ta sama donica z fioletowym kwiatem była widoczna na zrzucie przed testem. Asia przy x=5.6000 przeszła od z=-39.6500 przez środek donicy z=-41.2724 aż do z=-46.1921. Potwierdzone fizyczne przenikanie, bez błędów pageerror. Regresja `LOBO_FILM_CASE=collision`: baseline `LOBO_COLLISION_BASELINE=1`; na nowym buildzie oczekuje zatrzymania przed donicą i drożnego obejścia, nie samego braku ruchu.
+
+## Integracja PR #105–107 z pakietem filmów i kolizji
+- Scalenie robocze z #107 (zawiera #105–106) zachowuje poprawki wydajności, paneli, dziennika, stroje i potwierdzanie odpowiedzi, równolegle z korektami kolizji, przebiegu finału i filmów. Konflikt zapisu rozwiązano na korzyść lokalnego cache JSON, w HUD zachowano zarówno przycisk URZĄD, jak i COFNIJ.
+- Lokalne profile mowy urządzenia nie mogą zastępować nagrań w Adventure 3D. Adventure odtwarza dostępne przygotowane klipy bez zmiany tempa przez profil lektora, a brak nagrania pozostawia tekst. Tryby poza Adventure zachowują poprzednie zachowanie. Nowe klipy wyłącznie AI Voice Generator.
+- Przed publikacją wymagana pełna kompilacja, test rzeczywistego dialogu wybierz/cofnij/zatwierdź i pozostałe wcześniej zaplanowane testy.
+- CI #107 wykazało rzeczywisty CS0165 (confirm, undo, LoboAdventureEstate.cs:805). Zainicjalizowano oba przechwytywane przez callback przyciski przed rejestracją funkcji. Testy Core/Quality #107 przeszły, kompilacja Unity nie; wymaga nowej kompilacji pakietu po poprawce.

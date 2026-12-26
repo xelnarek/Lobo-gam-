@@ -34,7 +34,7 @@ namespace Lobo.UnityRuntime
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureHud(float missionBottom,float promptTop,float ix,float iy,int combat,int modal,int expanded,float tx,float ty,string action);
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboWebAdventureDialogue(float ax,float ay,float cx,float cy);
+        private static extern void LoboWebAdventureDialogue(float ax,float ay,float cx,float cy,float ux,float uy);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebAdventureDog(float x,float y,float z,string scent,float tx,float ty);
         [System.Runtime.InteropServices.DllImport("__Internal")]
@@ -71,7 +71,8 @@ namespace Lobo.UnityRuntime
                     (_adventurePromptPanel?.worldBound.yMin??NH)/Mathf.Max(1,NH),
                     interact.x,interact.y,_adventureInCombat?1:0,_adventureRadioOpen?1:0,_adventureTaskExpanded?1:0,task.x,task.y,_adventureInteractControl?.text??"");
                 var answer=ControlTarget(_adventureDialogChoice);var close=ControlTarget(_adventureDialogClose);
-                LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y);
+                var back=ControlTarget(_adventureDialogUndo);
+                LoboWebAdventureDialogue(answer.x,answer.y,close.x,close.y,back.x,back.y);
                 var dog=_adventureKluska.transform.position;
                 var guide=_requiredScentControl!=null&&_requiredScentControl.resolvedStyle.display==DisplayStyle.Flex&&_adventureTaskExpanded?ControlTarget(_requiredScentControl):
                     !_adventureRadioOpen&&!_adventureEnding&&_finaleTravelControl!=null&&_finaleTravelControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_finaleTravelControl):new Vector2(-1,-1);

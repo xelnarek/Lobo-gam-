@@ -30,6 +30,7 @@ namespace Lobo.UnityRuntime
         private float _sniffWeight,_restWeight;
         private Transform _footingModel;
         private Renderer _footingRenderer;
+        public bool OffscreenResident => !_alwaysFooting && _footingRenderer!=null && !_footingRenderer.isVisible;
         private Vector3 _footingRestPosition;
         private string _footingAsset;
         private float _footingHeight,_restGap,_terrainOffset,_nextTerrainProbe;
@@ -217,7 +218,7 @@ namespace Lobo.UnityRuntime
         }
         private void ApplyFooting(){
             if(_footingModel==null)return;
-            if(!_alwaysFooting&&_footingRenderer!=null&&!_footingRenderer.isVisible)return;
+            if(OffscreenResident)return;
             ProbeFootingTerrain();
             double time=_play.IsValid()?_play.GetTime():_legacy!=null&&_current!=null&&_legacy[_current.name]!=null?_legacy[_current.name].time:0;
             float gap=LoboAdventureFooting.Sample(_contactCurve,ClipPhase(_current,time,_loop));
@@ -342,6 +343,42 @@ namespace Lobo.UnityRuntime
                 AccPart(rHand, "Joanna / latarka", PrimitiveType.Cylinder, new Vector3(0, 0.05f, 0.04f), new Vector3(0.042f, 0.095f, 0.042f), torchMetal, new Vector3(90, 0, 0));
                 AccPart(rHand, "Joanna / soczewka", PrimitiveType.Sphere, new Vector3(0, 0.05f, 0.14f), new Vector3(0.046f, 0.046f, 0.025f), torchLens);
             }
+        }
+
+        public void DressResident(string id)
+        {
+            if(_head==null)return;
+            // Parts follow the existing head joint. Dimensions are in metres.
+            if(id=="estate-park-mirek"||id=="estate-park-ada"){
+                var band=MakeAccessoryMaterial("słuchawki",new Color(.045f,.058f,.082f));
+                var trim=MakeAccessoryMaterial("muszle",id=="estate-park-ada"?new Color(.83f,.34f,.18f):new Color(.09f,.48f,.5f));
+                for(int side=-1;side<=1;side+=2){
+                    AccPart(_head,"Słuchawki / ramię",PrimitiveType.Capsule,new Vector3(side*.096f,.106f,0),new Vector3(.016f,.062f,.027f),band,new Vector3(0,0,side*10));
+                    AccPart(_head,"Słuchawki / poduszka",PrimitiveType.Sphere,new Vector3(side*.103f,.055f,0),new Vector3(.054f,.09f,.077f),band);
+                    AccPart(_head,"Słuchawki / emalia",PrimitiveType.Sphere,new Vector3(side*.126f,.055f,0),new Vector3(.018f,.062f,.054f),trim);
+                }
+                AccPart(_head,"Słuchawki / pałąk",PrimitiveType.Sphere,new Vector3(0,.162f,0),new Vector3(.189f,.028f,.034f),band);
+                return;
+            }
+            Color cloth;
+            switch(id){
+                case "estate-courier":cloth=new Color(.12f,.29f,.58f);break;
+                case "estate-park-waldek":cloth=new Color(.5f,.14f,.09f);break;
+                case "estate-marek15":cloth=new Color(.24f,.27f,.15f);break;
+                case "estate-zdzislaw":cloth=new Color(.34f,.22f,.13f);break;
+                case "estate-park-leon":cloth=new Color(.16f,.12f,.19f);break;
+                default:return;
+            }
+            var crown=MakeAccessoryMaterial("wełna",cloth);
+            var brim=MakeAccessoryMaterial("lamówka",Color.Lerp(cloth,Color.black,.35f));
+            bool flat=id=="estate-zdzislaw"||id=="estate-park-leon";
+            AccPart(_head,"Czapka / otok",PrimitiveType.Cylinder,new Vector3(0,.109f,0),new Vector3(.217f,.014f,.222f),brim);
+            AccPart(_head,"Czapka / korona",PrimitiveType.Sphere,new Vector3(flat?.014f:0,.14f,0),
+                flat?new Vector3(.248f,.077f,.237f):new Vector3(.222f,.135f,.23f),crown,new Vector3(0,0,flat?-9:0));
+            if(id=="estate-courier"||flat)
+                AccPart(_head,"Czapka / daszek",PrimitiveType.Sphere,new Vector3(0,.108f,.094f),new Vector3(.18f,.015f,flat?.105f:.173f),brim,new Vector3(6,0,0));
+            if(id=="estate-marek15")
+                AccPart(_head,"Czapka / pompon",PrimitiveType.Sphere,new Vector3(0,.215f,0),Vector3.one*.047f,brim);
         }
 
         private void AddResidentAccessories(GameObject model, string resource)
@@ -684,6 +721,10 @@ namespace Lobo.UnityRuntime
                 _mixer.SetInputWeight(_activeSlot,alpha);
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
+            }
+            if(OffscreenResident && _reachTarget==null && _bagHandle==null && !_armOverride && _filmLookWeight<=.002f){
+                _hasYaw=false;_turnWeight=0f;
+                return;
             }
             ApplyFooting();
             if(_bagHandle!=null&&_grip!=null){

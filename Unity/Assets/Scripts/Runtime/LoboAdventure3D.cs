@@ -99,7 +99,7 @@ namespace Lobo.UnityRuntime
         private float _adventureYaw;
         private float _adventurePitch = 13f;
         private float _adventureFrequency = 94.0f;
-        private float _adventureSaveAt;
+        private float _adventureSaveAt, _nextFocusProbe;
         private float _adventureVerticalVelocity;
         private Vector3 _joannaMovementVelocity;
         private Vector3 _adventureSafeGround;
@@ -215,11 +215,11 @@ namespace Lobo.UnityRuntime
         }
         private void UpdateEstateBudget()
         {
-            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused)return;
+            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused || Time.unscaledDeltaTime>1f)return;
             _estateWindow+=Time.unscaledDeltaTime;
             if(++_estateFrames<3 || _estateWindow<4)return;
             float fps=_estateFrames/_estateWindow;
-            bool compact=IsCompactDevice;
+            bool compact=IsCompactDevice || (Application.targetFrameRate>0 && Application.targetFrameRate<=30);
             _estateSlow=fps<(compact?25:42)?_estateSlow+1:0;
             _estateFast=fps>(compact?29:54)?_estateFast+1:0;
             int rank=ResolutionRank(_estateResolution),target=ResolutionRank(_estateRequestedResolution);
@@ -366,8 +366,8 @@ namespace Lobo.UnityRuntime
             };
             if(saved!=null){
                 int clues=0;for(int bit=0;bit<5;bit++)if((saved.estateClues&(1<<bit))!=0)clues++;
-                CoverLabel(details,"Tropy "+clues+"/5 · Zadania "+LoboAdventureRules.TotalSideQuestsDone(saved)+"/9",13,CoverInk,true);
-                CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Notatki "+LoboAdventureRules.TotalDiscoveries(saved)+"/6",12,CoverMuted);
+                CoverLabel(details,"Tropy "+clues+"/5 · Zadania "+LoboAdventureRules.TotalSideQuestsDone(saved)+"/"+LoboAdventureRules.SideQuestCount,13,CoverInk,true);
+                CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Sekrety "+LoboAdventureRules.TotalDiscoveries(saved)+"/"+LoboAdventureRules.DiscoveryCount,12,CoverMuted);
                 CoverLabel(details,LoboAdventureRules.Objective(saved),12,CoverInk);
             }else CoverLabel(details,"Piotr wyszedł po pieczywo. Joanna rozpoczyna dochodzenie z Kluską. Eksploruj, rozmawiaj i odkrywaj sekrety.",13,CoverInk);
             layout.RegisterCallback<GeometryChangedEvent>(e=>{
@@ -1009,7 +1009,7 @@ namespace Lobo.UnityRuntime
         }
 
         private Button _adventureTaskToggle,_requiredScentControl,_finaleTravelControl,_adventureInteractControl,_adventureStrikeControl,_adventureDodgeControl,_adventureTorchControl;
-        private Button _adventureDialogChoice,_adventureDialogClose;
+        private Button _adventureDialogChoice,_adventureDialogClose,_adventureDialogUndo;
         private VisualElement _adventureActionRow,_adventureTaskBody;
         private float _adventureToastUntil;
         private int _captionBoost;
@@ -1389,6 +1389,7 @@ namespace Lobo.UnityRuntime
                     _adventureRadioOpen = false;
                     if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
                     _adventureModal = null;
+                    _adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;
                 }
                 else OpenAdventureSettings();
                 return;
@@ -1452,7 +1453,10 @@ namespace Lobo.UnityRuntime
             UpdateKluskaFollow();
             UpdateAdventureContactShadows();
             UpdateKluskaSense();
-            UpdateAdventureFocus();
+            if(Time.unscaledTime>=_nextFocusProbe){
+                _nextFocusProbe=Time.unscaledTime+.045f;
+                UpdateAdventureFocus();
+            }
             UpdateEstate();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
         }
@@ -1898,12 +1902,12 @@ namespace Lobo.UnityRuntime
             {
                 if (clue == null || !clue.gameObject.activeInHierarchy) continue;
                 if(_scentId!=""&&clue.Id!=_scentId)continue;
-                if(!LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
                 if(_scentId==""&&Time.unscaledTime<_dogRecallUntil)continue;
-                float distance = Vector3.Distance(origin, clue.transform.position);
-                if (distance >= bestDistance) continue;
-
-                Vector3 target = clue.transform.position + Vector3.up * .04f;
+                Vector3 point=clue.transform.position;
+                float sq=(point-origin).sqrMagnitude;
+                if(sq>=bestDistance*bestDistance || !LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
+                float distance=Mathf.Sqrt(sq);
+                Vector3 target = point + Vector3.up * .04f;
                 if (Physics.Linecast(origin, target, out RaycastHit obstruction))
                 {
                     var visible = obstruction.collider != null
@@ -1964,11 +1968,13 @@ namespace Lobo.UnityRuntime
                 Vector3 delta=goal-origin;
                 Vector3 flat=delta;flat.y=0;
                 float alignment=flat.sqrMagnitude<.02f?1f:Vector3.Dot(_adventurePlayer.transform.forward,flat.normalized);
-                if(delta.magnitude>AdventureUseDistance || alignment<-.05f)continue;
-                if(delta.sqrMagnitude < .0001f) continue;
+                if(alignment<-.05f || delta.sqrMagnitude<.0001f)continue;
+                float distance=delta.magnitude;
+                float score=distance+(1f-alignment)*1.5f;
+                if(distance>AdventureUseDistance || score>=bestScore)continue;
                 bool blocked=false;
-                int rayCount=Physics.RaycastNonAlloc(origin,delta.normalized,_adventureRayHits,
-                    delta.magnitude,~0,QueryTriggerInteraction.Ignore);
+                int rayCount=Physics.RaycastNonAlloc(origin,delta/distance,_adventureRayHits,
+                    distance,~0,QueryTriggerInteraction.Ignore);
                 for(int h=0;h<rayCount;h++)
                 {
                     var collider=_adventureRayHits[h].collider;
@@ -1980,8 +1986,7 @@ namespace Lobo.UnityRuntime
                 // line of sight; this keeps interaction robust in cluttered rooms.
                 if(rayCount==_adventureRayHits.Length)blocked=true;
                 if(blocked)continue;
-                float score=delta.magnitude+(1f-alignment)*1.5f;
-                if(score<bestScore){bestScore=score;best=target;}
+                bestScore=score;best=target;
             }
             if(best==_adventureFocus&&best!=null&&_adventurePrompt.style.display.value==DisplayStyle.Flex)return;
             _adventureFocus=best;
@@ -2002,7 +2007,7 @@ namespace Lobo.UnityRuntime
 
         private void TryAdventureInteract()
         {
-            if (!_adventureActive || _adventureFocus == null || _adventureRadioOpen || _adventureEnding) return;
+            if (!_adventureActive || _adventureRadioOpen || _adventureEnding) return;
             UpdateAdventureFocus();
             if(_adventureFocus==null)return;
             string id = _adventureFocus.Id;
@@ -2187,7 +2192,7 @@ namespace Lobo.UnityRuntime
         {
             if(!LoboAdventureRules.CanEnterFinale(_adventureProgress))return;
             _adventureModal?.RemoveFromHierarchy();_adventureModal=null;
-            _adventureDialogChoice=_adventureDialogClose=null;
+            _adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;
             _adventureRadioOpen=_adventureEnding=false;
             ResetAdventureTouch();UpdateAdventureHud();SaveAdventureProgress();
             SetAdventureStatus("Dokończ sprawy osiedla. Gdy zechcesz, wybierz URZĄD w panelu celu.");

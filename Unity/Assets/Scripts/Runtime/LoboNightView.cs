@@ -30,7 +30,7 @@ namespace Lobo.UnityRuntime
 
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern void LoboDeviceVoice(string line,float volume,float speed,int allowNetwork);
+        private static extern void LoboDeviceVoice(string line,float volume,float speed,int allowNetwork,int voiceSlot,float pitch);
         [System.Runtime.InteropServices.DllImport("__Internal")] private static extern int LoboDeviceVoiceStatus(int allowNetwork);
         [System.Runtime.InteropServices.DllImport("__Internal")]
         private static extern void LoboWebSceneReady(string state,float x,float y);
@@ -40,21 +40,27 @@ namespace Lobo.UnityRuntime
         #endif
 
         private bool _nightPreparedPlayback;
-        private void NightVoice(string line="",bool recordedOnly=false)
+        private void NightVoice(string line="",bool recordedOnly=false,string speaker=null)
         {
             // Cancel both engines first: never overlap a recorded clip and device TTS.
             _nightPreparedPlayback=false;
             _tts?.Stop();
             #if UNITY_WEBGL && !UNITY_EDITOR
-            LoboDeviceVoice("",_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0);
+            LoboDeviceVoice("",_narrationVolume,_settings.speechRate,_networkPolishVoice?1:0,0,1f);
             #endif
             if(!NarrationAllowed() || string.IsNullOrWhiteSpace(line))return;
+            // Adventure uses prepared recordings only. Do not assign arbitrary system voices
+            // or alter a character recording with the device-speech profile.
+            bool adventure=_adventureActive||(_screen?.StartsWith("adventure",StringComparison.Ordinal)??false);
+            recordedOnly|=adventure;
+            var profile=LoboAdventureRules.DialogueVoice(adventure?null:speaker);
+            float tempo=Mathf.Clamp(_settings.speechRate,.75f,1.35f);
             string resource=LoboNightCase.NarrationResource(line);
             if(string.IsNullOrEmpty(resource))resource=LoboAdventureRules.AdventureNarrationResource(line);
-            if(_tts!=null && _tts.TryPlayPreparedClip(resource,line,_narrationVolume,_settings.speechRate))
+            if(_tts!=null && _tts.TryPlayPreparedClip(resource,line,_narrationVolume,tempo))
             { _nightPreparedPlayback=true;return; }
             #if UNITY_WEBGL && !UNITY_EDITOR
-            LoboDeviceVoice(line,_narrationVolume,_settings.speechRate,recordedOnly?2:_networkPolishVoice?1:0);
+            LoboDeviceVoice(line,_narrationVolume,tempo,recordedOnly?2:_networkPolishVoice?1:0,profile.slot,profile.pitch);
             #endif
         }
 

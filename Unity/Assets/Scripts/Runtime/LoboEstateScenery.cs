@@ -1133,9 +1133,12 @@ namespace Lobo.UnityRuntime
                 if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodBombel)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-bombel");
                 _estateActors[id].motion?.OneShot("wave",.8f);
                 OpenEstateDialogue("Bombel","Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
-                    new[]{"Gdzie poszedł Piotr?","Zero pięć to numer bloku?","Pokaż mi konkretny trop."},choice=>{
+                    new[]{"Gdzie poszedł Piotr?","Zero pięć to numer bloku?","Pokaż mi konkretny trop.","Dlaczego siedzisz akurat tutaj?"},choice=>{
+                    if(choice==3){SetAdventureStatus(_adventureProgress.tramBellStage==3?
+                        "Przystanek na żądanie. Jak Jurek zadzwoni, przesuwam się o pół ławki.":
+                        "Z tej ławki widzę garaż i własny balkon. Jak żona wychodzi na balkon, ja już jestem w drodze do domu.");return false;}
                     if(choice==1){SetAdventureStatus("Pół litra czystej, Asiu. Numer bloku pamiętam tylko na trzeźwo, więc nie będę strzelał.");return false;}
-                    if(choice==0){SetAdventureStatus("Bombel: widziałem go przy garażu Michała. Nie wiem, co znalazł.");return false;}
+                    if(choice==0){SetAdventureStatus("U Michała. Wszedł z butelką, wyszedł z kwitkiem. Pierwszy raz widziałem, żeby ktoś dostał paragon za wizytę u kolegi.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodBombel);
                     SetAdventureStatus("Pół litra czystej. Zero przecinek pięć. Michał ma zamek bez przecinka, więc zacznij od 05.");return true;});
                 return true;
@@ -1155,7 +1158,10 @@ namespace Lobo.UnityRuntime
                 if((_adventureProgress.neighborhoodClues&LoboAdventureRules.NeighborhoodMichal)!=0&&_adventureProgress.ikarClues!=0)return TryIkarInteraction("estate-ikar-michal");
                 _estateActors[id].motion?.OneShot("clapping",.6f);
                 OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
-                    new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?"},choice=>{
+                    new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?","Jak się trzyma odkurzacz?"},choice=>{
+                    if(choice==2){SetAdventureStatus(_adventureProgress.clockRunning?
+                        "Zegar działa, odkurzacz chodzi. Jak jeszcze ruszę pralkę, będę miał w garażu całą filharmonię.":
+                        "Silniczek po pradziadku. Wciąga kurz, monety i pierwsze sześć lat małżeństwa. Obrączkę oddał.");return false;}
                     if(choice==1){SetAdventureStatus("Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodMichal);
                     SetAdventureStatus("Michał: cztery cyfry. Najpierw pojemność Bombla bez przecinka, potem minuty z zegara. Popytaj pozostałych.");return true;});

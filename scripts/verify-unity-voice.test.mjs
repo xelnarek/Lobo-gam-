@@ -58,3 +58,23 @@ test('Adventure: previews remain manually readable when Polish audio is disabled
   assert.match(journal,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMoralLine:""\)/);
   assert.doesNotMatch(journal,/moral\.SetEnabled\(NarrationAllowed\(\)\)/);
 });
+test('resident slots prefer Polish offline voices and preserve pitch with one voice',()=>{
+ const other={...local,name:'Drugi'};
+ const f=fixture([remote,local,english,other]);
+ f.window.loboSpeakPolish('Bombel',1,.93,true,false,1,.83);
+ assert.equal(f.spoken[0].voice,other);
+ assert.equal(f.spoken[0].pitch,.83);
+ f.synth.voices=[remote,local];
+ f.window.loboSpeakPolish('Michał',1,1.07,false,false,3,.96);
+ assert.equal(f.spoken[1].voice,local);
+ assert.equal(f.spoken[1].pitch,.96);
+});
+
+// The production Adventure must never substitute local device speech for a missing recording.
+test('Adventure dialogue uses prepared recordings rather than resident device speech',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboNightView.cs',import.meta.url),'utf8');
+ assert.match(src,/bool adventure=_adventureActive\|\|\(_screen\?\.StartsWith\("adventure",StringComparison\.Ordinal\)\?\?false\)/);
+ assert.match(src,/recordedOnly\|=adventure;/);
+ assert.match(src,/recordedOnly\?2:/);
+ assert.match(src,/float tempo=Mathf\.Clamp\(_settings\.speechRate,/);
+});
