@@ -71,6 +71,21 @@ test('bind optional adventure intro MP4 to the exact release and reject modified
   rmSync(path);assert.notEqual(run('--check').status,0);
 }));
 
+test('bind separate original prologue and menu trailer to one release; reject altered or duplicate videos',()=>fixture((root,run)=>{
+  const intro=Buffer.alloc(16384,1),trailer=Buffer.alloc(16384,2);
+  intro.write('ftyp',4,'ascii');trailer.write('ftyp',4,'ascii');
+  const name=(role,data)=>'Build/adventure-'+role+'-'+createHash('sha256').update(data).digest('hex').slice(0,12)+'.mp4';
+  const a=name('intro',intro),b=name('trailer',trailer);
+  writeFileSync(join(root,a),intro);writeFileSync(join(root,b),trailer);
+  assert.equal(run('--stamp').status,0); assert.equal(run('--check').status,0);
+  const manifest=JSON.parse(readFileSync(join(root,'unity-build.json'),'utf8')).sha256;
+  assert.equal(manifest[a],createHash('sha256').update(intro).digest('hex'));
+  assert.equal(manifest[b],createHash('sha256').update(trailer).digest('hex'));
+  writeFileSync(join(root,b),intro);assert.notEqual(run('--check').status,0);
+  writeFileSync(join(root,b),trailer);rmSync(join(root,a));assert.notEqual(run('--check').status,0);
+  writeFileSync(join(root,a),intro);writeFileSync(join(root,name('trailer',intro)),intro);assert.notEqual(run('--check').status,0);
+}));
+
 // Resolution policy is shared verbatim with the generated WebGL entry page.
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';

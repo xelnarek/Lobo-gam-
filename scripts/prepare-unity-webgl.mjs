@@ -18,8 +18,9 @@ function regular(path) {
 }
 function inspect(directory) {
   const result = {};
-  const videoNames = readdirSync(join(directory,'Build')).filter(n=>/^adventure-intro-[a-f0-9]{12}\.mp4$/.test(n));
-  if(videoNames.length>1)throw Error('Multiple adventure intro videos in a release');
+  const videoNames = readdirSync(join(directory,'Build')).filter(n=>/^adventure-(?:intro|trailer)-[a-f0-9]{12}\.mp4$/.test(n));
+  for(const role of ['intro','trailer'])if(videoNames.filter(n=>n.startsWith('adventure-'+role+'-')).length>1)throw Error('Multiple adventure '+role+' videos in a release');
+  if(videoNames.some(n=>n.startsWith('adventure-trailer-'))&&!videoNames.some(n=>n.startsWith('adventure-intro-')))throw Error('Missing adventure prologue for trailer release');
   const voices=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(n));
   const voicePacks=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
   if(voicePacks.length>1)throw Error('Multiple packed voice batches');
@@ -31,7 +32,7 @@ function inspect(directory) {
     const data=readFileSync(path);
     if(media.includes(file)){
       if(data.length<10000 || data.length>8*1024*1024 || data.subarray(4,8).toString('ascii')!=='ftyp')throw Error('Invalid adventure intro MP4');
-      const prefix=file.match(/intro-([a-f0-9]{12})/)[1];
+      const prefix=file.match(/(?:intro|trailer)-([a-f0-9]{12})/)[1];
       if(!hash(data).startsWith(prefix))throw Error('Adventure video filename hash mismatch');
     }
     if(voiceFiles.includes(file)){

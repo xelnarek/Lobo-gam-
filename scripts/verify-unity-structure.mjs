@@ -324,8 +324,11 @@ assert.ok(filmRuntime.includes("CoverPaper")&&filmRuntime.includes("CoverBrick")
 assert.ok(filmRuntime.includes('PlayerPrefs.GetInt("lobo.adventure.motion_reduced",1)')&&filmRuntime.includes('PlayerPrefs.SetInt("lobo.adventure.motion_reduced",on?1:0)'),"Adventure reduced camera motion defaults on without replacing the other mode setting");
 assert.ok(coverIntro.includes("ShowAdventureIntro(bool preview)")&&coverIntro.includes("if(preview)ShowAdventureMenu();else EnterAdventure(false)"),"Replayable film must return to menu without replacing save");
 const coverVideo=coverIntro.match(/AdventureIntroFile="(adventure-intro-[a-f0-9]{12}\.mp4)"/)?.[1];
-assert.ok(coverVideo&&existsSync("Unity/Media/"+coverVideo),"the trailer must reference an actual local video file");
+const trailerVideo=coverIntro.match(/AdventureTrailerFile="(adventure-trailer-[a-f0-9]{12}\.mp4)"/)?.[1];
+assert.equal(coverVideo,"adventure-intro-9736b60e03ee.mp4","Original user prologue must not be replaced");
+assert.equal(trailerVideo,"adventure-trailer-95f958e26739.mp4","New animated film remains the menu trailer");
+assert.ok(existsSync("Unity/Media/"+coverVideo)&&existsSync("Unity/Media/"+trailerVideo)&&coverIntro.includes("string movie=preview?AdventureTrailerFile:AdventureIntroFile")&&coverIntro.includes("new RenderTexture(preview?1280:720,preview?720:1280"),"Two distinct videos and original aspect ratios");
 assert.ok(coverIntro.includes("IntroCaptions[beat]")&&!filmRuntime.includes("_adventureTrailerCaption"),"No caption-only fake trailer; authored captions are available in silent mode");
 
 const coverBuild=read("Unity/Assets/Editor/LoboBuild.cs");
-assert.ok(coverBuild.includes('Directory.GetFiles(Path.Combine(unityProject,"Media"),"adventure-intro-*.mp4")')&&coverBuild.includes("Adventure intro runtime filename and media disagree")&&coverBuild.indexOf("Adventure intro runtime filename and media disagree")<coverBuild.indexOf("BuildPipeline.BuildPlayer"),"Build must reject a stale intro binding before compiling Unity");
+assert.ok(coverBuild.includes('Directory.GetFiles(mediaRoot,"adventure-intro-*.mp4")')&&coverBuild.includes('Directory.GetFiles(mediaRoot,"adventure-trailer-*.mp4")')&&coverBuild.includes("Adventure intro and trailer runtime filenames and media disagree")&&coverBuild.indexOf("Adventure intro and trailer runtime filenames and media disagree")<coverBuild.indexOf("BuildPipeline.BuildPlayer"),"Build must reject a stale intro binding before compiling Unity");

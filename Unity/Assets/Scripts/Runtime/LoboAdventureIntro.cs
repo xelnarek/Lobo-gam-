@@ -9,7 +9,8 @@ namespace Lobo.UnityRuntime
     // Unity controls play/skip and the transition; resuming a save skips it.
     public sealed partial class LoboUnityShell
     {
-        private const string AdventureIntroFile="adventure-intro-95f958e26739.mp4";
+        private const string AdventureIntroFile="adventure-intro-9736b60e03ee.mp4";
+        private const string AdventureTrailerFile="adventure-trailer-95f958e26739.mp4";
         private const string IntroStory="Piotr, mąż Asi, poszedł po zakupy. Dwie godziny później telefon milczy. Asia zakłada płaszcz. Kluska, szukaj!";
         private VideoPlayer _adventureIntroPlayer;
         private RenderTexture _adventureIntroTexture;
@@ -36,16 +37,17 @@ namespace Lobo.UnityRuntime
         private static extern void LoboWebIntroMedia(int prepared,int playing,float seconds);
         #endif
 
-        private string AdventureIntroUrl()
+        private string AdventureIntroUrl(bool preview)
         {
+            string movie=preview?AdventureTrailerFile:AdventureIntroFile;
             #if UNITY_WEBGL && !UNITY_EDITOR
             if(Uri.TryCreate(Application.absoluteURL,UriKind.Absolute,out var page))
-                return new Uri(page,"/unity/Build/"+AdventureIntroFile).AbsoluteUri;
-            return "/unity/Build/"+AdventureIntroFile;
+                return new Uri(page,"/unity/Build/"+movie).AbsoluteUri;
+            return "/unity/Build/"+movie;
             #elif UNITY_EDITOR
-            return new Uri(System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName,"Media",AdventureIntroFile)).AbsoluteUri;
+            return new Uri(System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName,"Media",movie)).AbsoluteUri;
             #else
-            return System.IO.Path.Combine(Application.streamingAssetsPath,AdventureIntroFile);
+            return System.IO.Path.Combine(Application.streamingAssetsPath,movie);
             #endif
         }
 
@@ -81,9 +83,9 @@ namespace Lobo.UnityRuntime
             var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.19f,.29f,.33f);foot.Add(track);
             _adventureIntroProgress=new VisualElement();_adventureIntroProgress.style.height=3;_adventureIntroProgress.style.width=Length.Percent(0);_adventureIntroProgress.style.backgroundColor=CoverBrick;track.Add(_adventureIntroProgress);
             _adventureIntroStatus=CoverLabel(foot,"Wrocław / Bulwar Ikara",13,CoverPaper);
-            var play=CoverButton(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared)_adventureIntroPlayer.Play();});
+            var play=CoverButton(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared){NightVoice();_adventureIntroPlayer.Play();}});
             play.style.minHeight=38;
-            _adventureIntroTexture=new RenderTexture(1280,720,0,RenderTextureFormat.ARGB32);
+            _adventureIntroTexture=new RenderTexture(preview?1280:720,preview?720:1280,0,RenderTextureFormat.ARGB32);
             _adventureIntroTexture.Create();
             picture.image=_adventureIntroTexture;
             _adventureIntroDeadline=Time.unscaledTime+18f;
@@ -92,7 +94,7 @@ namespace Lobo.UnityRuntime
                 _adventureIntroPlayer=gameObject.AddComponent<VideoPlayer>();
                 _adventureIntroPlayer.playOnAwake=false;
                 _adventureIntroPlayer.source=VideoSource.Url;
-                _adventureIntroPlayer.url=AdventureIntroUrl();
+                _adventureIntroPlayer.url=AdventureIntroUrl(preview);
                 _adventureIntroPlayer.renderMode=VideoRenderMode.RenderTexture;
                 _adventureIntroPlayer.targetTexture=_adventureIntroTexture;
                 _adventureIntroPlayer.aspectRatio=VideoAspectRatio.FitInside;
@@ -112,7 +114,9 @@ namespace Lobo.UnityRuntime
             if(v!=_adventureIntroPlayer||_screen!="adventure-intro"||_adventureIntroClosing)return;
             bool mute=!_settings.audioEnabled||_settings.subtitlesOnly;
             if(v.audioTrackCount>0){v.SetDirectAudioMute(0,mute);v.SetDirectAudioVolume(0,_narrationVolume);}
-            _adventureIntroStatus.text="Wrocław / Bulwar Ikara";
+            // A delayed prepare must not mix a fallback voice with either original video track.
+            NightVoice();
+            _adventureIntroStatus.text=_adventureIntroPreview?"Wrocław / Bulwar Ikara":"Piotr zaginął. Asia i Kluska ruszają na trop.";
             v.Play();
         }
         private void OnAdventureIntroEnded(VideoPlayer v){if(v==_adventureIntroPlayer)FinishAdventureIntro();}
@@ -134,7 +138,7 @@ namespace Lobo.UnityRuntime
             if(playing)_adventureIntroStarted=true;
             if(v!=null&&v.isPrepared&&v.length>0&&_adventureIntroProgress!=null){
                 _adventureIntroProgress.style.width=Length.Percent(100*Mathf.Clamp01((float)(v.time/v.length)));
-                if(_settings.subtitlesOnly||!_settings.audioEnabled||_narrationVolume<=0){
+                if(_adventureIntroPreview&&(_settings.subtitlesOnly||!_settings.audioEnabled||_narrationVolume<=0)){
                     int beat=0;while(beat+1<IntroCaptionTimes.Length&&v.time>=IntroCaptionTimes[beat+1])beat++;
                     if(beat!=_introCaptionBeat){_introCaptionBeat=beat;_adventureIntroStatus.text=IntroCaptions[beat];}
                 }

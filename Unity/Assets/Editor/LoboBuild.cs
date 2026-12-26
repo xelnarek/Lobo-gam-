@@ -58,15 +58,18 @@ namespace Lobo.UnityEditor
 
             Directory.CreateDirectory(outputPath);
 
-            // Bind the single hashed video to the runtime reference before the
-            // expensive Unity build, so replacing a film never leaves a stale filename.
-            string[] intros=Directory.GetFiles(Path.Combine(unityProject,"Media"),"adventure-intro-*.mp4");
-            if(intros.Length!=1 || new FileInfo(intros[0]).Length<10000)
-                throw new BuildFailedException("Missing or duplicate adventure intro media");
+            // Keep the historic portrait prologue separate from the menu trailer.
+            // Validate both exact runtime bindings before the expensive Unity build.
+            string mediaRoot=Path.Combine(unityProject,"Media");
+            string[] intros=Directory.GetFiles(mediaRoot,"adventure-intro-*.mp4");
+            string[] trailers=Directory.GetFiles(mediaRoot,"adventure-trailer-*.mp4");
+            if(intros.Length!=1 || trailers.Length!=1 || new FileInfo(intros[0]).Length<10000 || new FileInfo(trailers[0]).Length<10000)
+                throw new BuildFailedException("Missing or duplicate adventure intro or trailer media");
             string introSource=intros[0],introName=Path.GetFileName(introSource);
+            string trailerSource=trailers[0],trailerName=Path.GetFileName(trailerSource);
             string introRuntime=File.ReadAllText(Path.Combine(unityProject,"Assets","Scripts","Runtime","LoboAdventureIntro.cs"));
-            if(!introRuntime.Contains("AdventureIntroFile=\""+introName+"\""))
-                throw new BuildFailedException("Adventure intro runtime filename and media disagree");
+            if(!introRuntime.Contains("AdventureIntroFile=\""+introName+"\"") || !introRuntime.Contains("AdventureTrailerFile=\""+trailerName+"\""))
+                throw new BuildFailedException("Adventure intro and trailer runtime filenames and media disagree");
 
             // The scene is created at runtime. Keep both Standard shader variants
             // in the WebGL build even when the editor scene has no mesh renderers.
@@ -135,6 +138,7 @@ namespace Lobo.UnityEditor
 
             // The real film remains external to Unity .data.
             File.Copy(introSource,Path.Combine(outputPath,"Build",introName),true);
+            File.Copy(trailerSource,Path.Combine(outputPath,"Build",trailerName),true);
             // Voice recordings are ordinary static release files, not part of Unity's initial .data.
             string voicePack=Path.Combine(unityProject,"Media","AdventureVoices");
             string voiceMap=Path.Combine(voicePack,"index.json");
