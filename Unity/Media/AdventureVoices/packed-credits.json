@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-39a073c53002.json",
+  "pack": "adventure-voice-pack-45846d3f1deb.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -717,6 +717,237 @@
       "model": "pl_PL-mc_speech-medium",
       "license": "CC0",
       "gainDb": -3.0
+    },
+    {
+      "speaker": "Pani Halina",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
+      "sha256": "1d61300989fa6aa044050e97294221b8164d735c9f9f1c49abed6de786b1e1f7",
+      "duration": 9.633833,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -6.9
+    },
+    {
+      "speaker": "Pani Halina",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.",
+      "sha256": "f36cd4645b91e7b8afaa959e9b2798882a363883dbb95c8812bfdbcbcdfba30c",
+      "duration": 6.854833,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -8.1
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
+      "sha256": "9c8dd4576302cdbc000d8806b68128ef4de2a54c3e3b7b252332071a1a920de0",
+      "duration": 6.43275,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -8.3
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.",
+      "sha256": "dd064a98481f048ec1497746ac8909783f2bd8e70552a432879388c6ff784cf5",
+      "duration": 6.832708,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -6.8
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
+      "sha256": "8ca2b80c9843fa94bdce2886fb118ac24ad368d44cb3a09ab639261667db01a8",
+      "duration": 6.494375,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.0
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.",
+      "sha256": "13bbb61b05bb99e58c41506692079d2bfc2a68e358ff1333c67934a2993aea50",
+      "duration": 8.368917,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -4.6
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Sąsiad: parter to plus, piąte piętro to minus. W windzie mówię tylko co trzeci wyraz, bo ściany mają Bluetooth. Zrozumie mnie pani za siedem remontów.",
+      "sha256": "bdb1da8f755204dd6d01eaea30379a4f09d0a14a74fa8b21f5bc2d8320af5973",
+      "duration": 8.2315,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Michał",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.",
+      "sha256": "2fb045dd7192f1b8f868e29195cca63f5c5486a3f83c2326791934b004f3aac2",
+      "duration": 8.921375,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -7.1
+    },
+    {
+      "speaker": "narrator",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Cały blok odzyskał godzinę. Piotr wrócił do domu.",
+      "sha256": "a162c1d39ca4d128c4cb891ea57cf2e8049e05193a864edc9f2fc23fe2e9a1da",
+      "duration": 3.1115,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -5.1
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.",
+      "sha256": "e3dec12aa5f0dc7ae249cc361d6e645ab137277a595dc52fea98cefda21fb94d",
+      "duration": 7.137917,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -4.8
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.",
+      "sha256": "b272933e3e5ec269fa3bbf5192bb6c07db9f6f3b52fc3a50822243ff998b59a2",
+      "duration": 3.351625,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.9
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Mechanizm działa. W urzędzie zażądaj zwrotu.",
+      "sha256": "154f888d00feee2f72c9182e5850b667eea6155d767ce824636577fd4efcd0ec",
+      "duration": 2.825417,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -4.1
+    },
+    {
+      "speaker": "Zenek / zwroty",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zenek: kluczyk wypadł mi na północnym skraju parku, na wschód od alei.",
+      "sha256": "72d4f4aa66f7f6065987207e339fe228f1a2a918a4ea2041c62fef3d8055ffd3",
+      "duration": 3.626167,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Nagranie pokazuje 19:15. Przywróć faktyczną godzinę przejścia Piotra.",
+      "sha256": "beb523c696246df356879d78d199e4831f92d595dec509da4db1b82dafbc126b",
+      "duration": 4.713667,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Urząd naliczył odsetki od spóźnienia. Odejmij błąd kamery.",
+      "sha256": "cae143da0fca7d28c8aa9158cab12890b8d63992f70315a31c01bcb970b0d034",
+      "duration": 3.564292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -2.9
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zegar wskazuje szafkę Zenka na zachodzie, przy garażach.",
+      "sha256": "92f1d3238ecb53d69969a4b4f70f54c51de73b59e4fee796b16145a04bac2fd5",
+      "duration": 3.088292,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Zegar potrąceń",
+      "voice": "pl_PL-mc_speech-medium",
+      "line": "Zegar działa. Michał daje gwarancję do wczoraj.",
+      "sha256": "c9bcd6308a5821c97735b848e377f7688cd402d85f5993a492db52dea5cf7eb8",
+      "duration": 2.9025,
+      "generator": "Piper TTS",
+      "model": "pl_PL-mc_speech-medium",
+      "license": "CC0",
+      "gainDb": -3.0
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Pani Halino, chleb mam krojony.",
+      "sha256": "42cf0812d4f9902b56ee99a021a4cd3314b5de0c18ad7afab9fb8c5e7f5d06c4",
+      "duration": 2.455333,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -8.6
+    },
+    {
+      "speaker": "Pani Halina",
+      "voice": "pl_PL-gosia-medium",
+      "line": "To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.",
+      "sha256": "1b6c8a68b4743084ed1e9d5426c9c9c76a431a96ddc52734460aae7c52f58d21",
+      "duration": 5.792667,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -7.8
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "voice": "pl_PL-gosia-medium",
+      "line": "Kto zabrał ostatni koszyk?",
+      "sha256": "4f24d131511cd28da5368cb7503542190c6d4522d2c8be3d59386294a35999ab",
+      "duration": 2.010958,
+      "generator": "Piper TTS",
+      "model": "pl_PL-gosia-medium",
+      "license": "CC0",
+      "gainDb": -4.6
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "voice": "pl_PL-darkman-medium",
+      "line": "Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.",
+      "sha256": "5feeca3a3483ada646ba5ec84aebf0c10aa3a3cb0fda6cd5270e629bd9861c97",
+      "duration": 5.139875,
+      "generator": "Piper TTS",
+      "model": "pl_PL-darkman-medium",
+      "license": "CC0",
+      "gainDb": -5.5
     }
   ],
   "additionalGenerators": [

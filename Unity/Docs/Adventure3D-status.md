@@ -332,3 +332,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Filmowe głosy (26.12)
 - Dodano 38 dotąd nienagranych kwestii: 22 AI Voice Generator i 16 Piper TTS (lokalnie, bez kredytów), łącznie 268 nagrań. Zmiany obejmują spotkanie Piotra, trzy powroty do domu, garaż Michała, trzy krótkie scenki świadków, Bombla i kino. Zachowano wszystkie 230 wcześniejszych nagrań oraz dwa niezależne filmy menu/nowa gra.
 - Czas ujęć dopasowano do zmierzonych plików audio, a lokalne głosy wyrównano głośnością. Nagrania są nadawane przez istniejący NightVoice; nie ma nowego systemu w odtwarzaczu. Pakiet pozostaje poniżej 4 MiB, liczba plików WebGL nie wzrasta.
+
+## Dodatkowe głosy śledztwa i mieszkańców (26.12)
+- Audyt statycznych wywołań dialogowych wykazał 98 niezapisanych kwestii poza filmami. Pierwszą paczką uzupełniono 21: Halina, Bułeczka, Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar oraz dwie pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
+- W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 77 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
