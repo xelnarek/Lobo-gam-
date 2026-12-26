@@ -119,9 +119,9 @@ namespace Lobo.UnityRuntime
             _homeAsia.localPosition=new Vector3(-1.55f,0,.62f);_homeAsia.localRotation=Quaternion.Euler(0,110,0);
             _homePiotr.localPosition=new Vector3(2.62f,0,1.65f);_homePiotr.localRotation=Quaternion.Euler(0,-130,0);
             _homeDog.localPosition=new Vector3(-1.90f,0,-.83f);_homeDog.localRotation=Quaternion.Euler(0,45,0);
-            _homeAsiaMotion=AdventureModelMotion.Attach(_homeAsia.gameObject,"AdventureCC0/Joanna");
-            _homePiotrMotion=AdventureModelMotion.Attach(_homePiotr.gameObject,"AdventureCC0/Piotr");
-            _homeDogMotion=AdventureModelMotion.Attach(_homeDog.gameObject,"AdventureCC0/Kluska");
+            _homeAsiaMotion=AdventureModelMotion.Attach(_homeAsia.gameObject,"AdventureCC0/Joanna",1.68f);
+            _homePiotrMotion=AdventureModelMotion.Attach(_homePiotr.gameObject,"AdventureCC0/Piotr",1.85f);
+            _homeDogMotion=AdventureModelMotion.Attach(_homeDog.gameObject,"AdventureCC0/Kluska",.53f);
             _homeAsiaMotion?.Locomotion("idle");_homePiotrMotion?.Locomotion("idle");_homeDogMotion?.Locomotion("idle");
             return true;
         }

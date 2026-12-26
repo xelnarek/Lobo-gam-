@@ -163,9 +163,9 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Park / obrzeże wschodnie",new Vector3(3.55f,.08f,-91.5f),
                 new Vector3(.14f,.16f,41.8f),kerb,false);
 
-            Texture2D pavers=CreateAdventureTexture(LoboTextures.CreateParkPavers(192));
+            Texture2D pavers=CreateAdventureTexture(LoboTextures.CreateParkPavers(256));
             ApplyAdventureSurface(path,pavers,new Vector2(4.5f,24f),new Color(.90f,.92f,.90f),.13f,.035f);
-            Texture2D rubberTex=CreateAdventureTexture(LoboTextures.CreatePlaygroundRubber(160));
+            Texture2D rubberTex=CreateAdventureTexture(LoboTextures.CreatePlaygroundRubber(256));
             ApplyAdventureSurface(rubber,rubberTex,new Vector2(6f,4f),Color.white,.20f,.02f);
             _adventureCreateBlock("Plac zabaw / mata bezpieczna",new Vector3(-4.4f,.035f,-86.0f),
                 new Vector3(8.4f,.07f,8.0f),rubber,false);

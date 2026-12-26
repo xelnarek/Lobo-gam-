@@ -74,7 +74,7 @@ namespace Lobo.UnityRuntime
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
-            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset)};
+            _estateActors[id]=new EstateActor{root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true)};
             ApplyResidentWardrobe(go,id);
         }
 
@@ -206,13 +206,13 @@ namespace Lobo.UnityRuntime
                 asphaltMaterial.SetTextureScale("_BumpMap",asphaltTiling);
                 asphaltMaterial.SetFloat("_BumpScale",.38f);
             }
-            ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(192)),
+            ApplyAdventureSurface(concrete,CreateAdventureTexture(LoboTextures.CreateConcrete(256)),
                 new Vector2(3,2),new Color(.87f,.88f,.84f),.10f,0f);
             Texture2D facade=Resources.Load<Texture2D>("Art/Office/plaster");
-            if(facade==null)facade=CreateAdventureTexture(LoboTextures.CreateConcrete(192));
+            if(facade==null)facade=CreateAdventureTexture(LoboTextures.CreateConcrete(256));
             ApplyAdventureSurface(plaster,facade,new Vector2(8,10),new Color(.79f,.76f,.69f),.12f,0f);
             Texture2D timber=Resources.Load<Texture2D>("Art/polyhaven_wood_planks");
-            if(timber==null)timber=CreateAdventureTexture(LoboTextures.CreateWood(192));
+            if(timber==null)timber=CreateAdventureTexture(LoboTextures.CreateWood(256));
             ApplyAdventureSurface(wood,timber,new Vector2(2,1),new Color(.70f,.57f,.42f),.24f,.015f);
             if(_adventureMaterials.TryGetValue(warm,out Material windowGlow) && windowGlow!=null)
             {
@@ -343,7 +343,7 @@ namespace Lobo.UnityRuntime
             }
             if(id=="estate-letter"){
                 if(p.letterStage!=0){SetAdventureStatus("Skrzynka pusta. W środku ktoś wydrapał „Nie gryźć listonosza. Umowa zlecenie”.");return true;}
-                if(!p.whistlerEaten){SetAdventureStatus("Na klapce jest odcisk łapy. Z otworu dobiega gwizd, taki jak przy stoliku z listą zakupów.");return true;}
+                if(!p.whistlerEaten){SetAdventureStatus("Na klapce jest odcisk łapy. Przy otworze widać ślady zarodników, takich jak przy śpiącym grzybie.");return true;}
                 if(!p.trackingLetter){SetAdventureStatus("Daj Klusce powąchać ślad atramentu z torby.");return true;}
                 if(!LoboAdventureRules.FindLetter(p,Vector3.Distance(_adventureKluska.transform.position,_adventureFocus.transform.position)<2.45f)){
                     SetAdventureStatus("Zaczekaj tutaj na Kluskę. Tylko jej nos pasuje do zamka.");return true;

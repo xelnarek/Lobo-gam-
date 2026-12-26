@@ -9,7 +9,7 @@ namespace Lobo.UnityRuntime
     {
         public static Texture2D CreateWood(int size = 128)
         {
-            var tex = NewTex("LOBO Wood", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Wood", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -29,13 +29,13 @@ namespace Lobo.UnityRuntime
                 }
             }
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(true, true);
             return tex;
         }
 
         public static Texture2D CreateCork(int size = 128)
         {
-            var tex = NewTex("LOBO Cork", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Cork", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -54,7 +54,7 @@ namespace Lobo.UnityRuntime
                 }
             }
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(true, true);
             return tex;
         }
 
@@ -91,7 +91,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateConcrete(int size = 128)
         {
-            var tex = NewTex("LOBO Concrete", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Concrete", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -110,13 +110,13 @@ namespace Lobo.UnityRuntime
                 }
             }
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(true, true);
             return tex;
         }
 
         public static Texture2D CreateWornEnamel(int size = 192)
         {
-            var tex = NewTex("LOBO Worn Enamel", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Worn Enamel", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -136,7 +136,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateFrost(int size = 128)
         {
-            var tex = NewTex("LOBO Courtyard Frost", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Courtyard Frost", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -153,7 +153,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateParkPavers(int size = 192)
         {
-            var tex = NewTex("LOBO Park Pavers", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Park Pavers", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             int tile = Mathf.Max(12,size/4);
             for (int y=0;y<size;y++)
@@ -174,7 +174,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreatePlaygroundRubber(int size = 160)
         {
-            var tex = NewTex("LOBO Playground Rubber", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Playground Rubber", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for(int y=0;y<size;y++)
             for(int x=0;x<size;x++)
@@ -299,7 +299,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreatePanelBlock(int size = 256)
         {
-            var tex = NewTex("LOBO Wielka Plyta", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Wielka Plyta", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             int seamX = size / 2;
             int seamY = size / 2;
@@ -332,7 +332,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateWindowTexture(int size = 128, bool lit = true, int variant = 0)
         {
-            var tex = NewTex("LOBO Window " + (lit ? "Lit" : "Dark") + variant, size, size, TextureWrapMode.Clamp);
+            var tex = NewTex("LOBO Window " + (lit ? "Lit" : "Dark") + variant, size, size, TextureWrapMode.Clamp, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -376,7 +376,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateBrickWall(int size = 256)
         {
-            var tex = NewTex("LOBO Brick Wall", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Brick Wall", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             int rowH = size / 8;
             int brickW = size / 4;
@@ -411,7 +411,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateWetAsphalt(int size = 256)
         {
-            var tex = NewTex("LOBO Wet Asphalt", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Wet Asphalt", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -436,7 +436,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateCorrugatedMetal(int size = 192)
         {
-            var tex = NewTex("LOBO Corrugated Metal", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Corrugated Metal", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -460,7 +460,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateNoticeBoardCollage(int size = 256)
         {
-            var tex = NewTex("LOBO Notice Collage", size, size, TextureWrapMode.Clamp);
+            var tex = NewTex("LOBO Notice Collage", size, size, TextureWrapMode.Clamp, true);
             var px = new Color32[size * size];
             // Cork base
             for (int y = 0; y < size; y++)
@@ -493,7 +493,7 @@ namespace Lobo.UnityRuntime
 
         public static Texture2D CreateTreeBark(int size = 128)
         {
-            var tex = NewTex("LOBO Tree Bark", size, size, TextureWrapMode.Repeat);
+            var tex = NewTex("LOBO Tree Bark", size, size, TextureWrapMode.Repeat, true);
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
@@ -534,12 +534,13 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
-        private static Texture2D NewTex(string name, int w, int h, TextureWrapMode wrap)
+        private static Texture2D NewTex(string name, int w, int h, TextureWrapMode wrap, bool mipmaps = false)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, mipmaps, false);
             tex.name = name;
             tex.wrapMode = wrap;
-            tex.filterMode = FilterMode.Bilinear;
+            tex.filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear;
+            tex.anisoLevel = mipmaps ? 4 : 1;
             return tex;
         }
 

@@ -246,7 +246,7 @@ namespace Lobo.UnityRuntime
                 var resident=SpawnAdventureModel(prefab,root,"Menu / "+label,height);
                 resident.transform.localPosition=position;
                 resident.transform.localRotation=Quaternion.Euler(0,180,0);
-                AdventureModelMotion.Attach(resident,"AdventureCC0/"+asset);
+                AdventureModelMotion.Attach(resident,"AdventureCC0/"+asset,height);
             }
             Resident("Bombel","mieszkaniec przy ławce",new Vector3(-4.4f,0,-2.8f),1.79f);
             Resident("Sasiad","sąsiad przy domofonie",new Vector3(7.4f,0,5.7f),1.77f);
@@ -258,7 +258,7 @@ namespace Lobo.UnityRuntime
                 var joanna=SpawnAdventureModel(joannaPrefab,root,"Menu / Joanna, detektywka",1.70f);
                 joanna.transform.localPosition=new Vector3(-2.8f,0,-1.3f);
                 joanna.transform.localRotation=Quaternion.Euler(0,8,0);
-                AdventureModelMotion.Attach(joanna,"AdventureCC0/Joanna");
+                AdventureModelMotion.Attach(joanna,"AdventureCC0/Joanna",1.70f);
             }
             var kluskaPrefab=LoadAdventureCharacter("Kluska");
             if(kluskaPrefab!=null)
@@ -266,7 +266,7 @@ namespace Lobo.UnityRuntime
                 var dog=SpawnAdventureModel(kluskaPrefab,root,"Menu / Kluska",.86f);
                 dog.transform.localPosition=new Vector3(-3.85f,0,-2.35f);
                 dog.transform.localRotation=Quaternion.Euler(0,18,0);
-                AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska");
+                AdventureModelMotion.Attach(dog,"AdventureCC0/Kluska",.86f);
             }
             AdventureMenuText(root,"NIE ZASTAWIAĆ DOJŚCIA DO ŚMIETNIKA",new Vector3(-2.0f,1.65f,-7.0f),.075f,new Color(.94f,.84f,.65f));
 

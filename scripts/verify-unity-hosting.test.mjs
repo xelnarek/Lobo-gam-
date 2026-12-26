@@ -254,3 +254,49 @@ test('parish tracking compares positions in the same frame and keeps the origina
   assert.doesNotMatch(player,/_adventureKluska\.transform\.position=spawn/);
   assert.match(walker,/_adventureKluska\.transform\.position-t\.position/);
 });
+
+test('measured sole-contact profiles cover human residents and all four dog paws without moving collision roots',()=>{
+  const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+  const profile=runtime('LoboAdventureFooting.cs'),motion=runtime('AdventureModelMotion.cs'),shell=runtime('LoboAdventure3D.cs'),estate=runtime('LoboAdventureEstate.cs');
+  const samples=new Map([...profile.matchAll(/\{"([^\"]+)",new float\[\]\{([^}]+)\}\}/g)].map(m=>[m[1],m[2].split(',').map(v=>Number(v.replace(/f$/,'')))]));
+  for(const name of ['Joanna','Kluska','Bombel','Michal','Halina','Tesciowa','Sasiad','Dozorca','Sprzedawczyni','Piotr','Cien','Straznik']){
+    const walk=samples.get(name+'/walk');assert.equal(walk?.length,33,name);assert.ok(walk.every(v=>Number.isFinite(v)&&Math.abs(v)<.2),name);
+  }
+  assert.ok(samples.get('Joanna/walk')[0]>.065,'held first walk frame raised her sole');
+  assert.ok(Math.max(...samples.get('Joanna/run'))>.08,'run has a measured airborne phase');
+  assert.ok(Math.max(...samples.get('Kluska/idle'))<0,'dog correction must raise the visual sole slightly instead of sinking');
+  assert.match(motion,/RestGapByAsset\.TryGetValue/);assert.match(motion,/skin\.BakeMesh\(mesh\)/);
+  assert.match(motion,/Physics\.RaycastNonAlloc\(p\+Vector3\.up/);
+  assert.match(motion,/gap\*_footingHeight/);assert.match(motion,/_footingModel\.localPosition=p/);
+  assert.match(shell,/AdventureModelMotion\.Attach\(_adventureJoanna, "AdventureCC0\/Joanna",1\.68f,true\)/);
+  assert.match(shell,/AdventureModelMotion\.Attach\(_adventureKluska, "AdventureCC0\/Kluska",\.53f,true\)/);
+  assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true\)/);
+});
+
+test('Adventure graphics allocate actual mip chains and restore desk rendering on exit',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const textures=runtime('LoboTextures.cs'),fx=runtime('LoboAdventureVisualFX.cs'),models=runtime('LoboAdventureCombat.cs');
+  assert.match(textures,/new Texture2D\(w, h, TextureFormat.RGBA32, mipmaps, false\)/);
+  for(const name of ['LOBO Concrete','LOBO Park Pavers','LOBO Playground Rubber','LOBO Brick Wall','LOBO Wet Asphalt'])
+    assert.ok(textures.split('\n').some(x=>x.includes('NewTex("'+name+'"')&&x.includes('TextureWrapMode.Repeat, true')));
+  assert.match(textures,/mipmaps \? FilterMode.Trilinear : FilterMode.Bilinear/);
+  assert.match(fx,/QualitySettings.antiAliasing=rank==0\?0:rank>=2&&!compact\?4:2/);
+  assert.match(fx,/QualitySettings.antiAliasing=_depthOldAA/);
+  assert.match(fx,/QualitySettings.shadows=_depthOldShadowQuality/);
+  assert.match(fx,/QualitySettings.anisotropicFiltering=_depthOldAnisotropic/);
+  assert.match(models,/tex.mipmapCount>1\?FilterMode.Trilinear:FilterMode.Bilinear/);
+  assert.ok(scale(390,844,3,0)>=2.5);
+  assert.ok(scale(390,844,3,2)>3);
+});
+
+test('mushroom has a camera-facing, distance- and occlusion-limited unvoiced sleeping cue',()=>{
+  const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+  const game=runtime('LoboAdventure3D.cs'),audio=runtime('LoboAudioEngine.cs');
+  assert.match(game,/_mushroomSleep.text="zZzZ…"/);
+  assert.match(game,/sleep.rotation=_office.transform.rotation/);
+  assert.match(game,/distance<11f&&_office!=null&&\s*!Physics.Linecast/);
+  assert.match(game,/_motionReduced\?0:Mathf.Repeat\(t\*\.52f,1f\)/);
+  assert.doesNotMatch(game,/_whistleSource|WhistleAt\(/);
+  assert.doesNotMatch(audio,/WhistleAt\(/);
+  assert.match(game,/target.Id="estate-whistler"/);
+});

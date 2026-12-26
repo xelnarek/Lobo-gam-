@@ -105,6 +105,18 @@ namespace Lobo.UnityRuntime
                 {if(!r.enabled)continue;if(!any){b=r.bounds;any=true;}else b.Encapsulate(r.bounds);}
                 if(any)model.transform.position+=wrapper.transform.position-new Vector3(b.center.x,b.min.y,b.center.z);
             }
+            // Existing rigged models retain their geometry, skin and materials.
+            // Filter actual imported maps rather than generating replacement textures.
+            foreach(var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                foreach(var mat in skin.sharedMaterials){
+                    if(mat==null)continue;
+                    foreach(var property in mat.GetTexturePropertyNames()){
+                        if(!(mat.GetTexture(property) is Texture2D tex))continue;
+                        tex.filterMode=tex.mipmapCount>1?FilterMode.Trilinear:FilterMode.Bilinear;
+                        if(tex.mipmapCount>1)tex.anisoLevel=Mathf.Max(tex.anisoLevel,IsCompactDevice?4:8);
+                    }
+                }
+            }
             foreach(var hit in model.GetComponentsInChildren<Collider>())hit.enabled=false;
             return wrapper;
         }
@@ -165,7 +177,7 @@ namespace Lobo.UnityRuntime
             warning.GetComponent<Renderer>().sharedMaterial=mat;_adventureMaterials[new Color(.9f,.12f,.06f,index==0?.97f:.98f)]=mat;
             warning.SetActive(false);
             _threats.Add(new StationThreat{index=index,health=LoboAdventureRules.EnemyHealth(index),name=name,root=go,warning=warning,controller=cc,
-                motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset),spawn=go.transform.position});
+                motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,index==0?1.64f:1.82f,true),spawn=go.transform.position});
         }
 
         private bool ClearStrike(Vector3 start,Vector3 end,GameObject target)

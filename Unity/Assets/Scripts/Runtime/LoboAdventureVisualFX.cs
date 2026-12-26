@@ -14,7 +14,10 @@ namespace Lobo.UnityRuntime
         private float _depthOldKeyIntensity,_depthOldKeyStrength,_depthOldBias,_depthOldNormalBias,_depthOldDistance;
         private LightShadows _depthOldKeyShadows;
         private ShadowResolution _depthOldShadowResolution;
-        private int _depthOldCascades;
+        private int _depthOldCascades,_depthOldAA;
+        private ShadowQuality _depthOldShadowQuality;
+        private AnisotropicFiltering _depthOldAnisotropic;
+        private bool _depthOldCameraAA;
         private Material _depthContactMaterial;
         private Texture2D _depthContactTexture;
         private float _depthNextContact;
@@ -36,6 +39,9 @@ namespace Lobo.UnityRuntime
             _depthOldKeyShadows=_keyLight.shadows;
             _depthOldDistance=QualitySettings.shadowDistance;_depthOldShadowResolution=QualitySettings.shadowResolution;
             _depthOldCascades=QualitySettings.shadowCascades;
+            _depthOldAA=QualitySettings.antiAliasing;_depthOldShadowQuality=QualitySettings.shadows;
+            _depthOldAnisotropic=QualitySettings.anisotropicFiltering;
+            if(_office!=null)_depthOldCameraAA=_office.allowMSAA;
             // Low, cool moonlight gives silhouette definition. Warm street pools are separate.
             _keyLight.color=new Color(.65f,.73f,.91f);_keyLight.intensity=.93f;
             _keyLight.transform.rotation=Quaternion.Euler(43f,-38f,0f);
@@ -46,10 +52,14 @@ namespace Lobo.UnityRuntime
         {
             if(!_depthLightingActive||_keyLight==null)return;
             int rank=ResolutionRank(_estateResolution);bool compact=IsCompactDevice;
-            _keyLight.shadows=rank==0?LightShadows.None:rank>=2&&!compact?LightShadows.Soft:LightShadows.Hard;
+            QualitySettings.antiAliasing=rank==0?0:rank>=2&&!compact?4:2;
+            QualitySettings.shadows=rank==0?ShadowQuality.Disable:rank>=2?ShadowQuality.All:ShadowQuality.HardOnly;
+            QualitySettings.anisotropicFiltering=rank==0?AnisotropicFiltering.Disable:AnisotropicFiltering.Enable;
+            if(_office!=null)_office.allowMSAA=rank>0;
+            _keyLight.shadows=rank==0?LightShadows.None:rank>=2?LightShadows.Soft:LightShadows.Hard;
             _keyLight.shadowStrength=rank>=2?.68f:.54f;
             QualitySettings.shadowDistance=rank==0?12f:compact?22f:rank>=2?38f:24f;
-            QualitySettings.shadowResolution=rank>=2&&!compact?ShadowResolution.High:ShadowResolution.Medium;
+            QualitySettings.shadowResolution=rank>=3&&!compact?ShadowResolution.VeryHigh:rank>=2?ShadowResolution.High:ShadowResolution.Medium;
             QualitySettings.shadowCascades=rank>=2&&!compact?2:0;
         }
         private void BuildAdventureContactShadows()
@@ -131,6 +141,9 @@ namespace Lobo.UnityRuntime
             }
             QualitySettings.shadowDistance=_depthOldDistance;QualitySettings.shadowResolution=_depthOldShadowResolution;
             QualitySettings.shadowCascades=_depthOldCascades;
+            QualitySettings.antiAliasing=_depthOldAA;QualitySettings.shadows=_depthOldShadowQuality;
+            QualitySettings.anisotropicFiltering=_depthOldAnisotropic;
+            if(_office!=null)_office.allowMSAA=_depthOldCameraAA;
         }
     }
 }
