@@ -222,6 +222,13 @@ Check(LoboAdventureRules.FindParkKrasnal(parkGoblin)&&!LoboAdventureRules.FindPa
     "Wroclaw dwarf easter egg is discovered once");
 Check(LoboAdventureRules.ReportParkFountain(parkGoblin)&&!LoboAdventureRules.ReportParkFountain(parkGoblin),
     "park fountain report cannot be duplicated");
+var drainSecret = new LoboAdventureProgress();
+Check(!LoboAdventureRules.DiscoverParkDrain(drainSecret), "park secret cannot be collected before estate initialization");
+LoboAdventureRules.InitializeEstate(drainSecret,false);
+var discoveryBefore=LoboAdventureRules.TotalDiscoveries(drainSecret);
+Check(LoboAdventureRules.DiscoverParkDrain(drainSecret)&&!LoboAdventureRules.DiscoverParkDrain(drainSecret), "red balloon secret is recorded once");
+var drainLoaded=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(drainSecret,optsBag),optsBag)!;
+Check(drainLoaded.parkDrainFound&&LoboAdventureRules.TotalDiscoveries(drainLoaded)==discoveryBefore+1&&LoboAdventureRules.JournalEntries(drainLoaded).Any(line=>line.Contains("czerwony balonik")), "red balloon discovery persists and adds one journal entry");
 parkGoblin.parkFoxCaught=true;parkGoblin.parkFoxRewardIndex=3;
 var parkReload=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
     System.Text.Json.JsonSerializer.Serialize(parkGoblin,optsBag),optsBag)!;

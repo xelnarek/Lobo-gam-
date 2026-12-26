@@ -16,7 +16,7 @@ namespace Lobo.UnityRuntime
         private Vector3 _parkGoblinHome;
         private GameObject _parkKrasnal;
         private int _parkFoxWaypoint = 1;
-        private float _parkFoxWait;
+        private float _parkFoxWait,_parkFoxAlertUntil,_parkFoxNextAlertAt;
         private static readonly Vector3[] ParkFoxRoute =
         {
             new Vector3(11.7f,0,-80.8f),
@@ -218,6 +218,7 @@ namespace Lobo.UnityRuntime
             BuildParkPlayground();
             BuildParkPond();
             BuildParkFox();
+            BuildParkDrainSecret();
             BuildParkKrasnal();
             BuildParkFountain();
             var parkKiosk=LoadAdventureCharacter("Kiosk");
@@ -356,50 +357,132 @@ namespace Lobo.UnityRuntime
             EstateSign("STAW REKREACYJNY  /  KACZKI NIE MAJĄ REGULAMINU",new Vector3(12.5f,1.3f,-104.5f),.065f,0);
         }
 
+        // Profile lofts with rounded, connected rings and material regions replace
+        // the previous disconnected spheres/capsules. All meshes are adventure-owned.
+        private Transform FoxLoft(Transform parent,string name,Vector3 position,Vector3[] centres,Vector2[] radii,Color[] colours,System.Func<int,int,int> region,int sides=16)
+        {
+            var vertices=new System.Collections.Generic.List<Vector3>();
+            var groups=new System.Collections.Generic.List<int>[colours.Length];
+            for(int i=0;i<groups.Length;i++)groups[i]=new System.Collections.Generic.List<int>();
+            for(int i=0;i<centres.Length;i++){
+                Vector3 tangent=(centres[Mathf.Min(i+1,centres.Length-1)]-centres[Mathf.Max(0,i-1)]).normalized;
+                Vector3 side=Vector3.Cross(Vector3.up,tangent);if(side.sqrMagnitude<.02f)side=Vector3.right;else side.Normalize();
+                Vector3 normal=Vector3.Cross(tangent,side).normalized;
+                for(int s=0;s<sides;s++){
+                    float angle=2f*Mathf.PI*s/sides;
+                    vertices.Add(centres[i]+side*(radii[i].x*Mathf.Cos(angle))+normal*(radii[i].y*Mathf.Sin(angle)));
+                }
+            }
+            for(int i=0;i<centres.Length-1;i++)for(int s=0;s<sides;s++){
+                int next=(s+1)%sides,a=i*sides+s,b=i*sides+next,c=(i+1)*sides+s,d=(i+1)*sides+next;
+                var t=groups[Mathf.Clamp(region(i,s),0,colours.Length-1)];t.Add(a);t.Add(b);t.Add(c);t.Add(b);t.Add(d);t.Add(c);
+            }
+            for(int end=0;end<2;end++){
+                int ring=end==0?0:centres.Length-1,centre=vertices.Count;vertices.Add(centres[ring]);
+                for(int s=0;s<sides;s++){
+                    var t=groups[Mathf.Clamp(region(end==0?0:centres.Length-2,s),0,colours.Length-1)];
+                    int a=ring*sides+s,b=ring*sides+(s+1)%sides;t.Add(centre);t.Add(end==0?b:a);t.Add(end==0?a:b);
+                }
+            }
+            var mesh=new Mesh{name=name};mesh.SetVertices(vertices);mesh.subMeshCount=groups.Length;
+            for(int i=0;i<groups.Length;i++)mesh.SetTriangles(groups[i],i);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=position;
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var mats=new Material[colours.Length];for(int i=0;i<mats.Length;i++)mats[i]=EstateMaterial(colours[i]);
+            go.AddComponent<MeshRenderer>().sharedMaterials=mats;return go.transform;
+        }
+
+        private Transform _foxVisual;
+        private readonly Transform[] _foxLegs=new Transform[4];
+        private float _foxStridePhase;
         private void BuildParkFox()
         {
-            var root=new GameObject("Lis osiedlowy / patrol");
-            root.transform.SetParent(_adventureRoot.transform,false);
-            root.transform.localPosition=ParkFoxRoute[0];
-            Color orange=new Color(.72f,.27f,.065f);
-            Color cream=new Color(.87f,.80f,.65f);
-            Color dark=new Color(.12f,.10f,.085f);
-            ParkPart(root.transform,"Lis / tułów",new Vector3(0,.39f,.02f),
-                new Vector3(.43f,.38f,.80f),orange,PrimitiveType.Capsule).transform.localRotation=Quaternion.Euler(90,0,0);
-            ParkPart(root.transform,"Lis / klatka",new Vector3(0,.33f,-.28f),
-                new Vector3(.35f,.34f,.34f),cream,PrimitiveType.Sphere);
-            ParkPart(root.transform,"Lis / głowa",new Vector3(0,.73f,-.42f),
-                new Vector3(.42f,.40f,.43f),orange,PrimitiveType.Sphere);
-            ParkPart(root.transform,"Lis / pysk",new Vector3(0,.60f,-.70f),
-                new Vector3(.23f,.17f,.35f),cream,PrimitiveType.Sphere);
-            ParkPart(root.transform,"Lis / nos",new Vector3(0,.64f,-.88f),
-                new Vector3(.085f,.075f,.09f),dark,PrimitiveType.Sphere);
-            foreach(float x in new[]{-.13f,.13f})
-            {
-                var ear=ParkTriangle(root.transform,"Lis / ucho",orange);
-                ear.transform.localPosition=new Vector3(x,.99f,-.34f);
-                ear.transform.localScale=new Vector3(.56f,.74f,.60f);
-                ParkPart(root.transform,"Lis / oko",new Vector3(x*.78f,.77f,-.62f),
-                    new Vector3(.052f,.065f,.035f),dark,PrimitiveType.Sphere);
+            var root=new GameObject("Lis osiedlowy / patrol");root.transform.SetParent(_adventureRoot.transform,false);root.transform.localPosition=ParkFoxRoute[0];
+            _foxVisual=new GameObject("Lis / sylwetka").transform;_foxVisual.SetParent(root.transform,false);
+            Color russet=new Color(.64f,.225f,.072f),sable=new Color(.30f,.105f,.041f),cream=new Color(.84f,.77f,.64f),dark=new Color(.048f,.036f,.029f),inner=new Color(.32f,.16f,.12f);
+            Color[] coat={russet,cream,sable,dark};
+            // Single continuous profile: rump, waist, ribcage, neck, cheeks and long tapering muzzle.
+            FoxLoft(_foxVisual,"Lis / anatomia",Vector3.zero,
+                new[]{new Vector3(0,.41f,.42f),new Vector3(0,.45f,.34f),new Vector3(0,.46f,.15f),new Vector3(0,.47f,-.04f),new Vector3(0,.51f,-.23f),new Vector3(0,.57f,-.33f),new Vector3(0,.65f,-.43f),new Vector3(0,.66f,-.54f),new Vector3(0,.60f,-.69f),new Vector3(0,.56f,-.80f),new Vector3(0,.555f,-.84f)},
+                new[]{new Vector2(.025f,.03f),new Vector2(.15f,.145f),new Vector2(.145f,.14f),new Vector2(.175f,.175f),new Vector2(.145f,.17f),new Vector2(.115f,.135f),new Vector2(.153f,.153f),new Vector2(.142f,.123f),new Vector2(.078f,.070f),new Vector2(.044f,.047f),new Vector2(.016f,.020f)},coat,
+                (ring,sector)=>ring>=9?3:sector>=9&&sector<=14?1:sector>=3&&sector<=5&&ring<5?2:0);
+            for(int side=-1;side<=1;side+=2){
+                FoxLoft(_foxVisual,"Lis / sterczące ucho",new Vector3(side*.105f,.73f,-.43f),
+                    new[]{Vector3.zero,new Vector3(side*.035f,.09f,.012f),new Vector3(side*.065f,.21f,.026f),new Vector3(side*.074f,.238f,.028f)},
+                    new[]{new Vector2(.087f,.060f),new Vector2(.067f,.044f),new Vector2(.025f,.018f),new Vector2(.004f,.007f)},new[]{russet,inner,sable},(ring,s)=>ring==2?2:s>=7&&s<=10?1:0,12);
+                var eye=ParkPart(_foxVisual,"Lis / oko bursztynowe",new Vector3(side*.121f,.699f,-.59f),new Vector3(.041f,.029f,.037f),new Color(.83f,.48f,.12f),PrimitiveType.Sphere);
+                ParkPart(eye.transform,"Lis / źrenica",new Vector3(side*.28f,0,-.16f),new Vector3(.40f,.69f,.70f),dark,PrimitiveType.Sphere);
+                for(int back=0;back<2;back++){
+                    int leg=(side+1)+back;float z=back==0?-.225f:.27f;
+                    _foxLegs[leg]=FoxLoft(_foxVisual,"Lis / ruchoma łapa",new Vector3(side*.12f,.44f,z),
+                        new[]{Vector3.zero,new Vector3(0,-.12f,back==0?-.025f:.055f),new Vector3(0,-.23f,back==0?.01f:.045f),new Vector3(0,-.35f,.004f),new Vector3(0,-.405f,-.025f),new Vector3(0,-.406f,-.085f)},
+                        new[]{new Vector2(.079f,.10f),new Vector2(.057f,.072f),new Vector2(.035f,.042f),new Vector2(.027f,.032f),new Vector2(.040f,.041f),new Vector2(.023f,.019f)},new[]{russet,dark},(ring,s)=>ring>=2?1:0,10);
+                }
             }
-            _parkFoxTail=ParkPart(root.transform,"Lis / puszysty ogon",new Vector3(0,.42f,.47f),
-                new Vector3(.29f,.30f,.83f),orange,PrimitiveType.Capsule).transform;
-            _parkFoxTail.localRotation=Quaternion.Euler(90,0,0);
-            ParkPart(root.transform,"Lis / biały koniec ogona",new Vector3(0,.42f,.86f),
-                new Vector3(.24f,.24f,.27f),cream,PrimitiveType.Sphere);
-            foreach(float x in new[]{-.15f,.15f})
-                foreach(float z in new[]{-.24f,.30f})
-                    ParkPart(root.transform,"Lis / łapa",new Vector3(x,.14f,z),
-                        new Vector3(.12f,.27f,.13f),dark,PrimitiveType.Capsule);
-            var capsule=root.AddComponent<CapsuleCollider>();
-            capsule.center=new Vector3(0,.36f,0);capsule.height=.84f;capsule.radius=.29f;
-            var tag=root.AddComponent<LoboAdventureInteractable>();
-            tag.Id="estate-park-fox";
-            tag.Prompt="Spróbuj złapać lisa. Nie wygląda na zainteresowanego współpracą.";
-            _parkFox=root;
-            _parkFoxWaypoint=1;
-            _parkFoxWait=Time.unscaledTime+1.0f;
+            _parkFoxTail=FoxLoft(_foxVisual,"Lis / puszysty ogon z jasną końcówką",new Vector3(0,.43f,.34f),
+                new[]{Vector3.zero,new Vector3(0,.025f,.11f),new Vector3(0,.055f,.26f),new Vector3(0,.045f,.45f),new Vector3(0,.005f,.62f),new Vector3(0,-.04f,.76f),new Vector3(0,-.09f,.86f)},
+                new[]{new Vector2(.059f,.068f),new Vector2(.11f,.115f),new Vector2(.155f,.145f),new Vector2(.16f,.136f),new Vector2(.122f,.105f),new Vector2(.065f,.071f),new Vector2(.008f,.009f)},coat,(ring,s)=>ring>=4?1:sectorBack(s)?2:0);
+            var capsule=root.AddComponent<CapsuleCollider>();capsule.center=new Vector3(0,.36f,0);capsule.height=.84f;capsule.radius=.29f;
+            var tag=root.AddComponent<LoboAdventureInteractable>();tag.Id="estate-park-fox";tag.Prompt="Spróbuj złapać lisa. Nie wygląda na zainteresowanego współpracą.";
+            _parkFox=root;_parkFoxWaypoint=1;_parkFoxWait=Time.unscaledTime+1f;_foxStridePhase=0;_parkFoxAlertUntil=0;_parkFoxNextAlertAt=0;
             if(_adventureProgress.parkFoxCaught)_parkFox.SetActive(false);
+        }
+        private static bool sectorBack(int s)=>s>=3&&s<=5;
+
+        private GameObject _parkDrain;
+        private Transform _parkBalloon;
+        private Material _parkDrainGlow;
+        private Transform _parkDrainEyes;
+        private GameObject _parkDrainString;
+        private static readonly Vector3 ParkDrainPos=new Vector3(3.05f,.08f,-100.8f);
+        private void BuildParkDrainSecret()
+        {
+            _parkDrain=new GameObject("Park / tajemnicza studzienka");_parkDrain.transform.SetParent(_adventureRoot.transform,false);_parkDrain.transform.localPosition=ParkDrainPos;
+            Transform root=_parkDrain.transform;
+            Color iron=new Color(.14f,.155f,.165f),rim=new Color(.23f,.22f,.19f),black=new Color(.012f,.009f,.016f),red=new Color(.72f,.022f,.045f);
+            // Dry, walkable paving remains intact; the dark inset and grate are a visual recess only.
+            ParkPart(root,"Studzienka / żeliwny kołnierz",new Vector3(0,.01f,0),new Vector3(.82f,.014f,.82f),rim,PrimitiveType.Cylinder);
+            ParkPart(root,"Studzienka / czarne wnętrze",new Vector3(0,.028f,0),new Vector3(.70f,.009f,.70f),black,PrimitiveType.Cylinder);
+            for(int i=-3;i<=3;i++){
+                float x=i*.094f,half=Mathf.Sqrt(Mathf.Max(.01f,.34f*.34f-x*x));
+                ParkPart(root,"Studzienka / żeliwna krata",new Vector3(x,.070f,0),new Vector3(.031f,.045f,half*2f),iron);
+            }
+            for(int side=-1;side<=1;side+=2)ParkPart(root,"Studzienka / poprzeczka",new Vector3(0,.071f,side*.26f),new Vector3(.44f,.04f,.035f),iron);
+            _parkDrainEyes=new GameObject("Studzienka / para oczu").transform;_parkDrainEyes.SetParent(root,false);
+            _parkDrainGlow=EstateMaterial(new Color(.89f,.0123f,.032f));_parkDrainGlow.EnableKeyword("_EMISSION");_parkDrainGlow.SetColor("_EmissionColor",red*2.7f);
+            foreach(float x in new[]{-.145f,.145f}){
+                var eye=ParkPart(_parkDrainEyes,"Studzienka / czerwony refleks",new Vector3(x,.066f,-.036f),new Vector3(.073f,.018f,.052f),red,PrimitiveType.Sphere);
+                eye.GetComponent<Renderer>().sharedMaterial=_parkDrainGlow;
+            }
+            _parkBalloon=new GameObject("Sekret / lewitujący czerwony balonik").transform;_parkBalloon.SetParent(root,false);_parkBalloon.localPosition=new Vector3(.04f,1.53f,0);
+            FoxLoft(_parkBalloon,"Balonik / gładka powłoka",Vector3.zero,
+                new[]{new Vector3(0,-.34f,0),new Vector3(0,-.25f,0),new Vector3(0,-.11f,0),new Vector3(0,.065f,0),new Vector3(0,.22f,0),new Vector3(0,.32f,0)},
+                new[]{new Vector2(.022f,.022f),new Vector2(.115f,.115f),new Vector2(.192f,.192f),new Vector2(.205f,.205f),new Vector2(.145f,.145f),new Vector2(.017f,.017f)},new[]{red},(ring,s)=>0,24);
+            var balloonMaterial=EstateMaterial(red);balloonMaterial.SetFloat("_Glossiness",.69f);
+            ParkPart(_parkBalloon,"Balonik / supeł",new Vector3(0,-.347f,0),new Vector3(.047f,.042f,.047f),red,PrimitiveType.Sphere);
+            _parkDrainString=ParkPart(root,"Balonik / sznurek",new Vector3(.04f,.56f,0),new Vector3(.011f,.52f,.011f),new Color(.65f,.59f,.51f),PrimitiveType.Cylinder);
+            var target=root.gameObject.AddComponent<LoboAdventureInteractable>();target.Id="estate-park-drain-secret";target.Prompt="Zbadaj czerwony balonik przy studzience.";
+            var hit=root.gameObject.AddComponent<BoxCollider>();hit.center=new Vector3(0,.025f,0);hit.size=new Vector3(.73f,.08f,.73f);
+        }
+        private void UpdateParkDrain(float now)
+        {
+            if(_parkDrain==null||_adventurePlayer==null||_parkBalloon==null)return;
+            if((_parkDrain.transform.position-_adventurePlayer.transform.position).sqrMagnitude>400f)return;
+            _parkBalloon.localPosition=new Vector3(.04f+.065f*Mathf.Sin(now*1.1f),1.53f+.12f*Mathf.Sin(now*.83f),.055f*Mathf.Sin(now*.71f));
+            _parkBalloon.localRotation=Quaternion.Euler(0,0,Mathf.Sin(now*.9f)*5f);
+            if(_parkDrainString!=null){
+                Vector3 bottom=new Vector3(0,.10f,0),tip=_parkBalloon.localPosition-new Vector3(0,.36f,0),delta=tip-bottom;
+                _parkDrainString.transform.localPosition=(bottom+tip)*.5f;
+                _parkDrainString.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);
+                _parkDrainString.transform.localScale=new Vector3(.008f,delta.magnitude*.5f,.008f);
+            }
+            if(_parkDrainGlow!=null&&_parkDrainEyes!=null){
+                // Irregular slow eyelid blink, not a rapid screen flash.
+                float blink=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Mathf.Cos(now*1.8f)+.72f)*2.8f));
+                _parkDrainEyes.localScale=new Vector3(1f,Mathf.Lerp(.16f,1f,blink),1f);
+                _parkDrainGlow.SetColor("_EmissionColor",new Color(.8f,.008f,.025f)*Mathf.Lerp(.25f,2.7f,blink));
+            }
         }
 
         private void BuildParkKrasnal()
@@ -524,6 +607,19 @@ namespace Lobo.UnityRuntime
                     }
                     return true;
 
+                case "estate-park-drain-secret":
+                    if(_adventureProgress.parkDrainFound){SetAdventureStatus("Czerwony balonik znów kołysze się nad kratką. W aktach zapisano już tę anomalię.");return true;}
+                    OpenEstateDialogue("Głos spod studzienki","Pssst... ma pani może chwilę? Miałem wyjść na powierzchnię w 2003 roku. Czekam na zgodę na wynurzenie. Kluska słyszy coś pod kratą.",
+                        new[]{"Kluska, sprawdź z bezpiecznego miejsca.","Nie tym razem. Odejdźmy."},choice=>{
+                            if(choice!=0){SetAdventureStatus("Asia odchodzi. Balonik szepcze: do zobaczenia na następnym posiedzeniu.");return true;}
+                            if(_adventureKluska==null||Vector3.Distance(_adventureKluska.transform.position,_parkDrain.transform.position)>4f){SetAdventureStatus("Najpierw podejdź z Kluską do kratki. Nie zostawiaj jej w tyle.");return false;}
+                            if(LoboAdventureRules.DiscoverParkDrain(_adventureProgress)){
+                                EnsureKluskaBark();if(_sfxEnabled&&_kluskaBarkClip!=null&&_kluskaBarkSource!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.6f*_settings.sfxVolume);
+                                _kluskaBarkNextAt=Time.unscaledTime+32;_kluskaMotion?.OneShot("wag-tail",1f);_audio?.PlayStamp();
+                                SetAdventureStatus("Kluska ostrzega przed kratą. Odkryto sekret: czerwone oczy i balonik. Asia zapisuje numer 02:17, który dobiega z kanału.");SaveAdventureProgress();
+                            }return true;
+                        });return true;
+
                 case "estate-park-krasnal":
                     if(LoboAdventureRules.FindParkKrasnal(_adventureProgress))
                     {
@@ -559,6 +655,7 @@ namespace Lobo.UnityRuntime
         private void UpdateParkLife()
         {
             float now=Time.unscaledTime;
+            UpdateParkDrain(now);
             if(_parkGoblin!=null&&_parkGoblin.activeInHierarchy)
             {
                 Vector3 bob=_parkGoblinHome+Vector3.up*(.018f*Mathf.Sin(now*2.7f));
@@ -572,6 +669,19 @@ namespace Lobo.UnityRuntime
             Vector3 current=_parkFox.transform.localPosition;
             Vector3 player=_adventurePlayer.transform.localPosition;
             float playerDistance=Vector3.Distance(current,player);
+            // A startled fox briefly plants its paws and checks the approaching person.
+            // The one-shot reaction also gives touch players a fair visible interaction window.
+            if(playerDistance<3.6f&&_adventureFocus!=null&&_adventureFocus.Id=="estate-park-fox"&&now>=_parkFoxNextAlertAt){
+                _parkFoxAlertUntil=now+1.35f;_parkFoxNextAlertAt=now+5.5f;
+            }
+            if(now<_parkFoxAlertUntil){
+                Vector3 toward=player-current;toward.y=0f;
+                if(toward.sqrMagnitude>.01f)_parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,Quaternion.LookRotation(-toward.normalized,Vector3.up),Mathf.Clamp01(8f*dt));
+                if(_foxVisual!=null)_foxVisual.localPosition=Vector3.Lerp(_foxVisual.localPosition,Vector3.zero,Mathf.Clamp01(12f*dt));
+                for(int i=0;i<_foxLegs.Length;i++)if(_foxLegs[i]!=null)_foxLegs[i].localRotation=Quaternion.Slerp(_foxLegs[i].localRotation,Quaternion.identity,Mathf.Clamp01(12f*dt));
+                if(_parkFoxTail!=null)_parkFoxTail.localRotation=Quaternion.Euler(0,Mathf.Sin(now*2.7f)*7f,0);
+                return;
+            }
             if(playerDistance<5.2f && Time.unscaledTime>=_parkFoxWait)
             {
                 _parkFoxWaypoint=(_parkFoxWaypoint+1)%ParkFoxRoute.Length;
@@ -596,8 +706,15 @@ namespace Lobo.UnityRuntime
                 _parkFox.transform.rotation=Quaternion.Slerp(_parkFox.transform.rotation,
                     Quaternion.LookRotation(-direction,Vector3.up),Mathf.Clamp01(7f*dt));
             }
-            if(_parkFoxTail!=null)
-                _parkFoxTail.localRotation=Quaternion.Euler(90f,0f,Mathf.Sin(Time.unscaledTime*5.2f)*13f);
+            // A diagonal four-beat trot/quick walk; phase follows actual travelled distance.
+            float travelled=Vector3.Distance(current,_parkFox.transform.localPosition);
+            _foxStridePhase+=travelled*(speed>2f?15f:11f);
+            if(_foxVisual!=null)_foxVisual.localPosition=Vector3.up*(Mathf.Abs(Mathf.Sin(_foxStridePhase))*.026f);
+            for(int i=0;i<_foxLegs.Length;i++)if(_foxLegs[i]!=null){
+                float offset=(i==1||i==2)?Mathf.PI:0f;
+                _foxLegs[i].localRotation=Quaternion.Euler(Mathf.Sin(_foxStridePhase+offset)*(speed>2f?31f:18f),0,0);
+            }
+            if(_parkFoxTail!=null)_parkFoxTail.localRotation=Quaternion.Euler(Mathf.Sin(_foxStridePhase*.5f)*5f,Mathf.Sin(_foxStridePhase*.74f)*12f,0);
         }
     }
 }

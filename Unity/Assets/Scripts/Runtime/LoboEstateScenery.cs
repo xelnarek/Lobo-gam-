@@ -288,19 +288,48 @@ namespace Lobo.UnityRuntime
         {
             if(actor==null||actor.root==null)return;
             var root=actor.root.transform;
-            var coat=new Color(.025f,.032f,.041f);
-            var seam=new Color(.10f,.12f,.14f);
-            var hair=new Color(.025f,.022f,.027f);
-            TomaszPart(root,"Tomasz / czarny płaszcz",PrimitiveType.Capsule,new Vector3(0,.82f,0),new Vector3(.48f,.78f,.31f),coat);
-            TomaszPart(root,"Tomasz / lewa poła płaszcza",PrimitiveType.Cube,new Vector3(-.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),seam);
-            TomaszPart(root,"Tomasz / prawa poła płaszcza",PrimitiveType.Cube,new Vector3(.14f,.49f,-.015f),new Vector3(.21f,.70f,.055f),coat);
-            TomaszPart(root,"Tomasz / kołnierz",PrimitiveType.Cube,new Vector3(0,1.47f,-.035f),new Vector3(.48f,.18f,.12f),seam);
-            for(int i=0;i<4;i++)TomaszPart(root,"Tomasz / guzik",PrimitiveType.Sphere,new Vector3(.035f,1.18f-i*.17f,-.18f),new Vector3(.035f,.035f,.018f),new Color(.42f,.34f,.20f));
-            TomaszPart(root,"Tomasz / włosy",PrimitiveType.Sphere,new Vector3(0,1.66f,.02f),new Vector3(.39f,.27f,.34f),hair);
-            TomaszPart(root,"Tomasz / długie włosy tył",PrimitiveType.Capsule,new Vector3(0,1.39f,.16f),new Vector3(.30f,.44f,.14f),hair);
-            TomaszPart(root,"Tomasz / włosy lewa strona",PrimitiveType.Capsule,new Vector3(-.25f,1.39f,.015f),new Vector3(.10f,.37f,.12f),hair);
-            TomaszPart(root,"Tomasz / włosy prawa strona",PrimitiveType.Capsule,new Vector3(.25f,1.39f,.015f),new Vector3(.10f,.37f,.12f),hair);
-            if(actor.caption!=null)actor.caption.text="Tomasz C. / czarny płaszcz";
+            // Black skinned shirt/trousers are tinted on existing renderer slots.
+            // A sculpted open coat falls from the waist with real pleats and hem;
+            // it follows the hips, not a rigid capsule covering the whole person.
+            Color cloth=new Color(.033f,.037f,.047f),seam=new Color(.09f,.10f,.12f),hair=new Color(.052f,.034f,.028f);
+            var verts=new List<Vector3>();var tris=new List<int>();
+            float[] heights={1.04f,.93f,.74f,.53f,.38f};float[] widths={.218f,.224f,.246f,.264f,.265f};float[] depths={.143f,.16f,.18f,.19f,.20f};const int segments=26;
+            for(int ring=0;ring<heights.Length;ring++)for(int k=0;k<=segments;k++){
+                float angle=Mathf.Lerp(19f,341f,k/(float)segments)*Mathf.Deg2Rad;
+                float pleat=1f+.055f*Mathf.Sin(angle*7f)*ring/(heights.Length-1f);
+                verts.Add(new Vector3(widths[ring]*Mathf.Sin(angle)*pleat,heights[ring],depths[ring]*Mathf.Cos(angle)*pleat));
+            }
+            for(int ring=0;ring<heights.Length-1;ring++)for(int k=0;k<segments;k++){
+                int a=ring*(segments+1)+k,b=a+1,c=a+segments+1,d=c+1;
+                tris.Add(a);tris.Add(c);tris.Add(b);tris.Add(b);tris.Add(c);tris.Add(d);
+            }
+            var mesh=new Mesh{name="Tomasz / otwarty płaszcz z fałdami"};mesh.SetVertices(verts);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            var coat=new GameObject("Tomasz / czarny płaszcz z rozcięciem");coat.transform.SetParent(root,false);
+            coat.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var coatRenderer=coat.AddComponent<MeshRenderer>();coatRenderer.sharedMaterial=EstateMaterial(cloth);
+            var inner=new GameObject("Tomasz / podszewka");inner.transform.SetParent(coat.transform,false);
+            var reverse=new Mesh{name="Tomasz / podszewka"};var innerVerts=new List<Vector3>();foreach(var v in verts)innerVerts.Add(new Vector3(v.x*.98f,v.y,v.z*.98f));
+            reverse.SetVertices(innerVerts);var reversed=new List<int>();for(int i=0;i<tris.Count;i+=3){reversed.Add(tris[i]);reversed.Add(tris[i+2]);reversed.Add(tris[i+1]);}reverse.SetTriangles(reversed,0);reverse.RecalculateNormals();reverse.RecalculateBounds();_estateMeshes.Add(reverse);inner.AddComponent<MeshFilter>().sharedMesh=reverse;inner.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam);
+            Transform hips=null,head=null,chest=null;foreach(var t in root.GetComponentsInChildren<Transform>(true)){if(t.name=="Hips")hips=t;else if(t.name=="Head")head=t;else if(t.name=="Spine02")chest=t;}
+            if(hips!=null)coat.transform.SetParent(hips,true);
+            if(chest!=null){
+                var lapels=new GameObject("Tomasz / klapy płaszcza");lapels.transform.SetParent(root,false);
+                var lapelMesh=new Mesh{name="Tomasz / klapy"};lapelMesh.vertices=new[]{
+                    new Vector3(-.14f,1.43f,.145f),new Vector3(-.045f,1.40f,.165f),new Vector3(-.06f,1.12f,.18f),new Vector3(-.12f,1.25f,.176f),
+                    new Vector3(.14f,1.43f,.145f),new Vector3(.045f,1.40f,.165f),new Vector3(.06f,1.12f,.18f),new Vector3(.12f,1.25f,.176f)};
+                lapelMesh.triangles=new[]{0,3,1,1,3,2,4,5,7,5,6,7};lapelMesh.RecalculateNormals();lapelMesh.RecalculateBounds();_estateMeshes.Add(lapelMesh);
+                lapels.AddComponent<MeshFilter>().sharedMesh=lapelMesh;lapels.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(seam);lapels.transform.SetParent(chest,true);
+            }
+            // Four tapered, slightly wavy locks flow from the existing rigged dark hair.
+            // Keep the face clear and parent all sections to the head bone.
+            if(head!=null)for(int side=-1;side<=1;side+=2){
+                var lock1=FoxLoft(root,"Tomasz / długie pasmo włosów",new Vector3(side*.096f,1.58f,-.076f),
+                    new[]{Vector3.zero,new Vector3(side*.019f,-.07f,-.015f),new Vector3(side*.018f,-.16f,-.022f),new Vector3(side*.033f,-.25f,-.016f)},
+                    new[]{new Vector2(.067f,.051f),new Vector2(.068f,.047f),new Vector2(.047f,.039f),new Vector2(.006f,.009f)},new[]{hair,seam},(ring,k)=>k==3?1:0,12);lock1.SetParent(head,true);
+                var lock2=FoxLoft(root,"Tomasz / włosy na karku",new Vector3(side*.045f,1.61f,-.12f),
+                    new[]{Vector3.zero,new Vector3(side*.012f,-.08f,-.024f),new Vector3(side*.02f,-.19f,-.026f),new Vector3(side*.025f,-.27f,-.017f)},
+                    new[]{new Vector2(.065f,.052f),new Vector2(.059f,.05f),new Vector2(.043f,.041f),new Vector2(.007f,.009f)},new[]{hair},(ring,k)=>0,12);lock2.SetParent(head,true);
+            }
         }
 
         private void BuildTomasz()
@@ -402,7 +431,8 @@ namespace Lobo.UnityRuntime
             if(id=="estate-neighbor"){
                 _estateActors[id].motion?.OneShot("wave",.8f);
                 OpenEstateDialogue("Sąsiad z góry","Ciszej, pani Asiu, właśnie usypiam wiertarkę. Jak się obudzi, to do szóstej będziemy wiercić.",
-                    new[]{"Co zapisałeś przy garażu?","Czy wiesz, że jest noc?"},choice=>{
+                    new[]{"Co zapisałeś przy garażu?","Czy wiesz, że jest noc?","Co oznacza twój kod ENIGMA?"},choice=>{
+                    if(choice==2){SetAdventureStatus("Sąsiad: parter to plus, piąte piętro to minus. W windzie mówię tylko co trzeci wyraz, bo ściany mają Bluetooth. Zrozumie mnie pani za siedem remontów.");return false;}
                     if(choice==1){SetAdventureStatus("Sąsiad: noc to pojęcie umowne. Mój remont jest poza czasem.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodNeighbor);
                     SetAdventureStatus("Sąsiad: zegar na skrzynce zatrzymał się na siedemnastej minucie. Druga część: 17.");return true;});
