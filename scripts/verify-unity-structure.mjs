@@ -321,6 +321,7 @@ assert.ok(filmScenes.includes("private void BeginCinematicPresentation")&&filmSc
 assert.ok(filmScenes.includes("BlendInterludeCamera()")&&filmRuntime.includes("BlendInterludeCamera();")&&filmScenes.includes("_filmCameraBlendStart"),"All cutscene beats must blend camera position, rotation and lens instead of snapping");
 assert.ok(filmScenes.includes("_filmLetterboxTop")&&filmScenes.includes("_filmLetterboxBottom")&&filmScenes.includes("CinematicGrade(kind)"),"Cutscenes must use letterbox framing and distinct restrained colour grades");
 assert.ok(filmMotion.includes("FilmLookAt(Transform target")&&filmMotion.includes("FilmLookRelease()")&&filmScenes.includes(".FilmLookAt(")&&filmHome.includes(".FilmLookAt("),"Film actors must direct their gaze toward scene partners and props");
+assert.ok(filmMotion.includes("if(_head!=null&&(_reachTarget==null||_filmLookWeight>.002f))")&&filmMotion.includes("if(_reachTarget!=null)ReachForProp();"),"Actor gaze must remain active during prop-grip IK");
 
 assert.ok(filmCinema.includes("StartInterlude(Interlude.Cinema")&&filmScenes.includes("FrameCinemaFilm"),"Projector must enter cinema camera mode");
 assert.ok(filmRuntime.includes("CompleteCharacterFilm")&&filmRuntime.includes("FinishCinemaFilm")&&filmScenes.includes('TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel")'),"Skip and end must return to the correct progression");
