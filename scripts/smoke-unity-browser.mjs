@@ -61,6 +61,8 @@ try {
   await clickVisible('loboAdventure');await scene('adventure-menu');
   await clickVisible('loboAdventureStart');await scene('adventure-intro');
   await page.waitForFunction(()=>document.documentElement.dataset.loboIntroPrepared==='1'&&Number(document.documentElement.dataset.loboIntroSeconds)>0.1,{},{timeout:20000});
+  assert.ok(requested.some(u=>u.includes('/adventure-intro-9736b60e03ee.mp4')),'New game must request the original portrait prologue');
+  assert.ok(!requested.some(u=>u.includes('/adventure-trailer-95f958e26739.mp4')),'Menu trailer must not play automatically for a new game');
   await page.screenshot({path:'/tmp/lobo-adventure-intro.png',timeout:60000});
   await clickVisible();await scene('adventure-active');
   console.log('Intro video actually prepared and advanced in Unity WebGL; skip opens adventure.');

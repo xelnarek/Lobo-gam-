@@ -50,6 +50,8 @@ test('Adventure: previews remain manually readable when Polish audio is disabled
   assert.match(entry,/ShowAdventureIntro\(true\)/);
   assert.match(intro,/v\.SetDirectAudioMute\(0,mute\)/);
   assert.match(intro,/IntroCaptions\[beat\]/);
+  assert.match(intro,/_adventureIntroPreview&&\(_settings\.subtitlesOnly/);
+  assert.match(intro,/string movie=preview\?AdventureTrailerFile:AdventureIntroFile/);
   assert.match(intro,/if\(preview\)ShowAdventureMenu\(\);else EnterAdventure\(false\)/);
   assert.doesNotMatch(entry,/NightVoice\(NarrationAllowed\(\)\?LoboAdventureRules\.FieldMenuLine/);
   assert.match(journal,/scroll\.contentContainer\.Insert\(0,moralText\)/);

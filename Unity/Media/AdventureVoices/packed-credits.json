@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-587bf3924447.json",
+  "pack": "adventure-voice-pack-255ab51c3c09.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -358,6 +358,13 @@
       "line": "Na wodę, Halino. Fryzjer pryskał włosy, a pani już nadawała komunikat z oblężenia.",
       "sha256": "b38daae130a33ef6d4ffa1162b7be5c5830b3af37bef641abb4f8781db29bc6d",
       "duration": 5.616
+    },
+    {
+      "speaker": "Leon / zachowane nagranie",
+      "voice": "original",
+      "line": "Gramy kolejny numer?",
+      "sha256": "b75bc8d574a29f5049c2a1823c85657c9ef35a92d556ff1cbdfb1525046cc2f8",
+      "duration": 1.2
     }
   ]
 }

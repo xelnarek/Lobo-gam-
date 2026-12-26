@@ -301,3 +301,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Ustawienia: osobna jasna stylistyka, znaczenie każdego przełącznika i regulatora, profil jakości z opisem kosztu i adaptacyjnej rozdzielczości, głośność i tempo dialogów, kamera i sterowanie. Ograniczony ruch kamery domyślnie włączony dla Adventure (klucz lobo.adventure.motion_reduced), zapisuje wybór i nie narusza ustawień Tajnych Akt.
 
 - W mobilnym rzeczywistym przeglądzie okładki stół zasłaniał sylwetki. Przesunięto ławkę i mieszkańców poza pierwszy plan, ustawiono Kluskę obok Joanny oraz obniżono cel kamery w pionowym kadrze.
+
+### 26.12 – rozdzielenie wcześniej przesłanego prologu i nowego zwiastuna
+- Korekta użytkownika: przycisk ZWIASTUN odtwarza nowy film 34,4 s, zaś START/NOWA PRZYGODA odtwarza oryginalny pionowy prolog 10,208 s (`adventure-intro-9736b60e03ee.mp4`) w identycznych bajtach, z zachowanym dźwiękiem i proporcjami. Wznowienie nie odtwarza żadnego filmu. Ręczne podpisy nowego filmu nie nakładają się na stary prolog.
+- Oba niezależne pliki są hashowane i weryfikowane podczas kompilacji i publikacji, bez zwiększania limitu wpisów w ZIP; jedno istniejące nagranie 1,2 s przeniesiono bez zmiany bajtów do pakietu, nadal 230 kwestii.

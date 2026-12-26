@@ -87,3 +87,12 @@ test('ambient life rotates the actual resolved lines and preserves speaker pairi
  assert.ok(added.some(c=>c.speaker==='estate-halina'&&c.voice==='delicate'&&c.line.includes('fryzjerem')));
  assert.ok(added.some(c=>c.speaker==='estate-watch'&&c.voice==='deep'&&c.line.includes('Na wodę')));
 });
+
+// Moving a single existing clip into the pack frees one archive entry for the original prologue without dropping audio.
+test('original dialogue is preserved byte for byte while adding a second video',()=>{
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ assert.ok(!Object.hasOwn(index,'Gramy kolejny numer?'));
+ assert.equal(createHash('sha256').update(Buffer.from(pack['Gramy kolejny numer?'],'base64')).digest('hex').slice(0,12),'b75bc8d574a2');
+ assert.ok(Object.keys(index).length+Object.keys(pack).length>=230);
+});
