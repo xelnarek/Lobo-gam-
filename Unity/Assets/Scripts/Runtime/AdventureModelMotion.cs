@@ -264,6 +264,7 @@ namespace Lobo.UnityRuntime
                 motion.AddResidentAccessories(model, resource);
                 if(!civilianVariant&&resource=="AdventureCC0/Piotr")motion.WearDetail(motion._chest,"PiotrChain");
             }
+            if(resource=="AdventureCC0/Rafal")motion.ApplyRafalInk(model);
             if(motion._grip!=null&&!civilianVariant)motion.AddShoppingBag();
             return motion;
         }
@@ -332,6 +333,31 @@ namespace Lobo.UnityRuntime
         // Preserve the imported glTF materials and two-sided rendering: the source
         // models have open scans, so replacing them with single-sided Standard
         // makes visible backfaces disappear. Reuse the existing external atlas.
+        // The GLB contains the actual tattoo atlas, but the WebGL imported
+        // material renders its arm slot white. Bind the byte-identical atlas
+        // explicitly on the Standard shader, leaving all other material slots intact.
+        private void ApplyRafalInk(GameObject model)
+        {
+            var texture=Resources.Load<Texture2D>("AdventureMaterials/Rafal-ink");
+            var shader=Shader.Find("Standard");
+            if(texture==null||shader==null)return;
+            texture.filterMode=FilterMode.Trilinear;texture.anisoLevel=4;
+            Material ink=null;
+            foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+                var slots=renderer.sharedMaterials;bool changed=false;
+                for(int i=0;i<slots.Length;i++){
+                    if(slots[i]==null||!slots[i].name.StartsWith("Rafal_Ink",StringComparison.OrdinalIgnoreCase))continue;
+                    if(ink==null){
+                        ink=new Material(shader){name="LOBO / Rafał / skóra i tatuaże",color=Color.white,mainTexture=texture};
+                        ink.SetFloat("_Metallic",0f);ink.SetFloat("_Glossiness",.13f);
+                        _ownedMaterials.Add(ink);
+                    }
+                    slots[i]=ink;changed=true;
+                }
+                if(changed)renderer.sharedMaterials=slots;
+            }
+        }
+
         private void ApplyHeroTexture(GameObject model,string resource)
         {
             var texture=Resources.Load<Texture2D>(resource);

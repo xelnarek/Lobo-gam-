@@ -590,3 +590,15 @@ test('resident polish keeps physical materials and bounded non-accumulating arm 
  assert.match(surfaces,/block.SetVector\("_MainTex_ST",/);
  assert.match(surfaces,/block.SetVector\("_BumpMap_ST",/);
 });
+
+test('Rafał explicit WebGL tattoo atlas is byte-identical to original GLB image',()=>{
+ const b=readFileSync(new URL('../Unity/Assets/Resources/AdventureCC0/Rafal.glb',import.meta.url));
+ const n=b.readUInt32LE(12),d=JSON.parse(b.subarray(20,20+n).toString());
+ const v=d.bufferViews[d.images[0].bufferView],off=28+n+(v.byteOffset||0);
+ const ink=readFileSync(new URL('../Unity/Assets/Resources/AdventureMaterials/Rafal-ink.png',import.meta.url));
+ assert.deepEqual(ink,b.subarray(off,off+v.byteLength));
+ const motion=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs',import.meta.url),'utf8');
+ assert.match(motion,/ApplyRafalInk\(model\)/);
+ assert.match(motion,/Resources.Load<Texture2D>\("AdventureMaterials\/Rafal-ink"\)/);
+ assert.match(motion,/StartsWith\("Rafal_Ink",StringComparison.OrdinalIgnoreCase\)/);
+});
