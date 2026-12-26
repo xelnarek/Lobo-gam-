@@ -101,6 +101,9 @@ namespace Lobo.UnityRuntime
         public int finaleMistakes;
         public bool finaleGateOpened;
         public int finaleEnding;
+        public int parcelChoice; // 0 untouched, 1 public return, 2 private claim
+        public bool foundWinder,clockRunning;
+        public int jarStage;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -891,6 +894,13 @@ namespace Lobo.UnityRuntime
             if((progress.finaleClues&FinaleRule)!=0)entries.Add("Instrukcja urzędu: formularz R-60 dotyczy odzyskania jednej godziny.");
             if((progress.finaleClues&FinaleScent)!=0)entries.Add("Kluska rozpoznała szalik Piotra. Właściciel czeka za bramką poczekalni.");
             if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
+            if(progress.jarStage==1)entries.Add("Cisza w słoiku. Oddaj ją do skrzynki pod numerem 7C w piwnicy, obok wejścia.");
+            if(progress.jarStage==2)entries.Add("Cisza doręczona. Mieszkańcy 7C po raz pierwszy usłyszeli własne myśli.");
+            if(progress.parcelChoice==1)entries.Add("Paczka Zenka oddana lokatorom. Do zwrotu potrzebny jest sprawny zegar w garażu. Kluczyka szukaj na wschodniej alejce parku.");
+            if(progress.parcelChoice==2)entries.Add("Bon wykorzystany na prywatną drzemkę. Wspólny zwrot minut przepadł.");
+            if(progress.clockRunning)entries.Add("Zegar działa. Prawdziwy czas przejścia Piotra to 19:10.");
+            else if(progress.foundWinder)entries.Add("Kluczyk z parku pasuje do zegara w garażu. Sprawdź nagranie u Wieśka.");
+            if(progress.finaleEnding==3)entries.Add("Finał: mieszkańcy odzyskali czas. Urząd stracił prawo do potrąceń.");
             if(progress.finaleEnding==1)entries.Add("Finał: Piotr wrócił do domu, raport i kopia akt trafiły do mieszkańców.");
             if(progress.finaleEnding==2)entries.Add("Finał: Piotr wrócił do domu, akta zachowano w prywatnym archiwum rodziny.");
             return entries.ToArray();
@@ -1029,9 +1039,26 @@ namespace Lobo.UnityRuntime
             if(choice!=0){progress.finaleMistakes++;return false;}
             progress.finaleGateOpened=true;return true;
         }
+        public static bool ReturnSilence(LoboAdventureProgress p,int step)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||step<1||step>2||p.jarStage!=step-1||(step==2&&!p.parishDoor))return false;
+            p.jarStage=step;return true;
+        }
+        public static bool ClaimParcel(LoboAdventureProgress p,int choice)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.parcelChoice!=0||(choice!=1&&choice!=2))return false;
+            p.parcelChoice=choice;return true;
+        }
+        public static bool WindClock(LoboAdventureProgress p,int minute)
+        {
+            if(p==null||!p.estateInitialized||!p.garageUnlocked||p.finaleStarted||p.clockRunning||!p.foundWinder||
+                (p.estateClues&EstateWatchman)==0||minute!=10)return false;
+            p.clockRunning=true;return true;
+        }
+        public static bool CanRefundTime(LoboAdventureProgress p)=>p!=null&&p.clockRunning&&p.parcelChoice==1;
         public static bool FinishFinale(LoboAdventureProgress progress,int ending)
         {
-            if(progress==null||!progress.finaleStarted||!progress.finaleGateOpened||CampaignFinished(progress)||(ending!=1&&ending!=2))return false;
+            if(progress==null||!progress.finaleStarted||!progress.finaleGateOpened||CampaignFinished(progress)||(ending!=1&&ending!=2&&!(ending==3&&CanRefundTime(progress))))return false;
             progress.finaleEnding=ending;return true;
         }
         public static string FinaleObjective(LoboAdventureProgress progress)

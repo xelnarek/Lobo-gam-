@@ -237,8 +237,12 @@ namespace Lobo.UnityRuntime
         private void OpenPiotrChoice()
         {
                 string story=_adventureProgress.letterStage==2?"Halina czytała ten list przez domofon. Tu było słychać każde słowo.":_adventureProgress.whistlerEaten?"Kluska ma taką minę, jakby wiedziała, po co to wszystko. Też chciałbym wiedzieć.":"Na paragonie napisali „godzina gratis”. Tylko nie dopisali, że dla nich.";
-                OpenEstateDialogue("Piotr",story+" Co robimy z raportem?",
-                    new[]{"Ujawnijmy raport mieszkańcom.","Wracamy do domu, akta zachowamy dla siebie."},choice=>{
+                bool refund=LoboAdventureRules.CanRefundTime(_adventureProgress);
+                if(refund)story="Zegar chodzi. Z podpisami z paczki Zenka możemy unieważnić potrącenia, ale musimy oddać oryginał.";
+                else if(_adventureProgress.parcelChoice==2)story="Przespałaś zebranie? Wybrali cię na prezesa. Twoje pierwsze pismo to skarga na ciebie.";
+                var options=refund?new[]{"Ujawnijmy raport mieszkańcom.","Zachowajmy akta.","Oddaj oryginał. Unieważnij potrącenia."}:
+                    new[]{"Ujawnijmy raport mieszkańcom.","Wracamy do domu, akta zachowamy dla siebie."};
+                OpenEstateDialogue("Piotr",story+" Co robimy z raportem?",options,choice=>{
                     if(!LoboAdventureRules.FinishFinale(_adventureProgress,choice+1))return false;
                     _adventureHud.schedule.Execute(ShowCampaignEnding).StartingIn(350);return true;
                 });
@@ -255,6 +259,13 @@ namespace Lobo.UnityRuntime
             _adventureModal.style.paddingTop=_adventureModal.style.paddingBottom=12;_adventureModal.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);
             _adventureHud.Add(_adventureModal);
             Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
+            if(_adventureProgress.finaleEnding==3){
+                Text(_adventureModal,"FINAŁ / GODZINA DLA BLOKU",15,true,Ice);
+                Text(_adventureModal,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła jeszcze raz odebrać ostatni telefon od męża.",14,false,Color.white);
+                Text(_adventureModal,"Urząd przestał istnieć o 19.10. O 19.11 przyszedł list z prośbą o zaświadczenie, że go nie ma.",14,false,Ice);
+                NightVoice("Cały blok odzyskał godzinę. Piotr wrócił do domu.");
+                SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true);return;
+            }
             bool report=_adventureProgress.finaleEnding==1;
             Text(_adventureModal,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14,false,Color.white);
             if(_adventureProgress.parishDecision!=0)

@@ -305,3 +305,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ### 26.12 – rozdzielenie wcześniej przesłanego prologu i nowego zwiastuna
 - Korekta użytkownika: przycisk ZWIASTUN odtwarza nowy film 34,4 s, zaś START/NOWA PRZYGODA odtwarza oryginalny pionowy prolog 10,208 s (`adventure-intro-9736b60e03ee.mp4`) w identycznych bajtach, z zachowanym dźwiękiem i proporcjami. Wznowienie nie odtwarza żadnego filmu. Ręczne podpisy nowego filmu nie nakładają się na stary prolog.
 - Oba niezależne pliki są hashowane i weryfikowane podczas kompilacji i publikacji, bez zwiększania limitu wpisów w ZIP; jedno istniejące nagranie 1,2 s przeniesiono bez zmiany bajtów do pakietu, nadal 230 kwestii.
+
+## Bulwar Ikara — godzina dla bloku
+- Rozproszenie pięciu znalezisk z pierwszego podwórka bez zmiany indeksów. Detale listy, przesyłki, mechanizmu zegara, przetworów i skrzynki 7C.
+- Paczka Zenka, kluczyk przy trasie Ady, zegar w garażu i świadek. Wspólny zwrot daje trzeci wybór w finale dopiero po głównym śledztwie. Osobny sekret ze słoikiem ciszy u Ireny i doręczeniem do 7C.
+- Nowe zachowania Zenka, teściowej i Ady na ich trasach. Stan obu zadań w zapisie v1. Lokalne testy domenowe 552 PASS. Do sprawdzenia w rozgrywce dostępność obiektów na trasach i kadry w pionie.

@@ -141,8 +141,10 @@ namespace Lobo.UnityRuntime
                 var solid=bench.AddComponent<BoxCollider>();solid.center=Vector3.up*.39f;solid.size=new Vector3(1.9f,.78f,.60f);
             }
             _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
-            AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
+            var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
                 new Vector3(0,.76f,-31.2f),new Vector3(.45f,.045f,.28f),new Color(.87f,.82f,.66f));
+            DecorateSlip(shoppingList.transform,0);
+            BuildLostMinutes();
             var block=LoadAdventureCharacter("Blok");if(block!=null)
             {
                 for(int side=-1;side<=1;side+=2)
@@ -164,10 +166,11 @@ namespace Lobo.UnityRuntime
             EstateActorAt("Dozorca","estate-courier","Kurier Zenek",new Vector3(-14.1f,0,-64.2f),1.72f);
             BuildNeighborhoodCharacters();
             // Keep paper targets OUTSIDE the physical bench and witness capsule.
-            var discoveries=new[]{new Vector3(6.7f,.15f,-32.0f),new Vector3(2.7f,.15f,-33.5f),new Vector3(-2.2f,.15f,-35.4f),new Vector3(-4.9f,.15f,-29.7f),new Vector3(2.0f,.15f,-23.35f)};
+            var discoveries=new[]{new Vector3(6.7f,.07f,-32),new Vector3(-5.8f,.07f,-42),new Vector3(-13,.07f,-57.7f),new Vector3(8.5f,.07f,-82),new Vector3(5.5f,.07f,-64.5f)};
             for(int i=0;i<discoveries.Length;i++){
                 if((_adventureProgress.neighborhoodDiscoveries&(1<<i))!=0)continue;
-                AdventureTarget("Osiedlowa notatka","estate-discovery-"+i,"Zbadaj znalezioną notatkę.",discoveries[i],new Vector3(.28f,.05f,.24f),new Color(.83f,.77f,.56f));
+                var paper=AdventureTarget("Osiedlowa notatka","estate-discovery-"+i,"Sprawdź znalezisko.",discoveries[i],new Vector3(.32f,.026f,.23f),new Color(.83f,.77f,.56f));
+                DecorateSlip(paper.transform,i+1);
             }
             _estateCourierStop=1;_estateCourierWait=Time.unscaledTime+2f;
             if(!_adventureProgress.estateSecretFound)
@@ -366,6 +369,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
+            if(TryLostMinutes(id))return true;
             if(TryPromenade(id)||TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
