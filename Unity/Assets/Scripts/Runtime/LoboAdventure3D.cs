@@ -350,7 +350,7 @@ namespace Lobo.UnityRuntime
             _adventureTrailerCaption=AdventureLabel(bottom,"",20,Color.white,true);
             var track=new VisualElement();track.style.height=4;track.style.marginTop=12;track.style.backgroundColor=new Color(.17f,.27f,.33f);bottom.Add(track);
             _adventureTrailerProgress=new VisualElement();_adventureTrailerProgress.style.height=4;_adventureTrailerProgress.style.backgroundColor=Gold;track.Add(_adventureTrailerProgress);
-            NightVoice(LoboAdventureRules.FieldMenuLine);TickAdventureTrailer();
+            NightVoice(NarrationAllowed()?LoboAdventureRules.FieldMenuLine:"");TickAdventureTrailer();
             overlay.schedule.Execute(TickAdventureTrailer).Every(80);
         }
         private void TickAdventureTrailer()
