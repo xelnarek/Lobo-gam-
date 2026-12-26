@@ -148,7 +148,7 @@ namespace Lobo.UnityRuntime
             var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);go.name=name;go.transform.SetParent(parent,false);
             go.transform.localPosition=(a+b)*.5f;go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
             go.transform.localScale=new Vector3(radius*2,(b-a).magnitude*.5f,radius*2);
-            go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color);
+            go.GetComponent<Renderer>().sharedMaterial=EstateMaterial(color,1);
             var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
             return go;
         }
