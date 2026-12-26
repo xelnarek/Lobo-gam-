@@ -920,7 +920,6 @@ lateQuests.tomaszQuestDone=lateQuests.grazynaDone=lateQuests.zdzislawDone=lateQu
 Check(!LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,1),"bell needs Ada first");
 lateQuests=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}),new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(LoboAdventureRules.AdvanceBell(lateQuests,2)&&LoboAdventureRules.AdvanceBell(lateQuests,3)&&!LoboAdventureRules.AdvanceBell(lateQuests,3),"Mirek and Irena after reload, one completion");
-Check(LoboAdventureRules.DialogueVoice("Bombel")==LoboAdventureRules.DialogueVoice("Bombel / komisja ławkowa")&&LoboAdventureRules.DialogueVoice("Ada")!=LoboAdventureRules.DialogueVoice("Mirek"),"voice profiles persist across topics");
 lateQuests.breadLeadStage=3;lateQuests.parishDecision=1;
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");

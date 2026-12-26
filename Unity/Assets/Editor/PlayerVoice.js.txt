@@ -5,11 +5,7 @@
   let pending=null,timer=null,generation=0,last=0,active=null,recorded=null;
   const supported=()=>synth&&typeof synth.getVoices==='function'&&typeof window.SpeechSynthesisUtterance==='function';
   function list(){try{return supported()?synth.getVoices().filter(v=>/^pl(?:[-_]|$)/i.test(v.lang||'')):[];}catch(_){return [];}}
-  function choose(allow,slot=0){
-    const voices=list(),local=voices.filter(v=>v.localService===true);
-    const pool=local.length?local:allow?voices:[];
-    return pool.length?pool[slot%pool.length]:null;
-  }
+  function choose(allow){const voices=list();return voices.find(v=>v.localService===true)||(allow?voices[0]:null);}
   function clear(){if(timer!==null){window.clearTimeout(timer);timer=null;}}
   function cancel(){generation++;pending=null;active=null;last=0;clear();if(recorded){const a=recorded;recorded=null;try{a.pause();a.removeAttribute('src');a.load();}catch(_){}}try{synth?.cancel();}catch(_){}}
   function device(item){
@@ -72,12 +68,12 @@
   }
   function start(item){
     if(item.id!==generation)return;
-    const voice=choose(item.allow,item.slot);
+    const voice=choose(item.allow);
     if(!voice)return;
     clear();pending=null;last=1;
     try{
       const u=new window.SpeechSynthesisUtterance(item.text);active=u;
-      u.voice=voice;u.lang='pl-PL';u.volume=item.volume;u.rate=item.rate;u.pitch=item.pitch;
+      u.voice=voice;u.lang='pl-PL';u.volume=item.volume;u.rate=item.rate;
       u.onstart=()=>{if(item.id===generation){clear();last=4;}};
       u.onend=()=>{if(item.id===generation){clear();last=6;active=null;}};
       u.onerror=()=>{if(item.id===generation){clear();last=7;active=null;}};
@@ -86,10 +82,10 @@
       synth.resume?.();synth.speak(u);
     }catch(_){clear();last=7;active=null;}
   }
-  window.loboSpeakPolish=function(text,volume,rate,allowNetwork,recordedOnly=false,slot=0,pitch=1){
+  window.loboSpeakPolish=function(text,volume,rate,allowNetwork,recordedOnly=false){
     cancel();
     if(!text||!(Number(volume)>0))return;
-    const item={id:generation,slot:Math.max(0,slot|0),pitch:Math.max(.65,Math.min(1.35,Number(pitch)||1)),text:String(text),volume:Math.min(1,Math.max(0,Number(volume))),rate:Math.min(1.35,Math.max(.75,Number(rate)||1)),allow:!!allowNetwork,recordedOnly:!!recordedOnly};
+    const item={id:generation,text:String(text),volume:Math.min(1,Math.max(0,Number(volume))),rate:Math.min(1.35,Math.max(.75,Number(rate)||1)),allow:!!allowNetwork,recordedOnly:!!recordedOnly};
     // Prepared local media is always preferred; no runtime generation or paid API.
     if(!recording(item))device(item);
   };

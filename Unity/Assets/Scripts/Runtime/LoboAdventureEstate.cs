@@ -791,7 +791,7 @@ namespace Lobo.UnityRuntime
             var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
-            NightVoice(line,recordedOnly,speaker);
+            NightVoice(line,recordedOnly);
             var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
             reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
@@ -836,7 +836,7 @@ namespace Lobo.UnityRuntime
                 bool finished=react(choice);
                 string response=_lastAdventureLine;
                 if(!string.IsNullOrEmpty(response)){
-                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly,speaker);
+                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
                     if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
                         actor.motion?.SpeakFor(Mathf.Clamp(response.Length*.06f,1.4f,7));
                     content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
