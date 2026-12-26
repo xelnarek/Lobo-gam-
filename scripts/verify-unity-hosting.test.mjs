@@ -86,6 +86,12 @@ test('resolution choices offer performance and sharper output',()=>{
   assert.ok(scale(390,844,3,2)>scale(390,844,3,0));
   assert.ok(scale(1920,1080,1,2)>1);
 });
+test('Ultra renders up to a true 4K target on suitable desktop displays',()=>{
+  assert.ok(1920*1080*scale(1920,1080,1,3)**2>=8294399);
+  assert.ok(1366*768*scale(1366,768,1,3)**2>=8294399);
+  assert.ok(3840*2160*scale(3840,2160,3,3)**2<=8294401);
+  assert.ok(390*844*scale(390,844,3,3)**2<=5200001);
+});
 test('resolution respects mode-specific pixel budgets',()=>{
   for (const [mode,budget] of [[0,3600000],[1,1800000],[2,5200000]]) {
     assert.ok(1920*1080*scale(1920,1080,3,mode)**2<=budget+1);

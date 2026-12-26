@@ -183,13 +183,13 @@ namespace Lobo.UnityRuntime
             if (!collider)
             {
                 var hit = part.GetComponent<Collider>();
-                if (hit != null) Destroy(hit);
+                if (hit != null) {hit.enabled=false;Destroy(hit);}
             }
             return part;
         }
 
-        private int _estateLevel,_estateResolution,_previousResolution,_estateFrames;
-        private float _estateWindow,_estateSlow;
+        private int _estateLevel,_estateResolution,_estateRequestedResolution,_previousResolution,_estateFrames;
+        private float _estateWindow,_estateSlow,_estateFast;
         private Light _estateSun;
 
         private void SetEstateResolution(int mode)
@@ -200,20 +200,27 @@ namespace Lobo.UnityRuntime
             #endif
         }
 
+        private static int ResolutionRank(int mode)=>mode==1?0:mode==0?1:mode;
+        private static int ResolutionForRank(int rank)=>rank==0?1:rank==1?0:rank;
+        private void RefreshEstateShadows()
+        {
+            int rank=ResolutionRank(_estateResolution);
+            if(_estateSun!=null)_estateSun.shadows=rank>=3?LightShadows.Soft:rank>=2?LightShadows.Hard:LightShadows.None;
+            if(_adventureFlashlight!=null)_adventureFlashlight.shadows=rank>=3?LightShadows.Hard:LightShadows.None;
+        }
         private void UpdateEstateBudget()
         {
-            if(_adventureRadioOpen || _adventureEnding || !Application.isFocused)return;
+            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused)return;
             _estateWindow+=Time.unscaledDeltaTime;
             if(++_estateFrames<3 || _estateWindow<4)return;
             float fps=_estateFrames/_estateWindow;
-            _estateSlow=fps<(IsCompactDevice?25:42)?_estateSlow+1:0;
-            if(_estateSlow>=2 && _estateResolution!=1)
-            {
-                _estateSlow=0;
-                SetEstateResolution(_estateResolution==3?2:_estateResolution==2?0:1);
-                if(_estateSun!=null)_estateSun.shadows=LightShadows.None;
-                if(_adventureFlashlight!=null)_adventureFlashlight.shadows=LightShadows.None;
-            }
+            bool compact=IsCompactDevice;
+            _estateSlow=fps<(compact?25:42)?_estateSlow+1:0;
+            _estateFast=fps>(compact?29:54)?_estateFast+1:0;
+            int rank=ResolutionRank(_estateResolution),target=ResolutionRank(_estateRequestedResolution);
+            // Only step up after three stable windows, and never above the user's choice.
+            if(_estateSlow>=2 && rank>0){_estateSlow=_estateFast=0;SetEstateResolution(ResolutionForRank(rank-1));RefreshEstateShadows();}
+            else if(_estateFast>=3&&rank<target){_estateSlow=_estateFast=0;SetEstateResolution(ResolutionForRank(rank+1));RefreshEstateShadows();}
             _estateWindow=0;_estateFrames=0;
         }
 
@@ -369,7 +376,7 @@ namespace Lobo.UnityRuntime
             },false,"settings");options.style.flexGrow=1;options.style.flexBasis=0;
             StyleAdventurePanel(optionsPanel,new Color(.026f,.046f,.058f,.95f),Ice);parent.Add(optionsPanel);
 
-            OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Telefon automatycznie ogranicza najwyższe ustawienia.");
+            OptionBlock(optionsPanel,"OBRAZ I WYDAJNOŚĆ","Zmiany zapisywane lokalnie. Ultra: do 4K na PC. Telefon: adaptacyjne HD+, bez wymuszania niestabilnych ustawień.");
             OptionChoices(optionsPanel,"Jakość grafiki",new[]{"Niska","Średnia","Wysoka","Ultra"},
                 Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,3),
                 i=>{PlayerPrefs.SetInt("lobo.adventure.graphics",i);PlayerPrefs.Save();});
@@ -500,7 +507,7 @@ namespace Lobo.UnityRuntime
                 _adventureCameraOldClear=_office.clearFlags;_adventureCameraOldBackground=_office.backgroundColor;
             }
 
-            _estateLevel=Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,IsCompactDevice?1:3);
+            _estateLevel=Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,IsCompactDevice?2:3);
             _adventureCameraSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("lobo.adventure.camera_sensitivity",1f),.5f,2f);
             _adventureCameraDistance=Mathf.Clamp(PlayerPrefs.GetFloat("lobo.adventure.camera_distance",4.65f),3.2f,5.8f);
             _adventureCameraSmooth=PlayerPrefs.GetInt("lobo.adventure.camera_smooth",1)==1;
@@ -510,11 +517,12 @@ namespace Lobo.UnityRuntime
             _adventureCameraPitchVelocity=0f;
             _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
             _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
-            _estateFrames=0;_estateWindow=_estateSlow=0;
+            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
             #endif
-            SetEstateResolution(_estateLevel==0?1:_estateLevel==1?0:_estateLevel);
+            _estateRequestedResolution=_estateLevel==0?1:_estateLevel==1?0:_estateLevel;
+            SetEstateResolution(_estateRequestedResolution);
             _adventureYaw = _adventureProgress.playerYaw;
             _adventureVerticalVelocity = 0f;
             _adventurePitch = 13f;
@@ -717,6 +725,7 @@ namespace Lobo.UnityRuntime
         {
             if (texture == null || !_adventureMaterials.TryGetValue(key, out Material material) || material == null)
                 return;
+            if(texture is Texture2D tex){tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=8;}
             material.mainTexture = texture;
             material.mainTextureScale = tiling;
             material.color = tint;

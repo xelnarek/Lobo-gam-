@@ -110,9 +110,9 @@ namespace Lobo.UnityRuntime
             HomePart("Obraz / papier",new Vector3(1.55f,1.91f,2.455f),new Vector3(.66f,.49f,.018f),milk);
             HomeCaption("DOM / WROCŁAW",new Vector3(1.55f,1.91f,2.43f),.025f,dark);
             HomePart("Lampka wisząca / klosz",new Vector3(-.25f,2.66f,-.05f),new Vector3(.50f,.20f,.50f),new Color(.76f,.54f,.25f),PrimitiveType.Cylinder);
-            HomeLamp("Dom / ciepłe światło",new Vector3(-.25f,2.35f,-.05f),new Color(1f,.77f,.46f),3.6f,7f);
-            HomeLamp("Dom / niebieskie światło okna",new Vector3(-1.6f,1.9f,2.12f),new Color(.39f,.66f,1f),1.25f,5.2f);
-            HomeLamp("Dom / miękkie doświetlenie twarzy",new Vector3(0,1.8f,-2.1f),new Color(1f,.91f,.76f),1.6f,5.8f);
+            HomeLamp("Dom / ciepłe światło",new Vector3(-.25f,2.35f,-.05f),new Color(1f,.82f,.62f),1.85f,6f);
+            HomeLamp("Dom / niebieskie światło okna",new Vector3(-1.6f,1.9f,2.12f),new Color(.50f,.70f,1f),.75f,5.2f);
+            HomeLamp("Dom / miękkie doświetlenie twarzy",new Vector3(0,1.8f,-2.1f),new Color(1f,.94f,.84f),.85f,5.8f);
             _homeAsia=SpawnAdventureModel(asia,_homeStage.transform,"Dom / Joanna",1.68f).transform;
             _homePiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Dom / Piotr",1.85f).transform;
             _homeDog=SpawnAdventureModel(dog,_homeStage.transform,"Dom / Kluska",.53f).transform;

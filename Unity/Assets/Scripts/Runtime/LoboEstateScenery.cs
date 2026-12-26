@@ -18,7 +18,7 @@ namespace Lobo.UnityRuntime
             _adventureMaterials[color]=material;return material;
         }
 
-        private void FacadeBatch(string name,Mesh cube,List<Matrix4x4> transforms,Color color,bool emission=false)
+        private void FacadeBatch(string name,Mesh cube,List<Matrix4x4> transforms,Color color,bool emission=false,Material materialOverride=null)
         {
             _estateBatch.Clear();
             foreach(var matrix in transforms)_estateBatch.Add(new CombineInstance{mesh=cube,transform=matrix});
@@ -27,7 +27,7 @@ namespace Lobo.UnityRuntime
             _estateMeshes.Add(mesh);
             var go=new GameObject(name);go.transform.SetParent(_adventureRoot.transform,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var material=EstateMaterial(color);
+            var material=materialOverride!=null?materialOverride:EstateMaterial(color);
             if(emission){material.EnableKeyword("_EMISSION");material.SetColor("_EmissionColor",color*.55f);}
             go.AddComponent<MeshRenderer>().sharedMaterial=material;
         }
@@ -40,6 +40,10 @@ namespace Lobo.UnityRuntime
             var darkWindows=new List<Matrix4x4>();var litWindows=new List<Matrix4x4>();
             var frames=new List<Matrix4x4>();var balconies=new List<Matrix4x4>();
             var dividers=new List<Matrix4x4>();
+            // Balcony everyday-life details are combined by shared material,
+            // NOT hundreds of independent renderers or physics objects.
+            var planters=new List<Matrix4x4>();var leaves=new List<Matrix4x4>();
+            var laundryLight=new List<Matrix4x4>();var laundryColor=new List<Matrix4x4>();
             // A real 10-storey residential scale (~28 m), not ten low LOD floors drawn independently.
             const float floorHeight=2.8f,height=28f;
             for(int side=-1;side<=1;side+=2)
@@ -62,17 +66,38 @@ namespace Lobo.UnityRuntime
                             balconies.Add(Matrix4x4.TRS(new Vector3(side*8.20f,floorY+.82f,z),Quaternion.identity,new Vector3(1.25f,.18f,2.0f)));
                             frames.Add(Matrix4x4.TRS(new Vector3(side*7.61f,floorY+1.30f,z),Quaternion.identity,new Vector3(.075f,.10f,2.0f)));
                             for(int rail=-2;rail<=2;rail++)frames.Add(Matrix4x4.TRS(new Vector3(side*7.61f,floorY+1.08f,z+rail*.40f),Quaternion.identity,new Vector3(.06f,.54f,.06f)));
+                            if(row<6&&(row+bay+side)%3==0){
+                                planters.Add(Matrix4x4.TRS(new Vector3(side*7.73f,floorY+1.39f,z-.48f),Quaternion.identity,new Vector3(.24f,.21f,.54f)));
+                                leaves.Add(Matrix4x4.TRS(new Vector3(side*7.73f,floorY+1.57f,z-.48f),Quaternion.Euler(0,15,0),new Vector3(.30f,.22f,.54f)));
+                            }
+                            if(row<5&&(row*2+bay+side)%4==0){
+                                var mLaundry=Matrix4x4.TRS(new Vector3(side*7.80f,floorY+1.19f,z+.47f),Quaternion.Euler(0,0,(bay%2)*4f),new Vector3(.032f,.53f,.43f));
+                                if(row%2==0)laundryLight.Add(mLaundry);else laundryColor.Add(mLaundry);
+                            }
                         }
                     }
                 }
                 // Visible human-sized front entrance and plaque, not walk-through into invisible interior.
                 _adventureCreateBlock("Klatka / drzwi",new Vector3(side*8.80f,1.12f,-38.1f),new Vector3(.15f,2.24f,1.35f),new Color(.14f,.22f,.24f),false);
             }
-            FacadeBatch("Osiedle / grupowane zimne okna",cube,darkWindows,glass);
-            FacadeBatch("Osiedle / światło mieszkań",cube,litWindows,warm,true);
+            // Dedicated textured facade materials; preserve the batch draw call count.
+            Material WinMaterial(bool lit){
+                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(192,lit,lit?1:0));
+                tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;
+                var mat=new Material(Shader.Find("Standard")){name=lit?"LOBO okno z firaną":"LOBO okno z odbiciem",mainTexture=tex,color=Color.white};
+                mat.SetFloat("_Metallic",lit?0f:.10f);mat.SetFloat("_Glossiness",lit?.14f:.40f);
+                if(lit){mat.EnableKeyword("_EMISSION");mat.SetTexture("_EmissionMap",tex);mat.SetColor("_EmissionColor",new Color(.72f,.60f,.44f));}
+                _adventureMaterials[lit?new Color(.75f,.49f,.20f,.93f):new Color(.16f,.27f,.32f,.93f)]=mat;return mat;
+            }
+            FacadeBatch("Osiedle / grupowane zimne okna",cube,darkWindows,glass,false,WinMaterial(false));
+            FacadeBatch("Osiedle / światło mieszkań",cube,litWindows,warm,false,WinMaterial(true));
             FacadeBatch("Osiedle / grupowane ramy i poręcze",cube,frames,new Color(.19f,.22f,.23f));
             FacadeBatch("Osiedle / grupowane balkony",cube,balconies,concrete);
             FacadeBatch("Osiedle / pasy kondygnacji",cube,dividers,new Color(.34f,.34f,.32f));
+            FacadeBatch("Osiedle / balkonowe doniczki",cube,planters,new Color(.48f,.23f,.13f));
+            FacadeBatch("Osiedle / zieleń na balkonie",cube,leaves,new Color(.23f,.37f,.19f));
+            FacadeBatch("Osiedle / suszone prześcieradła",cube,laundryLight,new Color(.76f,.76f,.70f));
+            FacadeBatch("Osiedle / ręczniki na poręczach",cube,laundryColor,new Color(.31f,.43f,.58f));
         }
 
         private GameObject EstatePipe(Transform parent,string name,Vector3 a,Vector3 b,float radius,Color color)

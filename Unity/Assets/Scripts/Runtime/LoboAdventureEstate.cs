@@ -15,7 +15,8 @@ namespace Lobo.UnityRuntime
             public AdventureModelMotion motion;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<Transform> _estateSigns=new List<Transform>();
+        private readonly List<MeshRenderer> _estateSigns=new List<MeshRenderer>();
+        private float _estateSignRefreshAt;
         private GameObject _estateGate;
         private GameObject _breadLeadBag;
 
@@ -33,7 +34,7 @@ namespace Lobo.UnityRuntime
                 plaque.transform.SetParent(board.transform,false);
                 plaque.transform.localScale=new Vector3(w,h,0.06f);
                 plaque.GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.05f,.11f,.13f));
-                Destroy(plaque.GetComponent<Collider>());
+                var plateCollider=plaque.GetComponent<Collider>();if(plateCollider!=null){plateCollider.enabled=false;Destroy(plateCollider);}
                 for(int side=-1;side<=1;side+=2){
                     var face=new GameObject("Napis");
                     face.transform.SetParent(board.transform,false);
@@ -41,21 +42,19 @@ namespace Lobo.UnityRuntime
                     face.transform.localRotation=Quaternion.Euler(0,side>0?180:0,0);
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    face.GetComponent<MeshRenderer>().sharedMaterial=t.font.material;
+                    var faceRenderer=face.GetComponent<MeshRenderer>();faceRenderer.sharedMaterial=t.font.material;_estateSigns.Add(faceRenderer);
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
                 }
-                _estateSigns.Add(board.transform);
                 return;
             }
             var label=new GameObject("Osiedle / napis");
             label.transform.SetParent(_adventureRoot.transform,false);
-            _estateSigns.Add(label.transform);
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.GetComponent<MeshRenderer>().sharedMaterial=text.font.material;
+            var signRenderer=label.GetComponent<MeshRenderer>();signRenderer.sharedMaterial=text.font.material;_estateSigns.Add(signRenderer);
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -195,6 +194,8 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Drzwi klatki",new Vector3(-8.87f,1.05f,-31.0f),
                 new Vector3(.08f,1.9f,1.05f),wood,false);
             EstateSign("KLATKA 4",new Vector3(-8.58f,2.1f,-31f),.12f,-90);
+            EstateSign("NIE TRZASKAĆ – ZUPA W TOKU",new Vector3(-8.57f,1.77f,-30.7f),.052f,-90);
+            EstateSign("SPRZEDAM MALUCHA. STAN: NADZIEJA",new Vector3(-8.57f,1.43f,-33.5f),.057f,-90);
             BuildDistributedEstateProps();
             BuildBreadLeadProp();
             BuildWhistler();BuildLetters();
@@ -647,6 +648,15 @@ namespace Lobo.UnityRuntime
         private void UpdateEstate()
         {
             if(_office==null)return;
+            // LegacyRuntime font material renders both sides. Show only the side
+            // facing the actual camera to prevent mirrored overlapping lettering.
+            if(Time.unscaledTime>=_estateSignRefreshAt){
+                _estateSignRefreshAt=Time.unscaledTime+.12f;
+                var eye=_office.transform.position;
+                foreach(var sign in _estateSigns){if(sign==null)continue;var delta=eye-sign.transform.position;
+                    sign.enabled=delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
+                }
+            }
             UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {

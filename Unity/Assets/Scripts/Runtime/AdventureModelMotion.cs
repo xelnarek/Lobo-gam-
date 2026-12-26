@@ -14,6 +14,7 @@ namespace Lobo.UnityRuntime
         private readonly Dictionary<string,AnimationClip> _clipCache=new Dictionary<string,AnimationClip>();
         private Transform _head,_chest,_dogTag,_dogHead,_bagHandle,_grip;
         private float _talkUntil,_stride;
+        private string _gaitState="idle";
         private Quaternion _beforeNod;
         private bool _nodding;
         // Remove the previous additive pose before the next animation evaluation, even on unkeyed bones.
@@ -25,8 +26,15 @@ namespace Lobo.UnityRuntime
 
         public void MoveAt(float metresPerSecond,bool dog){
             if(Time.unscaledTime<_oneShotUntil)return;
-            _stride=Mathf.MoveTowards(_stride,metresPerSecond,Time.unscaledDeltaTime*18);
-            string gait=_stride<.16f?"idle":_stride>(dog?2.75f:3.55f)?"run":"walk";
+            // Damp measured speed and preserve separate enter/exit thresholds so
+            // joystick noise cannot alternate idle/walk/run every frame.
+            _stride=Mathf.Lerp(_stride,Mathf.Max(0,metresPerSecond),1f-Mathf.Exp(-11f*Mathf.Min(.12f,Time.unscaledDeltaTime)));
+            float runAt=dog?2.75f:3.55f;
+            if(_gaitState=="idle") { if(_stride>.24f)_gaitState=_stride>runAt?"run":"walk"; }
+            else if(_stride<.12f)_gaitState="idle";
+            else if(_gaitState=="run"&&_stride<runAt-.35f)_gaitState="walk";
+            else if(_gaitState=="walk"&&_stride>runAt)_gaitState="run";
+            string gait=_gaitState;
             Locomotion(gait);
             if(gait=="idle"||_current==null)return;
             float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
@@ -44,7 +52,7 @@ namespace Lobo.UnityRuntime
         private AnimationClipPlayable _outgoing;
         private int _activeSlot;
         private float _blendStart;
-        private const float BlendSeconds=.16f;
+        private const float BlendSeconds=.23f;
         private AnimationClip _current;
         private Animator _animator;
         private Animation _legacy;
@@ -101,25 +109,48 @@ namespace Lobo.UnityRuntime
         }
 
 
-        // A single external albedo serves each rig. WebGL loads no duplicate embedded atlas.
+        // Preserve the imported glTF materials and two-sided rendering: the source
+        // models have open scans, so replacing them with single-sided Standard
+        // makes visible backfaces disappear. Reuse the existing external atlas.
         private void ApplyHeroTexture(GameObject model,string resource)
         {
             var texture=Resources.Load<Texture2D>(resource);
-            var shader=Shader.Find("Standard");
-            if(texture==null || shader==null)return;
-            var material=new Material(shader){name="LOBO / "+resource};
-            // Preserve the artist's rig and UV atlas; use mip filtering on oblique
-            // surfaces and restrained specularity instead of shiny plastic skin/fur.
+            if(texture==null)return;
             texture.filterMode=FilterMode.Trilinear;
-            texture.anisoLevel=4;
-            material.mainTexture=texture;
-            material.color=Color.white;
-            material.SetFloat("_Metallic",0f);
-            material.SetFloat("_Glossiness",resource.EndsWith("Kluska-albedo",StringComparison.Ordinal) ? .09f : .16f);
-            _ownedMaterials.Add(material);
+            texture.anisoLevel=8;
+            // All supplied hero rigs have a single atlas and originally specify doubleSided.
+            var materials=new Dictionary<Material,Material>();
+            Material fallback=null;
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
                 var slots=renderer.sharedMaterials;
-                for(int i=0;i<slots.Length;i++)slots[i]=material;
+                for(int i=0;i<slots.Length;i++){
+                    var original=slots[i];
+                    if(original!=null&&materials.TryGetValue(original,out var cached)){slots[i]=cached;continue;}
+                    var gltf=original!=null&&original.shader!=null&&original.shader.isSupported&&original.HasProperty("baseColorTexture");
+                    Material material;
+                    if(gltf) {
+                        material=new Material(original){name="LOBO / dwustronny "+resource};
+                        material.SetTexture("baseColorTexture",texture);
+                        material.SetTextureScale("baseColorTexture",Vector2.one);
+                        material.SetTextureOffset("baseColorTexture",Vector2.zero);
+                        material.SetColor("baseColorFactor",Color.white);
+                        if(material.HasProperty("metallicFactor"))material.SetFloat("metallicFactor",0f);
+                        if(material.HasProperty("roughnessFactor"))material.SetFloat("roughnessFactor",resource.EndsWith("Kluska-albedo",StringComparison.Ordinal)?.91f:.84f);
+                        if(material.HasProperty("_CullMode"))material.SetFloat("_CullMode",(float)UnityEngine.Rendering.CullMode.Off);
+                        material.doubleSidedGI=true;
+                        _ownedMaterials.Add(material);
+                    }else {
+                        if(fallback==null){
+                            var standard=Shader.Find("Standard");if(standard==null)continue;
+                            fallback=new Material(standard){name="LOBO / awaryjny "+resource,mainTexture=texture,color=Color.white};
+                            fallback.SetFloat("_Metallic",0f);fallback.SetFloat("_Glossiness",.12f);
+                            _ownedMaterials.Add(fallback);
+                        }
+                        material=fallback;
+                    }
+                    if(original!=null)materials[original]=material;
+                    slots[i]=material;
+                }
                 renderer.sharedMaterials=slots;
             }
         }
@@ -709,6 +740,12 @@ namespace Lobo.UnityRuntime
         }
         private void Select(AnimationClip clip,bool loop)
         {
+            // Walk-to-run transitions keep their gait phase; the next clip does
+            // not restart from frame zero and plant the same foot twice.
+            float phase=0f;
+            bool keepPhase=loop&&_loop&&_current!=null&&_current.length>.01f&&_play.IsValid()&&
+                (_current==Find("walk")||_current==Find("run"))&&(clip==Find("walk")||clip==Find("run"));
+            if(keepPhase)phase=(float)(_play.GetTime()%_current.length)/_current.length;
             _current=clip;_loop=loop;
             if(clip.legacy)
             {
@@ -743,6 +780,7 @@ namespace Lobo.UnityRuntime
             _activeSlot=1-_activeSlot;
             _play=AnimationClipPlayable.Create(_graph,clip);
             _play.SetApplyFootIK(false);
+            if(keepPhase)_play.SetTime(phase*clip.length);
             _graph.Connect(_play,0,_mixer,_activeSlot);
             _mixer.SetInputWeight(_activeSlot,0f);
             _blendStart=Time.unscaledTime;
