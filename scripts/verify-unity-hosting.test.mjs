@@ -289,7 +289,7 @@ test('measured sole-contact profiles cover human residents and all four dog paws
   assert.match(motion,/gap\*_footingHeight/);assert.match(motion,/_footingModel\.localPosition=p/);
   assert.match(shell,/AdventureModelMotion\.Attach\(_adventureJoanna, "AdventureCC0\/Joanna",1\.68f,true\)/);
   assert.match(shell,/AdventureModelMotion\.Attach\(_adventureKluska, "AdventureCC0\/Kluska",\.53f,true\)/);
-  assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true\)/);
+  assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true,civilianVariant\)/);
 });
 
 test('Adventure graphics allocate actual mip chains and restore desk rendering on exit',()=>{
