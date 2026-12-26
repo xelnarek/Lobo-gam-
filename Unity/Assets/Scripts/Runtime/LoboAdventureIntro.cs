@@ -20,6 +20,30 @@ namespace Lobo.UnityRuntime
         private float _adventureIntroDeadline;
         private bool _adventureIntroStarted,_adventureIntroClosing,_adventureIntroFallback,_adventureIntroPreview;
         private int _introCaptionBeat;
+        private Image _previewFrame;
+        private Label _previewSlate;
+        private Button _previewPlayback;
+        private static readonly string[] TrailerSlates={"BULWAR IKARA","LINIA WIDMO","PIĘTRO WYŻEJ","GARAŻ MICHAŁA","ŚWIADEK 05","OSTATNI ZAKUP","DWIE GODZINY CISZY","TROP KLUSKI","DWIE GODZINY PO BUŁKACH"};
+        // Subject position within the wide source. Crop the sides only for singles.
+        private static readonly float[] TrailerCentre={.50f,.53f,.49f,.382f,.50f,.50f,.50f,.54f,.50f};
+        private void FrameTrailer(int beat,bool playing)
+        {
+            if(_previewFrame==null||_previewFrame.parent==null)return;
+            var bounds=_previewFrame.parent.contentRect;
+            if(bounds.width<=0||bounds.height<=0)return;
+            float ratio=bounds.width/bounds.height;
+            bool title=beat==0||beat==8;
+            float visible=title?1:beat==3?.76f:beat==7?.57f:.46f;
+            float width=Mathf.Min(bounds.width/visible,bounds.height*16f/9f);
+            float height=width*9f/16f;
+            float left=Mathf.Clamp(bounds.width*.5f-width*TrailerCentre[beat],Mathf.Min(0,bounds.width-width),0);
+            _previewFrame.style.left=width<bounds.width?(bounds.width-width)/2:left;
+            _previewFrame.style.top=(bounds.height-height)/2;
+            _previewFrame.style.width=width;_previewFrame.style.height=height;
+            _previewSlate.style.display=ratio<1&&bounds.height-height>94?DisplayStyle.Flex:DisplayStyle.None;
+            _previewSlate.text=TrailerSlates[beat];
+            _previewPlayback.text=playing?"PAUZA":"ODTWÓRZ / WZNÓW";
+        }
         private static readonly float[] IntroCaptionTimes={0,3.5f,7.25f,11.75f,14.56f,17.21f,20.81f,24.39f,28.9f};
         private static readonly string[] IntroCaptions={
             "Wrocław. Bulwar Ikara i okolice. Tu życie toczy się własnym rytmem.",
@@ -77,14 +101,23 @@ namespace Lobo.UnityRuntime
             _adventureIntroSkip=CoverButton(header,preview?"WRÓĆ":"POMIŃ FILM",FinishAdventureIntro,true);_adventureIntroSkip.style.minHeight=44;
             var picture=new Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};
             picture.style.flexGrow=1;picture.style.flexShrink=1;picture.style.minHeight=0;picture.style.width=Length.Percent(100);
-            stage.Add(picture);
+            if(preview){
+                var frame=new VisualElement();frame.style.flexGrow=1;frame.style.minHeight=0;frame.style.overflow=Overflow.Hidden;
+                frame.style.backgroundColor=new Color(.016f,.026f,.045f);stage.Add(frame);
+                _previewFrame=picture;picture.style.position=Position.Absolute;frame.Add(picture);
+                _previewSlate=CoverLabel(frame,"",15,new Color(1,.74f,.38f),true);
+                _previewSlate.style.position=Position.Absolute;_previewSlate.style.left=16;_previewSlate.style.top=12;
+                header.style.backgroundColor=new Color(.034f,.062f,.09f);
+            }else stage.Add(picture);
             var foot=new VisualElement();foot.style.paddingLeft=foot.style.paddingRight=12;foot.style.paddingBottom=8;
             foot.style.backgroundColor=CoverInk;stage.Add(foot);
             var track=new VisualElement();track.style.height=3;track.style.backgroundColor=new Color(.19f,.29f,.33f);foot.Add(track);
             _adventureIntroProgress=new VisualElement();_adventureIntroProgress.style.height=3;_adventureIntroProgress.style.width=Length.Percent(0);_adventureIntroProgress.style.backgroundColor=CoverBrick;track.Add(_adventureIntroProgress);
             _adventureIntroStatus=CoverLabel(foot,"Wrocław / Bulwar Ikara",13,CoverPaper);
-            var play=CoverButton(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared){NightVoice();_adventureIntroPlayer.Play();}});
+            var play=CoverButton(foot,"ODTWÓRZ / WZNÓW",()=>{if(_adventureIntroPlayer!=null&&_adventureIntroPlayer.isPrepared){if(preview&&_adventureIntroPlayer.isPlaying){_adventureIntroPlayer.Pause();return;}NightVoice();_adventureIntroPlayer.Play();}});
             play.style.minHeight=38;
+            if(preview){_previewPlayback=play;foot.style.backgroundColor=header.style.backgroundColor;
+                _adventureIntroStatus.style.unityTextAlign=TextAnchor.MiddleCenter;_adventureIntroStatus.style.fontSize=15;}
             _adventureIntroTexture=new RenderTexture(preview?1280:720,preview?720:1280,0,RenderTextureFormat.ARGB32);
             _adventureIntroTexture.Create();
             picture.image=_adventureIntroTexture;
@@ -138,9 +171,14 @@ namespace Lobo.UnityRuntime
             if(playing)_adventureIntroStarted=true;
             if(v!=null&&v.isPrepared&&v.length>0&&_adventureIntroProgress!=null){
                 _adventureIntroProgress.style.width=Length.Percent(100*Mathf.Clamp01((float)(v.time/v.length)));
-                if(_adventureIntroPreview&&(_settings.subtitlesOnly||!_settings.audioEnabled||_narrationVolume<=0)){
+                if(_adventureIntroPreview){
                     int beat=0;while(beat+1<IntroCaptionTimes.Length&&v.time>=IntroCaptionTimes[beat+1])beat++;
-                    if(beat!=_introCaptionBeat){_introCaptionBeat=beat;_adventureIntroStatus.text=IntroCaptions[beat];}
+                    FrameTrailer(beat,playing);
+                    if(beat!=_introCaptionBeat){
+                        _introCaptionBeat=beat;
+                        bool silent=_adventureIntroPreview&&(_settings.subtitlesOnly||!_settings.audioEnabled||_narrationVolume<=0);
+                        _adventureIntroStatus.text=silent?IntroCaptions[beat]:"Wrocław  /  "+TrailerSlates[beat];
+                    }
                 }
             }
             if(!_adventureIntroStarted&&Time.unscaledTime>_adventureIntroDeadline)FallbackAdventureIntro();
@@ -170,6 +208,7 @@ namespace Lobo.UnityRuntime
             if(_adventureIntroTexture!=null){_adventureIntroTexture.Release();Destroy(_adventureIntroTexture);_adventureIntroTexture=null;}
             _root.Clear();_adventureIntroStatus=null;_adventureIntroSkip=null;_adventureIntroProgress=null;
             bool preview=_adventureIntroPreview;_adventureIntroPreview=false;
+            _previewFrame=null;_previewSlate=null;_previewPlayback=null;
             if(preview)ShowAdventureMenu();else EnterAdventure(false);
         }
     }

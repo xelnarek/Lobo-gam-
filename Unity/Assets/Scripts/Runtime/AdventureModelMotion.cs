@@ -113,7 +113,11 @@ namespace Lobo.UnityRuntime
                 if(bone.name.EndsWith("RightArm",StringComparison.OrdinalIgnoreCase))motion._rightArm=bone;
                 if(bone.name.EndsWith("RightForeArm",StringComparison.OrdinalIgnoreCase))motion._rightFore=bone;
             }
-            if(motion._head!=null)motion._headRest=motion._head.localRotation;
+            if(motion._head!=null){
+                motion._headRest=motion._head.localRotation;
+                var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
+                if(face!=null)Instantiate(face,motion._head,false);
+            }
             if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
             if(motion._rightFore!=null)motion._foreBase=motion._rightFore.localRotation;
@@ -482,6 +486,12 @@ namespace Lobo.UnityRuntime
             if (collider != null) collider.enabled = false;
         }
 
+        internal static Transform FilmPart(string asset,string part)
+        {
+            var prefab=Resources.Load<GameObject>("AdventureCC0/"+asset);
+            return prefab==null?null:FindBone(prefab.transform,part);
+        }
+
         private static Transform FindBone(Transform root, string name)
         {
             foreach (var bone in root.GetComponentsInChildren<Transform>(true))
@@ -599,6 +609,35 @@ namespace Lobo.UnityRuntime
             _mixer.SetInputWeight(_activeSlot,0f);
             _blendStart=Time.unscaledTime;
         }
+        // Only used on isolated film doubles. The animator continues to drive the torso.
+        private Transform _reachUpper,_reachLower,_reachHand,_reachTarget;
+        private Vector3 _graspOffset;
+        public void FilmGrip(Transform prop, Vector3 offset, bool mechanic)
+        {
+            if(_bagHandle!=null)_bagHandle.gameObject.SetActive(false);
+            _reachTarget=prop;_graspOffset=offset;
+            _reachUpper=FindBone(transform,mechanic?"UpperArm.R":"RightArm");
+            _reachLower=FindBone(transform,mechanic?"LowerArm.R":"RightForeArm");
+            _reachHand=FindBone(transform,mechanic?"MiddleHand.R":"RightHand");
+        }
+
+        public void FilmRelease()=>_reachTarget=null;
+        private void ReachForProp()
+        {
+            if(_reachTarget==null||!_reachTarget.gameObject.activeInHierarchy||_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            var shoulder=_reachUpper.position;
+            var delta=_reachTarget.TransformPoint(_graspOffset)-shoulder;
+            float a=Vector3.Distance(shoulder,_reachLower.position),b=Vector3.Distance(_reachLower.position,_reachHand.position);
+            if(a<.01f||b<.01f||delta.sqrMagnitude<.0001f)return;
+            float d=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
+            var axis=delta.normalized;
+            float along=(d*d+a*a-b*b)/(2*d);
+            var pole=Vector3.ProjectOnPlane(transform.right*.64f-Vector3.up,axis).normalized;
+            var elbow=axis*along+pole*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
+            _reachUpper.rotation=Quaternion.FromToRotation(_reachLower.position-shoulder,elbow)*_reachUpper.rotation;
+            _reachLower.rotation=Quaternion.FromToRotation(_reachHand.position-_reachLower.position,axis*d-elbow)*_reachLower.rotation;
+        }
+
         private void LateUpdate()
         {
             if(_loop && _graph.IsValid() && _current!=null && _current.length>.01f && _play.GetTime()>=_current.length)
@@ -639,6 +678,7 @@ namespace Lobo.UnityRuntime
                 _beforeLean=_chest.localRotation;_leanApplied=true;
                 _chest.localRotation=_beforeLean*Quaternion.Euler(_leanPitch,0,0);
             }
+            if(_reachTarget!=null){ReachForProp();return;}
             if(!_armOverride)return;
             float t=(Time.unscaledTime-_swingStart)/.4f;
             if(t>=1){_armOverride=false;return;}
