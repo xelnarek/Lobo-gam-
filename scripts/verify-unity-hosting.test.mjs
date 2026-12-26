@@ -387,9 +387,38 @@ test('film sets preserve authored surfaces and route hands, props and camera saf
  const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),home=runtime('LoboAdventureHome.cs'),motion=runtime('AdventureModelMotion.cs');
  assert.match(shell,/FilmSafeEye\(look,ray,dist,actor\)/);assert.match(films,/FilmSafeEye\(look,ray,dist,_subject\)/);
  assert.match(films,/Physics\.OverlapSphereNonAlloc\(eye,\.13f,_filmLensOverlap/);assert.match(films,/if\(overlap!=0\)continue/);
- assert.match(home,/FilmLiftAndPlace\(carry,table,put,1\.27f\)/);assert.match(films,/FilmLiftAndPlace\(held,new Vector3\(\.79f,1\.08f,1\.46f\)/);
+ assert.match(home,/FilmLiftAndPlace\(carry,table,put,1\.27f\)/);assert.match(films,/_sok\.localPosition=new Vector3\(\.79f,1\.08f,1\.46f\)/);assert.match(films,/FilmGrip\(_sok,new Vector3\(\.105f,\.105f,-\.035f\),false\)/);
  assert.match(home,/new Vector3\(-1\.9f,0,-1\.03f\)/);assert.match(home,/ApplyEstateMaterialDetail\(material,color,kind\)/);
  assert.match(home,/FilmBevelMesh\(\)/);assert.match(home,/RecalculateTangents\(\)/);assert.match(home,/FilmCameraObstacle\(name,scale\)/);
  assert.match(motion,/Mathf\.MoveTowards\(_reachWeight,_reachReleasing\?0f:1f/);assert.match(motion,/Quaternion\.Slerp\(upper,Quaternion\.FromToRotation/);
  assert.match(shell,/if\(actorGap>1\.55f\)/);assert.match(shell,/NightVoice\(lines\[beat\],bombel\)/);
+});
+
+
+test('film exposure respects separate lamps and the Kaktus hand stays on the outside',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const films=runtime('LoboAdventureFilmScenes.cs'),home=runtime('LoboAdventureHome.cs');
+ assert.match(films,/isolatedSet\?Mathf\.Clamp\(_filmOldKeyIntensity\*\.54f,\.30f,\.62f\)/);
+ assert.match(home,/light\.intensity=intensity\*\.72f/);
+ assert.match(films,/if\(beat==2\)_garagePiotrMotion\?\.FilmRelease\(\)/);
+ assert.match(films,/new Vector3\(\.20f,1\.63f,-\.42f\)/);
+});
+
+test('mesh polish preserves triangle indices and every original animation accessor',()=>{
+ const expected={
+ Joanna:[12245,2,'3ca7375865a65d3d7b8ee759bd8c4f8df3a355892a7d81f7fab4210bb3b2c8e4','d343cc056568f03cff5f90f14de176557df821a498e49e8c845b86496c77356b'],
+ Kluska:[10000,5,'af27bd019755922067c73be9c1e4e0329c621e596acee5a45a06cb14d1b97d55','7e357315df01490aea00cfff17bed8b9e8e9e0ab8c57aab6eaa3977d9182fc57'],
+ Bombel:[5776,4,'767ed634e9e5c7052893de002c98dda14be0f60d503791550c744abe8fb9b636','c9f92b8cdd770d7eb9f2b00ed6a644ece1bff37ae503c05742807ebf125e63c9'],
+ Sasiad:[6206,4,'f854d1224ea0ad15b86527b4bf0497ba451637b3208ae1b3bee924c9a5b5a25c','c9f92b8cdd770d7eb9f2b00ed6a644ece1bff37ae503c05742807ebf125e63c9'],
+ Michal:[1852,4,'c83accc2600effe59c0241776ec62a0ca9ce3d3e21bd34e39cc71d4216be9b7c','69d712694af67b542f3e9a202f07f03340e52f8c3dcc8324a0b51590831707f4']};
+ const sizes={5121:1,5123:2,5125:4,5126:4},dims={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+ for(const [name,[triangles,clips,idxHash,animHash]] of Object.entries(expected)){
+  const b=readFileSync(new URL('../Unity/Assets/Resources/AdventureCC0/'+name+'.glb',import.meta.url));assert.equal(b.subarray(0,4).toString(),'glTF');
+  const length=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+length).toString()),bin=28+length;
+  const access=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],width=sizes[a.componentType]*dims[a.type],stride=v.byteStride||width,start=bin+(v.byteOffset||0)+(a.byteOffset||0);return Buffer.concat(Array.from({length:a.count},(_,k)=>b.subarray(start+k*stride,start+k*stride+width)));};
+  const prim=j.meshes.flatMap(m=>m.primitives),idx=prim.map(p=>p.indices),anim=[...new Set(j.animations.flatMap(a=>a.samplers.flatMap(s=>[s.input,s.output])))].sort((a,b)=>a-b);
+  const hash=ids=>createHash('sha256').update(Buffer.concat(ids.map(access))).digest('hex');
+  assert.equal(idx.reduce((x,i)=>x+j.accessors[i].count/3,0),triangles,name+' topology');assert.equal(j.animations.length,clips);assert.equal(hash(idx),idxHash,name+' indices');assert.equal(hash(anim),animHash,name+' rig animation');
+  for(const p of prim){const w=access(p.attributes.WEIGHTS_0);for(let i=0;i<w.length;i+=16){let sum=0;for(let k=0;k<4;k++){const x=w.readFloatLE(i+4*k);assert.ok(Number.isFinite(x)&&x>=0);sum+=x;}assert.ok(Math.abs(sum-1)<.01,name+' normalized skin');}}
+ }
 });

@@ -101,7 +101,7 @@ namespace Lobo.UnityRuntime
         private void HomeLamp(string name,Vector3 position,Color color,float intensity,float range)
         {
             var go=new GameObject(name);go.transform.SetParent(_homeStage.transform,false);go.transform.localPosition=position;
-            var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity;light.range=range;
+            var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity*.72f;light.range=range;
             light.shadows=LightShadows.None;
         }
         private void HomeCaption(string text,Vector3 position,float scale,Color color)

@@ -163,12 +163,13 @@ namespace Lobo.UnityRuntime
             bool interior=kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||
                 kind==Interlude.HomeFinale||kind==Interlude.Reunion;
             bool dream=kind==Interlude.Whistler;
+            bool isolatedSet=kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||kind==Interlude.HomeFinale;
             RenderSettings.ambientMode=AmbientMode.Trilight;
             if(interior){
-                RenderSettings.ambientSkyColor=new Color(.43f,.50f,.62f);
-                RenderSettings.ambientEquatorColor=new Color(.48f,.415f,.35f);
+                RenderSettings.ambientSkyColor=isolatedSet?new Color(.31f,.35f,.42f):new Color(.40f,.46f,.55f);
+                RenderSettings.ambientEquatorColor=isolatedSet?new Color(.33f,.30f,.27f):new Color(.43f,.39f,.35f);
                 RenderSettings.ambientGroundColor=new Color(.17f,.145f,.12f);
-                RenderSettings.ambientLight=new Color(.40f,.38f,.34f);
+                RenderSettings.ambientLight=new Color(.35f,.33f,.30f);
             }else if(dream){
                 RenderSettings.ambientSkyColor=new Color(.42f,.39f,.64f);
                 RenderSettings.ambientEquatorColor=new Color(.34f,.39f,.48f);
@@ -188,7 +189,8 @@ namespace Lobo.UnityRuntime
             if(_keyLight!=null){
                 Color key=interior?new Color(1f,.83f,.68f):dream?new Color(.79f,.70f,1f):new Color(.76f,.85f,1f);
                 _keyLight.color=Color.Lerp(_filmOldKeyColor,key,.42f);
-                _keyLight.intensity=Mathf.Clamp(_filmOldKeyIntensity*1.07f,.82f,1.24f);
+                // The local stage lamps already provide key and fill; avoid double exposure.
+                _keyLight.intensity=isolatedSet?Mathf.Clamp(_filmOldKeyIntensity*.54f,.30f,.62f):Mathf.Clamp(_filmOldKeyIntensity*.84f,.58f,.98f);
                 _keyLight.shadowStrength=rank>=2?.74f:_filmOldKeyStrength;
                 _keyLight.shadowNormalBias=Mathf.Min(_filmOldKeyNormalBias,.14f);
                 if(rank>0)_keyLight.shadows=rank>=2&&!compact?LightShadows.Soft:_filmOldKeyShadows;
@@ -525,7 +527,7 @@ namespace Lobo.UnityRuntime
             _garagePiotrMotion=AdventureModelMotion.Attach(_garageFilmPiotr.gameObject,"AdventureCC0/Piotr",1.85f);
             ApplyResidentWardrobe(_garageFilmMichal.gameObject,"estate-michal");
             _garageMichalMotion.FilmGrip(_benchMotor,Vector3.up*.12f,true);
-            _garagePiotrMotion.FilmGrip(_sok,Vector3.up*.15f,false);
+            // The cup is already on the bench when the reveal begins; avoid gripping an invisible prop.
             _garageMichalMotion.Locomotion("idle");
             return true;
         }
@@ -550,6 +552,12 @@ namespace Lobo.UnityRuntime
                 _garagePiotrMotion?.FilmLookAt(_garageFilmMichal,.54f);
                 var motion=beat==5?null:GarageSpeakers[beat]=="PIOTR"?_garagePiotrMotion:_garageMichalMotion;
                 motion?.SpeakFor((GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
+                if(beat==1){
+                    _sok.gameObject.SetActive(true);
+                    _garagePiotrMotion?.FilmGrip(_sok,new Vector3(.105f,.105f,-.035f),false);
+                    _garagePiotrMotion?.FilmLookAt(_sok,.54f);
+                }
+                if(beat==2)_garagePiotrMotion?.FilmRelease();
                 if(beat==4){
                     _garagePiotrMotion.FilmRelease();
                     _garageMichalMotion.FilmGrip(_carbonSlip,new Vector3(-.11f,0,0),true);
@@ -571,9 +579,10 @@ namespace Lobo.UnityRuntime
             if(_filmTime>=3.9f&&beat==0)_garageMichalMotion.FilmRelease();
             _benchMotor.localRotation=Quaternion.Euler(0,fit*140+FilmEase(20,21)*500,0);
             _sok.gameObject.SetActive(beat>=1);
-            var held=Vector3.Lerp(new Vector3(.71f,.82f,.86f),new Vector3(.49f,1.27f,.84f),FilmEase(6,7.3f));
-            _sok.localPosition=FilmLiftAndPlace(held,new Vector3(.79f,1.08f,1.46f),FilmEase(16,18.3f),1.35f);
-            _sok.localRotation=Quaternion.Euler(0,33f*(1-FilmEase(16,18.3f)),0);
+            // Bottle rests on the table from the reveal until the end. The short touch
+            // is on the outside of its radius, not the centre of the bottle.
+            _sok.localPosition=new Vector3(.79f,1.08f,1.46f);
+            _sok.localRotation=Quaternion.Euler(0,18f,0);
             if(beat>=4){
                 _carbonSlip.gameObject.SetActive(true);
                 float fly=FilmEase(20.6f,22);
@@ -594,7 +603,7 @@ namespace Lobo.UnityRuntime
             bool wide=beat==0&&_filmTime>3.1f||beat==7&&_filmTime>38.7f;
             if(wide){eye=new Vector3(0,1.64f,-3.22f);look=new Vector3(0,1.32f,.92f);lens=46;}
             else if(beat==0){eye=new Vector3(.22f,1.98f,.54f);look=new Vector3(-.44f,1.41f,1.52f);lens=40;}
-            else if(beat==1&&_filmTime>7.45f){eye=new Vector3(.13f,1.45f,.34f);look=_sok.localPosition+Vector3.up*.106f;lens=36;}
+            else if(beat==1&&_filmTime>7.45f){eye=new Vector3(.20f,1.63f,-.42f);look=Vector3.Lerp(_sok.localPosition+Vector3.up*.16f,_garageFilmPiotr.localPosition+Vector3.up*1.33f,.28f);lens=43;}
             else if(beat==1||beat==3||beat==7){eye=new Vector3(-.13f,1.59f,-.45f);look=_garageFilmPiotr.localPosition+Vector3.up*1.52f;lens=40;}
             else if(beat==4){eye=new Vector3(.06f,1.74f,.17f);look=new Vector3(-.20f,1.37f,1.36f);lens=43;}
             else if(beat==5){eye=new Vector3(.02f,1.56f,.58f);look=Vector3.Lerp(_carbonSlip.localPosition,_garageFilmRadio.localPosition,FilmEase(27,28));lens=35;}
