@@ -550,7 +550,7 @@ namespace Lobo.UnityRuntime
                         case 2: // Timber: long flowing grain with quiet knots.
                         {
                             float flow = Mathf.Sin(tau * (v * 23f + Mathf.Sin(u * tau * 4f) * .12f));
-                            float knot = Mathf.Sin(tau * (u * 2f + v * 1.7f));
+                            float knot = Mathf.Sin(tau * (u * 2f + v * 2f));
                             value += flow * .052f + knot * .018f + broad * .025f + grain * .035f;
                             if (Mathf.Abs(knot) > .985f && Hash2(x / 7, y / 7) > .62f) value -= .075f;
                             break;
@@ -606,7 +606,7 @@ namespace Lobo.UnityRuntime
             {
                 float a = Mathf.Sin(tau * (u * 3f + Mathf.Sin(tau * v * 3f) * .035f));
                 float b = Mathf.Sin(tau * (v * 5f + Mathf.Sin(tau * u * 2f) * .025f));
-                float c = Mathf.Sin(tau * (u * 2f + v * 1.7f));
+                float c = Mathf.Sin(tau * (u * 2f + v * 2f));
                 switch (kind)
                 {
                     case 0: // Aggregate pores in plaster / concrete.
