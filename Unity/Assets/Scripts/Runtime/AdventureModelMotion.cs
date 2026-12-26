@@ -736,7 +736,7 @@ namespace Lobo.UnityRuntime
                 _head.rotation=Quaternion.AngleAxis(_eyeDrift+_turnWeight*9,Vector3.up)*
                     Quaternion.AngleAxis(nod,transform.right)*_head.rotation;
                 if(_leanApplied)_chest.rotation=Quaternion.AngleAxis(-3.8f*_turnWeight*Mathf.Clamp01(_stride*.6f),transform.forward)*_chest.rotation;
-                if(_filmLookWeight>.002f){
+                if(_filmLookWeight>.002f&&(_filmLookTarget!=null||_filmLookPointValid)){
                     Vector3 point=_filmLookTarget!=null?_filmLookTarget.position:_filmLookPoint;
                     Vector3 direction=point-_head.position;
                     if(direction.sqrMagnitude>.0001f){
