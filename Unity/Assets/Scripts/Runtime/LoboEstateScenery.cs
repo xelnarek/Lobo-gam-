@@ -145,7 +145,7 @@ namespace Lobo.UnityRuntime
 
             // Two recessed storm-water grates sit in the asphalt gutter, not in the
             // walkable centerline. Their bars are batched separately for clear reading.
-            foreach(var drain in new[]{new Vector3(-5.18f,.014f,-34.2f),new Vector3(5.18f,.014f,-27.8f)})
+            foreach(var drain in new[]{new Vector3(-5.30f,.014f,-34.2f),new Vector3(5.30f,.014f,-27.8f)})
             {
                 drainBeds.Add(Matrix4x4.TRS(drain,Quaternion.identity,new Vector3(.34f,.025f,.72f)));
                 for(int i=0;i<7;i++)
