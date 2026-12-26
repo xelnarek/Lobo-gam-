@@ -214,3 +214,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Torba → Kluska • komendy. Wystawiony klucz jest pod niską kratą. Aport ma osobne stany szukania, niesienia i przekazania. Dokumenty 19:51 i 20:08 odblokowują zagadkę, kalka z warsztatu umożliwia obejście rachunku. Rozstrzygnięcie zmienia dialog i epilog. Pola dodane do zapisu v1, bez migracji głównej gry.
 - Testy logiki i struktury lokalne. Do sprawdzenia WebGL, trasa psa i sterowanie mobilne. Animacja głowy na istniejącym szkielecie. Brak pomiaru na sprzętowym Androidzie.
 - Dodatki: bileterka Pola, kinooperator Felek, trzy rekwizyty i aktywowany projektorem animowany tramwaj. Własne bryły i parodystyczne kwestie, bez zewnętrznych plików. Zapis kolekcji i seansu.
+
+### Dodatkowe głosy • Gądów / kino / studzienka
+- 17 nowych polskich nagrań AI Voice Generator dla konkretnych istniejących kwestii NPC i zagadek z #79–80; 179 dotychczasowych klipów pozostaje bez zmian. Nowe nagrania są w jednym wersjonowanym, weryfikowanym pakiecie OGG poza .data, bez dodatkowej usługi w czasie gry. Nie zmieniono limitu 200 plików ZIP ani 30 MiB Unity .data.
+- Testy lokalne odtwarzacza: 6/6 (hash OGG, brak duplikatów, wybór nagrania, anulowanie, wersjonowanie, fallback); rzeczywisty izolowany test Chrome na mobilnym dotyku odtworzył pakiet i skutecznie przerwał głos. Pełny WebGL i test gry wymagane przed publikacją. Naprawiono także rozbieżność lokalnych/globalnych współrzędnych aportu #80 (root +220), ustawienie Kluski po wznowieniu i unikanie psa przez NPC; nowy test regresji kodu.

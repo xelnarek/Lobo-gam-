@@ -14,12 +14,35 @@
     if(list().length)return;
     pending=item;last=1;timer=window.setTimeout(()=>{if(pending?.id===item.id){pending=null;last=0;}},2500);
   }
+  const packFile=window.loboAdventurePackedFile, packCommit=window.loboAdventureVoiceCommit;
+  let packed=null, packLoad=null;
+  if(typeof window.fetch==='function'&&/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(packFile||'')&&/^[a-f0-9]{40}$/.test(packCommit||'')){
+    packLoad=window.fetch('Build/'+packFile+'?v='+packCommit).then(response=>{
+      if(!response.ok)throw Error('Voice pack unavailable');return response.json();
+    }).then(data=>{packed=data;return data;}).catch(()=>{packed={};return packed;});
+  }
+  function packedClip(item){
+    if(!packed||!Object.prototype.hasOwnProperty.call(packed,item.text))return false;
+    const clip=packed[item.text];
+    return typeof clip==='string'&&clip.length<=1400000&&/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip)&&playRecording(item,'data:audio/ogg;base64,'+clip);
+  }
   function recording(item){
     const path=window.loboAdventureRecordings?.[item.text];
     const commit=window.loboAdventureVoiceCommit;
-    if(typeof window.Audio!=='function'||!/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(path||'')||!/^([a-f0-9]{40})$/.test(commit||''))return false;
+    if(typeof window.Audio!=='function'||!/^[a-f0-9]{40}$/.test(commit||''))return false;
+    if(/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(path||''))return playRecording(item,'Build/'+path+'?v='+commit);
+    if(packed!==null)return packedClip(item);
+    if(!packLoad)return false;
+    last=1;
+    let waiting=true;
+    const giveUp=()=>{if(waiting&&item.id===generation){waiting=false;clear();last=0;device(item);}};
+    timer=window.setTimeout(giveUp,4000);
+    packLoad.then(()=>{if(!waiting||item.id!==generation)return;clear();if(packedClip(item))waiting=false;else giveUp();});
+    return true;
+  }
+  function playRecording(item,url){
     try{
-      const a=new window.Audio('Build/'+path+'?v='+commit);recorded=a;last=1;
+      const a=new window.Audio(url);recorded=a;last=1;
       a.volume=item.volume;a.playbackRate=item.rate;a.preload='auto';
       let failed=false;
       const fallback=()=>{if(failed||item.id!==generation||recorded!==a)return;failed=true;recorded=null;last=7;clear();try{a.pause();a.removeAttribute('src');a.load();}catch(_){}device(item);};

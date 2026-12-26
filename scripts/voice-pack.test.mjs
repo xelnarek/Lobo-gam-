@@ -4,9 +4,9 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../Unity/Assets/Editor/PlayerVoice.js.txt',import.meta.url),'utf8');
-function fixture(){
+function fixture(extra={}){
  const played=[],spoken=[];const synth={getVoices:()=>[{lang:'pl-PL',localService:true}],speak(u){spoken.push(u);u.onstart?.()},cancel(){},resume(){}};
- const window={loboAdventureRecordings:{'Witaj Asiu':'adventure-voice-0123456789ab.ogg'},loboAdventureVoiceCommit:'a'.repeat(40),speechSynthesis:synth,SpeechSynthesisUtterance:function(t){this.text=t},Audio:class{constructor(url){this.url=url;played.push(this)}play(){this.onplaying?.();return Promise.resolve()}pause(){this.paused=true}removeAttribute(){}load(){}},addEventListener(){},setTimeout(){return 1},clearTimeout(){}};
+ const window={loboAdventureRecordings:{'Witaj Asiu':'adventure-voice-0123456789ab.ogg'},loboAdventureVoiceCommit:'a'.repeat(40),speechSynthesis:synth,SpeechSynthesisUtterance:function(t){this.text=t},Audio:class{constructor(url){this.url=url;played.push(this)}play(){this.onplaying?.();return Promise.resolve()}pause(){this.paused=true}removeAttribute(){}load(){}},addEventListener(){},setTimeout(){return 1},clearTimeout(){},...extra};
  runInNewContext(source,{window}); return {window,played,spoken};
 }
 test('prepared Polish recording takes priority, uses version-pinned local audio and cancels without device synthesis',()=>{const f=fixture();f.window.loboSpeakPolish('Witaj Asiu',.7,1.1,false);assert.equal(f.played.length,1);assert.equal(f.played[0].url,'Build/adventure-voice-0123456789ab.ogg?v='+'a'.repeat(40));assert.equal(f.played[0].volume,.7);assert.equal(f.played[0].playbackRate,1.1);assert.equal(f.spoken.length,0);assert.equal(f.window.loboPolishVoiceStatus(false),4);f.window.loboSpeakPolish('',1,1,false);assert.equal(f.played[0].paused,true)});
@@ -25,4 +25,29 @@ test('all indexed Adventure voice files are local, exact content-addressed OGGs 
  assert.equal(new Set(Object.values(index)).size,clips.length);
  assert.ok(index['I wymyśliłeś?']);
  assert.ok(index['Wrocław: człowiek wybiera tramwaj, a tramwaj wybiera człowieka.']);
+});
+
+const packedFiles=readdirSync(bundle).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
+test('new AI voice lines are bundled with content hashes, no extra WebGL data or duplicates',()=>{
+ assert.equal(packedFiles.length,1);
+ const data=readFileSync(new URL(packedFiles[0],bundle));
+ assert.ok(data.length<4*1024*1024);assert.ok(createHash('sha256').update(data).digest('hex').startsWith(packedFiles[0].match(/pack-([a-f0-9]{12})/)[1]));
+ const pack=JSON.parse(data),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ assert.equal(credits.pack,packedFiles[0]);assert.equal(credits.generator,'AI Voice Generator');assert.equal(Object.keys(pack).length,credits.clips.length);
+ for(const c of credits.clips){assert.ok(!Object.hasOwn(index,c.line));const ogg=Buffer.from(pack[c.line],'base64');assert.equal(ogg.subarray(0,4).toString(),'OggS');assert.equal(createHash('sha256').update(ogg).digest('hex'),c.sha256)}
+ assert.ok(Object.keys(pack).some(t=>t.includes('Legnickiej')));assert.ok(Object.keys(pack).some(t=>t.includes('studzienki')||t.includes('wynurzenie')));
+});
+test('packed dialogue fetch is version-pinned; previously recorded voice and missing-line fallback remain',async()=>{
+ const file=packedFiles[0],pack=JSON.parse(readFileSync(new URL(file,bundle),'utf8')),line=Object.keys(pack)[0];
+ const seen=[];const f=fixture({loboAdventurePackedFile:file,fetch:async url=>{seen.push(url);return {ok:true,json:async()=>pack}}});
+ await new Promise(resolve=>setImmediate(resolve));f.window.loboSpeakPolish(line,.8,1,false);
+ assert.equal(seen[0],'Build/'+file+'?v='+'a'.repeat(40));assert.equal(f.played[0].url,'data:audio/ogg;base64,'+pack[line]);assert.equal(f.spoken.length,0);
+ f.window.loboSpeakPolish('Witaj Asiu',1,1,false);assert.equal(f.played.length,2);
+ f.window.loboSpeakPolish('Nieznana kwestia',1,1,false);assert.equal(f.spoken.at(-1).text,'Nieznana kwestia');
+});
+test('late packed voice does not play after cancellation',async()=>{
+ let resolvePack;const f=fixture({loboAdventurePackedFile:packedFiles[0],fetch:()=>new Promise(r=>resolvePack=r)});
+ const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));f.window.loboSpeakPolish(Object.keys(pack)[0],1,1,false);f.window.loboSpeakPolish('',1,1,false);
+ resolvePack({ok:true,json:async()=>pack});await new Promise(r=>setImmediate(r));assert.equal(f.played.length,0);assert.equal(f.spoken.length,0);
 });

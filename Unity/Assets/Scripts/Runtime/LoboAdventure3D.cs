@@ -858,7 +858,7 @@ namespace Lobo.UnityRuntime
                 _adventurePlayer.transform.forward * .9f - _adventurePlayer.transform.right * .75f;
             if(!_adventureProgress.finaleStarted){
                 if(_adventureProgress.dogStay)_adventureKluska.transform.position=new Vector3(_adventureProgress.waitX,_adventureProgress.waitY,_adventureProgress.waitZ);
-                else if(spawn.z<-112)_adventureKluska.transform.position=spawn;
+                // The normal follow offset above is already world-space; keep it on reload.
             }
             _kluskaMotion = AdventureModelMotion.Attach(_adventureKluska, "AdventureCC0/Kluska");
             _adventureDogAnimator = _adventureKluska.GetComponentInChildren<Animator>();

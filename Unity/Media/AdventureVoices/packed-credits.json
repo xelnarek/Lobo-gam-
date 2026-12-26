@@ -1,0 +1,125 @@
+{
+  "generator": "AI Voice Generator",
+  "pack": "adventure-voice-pack-d84557bd6a03.json",
+  "clips": [
+    {
+      "speaker": "Głos spod studzienki",
+      "voice": "deep",
+      "line": "Pssst... ma pani może chwilę? Miałem wyjść na powierzchnię w 2003 roku. Czekam na zgodę na wynurzenie. Kluska słyszy coś pod kratą.",
+      "sha256": "1e97b5972fdda3e42b877537c1a0c69ca34a173c59c5940be0528642c1a00348",
+      "duration": 9.648
+    },
+    {
+      "speaker": "Pola",
+      "voice": "delicate",
+      "line": "Bilet ulgowy dla psa? Oczywiście. A pani z jakiego tytułu jest osobą towarzyszącą?",
+      "sha256": "0d9e051f8259338f15fb08304c4bb2278a4039119ddb24115ecc945c3664bc30",
+      "duration": 5.496
+    },
+    {
+      "speaker": "Felek",
+      "voice": "crisp",
+      "line": "Kręciliśmy film o pierwszym tramwaju na Księżyc. Po trzech dniach zdjęć dopiero zjechał z Legnickiej.",
+      "sha256": "09ac498040b2f2a1ceb93ca3186602fc1043b2531b05be989c129517ff097db9",
+      "duration": 6.912
+    },
+    {
+      "speaker": "Pola lub Felek",
+      "voice": "normal",
+      "line": "Krytyka wyszła przed końcem. Ale to dlatego, że ostatni autobus mieli wcześniej.",
+      "sha256": "39de20f9a59ee4aad8797990f3230d118f3b67f78232b7dd320e04171e58c98f",
+      "duration": 5.208
+    },
+    {
+      "speaker": "Mirek",
+      "voice": "deep",
+      "line": "Miałem minutę ciszy. Urząd potrącił mi ją z wypłaty.",
+      "sha256": "225060642c131a3bc4a892c6f47600797305d8d1832efb2aa780768d8fb6542e",
+      "duration": 3.864
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Bułki są z dziś. Cena już z przyszłego roku.",
+      "sha256": "ba72b9ef246e36e92ec723b9374dccb54205664b2ca679d7549574f1f7107762",
+      "duration": 3.192
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Poproszę reklamówkę. Zakupy się nie zmieszczą, ale paragon może.",
+      "sha256": "c43ad5e370b3b08cdce9b087841b96e15253c127679015c834b86d82f19bfd80",
+      "duration": 4.44
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Piotr żyje? Zaraz odwołam stypę. Sałatkę, niestety, już wymieszałam.",
+      "sha256": "aa2d5139cc1186d9d749ea02241a40c3a84adad2c50a73850809d56d7222138f",
+      "duration": 4.656
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Zatrzymałaś protokół? To zostawię w oknie światło, gdyby wrócił.",
+      "sha256": "295748b0c0d04b48874fe3532c9129f1d671f44d73e9640f1cb743f0724b0b51",
+      "duration": 4.608
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Znicz z mojej kasy? Piotr pożyczył go dozorcy. Sprawdź księgę w kościele.",
+      "sha256": "64d1963edb25a2368301ad2eed5250d404e4d84d0cef72891dcc5ed779e81f8e",
+      "duration": 5.04
+    },
+    {
+      "speaker": "Pola",
+      "voice": "delicate",
+      "line": "Felku, widzę podwójnie. To ten nowy format?",
+      "sha256": "3e3bb861a6f18040fa026bc471e38c22fb136f8cd15b2cd732917a361d79380d",
+      "duration": 2.688
+    },
+    {
+      "speaker": "Felek",
+      "voice": "crisp",
+      "line": "Nie. To sąsiad z szóstego też włączył projektor.",
+      "sha256": "385aee0f84e4d20600346358d58f94d513140860dccd25b2361d95a69398b057",
+      "duration": 3.168
+    },
+    {
+      "speaker": "Mirek",
+      "voice": "deep",
+      "line": "Irenko, czemu znicz ma datę ważności?",
+      "sha256": "4bcdef26324b15c9ea75c30213dd8417a593ab4b15ec7eef739c95838db691b1",
+      "duration": 2.52
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Bo wieczny jest odpoczynek. Wkład na dwa dni.",
+      "sha256": "fc34e660cea58098a3a5547407f1e9133f50de0e944e7a7ebd831794ba268d80",
+      "duration": 2.856
+    },
+    {
+      "speaker": "Piotr",
+      "voice": "deep",
+      "line": "„Oddaję 17 minut dozorcy. Nie zdążył się pożegnać z żoną”. Na dole pieczątka Urzędu. Jest tylko jedna kopia.",
+      "sha256": "281971e76fd081f38c077ea7ba205ee9d469af8f25ad4fd1f53ae878c93569df",
+      "duration": 7.896
+    },
+    {
+      "speaker": "Narrator",
+      "voice": "normal",
+      "line": "W związku z plagą anonimów uprasza się o podpisywanie donosów. Zarząd, podpis nieczytelny.",
+      "sha256": "e0a995b0d460b8593b66eb17cf37cb74dfc30f92190fecc56839fe606dca4388",
+      "duration": 6.0
+    },
+    {
+      "speaker": "Narrator",
+      "voice": "normal",
+      "line": "Kasa 19:51. Księga 20:08. Ile minut zabrano Piotrowi?",
+      "sha256": "22ad47beb1c7bcc779cd0f7ac898fddd033f3bf5b955aab982165356f010a4b8",
+      "duration": 4.704
+    }
+  ]
+}

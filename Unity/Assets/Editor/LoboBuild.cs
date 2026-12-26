@@ -143,6 +143,16 @@ namespace Lobo.UnityEditor
                 }
                 string map64=System.Convert.ToBase64String(File.ReadAllBytes(voiceMap));
                 voiceBootstrap="window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';window.loboAdventureRecordings=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('"+map64+"'),c=>c.charCodeAt(0))));\n";
+                // Keep later dialogue batches in one verified static JSON asset: the release ZIP
+                // stays within its file-count limit without increasing the Unity data payload.
+                var packedClips=Directory.GetFiles(voicePack,"adventure-voice-pack-*.json");
+                if(packedClips.Length>1)throw new BuildFailedException("Multiple packed adventure voice batches");
+                foreach(var pack in packedClips){
+                    string name=Path.GetFileName(pack);
+                    if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^adventure-voice-pack-[a-f0-9]{12}\.json$"))throw new BuildFailedException("Invalid packed voice filename");
+                    File.Copy(pack,Path.Combine(outputPath,"Build",name),true);
+                    voiceBootstrap+="window.loboAdventurePackedFile='"+name+"';\n";
+                }
             }
 
 

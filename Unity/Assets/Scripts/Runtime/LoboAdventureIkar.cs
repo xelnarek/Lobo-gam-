@@ -307,7 +307,7 @@ namespace Lobo.UnityRuntime
             float dt=LoboAdventureRules.AdventureFrameStep(Time.unscaledDeltaTime);
             Vector3 old=t.localPosition;
             if(_adventureKluska!=null){
-                var gap=_adventureKluska.transform.position-old;
+                var gap=_adventureKluska.transform.position-t.position;
                 if(gap.sqrMagnitude<1.2f&&Vector3.Dot(gap,delta)>0){actor.motion?.Locomotion("idle");return;}
             }
             t.localPosition=Vector3.MoveTowards(old,route[stop],speed*dt);
