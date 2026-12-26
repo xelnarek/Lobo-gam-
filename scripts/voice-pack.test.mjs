@@ -96,3 +96,25 @@ test('original dialogue is preserved byte for byte while adding a second video',
  assert.equal(createHash('sha256').update(Buffer.from(pack['Gramy kolejny numer?'],'base64')).digest('hex').slice(0,12),'b75bc8d574a2');
  assert.ok(Object.keys(index).length+Object.keys(pack).length>=230);
 });
+
+// Film captions must resolve to prerecorded audio, with each recorded clip fitting its visual beat.
+test('all new cinematic lines resolve to recorded speech with enough time before the next shot',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const pack=JSON.parse(readFileSync(new URL(packedFiles[0],bundle),'utf8'));
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D'),films=runtime('LoboAdventureFilmScenes'),home=runtime('LoboAdventureHome');
+ const array=(s,n)=>s.match(new RegExp('\\b'+n+'\\s*=\\s*\\{([\\s\\S]*?)\\};'))[1];
+ const lines=(s,n)=>[...array(s,n).matchAll(/"([^"\n]+)"/g)].map(m=>m[1]);
+ const ticks=(s,n)=>[...array(s,n).matchAll(/\d+(?:\.\d+)?f?/g)].map(m=>Number(m[0].replace('f','')));
+ const homeLines=[...home.match(/private string HomeFinaleLine\([^]*?\n        private readonly float/)[0].matchAll(/"([^"\n]+)"/g)].map(m=>m[1]);
+ const groups=[['reunion',lines(shell,'Reunion')],['home',homeLines],['garage',lines(films,'GarageFilmLines')],['witness',lines(films,'WitnessReels')],['bombel',lines(films,'BombelFilmLines')],['cinema',lines(films,'CinemaFilmLines')]];
+ for(const [scene,dialogue] of groups)for(const line of dialogue){assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),scene+' missing voice: '+line);const c=credits.clips.find(x=>x.line===line);assert.ok(c&&c.duration>0,'Missing measured duration: '+line);assert.ok(['AI Voice Generator','Piper TTS'].includes(c.generator),'Missing audio origin: '+line);}
+ const check=(dialogue,timing)=>{assert.equal(timing.length,dialogue.length+1);for(let i=0;i<dialogue.length;i++){const c=credits.clips.find(x=>x.line===dialogue[i]);assert.ok(timing[i+1]-timing[i]>=c.duration+.25,'Audio cut off: '+c.line)}};
+ check(groups[0][1],ticks(shell,'ReunionFilmTimes'));check(groups[2][1],ticks(films,'GarageFilmTimes'));check(groups[4][1],ticks(films,'BombelFilmTimes'));check(groups[5][1],ticks(films,'CinemaFilmTimes'));
+ const witnessTimes=[...array(films,'WitnessFilmTimes').matchAll(/new\[\]\{([^}]+)\}/g)].map(m=>[...m[1].matchAll(/\d+(?:\.\d+)?f?/g)].map(x=>Number(x[0].replace('f',''))));assert.equal(witnessTimes.length,3);for(let i=0;i<3;i++)check(groups[3][1].slice(3*i,3*i+3),witnessTimes[i]);
+ const homeTimes=ticks(home,'HomeFinaleVoiceDurations');const max=(xs)=>Math.max(...xs.map(line=>credits.clips.find(x=>x.line===line).duration));const homeBeats=[[homeLines[0]],[homeLines[1]],homeLines.slice(2,5),[homeLines[5]],homeLines.slice(6)];for(let i=0;i<5;i++)assert.ok(homeTimes[i]+.85>=max(homeBeats[i])+.25,'Home beat can truncate speech');
+ const added=credits.clips.filter(c=>c.generator==='Piper TTS');assert.equal(added.length,16);assert.ok(added.every(c=>/^pl_PL-(gosia|darkman|mc_speech)-medium$/.test(c.model)&&c.license==='CC0'));
+ assert.equal(credits.clips.filter(c=>c.generator==='AI Voice Generator').length,22);
+ assert.equal(Object.keys(index).length+Object.keys(pack).length,268);
+});

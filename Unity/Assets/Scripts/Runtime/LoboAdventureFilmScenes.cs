@@ -55,6 +55,9 @@ namespace Lobo.UnityRuntime
             "Proszę trzymać się poręczy. Następny przystanek: ciemna strona Księżyca.",
             "Kontrola biletów. Księżyc jest już poza granicami Wrocławia."
         };
+        private static readonly float[][] WitnessFilmTimes={new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f}};
+        private static readonly float[] BombelFilmTimes={0f,8.0f,11.0f,17.7f};
+        private static readonly float[] CinemaFilmTimes={0f,4.6f,9.5f,14.0f};
         private static readonly float[] GarageFilmTimes={0,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
         private string FilmTitle(Interlude kind)
@@ -76,9 +79,9 @@ namespace Lobo.UnityRuntime
         {
             switch(_shot){
                 case Interlude.GarageFlashback:return GarageFilmTimes[GarageFilmTimes.Length-1];
-                case Interlude.Witness:
-                case Interlude.BombelBriefing:return 14.5f;
-                case Interlude.Cinema:return 14f;
+                case Interlude.Witness:return WitnessFilmTimes[_witnessReel][3];
+                case Interlude.BombelBriefing:return BombelFilmTimes[3];
+                case Interlude.Cinema:return CinemaFilmTimes[3];
                 case Interlude.Whistler:return 25.6f;
                 case Interlude.Reunion:return ReunionFilmTimes[ReunionFilmTimes.Length-1];
                 case Interlude.HomeMemory:
@@ -329,7 +332,7 @@ namespace Lobo.UnityRuntime
             float t=Mathf.Clamp01(_filmTime/10f);
             _moonTram.localPosition=new Vector3(4+6*t,2+1.95f*t*t,-162.43f);
             _moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30*t);
-            int beat=_filmTime<4.6f?0:_filmTime<9.5f?1:2;
+            int beat=_filmTime<CinemaFilmTimes[1]?0:_filmTime<CinemaFilmTimes[2]?1:2;
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text=beat==0?"FELEK / PROJEKCJA":"ZAPOWIEDŹ TRAMWAJOWA";
                 _subtitle.text=AdventureCopy(CinemaFilmLines[beat]);NightVoice(CinemaFilmLines[beat]);_audio?.PlayPin();

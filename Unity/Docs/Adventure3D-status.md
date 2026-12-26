@@ -328,3 +328,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 ## Finały — numer 217 i powrót z bułkami (26.12)
 - Scena odnalezienia w Urzędzie Rzeczy Zaginionych wyjaśnia wezwanie z garażu, brak telefonu, kolejkę, raport i sens decyzji. Sześć wypowiedzi Asi i Piotra, dwa plany, ujęcie dossier R-60, tablica 216/217 zmieniana przez bramkę i reakcja Kluski. Bez zmiany warunków śledztwa albo zapisów.
 - Powrót do mieszkania: Piotr przynosi torbę, oddaje ją na blat, Asia przypomina o telefonie, na stole pojawia się teczka odpowiednia dla każdego z trzech finałów, Kluska dostaje nagrodę. Pięć ujęć, różne puenty w zależności od wyboru, trzeci finał z zegarem oraz potwierdzeniem zwrotu 60 minut. Oryginalny prolog i zwiastun pozostają bez zmian, wspomnienie w mieszkaniu zachowuje cztery stare wypowiedzi.
+
+## Filmowe głosy (26.12)
+- Dodano 38 dotąd nienagranych kwestii: 22 AI Voice Generator i 16 Piper TTS (lokalnie, bez kredytów), łącznie 268 nagrań. Zmiany obejmują spotkanie Piotra, trzy powroty do domu, garaż Michała, trzy krótkie scenki świadków, Bombla i kino. Zachowano wszystkie 230 wcześniejszych nagrań oraz dwa niezależne filmy menu/nowa gra.
+- Czas ujęć dopasowano do zmierzonych plików audio, a lokalne głosy wyrównano głośnością. Nagrania są nadawane przez istniejący NightVoice; nie ma nowego systemu w odtwarzaczu. Pakiet pozostaje poniżej 4 MiB, liczba plików WebGL nie wzrasta.
