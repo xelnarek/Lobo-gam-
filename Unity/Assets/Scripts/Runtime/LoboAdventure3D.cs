@@ -1740,7 +1740,7 @@ namespace Lobo.UnityRuntime
             "Koniec czekania. Wyjdziemy stąd razem, tylko zdecydujemy, co zrobić z aktami. Kluska, prowadzisz.",
             "I tak, mam bułki. W torbie. Urząd jeszcze nie zdążył naliczyć im akcyzy."
         };
-        private static readonly float[] ReunionFilmTimes={0,5.3f,13.4f,20.5f,28.2f,35.0f,41.2f};
+        private static readonly float[] ReunionFilmTimes={0,5.3f,14.0f,21.1f,28.9f,35.7f,41.9f};
         private void StartInterlude(Interlude kind,Transform subject)
         {
             if(_shot!=Interlude.None||subject==null)return;
@@ -1787,8 +1787,9 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
             bool dog=_shot==Interlude.Whistler,bombel=_shot==Interlude.BombelBriefing,shortFilm=_shot==Interlude.Witness;
             var lines=dog?Philosophy:shortFilm?WitnessReels[_witnessReel]:bombel?BombelFilmLines:Reunion;
+            var shortTimes=shortFilm?WitnessFilmTimes[_witnessReel]:BombelFilmTimes;
             int beat=dog?(_filmTime<4.9f?0:_filmTime<9.5f?1:_filmTime<15.2f?2:_filmTime<20.6f?3:4):
-                (bombel||shortFilm)?(_filmTime<5.4f?0:_filmTime<8.4f?1:2):(_filmTime<4.2f?0:_filmTime<6.2f?1:2);
+                (_filmTime<shortTimes[1]?0:_filmTime<shortTimes[2]?1:2);
             if(_filmTime>=FilmLength()){EndInterlude();return;}
             Vector3 face=_adventurePlayer.transform.position-_subject.position;face.y=0;
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));

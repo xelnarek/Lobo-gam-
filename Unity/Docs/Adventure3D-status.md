@@ -338,3 +338,10 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Podniesienie figurki uruchamia czterosekundowy szum rur, trzy uderzenia i przyciemnienie z falującym brzegiem. Tryb ograniczonego ruchu pozostawia łagodne przyciemnienie bez kołysania. Audio powstaje lokalnie i uwzględnia głośność efektów.
 - Stary zapis z reliktem zaczyna od inskrypcji na kamieniu. Zawory są przy komórkach, błąd zeruje ciśnienie. Wybór z Markiem zostawia pieczęć albo uruchamia rozmowę przy domofonie na podeście. Nowe pola zapisu v1 są niezależne od finału Piotra.
 - Naprawiono błąd kompilacji CS1503 przy oku figurki. 570 lokalnych kontroli C#, 48 testów Node, struktura OK. Do oceny w WebGL dotarcie do kół, czytelność efektu i odsłuch na urządzeniu.
+## Filmowe głosy (26.12)
+- Dodano 38 dotąd nienagranych kwestii: 22 AI Voice Generator i 16 Piper TTS (lokalnie, bez kredytów), łącznie 268 nagrań. Zmiany obejmują spotkanie Piotra, trzy powroty do domu, garaż Michała, trzy krótkie scenki świadków, Bombla i kino. Zachowano wszystkie 230 wcześniejszych nagrań oraz dwa niezależne filmy menu/nowa gra.
+- Czas ujęć dopasowano do zmierzonych plików audio, a lokalne głosy wyrównano głośnością. Nagrania są nadawane przez istniejący NightVoice; nie ma nowego systemu w odtwarzaczu. Pakiet pozostaje poniżej 4 MiB, liczba plików WebGL nie wzrasta.
+
+## Dodatkowe głosy śledztwa i mieszkańców (26.12)
+- Audyt statycznych wywołań dialogowych wykazał 98 kandydatów poza filmami; po dodatkowym sprawdzeniu mapy wbudowanych nagrań Resources stwierdzono, że 5 ma już nagrania, więc pominięto je. Z 93 rzeczywistych statycznych braków uzupełniono 21: Wiesiek, Michał, sąsiad, finał narratora, Zenek, zegar, Zdzisław oraz trzy pary rozmów mieszkańców. Łącznie 289 klipów; zachowano poprzednie 268, oba osobne filmy.
+- W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
