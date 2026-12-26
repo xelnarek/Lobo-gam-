@@ -215,9 +215,8 @@ namespace Lobo.UnityRuntime
             }
             if(!NarrationAllowed())return;
             if(_adventurePlayer!=null&&Vector3.Distance(speaker.position,_adventurePlayer.transform.position)>9f)return;
-            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform){NightVoice(line);return;}
-            string role=speaker.gameObject.name.Split('/')[0].Trim();
-            NightVoice(line,false,role);
+            // Ambient speech, like scripted scenes, uses prepared recordings only.
+            NightVoice(line,true);
         }
 
         private void EnsureKluskaBark()

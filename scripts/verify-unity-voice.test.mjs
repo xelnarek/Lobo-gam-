@@ -75,3 +75,10 @@ test('Adventure dialogue uses prepared recordings rather than resident device sp
  f.window.loboSpeakPolish('Brak nagrania w Adventure',1,1,false,true);
  assert.equal(f.spoken.length,0);
 });
+
+test('ambient Adventure dialogue uses the two-argument recorded-only voice bridge',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const ambient=social.slice(social.indexOf('private void ShowAmbientLine('),social.indexOf('private void EnsureKluskaBark('));
+ assert.match(ambient,/NightVoice\(line,true\);/);
+ assert.equal((ambient.match(/NightVoice\(/g)||[]).length,1);
+});
