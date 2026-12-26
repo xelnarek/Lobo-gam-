@@ -282,7 +282,7 @@ namespace Lobo.UnityRuntime
                 _filmCameraBlendStart=Time.unscaledTime;
                 _filmCameraBeat=beat;
             }
-            float duration=_motionReduced?.22f:IsCompactDevice?.43f:.68f;
+            float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_filmCameraBlendStart)/duration));
             _office.transform.SetPositionAndRotation(
                 Vector3.Lerp(_filmCameraFromPosition,targetPosition,alpha),
@@ -311,8 +311,16 @@ namespace Lobo.UnityRuntime
                 _speaker.text=asia?"JOANNA":"PIOTR";
                 _subtitle.text=AdventureCopy(Reunion[beat]);NightVoice(Reunion[beat]);
                 float duration=(ReunionFilmTimes[beat+1]-ReunionFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
-                if(asia){_joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);}
-                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);}
+                Transform focus=beat==4&&_adventureKluska!=null?_adventureKluska.transform:_subject;
+                if(asia){
+                    _joannaMotion?.SpeakFor(duration);_joannaMotion?.OneShot("wave",.9f);
+                    _joannaMotion?.FilmLookAt(focus,.62f);
+                }
+                else if(_estateActors.TryGetValue("office-piotr",out var piotr)){
+                    piotr.motion?.SpeakFor(duration);piotr.motion?.OneShot("wave",1f);
+                    piotr.motion?.FilmLookAt(_adventurePlayer.transform,.60f);
+                }
+                _kluskaMotion?.FilmLookAt(asia?_subject:_adventurePlayer.transform,.36f);
                 if(beat==2||beat==4)_kluskaMotion?.OneShot("wag-tail",1.4f);
                 if(beat==3)_audio?.PlayPaperFlip();
             }
@@ -474,7 +482,7 @@ namespace Lobo.UnityRuntime
                 _spoken=beat;_speaker.text=GarageSpeakers[beat];
                 _subtitle.text=AdventureCopy(GarageFilmLines[beat]);NightVoice(GarageFilmLines[beat]);
                 _garageMichalMotion?.FilmLookAt(beat==5?_garageFilmRadio:beat>=4?_carbonSlip:_benchMotor,.62f);
-                _garagePiotrMotion?.FilmLookAt(beat>=4?_garageFilmMichal:_garageFilmMichal,.54f);
+                _garagePiotrMotion?.FilmLookAt(_garageFilmMichal,.54f);
                 var motion=beat==5?null:GarageSpeakers[beat]=="PIOTR"?_garagePiotrMotion:_garageMichalMotion;
                 motion?.SpeakFor((GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
                 if(beat==4){
