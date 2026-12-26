@@ -363,7 +363,7 @@ namespace Lobo.UnityRuntime
         private bool TryEstateInteraction(string id)
         {
             if(!id.StartsWith("estate-"))return false;
-            if(TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
+            if(TryCinema(id)||TryParish(id)||TryWhistler(id)||TryParkComedyInteraction(id))return true;
             const string discoveryPrefix="estate-discovery-";
             if(id.StartsWith(discoveryPrefix)){
                 if(int.TryParse(id.Substring(discoveryPrefix.Length),out int index) && LoboAdventureRules.RecordDiscovery(_adventureProgress,index)){
@@ -549,6 +549,7 @@ namespace Lobo.UnityRuntime
                     });
                     FitJournal();
                 },false);
+                if(p.cinemaBits!=0)Item("Kino pod blokiem",p.cinemaShown?"Seans zaliczony. Projektor gotowy do powtórki.":LoboAdventureRules.CinemaHint(p));
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
                 if(p.parishEvidence!=0)Item("Nocny dyżur",LoboAdventureRules.ParishGoal(p));
                 if(p.whistlerEaten&&!p.finaleStarted){
@@ -660,7 +661,7 @@ namespace Lobo.UnityRuntime
                 Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
                 Card("Zadania poboczne",sideDone+" / 10 ukończonych (Nocny dyżur, Grażyna, Zdzisław, Damian, 7B, Butelkomat, Choinka, Tomasz, Bułka, Goblin)","folder");
                 Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
-                Card("Odkrycia & Easter Eggi","Notatki: "+disc+"/6  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
+                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+(LoboAdventureRules.DiscoveryText.Length+5)+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
                 FitJournal();
             }
             bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=3;
@@ -730,7 +731,7 @@ namespace Lobo.UnityRuntime
                     sign.enabled=delta.sqrMagnitude>2.25f&&delta.sqrMagnitude<3600f&&Vector3.Dot(delta,-sign.transform.forward)>0f;
                 }
             }
-            TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
+            TickCinema();TickParish();UpdateEstateSwing();UpdateEstateCourier();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             foreach(var actor in _estateActors.Values)
             {
                 if(actor.caption==null)continue;

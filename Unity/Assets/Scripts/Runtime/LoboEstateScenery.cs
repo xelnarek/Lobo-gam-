@@ -250,7 +250,7 @@ namespace Lobo.UnityRuntime
             foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
         }
         private void AskForKey(){
-            if(!LoboAdventureRules.FetchKey(_adventureProgress,Vector3.Distance(_adventurePlayer.transform.position,KeyNiche)<4.9f)){
+            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.position.z>-138&&Vector3.Distance(_adventurePlayer.transform.position,KeyNiche)<4.9f)){
                 SetAdventureStatus((_adventureProgress.parishEvidence&4)!=0?"Klucz 7C jest w torbie.":"Podejdź do kraty między grobami i zawołaj Kluskę.");return;
             }
             SetAdventureStatus("Kluska, pod kratą! Zostaw jej miejsce na powrót.");
@@ -258,7 +258,7 @@ namespace Lobo.UnityRuntime
         private void TickParish(){
             var p=_adventureProgress;
             if(_parishShelf==null||p.finaleStarted)return;
-            if(p.parishOpen){
+            if(p.parishOpen&&_parishShelf.transform.localPosition.x< -5.9f){
                 var t=_parishShelf.transform;
                 t.localPosition=Vector3.MoveTowards(t.localPosition,new Vector3(-5.9f,1.55f,-157),Time.deltaTime*2);
             }
@@ -359,6 +359,7 @@ namespace Lobo.UnityRuntime
             BuildIkarLife();
             BuildParkDistrict();
             BuildParish();
+            BuildCourtyardCinema();
             BuildParkComedy();
         }
 

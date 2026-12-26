@@ -54,6 +54,8 @@ namespace Lobo.UnityRuntime
         public int parkFoxRewardIndex = -1;
         public bool parkKrasnalFound;
         public bool parkDrainFound;
+        public int cinemaBits;
+        public bool cinemaShown;
         public int parishEvidence, parishDecision;
         public bool parishDoor, parishOpen, dogWarn, dogStay, dogFetch, dogCarrying, dogSearch;
         public float waitX,waitY,waitZ;
@@ -652,12 +654,26 @@ namespace Lobo.UnityRuntime
             if(p.parishDecision!=0)n++;
             return n;
         }
+        public static readonly string[] CinemaNames={"Kaseta VHS","Bączek","Czerwony telefon"};
+        public static readonly string[] CinemaNotes={
+            "Kaseta • siedem dni na zwrot. Potem dzwoni pani z wypożyczalni. To gorsze.",
+            "Bączek nadal się kręci. Śnię czy to wciąż to samo zebranie wspólnoty?",
+            "Czerwony telefon • wybierz 42, by poznać sens życia. W kolejce jesteś czterdziesty trzeci."};
+        public static string CinemaHint(LoboAdventureProgress p)=>(p.cinemaBits&1)==0?"Kaseta leży za regałem, w głębi sklepu.":
+            (p.cinemaBits&2)==0?"Bączek kręci się na placu przed kościołem.":(p.cinemaBits&4)==0?
+            "Czerwony telefon został na klatce 7C.":"Uruchom projektor przy ścianie bloku obok 7C.";
+        public static bool CollectCinema(LoboAdventureProgress p,int i){
+            if(p==null||i<0||i>=CinemaNames.Length||(p.cinemaBits&(1<<i))!=0)return false;
+            p.cinemaBits|=1<<i;return true;
+        }
         public static int TotalDiscoveries(LoboAdventureProgress p)
         {
             if(p==null)return 0;
             int n=0;
             for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
             if(p.parkDrainFound)n++;
+            for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
+            if(p.cinemaShown)n++;
             return n;
         }
         public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
@@ -792,6 +808,8 @@ namespace Lobo.UnityRuntime
             if((progress.parishEvidence&Till)!=0)entries.Add("Sklep • 19:51. Piotr kupił znicz i chleb. Dopisek: „Na moje nazwisko”.");
             if((progress.parishEvidence&Register)!=0)entries.Add("Kościół • 20:08. P. odebrał znicz. Księga dyżurów, nie zgonów!");
             if(progress.parishEvidence!=0)entries.Add(ParishGoal(progress));
+            for(int i=0;i<CinemaNames.Length;i++)if((progress.cinemaBits&(1<<i))!=0)entries.Add(CinemaNotes[i]);
+            if(progress.cinemaShown)entries.Add("Kino pod blokiem • pierwszy tramwaj na Księżyc. Kontrolerzy wrócili autostopem.");
             if(progress.parkDrainFound)entries.Add("Sekret parku: czerwony balonik, oczy w studzience i szept 02:17. Kluska nie ufa kanalizacji.");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
             if((progress.extraDwarvesMask&DwarfParagonek)!=0)entries.Add("Krasnal Paragonek (przy Biedronce): nie rusza się bez faktury VAT i pieczątki.");
