@@ -298,6 +298,10 @@ comedy.finaleStarted=true;comedy.finaleGateOpened=true;
 Check(LoboAdventureRules.FinishFinale(comedy,2)&&LoboAdventureRules.TryMarkHomeScene(comedy,true)&&!LoboAdventureRules.TryMarkHomeScene(comedy,true),"chosen ending unlocks home epilogue once");
 var comedySaved=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(comedy,optsBag),optsBag)!;
 Check(comedySaved.characterFilmMask==3&&comedySaved.homeMemorySeen&&comedySaved.homeFinaleSeen&&comedySaved.parkMusicChoice==2&&comedySaved.parkScuffleState==2&&comedySaved.estateClues==31,"cinematic and comedy flags survive save without altering clues or ending");
+var oldCinema=new LoboAdventureProgress{estateInitialized=true,characterFilmMask=3};
+foreach(int reel in new[]{LoboAdventureRules.FilmMotor,LoboAdventureRules.FilmShop,LoboAdventureRules.FilmWatch,LoboAdventureRules.FilmNeighbor})
+    Check(LoboAdventureRules.TryMarkCharacterFilm(oldCinema,reel)&&!LoboAdventureRules.TryMarkCharacterFilm(oldCinema,reel),"each new short plays once on a legacy save");
+Check(oldCinema.characterFilmMask==63&&oldCinema.estateClues==0&&oldCinema.neighborhoodClues==0,"cinema preserves previous flags and awards no clues");
 var jars=new LoboAdventureProgress{estateInitialized=true};
 Check(!LoboAdventureRules.ReturnSilence(jars,2)&&LoboAdventureRules.ReturnSilence(jars,1)&&!LoboAdventureRules.ReturnSilence(jars,2),"jar delivery requires pickup and open stairwell");
 jars.parishDoor=true;

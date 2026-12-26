@@ -314,6 +314,8 @@ test('mushroom has a camera-facing, distance- and occlusion-limited unvoiced sle
   assert.match(game,/_mushroomSleep.text="zZzZ…"/);
   assert.match(game,/sleep.rotation=_office.transform.rotation/);
   assert.match(game,/distance<11f&&_office!=null&&\s*!Physics.Linecast/);
+  assert.match(game,/_shot==Interlude.None&&distance<11f/);
+  assert.match(game,/if\(_mushroomSleep!=null\)_mushroomSleep.gameObject.SetActive\(false\)/);
   assert.match(game,/_motionReduced\?0:Mathf.Repeat\(t\*\.52f,1f\)/);
   assert.doesNotMatch(game,/_whistleSource|WhistleAt\(/);
   assert.doesNotMatch(audio,/WhistleAt\(/);

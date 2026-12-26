@@ -94,12 +94,13 @@ namespace Lobo.UnityRuntime
                     string part=renderer.name.ToLowerInvariant();
                     bool trousers=part.Contains("legs")||n=="pants";bool footwear=part.Contains("feet")||n=="socks";
                     bool ginger=id=="estate-michal"&&n=="hair";
+                    bool complexion=id=="estate-michal"&&n=="skin";
                     bool tomasz=id=="estate-tomasz"&&(clothing||footwear||n=="hair"||((trousers||part.Contains("body"))&&n=="skin"));
-                    if(!clothing&&!courierVest&&!ginger&&!tomasz)continue;
+                    if(!clothing&&!courierVest&&!ginger&&!complexion&&!tomasz)continue;
                     var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block,i);
                     Color c=trousers?EstateWardrobe[(int)((hash+3u)%(uint)EstateWardrobe.Length)]*.66f:footwear?EstateWardrobe[(int)((hash+5u)%(uint)EstateWardrobe.Length)]*.72f:tint;
                     if(id=="estate-bombel")c=trousers?new Color(.11f,.19f,.30f):footwear?new Color(.47f,.12f,.095f):new Color(.44f,.13f,.19f);
-                    if(id=="estate-michal")c=ginger?new Color(.56f,.19f,.055f):trousers?new Color(.18f,.19f,.21f):new Color(.26f,.37f,.28f);
+                    if(id=="estate-michal")c=complexion?new Color(.83f,.66f,.57f):ginger?new Color(.64f,.25f,.095f):trousers?new Color(.18f,.19f,.21f):new Color(.26f,.37f,.28f);
                     if(id=="estate-neighbor")c=trousers?new Color(.48f,.41f,.25f):footwear?new Color(.18f,.21f,.19f):new Color(.32f,.18f,.48f);
                     if(tomasz)c=footwear?new Color(.075f,.079f,.086f):n=="hair"?new Color(.046f,.031f,.024f):new Color(.032f,.037f,.047f);
                     if(courierVest)c=new Color(.12f,.34f,.65f);
@@ -379,6 +380,7 @@ namespace Lobo.UnityRuntime
                 }
                 return true;
             }
+            if(TryWitnessShort(id))return true;
             if(id=="estate-bread-bag")return TryBreadLeadBag();
             if(TryIkarInteraction(id))return true;
             if(TryParkInteraction(id))return true;
@@ -676,6 +678,16 @@ namespace Lobo.UnityRuntime
             notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=3;
             var stats=FieldMenuButton(row,"POSTĘP",Progress,false,"settings");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
             var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
+            row.RegisterCallback<GeometryChangedEvent>(evt=>{
+                bool narrow=evt.newRect.width<506;
+                foreach(var tab in new[]{bag,notes,stats,close}){
+                    tab.style.whiteSpace=WhiteSpace.NoWrap;
+                    tab.style.fontSize=narrow?11:13;
+                    tab.style.paddingLeft=narrow?1:tab.childCount>0?32:8;
+                    tab.style.paddingRight=narrow?1:6;
+                    var icon=tab.Q<Image>();if(icon!=null)icon.style.display=narrow?DisplayStyle.None:DisplayStyle.Flex;
+                }
+            });
             Items();FitJournal();_audio?.PlayPaperFlip();
         }
 

@@ -643,6 +643,9 @@ namespace Lobo.UnityRuntime
                     _adventureCreateBlock("Uchwyt",new Vector3(6.5f,.19f+n*.25f,z),new Vector3(.05f,.035f,.25f),steel,false);
                 }
             }
+            // Same canister as in the memory, on the back corner, off the clue hitbox.
+            var vacuum=GarageProp("Vacuum",_adventureRoot.transform,new Vector3(6.96f,.92f,-24.03f));
+            if(vacuum!=null)vacuum.localRotation=Quaternion.Euler(0,90,0);
             BuildWorkshopClock();
             var board=_adventureCreateBlock("Tablica kluczy",new Vector3(7.43f,1.66f,-23),new Vector3(.08f,.98f,2.7f),oak,false);
             for(int i=0;i<6;i++){
@@ -866,7 +869,7 @@ namespace Lobo.UnityRuntime
                 _estateActors[id].motion?.OneShot("clapping",.6f);
                 OpenEstateDialogue("Michał","Piotr wyszedł stąd z tajemniczym kwitkiem. Zostawił kopię w skrzynce. Zamek działa lepiej niż osiedlowy domofon.",
                     new[]{"Jak otworzyć skrzynkę?","Co robił Piotr w garażu?"},choice=>{
-                    if(choice==1){SetAdventureStatus("Radio zaczęło czytać nasze myśli. Piotr wyjął baterie, a ono powiedziało „też o tym pomyślałem”.");return false;}
+                    if(choice==1){SetAdventureStatus("Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.");return false;}
                     LoboAdventureRules.RecordNeighborhoodClue(_adventureProgress,LoboAdventureRules.NeighborhoodMichal);
                     SetAdventureStatus("Michał: cztery cyfry. Najpierw pojemność Bombla bez przecinka, potem minuty z zegara. Popytaj pozostałych.");return true;});
                 return true;

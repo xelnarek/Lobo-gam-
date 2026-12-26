@@ -124,11 +124,11 @@ namespace Lobo.UnityRuntime
             if(p.homeMemorySeen||p.finaleStarted||(p.estateClues&EstateScent)==0)return false;
             p.homeMemorySeen=true;return true;
         }
-        public const int FilmMichal=1, FilmBombel=2;
+        public const int FilmMichal=1, FilmBombel=2, FilmShop=4, FilmWatch=8, FilmNeighbor=16, FilmMotor=32;
         public static bool CanMarkCharacterFilm(LoboAdventureProgress p,int film)
         {
             return p!=null&&p.estateInitialized&&!p.finaleStarted&&
-                (film==FilmMichal||film==FilmBombel)&&(p.characterFilmMask&film)==0;
+                (film==FilmMichal||film==FilmBombel||film==FilmShop||film==FilmWatch||film==FilmNeighbor||film==FilmMotor)&&(p.characterFilmMask&film)==0;
         }
         public static bool TryMarkCharacterFilm(LoboAdventureProgress p,int film)
         {
