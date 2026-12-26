@@ -21,9 +21,12 @@ function inspect(directory) {
   const videoNames = readdirSync(join(directory,'Build')).filter(n=>/^adventure-intro-[a-f0-9]{12}\.mp4$/.test(n));
   if(videoNames.length>1)throw Error('Multiple adventure intro videos in a release');
   const voices=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(n));
+  const voicePacks=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
+  if(voicePacks.length>1)throw Error('Multiple packed voice batches');
+  const packedFiles=voicePacks.map(n=>'Build/'+n);
   const media=videoNames.map(n=>'Build/'+n);
   const voiceFiles=voices.map(n=>'Build/'+n);
-  for (const file of [...files,...(existsSync(join(directory,'cover.jpg')) ? ['cover.jpg'] : []),...media,...voiceFiles]) {
+  for (const file of [...files,...(existsSync(join(directory,'cover.jpg')) ? ['cover.jpg'] : []),...media,...voiceFiles,...packedFiles]) {
     const path = join(directory,file); regular(path);
     const data=readFileSync(path);
     if(media.includes(file)){
@@ -35,6 +38,16 @@ function inspect(directory) {
       if(data.length<1000||data.length>1024*1024||data.subarray(0,4).toString('ascii')!=='OggS')throw Error('Invalid voice clip: '+file);
       if(!hash(data).startsWith(file.match(/voice-([a-f0-9]{12})/)[1]))throw Error('Voice filename hash mismatch: '+file);
     }
+    if(packedFiles.includes(file)){
+      if(data.length<1000||data.length>4*1024*1024||!hash(data).startsWith(file.match(/pack-([a-f0-9]{12})/)[1]))throw Error('Invalid packed voice asset: '+file);
+      const pack=JSON.parse(data.toString('utf8'));
+      if(!pack||Array.isArray(pack)||typeof pack!=='object'||!Object.keys(pack).length||Object.keys(pack).length>300)throw Error('Invalid packed voice map');
+      for(const [line,clip] of Object.entries(pack)){
+        if(!line.trim()||typeof clip!=='string'||!/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip)||clip.length>1400000)throw Error('Invalid packed voice entry');
+        const bytes=Buffer.from(clip,'base64');
+        if(bytes.length<1000||bytes.length>1024*1024||bytes.toString('base64')!==clip||bytes.subarray(0,4).toString('ascii')!=='OggS')throw Error('Invalid packed OGG');
+      }
+    }
     result[file] = hash(data);
   }
   const html = readFileSync(join(directory,'index.html'),'utf8');
@@ -45,6 +58,7 @@ function inspect(directory) {
     const index=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));
     if(!Object.keys(index).length||Object.keys(index).some(line=>!line.trim()||!voices.includes(index[line]))||voices.some(v=>!Object.values(index).includes(v)))throw Error('Adventure voice index / bundle mismatch');
   }
+  if(voicePacks.length&&!html.includes("loboAdventurePackedFile='"+voicePacks[0]+"'"))throw Error('Unpinned packed adventure voices');
   const wasm = readFileSync(join(directory,'Build/unity.wasm'));
   if (!html.includes('<base href="/unity/">') || !html.includes('createUnityInstance')) throw Error('Invalid Unity WebGL entry page');
   for(const name of buildNames) if(!legacyPreview && !html.includes(`"${name}?v=${commit}"`)) throw Error('Unpinned Unity URL: '+name);
