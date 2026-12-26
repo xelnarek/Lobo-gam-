@@ -316,3 +316,6 @@ assert.ok(coverIntro.includes("ShowAdventureIntro(bool preview)")&&coverIntro.in
 const coverVideo=coverIntro.match(/AdventureIntroFile="(adventure-intro-[a-f0-9]{12}\.mp4)"/)?.[1];
 assert.ok(coverVideo&&existsSync("Unity/Media/"+coverVideo),"the trailer must reference an actual local video file");
 assert.ok(coverIntro.includes("IntroCaptions[beat]")&&!filmRuntime.includes("_adventureTrailerCaption"),"No caption-only fake trailer; authored captions are available in silent mode");
+
+const coverBuild=read("Unity/Assets/Editor/LoboBuild.cs");
+assert.ok(coverBuild.includes('Directory.GetFiles(Path.Combine(unityProject,"Media"),"adventure-intro-*.mp4")')&&coverBuild.includes("Adventure intro runtime filename and media disagree")&&coverBuild.indexOf("Adventure intro runtime filename and media disagree")<coverBuild.indexOf("BuildPipeline.BuildPlayer"),"Build must reject a stale intro binding before compiling Unity");

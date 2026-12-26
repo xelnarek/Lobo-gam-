@@ -58,6 +58,16 @@ namespace Lobo.UnityEditor
 
             Directory.CreateDirectory(outputPath);
 
+            // Bind the single hashed video to the runtime reference before the
+            // expensive Unity build, so replacing a film never leaves a stale filename.
+            string[] intros=Directory.GetFiles(Path.Combine(unityProject,"Media"),"adventure-intro-*.mp4");
+            if(intros.Length!=1 || new FileInfo(intros[0]).Length<10000)
+                throw new BuildFailedException("Missing or duplicate adventure intro media");
+            string introSource=intros[0],introName=Path.GetFileName(introSource);
+            string introRuntime=File.ReadAllText(Path.Combine(unityProject,"Assets","Scripts","Runtime","LoboAdventureIntro.cs"));
+            if(!introRuntime.Contains("AdventureIntroFile=\""+introName+"\""))
+                throw new BuildFailedException("Adventure intro runtime filename and media disagree");
+
             // The scene is created at runtime. Keep both Standard shader variants
             // in the WebGL build even when the editor scene has no mesh renderers.
             var standard = Shader.Find("Standard");
@@ -123,12 +133,7 @@ namespace Lobo.UnityEditor
                     $"errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
             }
 
-            // Keep the 10-second cutscene out of Unity .data to retain the
-            // mobile initial-load budget. Hashed filename lives in the exact release.
-            const string introName="adventure-intro-9736b60e03ee.mp4";
-            string introSource=Path.Combine(unityProject,"Media",introName);
-            if(!File.Exists(introSource) || new FileInfo(introSource).Length<10000)
-                throw new BuildFailedException("Missing adventure intro media");
+            // The real film remains external to Unity .data.
             File.Copy(introSource,Path.Combine(outputPath,"Build",introName),true);
             // Voice recordings are ordinary static release files, not part of Unity's initial .data.
             string voicePack=Path.Combine(unityProject,"Media","AdventureVoices");
