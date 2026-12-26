@@ -22,7 +22,64 @@ namespace Lobo.UnityRuntime
         private int _queueDisplayTick;
         private float _queueDisplayAt;
         private readonly System.Collections.Generic.List<Light> _estatePoolLights=new System.Collections.Generic.List<Light>();
-        private float _estatePoolRefreshAt;
+        private float _estatePoolRefreshAt,_windNext;
+        private Texture2D _moteFalloff;
+        private Mesh _rotorMesh;
+        private Light _nearLampA,_nearLampB,_nearLampC;
+        private readonly List<Transform> _washing=new List<Transform>(3);
+        private readonly List<Transform> _fans=new List<Transform>(4);
+
+        // A two-sided pleated surface hangs from the line. Moving only the top
+        // pivot keeps the clips fixed, without a cloth solver or per-frame mesh edits.
+        private void AddLaundry(Transform root,float x,float width,float height,Color tint,bool shirt)
+        {
+            var cloth=new GameObject(shirt?"Suszarnia / koszula":"Suszarnia / ręcznik");
+            var anchor=cloth.transform;anchor.SetParent(root,false);
+            anchor.localPosition=new Vector3(x,2.15f,-22.5f);
+            const int cols=13,rows=9,count=cols*rows;
+            var vertices=new Vector3[count*2];var uv=new Vector2[count*2];
+            var triangles=new int[(cols-1)*(rows-1)*12];
+            int write=0;
+            for(int y=0;y<rows;y++)for(int i=0;i<cols;i++){
+                float u=i/(cols-1f),v=y/(rows-1f);
+                float cut=shirt?(y==0?.58f:y<=2?1:.64f):1;
+                float fold=Mathf.Sin(u*19+.65f*v)+.45f*Mathf.Cos(u*31-v);
+                int k=y*cols+i;
+                vertices[k]=vertices[k+count]=new Vector3((u-.5f)*width*cut,-height*v+.01f*v*fold,v*(.036f*fold+.04f*v));
+                uv[k]=uv[k+count]=new Vector2(u,1-v);
+                if(y==0||i==0)continue;
+                int a=k-cols-1,b=k-cols,c=k-1;
+                triangles[write++]=a;triangles[write++]=b;triangles[write++]=c;
+                triangles[write++]=c;triangles[write++]=b;triangles[write++]=k;
+                triangles[write++]=a+count;triangles[write++]=c+count;triangles[write++]=b+count;
+                triangles[write++]=c+count;triangles[write++]=k+count;triangles[write++]=b+count;
+            }
+            var mesh=new Mesh{name=cloth.name,vertices=vertices,uv=uv,triangles=triangles};
+            mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            cloth.AddComponent<MeshFilter>().sharedMesh=mesh;
+            cloth.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(tint,3);
+            _washing.Add(anchor);
+            foreach(float side in new[]{-1f,1f})
+                FxPart(root,"Klamerka",PrimitiveType.Cube,anchor.localPosition+Vector3.right*(side*width*.24f),
+                    new Vector3(.023f,.083f,.028f),EstateMaterial(new Color(.65f,.43f,.23f),2));
+        }
+
+        private void TickCourtyardWind(float now,Vector3 player)
+        {
+            if(_motionReduced||now<_windNext)return;
+            _windNext=now+(IsCompactDevice?.05f:.033f);
+            if((player-new Vector3(-6,1,-29)).sqrMagnitude>625)return;
+            float gust=5f+3.4f*Mathf.Sin(now*.73f);
+            for(int i=0;i<_washing.Count;i++){
+                float phase=now*1.95f-i*.52f;
+                _washing[i].localRotation=Quaternion.Euler(gust*Mathf.Sin(phase)+1.4f*Mathf.Sin(phase*2.7f),0,0);
+            }
+            foreach(var rotor in _fans){
+                if((rotor.position-player).sqrMagnitude<155)
+                    rotor.localRotation=Quaternion.Euler(now*112,0,0);
+            }
+        }
+
 
         private Material GraphicsEmissive(string key, Color color, float emissionScale = 1.4f)
         {
@@ -207,7 +264,7 @@ namespace Lobo.UnityRuntime
             // Only the nearest two/three lamps stay enabled by distance.
             var go=new GameObject("Latarnia / światło");go.transform.SetParent(parent,false);go.transform.localPosition=topPos-Vector3.up*.14f;
             var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;
-            light.range=height+spread*.9f;light.intensity=.85f;light.shadows=LightShadows.None;light.enabled=false;
+            light.range=height+spread*2.2f;light.intensity=0;light.shadows=LightShadows.None;light.enabled=false;
             _estatePoolLights.Add(light);
         }
 
@@ -367,9 +424,15 @@ namespace Lobo.UnityRuntime
                 uv[i+1]=new Vector2(.5f+Mathf.Cos(a)*.5f,.5f+Mathf.Sin(a)*.5f);
                 tris[i*3]=0;tris[i*3+1]=(i+1)%segments+1;tris[i*3+2]=i+1;
             }
-            var mesh=new Mesh{name="LOBO / nieregularna kałuża"};mesh.vertices=v;mesh.uv=uv;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
+            var mesh=new Mesh{name="LOBO / nieregularna kałuża"};mesh.vertices=v;mesh.uv=uv;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();_estateMeshes.Add(mesh);
             var patch=new GameObject("Kałuża / mokry asfalt");patch.transform.SetParent(parent,false);patch.transform.localPosition=pos;
-            patch.AddComponent<MeshFilter>().sharedMesh=mesh;patch.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            patch.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var wet=patch.AddComponent<MeshRenderer>();wet.sharedMaterial=mat;
+            wet.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Keep grain density constant across puddles, vary the sampled area.
+            var props=new MaterialPropertyBlock();
+            props.SetVector("_MainTex_ST",new Vector4(sx*.85f,sz*.85f,pos.x,pos.z));
+            props.SetFloat("_BumpScale",.045f);wet.SetPropertyBlock(props);
         }
 
         private void AddAmbientMotes(Transform parent, Vector3 center, Vector3 boxSize, Color color, int maxParticles = 60, float speed = 0.25f)
@@ -379,6 +442,7 @@ namespace Lobo.UnityRuntime
             go.transform.localPosition = center;
             var ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
+            maxParticles=IsCompactDevice?Mathf.Max(8,maxParticles/2):maxParticles;
             main.maxParticles = maxParticles;
             main.startLifetime = 6.5f;
             main.startSpeed = speed;
@@ -392,6 +456,27 @@ namespace Lobo.UnityRuntime
             shape.scale = boxSize;
             var r = go.GetComponent<ParticleSystemRenderer>();
             var pMat = new Material(Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color")) { color = color };
+            if(_moteFalloff==null){
+                const int side=32;
+                var mask=new Color32[side*side];
+                for(int y=0;y<side;y++)for(int x=0;x<side;x++){
+                    float dx=(x+.5f)*2/side-1,dy=(y+.5f)*2/side-1;
+                    float a=Mathf.Clamp01(1-dx*dx-dy*dy);
+                    mask[y*side+x]=new Color32(255,255,255,(byte)(255*a*a));
+                }
+                _moteFalloff=CreateAdventureTexture(new Texture2D(side,side,TextureFormat.RGBA32,true));
+                _moteFalloff.wrapMode=TextureWrapMode.Clamp;
+                _moteFalloff.SetPixels32(mask);_moteFalloff.Apply(true,true);
+            }
+            var pulse=new Gradient();
+            pulse.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
+                new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.27f),new GradientAlphaKey(.84f,.67f),new GradientAlphaKey(0,1)});
+            var life=ps.colorOverLifetime;life.enabled=true;life.color=new ParticleSystem.MinMaxGradient(pulse);
+            var drift=ps.velocityOverLifetime;drift.enabled=true;
+            drift.x=new ParticleSystem.MinMaxCurve(-.13f,.24f);
+            drift.y=new ParticleSystem.MinMaxCurve(-.045f,.085f);
+            drift.z=new ParticleSystem.MinMaxCurve(-.11f,.11f);
+            pMat.mainTexture=_moteFalloff;pMat.color=Color.white;
             r.sharedMaterial = pMat;
             _adventureMaterials[new Color(color.r, color.g, color.b, 0.31f + _adventureMaterials.Count * 0.0001f)] = pMat;
             _ambientMotes = ps;
@@ -441,6 +526,8 @@ namespace Lobo.UnityRuntime
 
             // Facade AC units, satellite dishes & brick plinth strips
             var acMat = EstateMaterial(new Color(0.68f, 0.70f, 0.69f));
+            var grille=EstateMaterial(new Color(.085f,.115f,.135f),1);
+            var fanBlade=EstateMaterial(new Color(.39f,.46f,.48f),1);
             var dishMat = EstateMaterial(new Color(0.78f, 0.80f, 0.82f));
             var brickMat = new Material(Shader.Find("Standard")) { mainTexture = brickTex, mainTextureScale = new Vector2(6f, 0.8f) };
             _adventureMaterials[new Color(0.55f, 0.28f, 0.21f, 0.96f)] = brickMat;
@@ -452,6 +539,25 @@ namespace Lobo.UnityRuntime
                     float z = -37.2f + i * 3.8f;
                     float y = 4.2f + (i % 3) * 2.8f;
                     FxPart(root, "Klimatyzator", PrimitiveType.Cube, new Vector3(side * 8.66f, y, z), new Vector3(0.28f, 0.45f, 0.65f), acMat);
+                    if(i%3==0){
+                        var hub=new Vector3(side*8.51f,y,z+.08f);
+                        FxPart(root,"Wlot",PrimitiveType.Cylinder,hub,new Vector3(.37f,.013f,.37f),grille,Quaternion.Euler(0,0,90));
+                        var rotor=new GameObject("Wentylator").transform;rotor.SetParent(root,false);
+                        rotor.localPosition=hub-Vector3.right*(side*.022f);_fans.Add(rotor);
+                        if(_rotorMesh==null){
+                            var blades=new CombineInstance[3];
+                            var source=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                            source.SetActive(false);
+                            for(int blade=0;blade<3;blade++)
+                                blades[blade]=new CombineInstance{mesh=source.GetComponent<MeshFilter>().sharedMesh,
+                                    transform=Matrix4x4.TRS(Vector3.zero,Quaternion.Euler(60*blade,0,0),new Vector3(.012f,.056f,.32f))};
+                            _rotorMesh=new Mesh{name="Wentylator / wirnik"};
+                            _rotorMesh.CombineMeshes(blades);_estateMeshes.Add(_rotorMesh);Destroy(source);
+                        }
+                        rotor.gameObject.AddComponent<MeshFilter>().sharedMesh=_rotorMesh;
+                        var fan=rotor.gameObject.AddComponent<MeshRenderer>();fan.sharedMaterial=fanBlade;
+                        fan.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
                     if (i % 2 == 0)
                         FxPart(root, "Antena satelitarna", PrimitiveType.Cylinder, new Vector3(side * 8.1f, y + 1.1f, z + 0.9f),
                             new Vector3(0.58f, 0.05f, 0.58f), dishMat, Quaternion.Euler(65, side * -90, 0));
@@ -460,8 +566,12 @@ namespace Lobo.UnityRuntime
 
             // Laundry fluttering line beside the trzepak
             EstatePipe(root, "Sznurek na pranie", new Vector3(-7.4f, 2.15f, -22.5f), new Vector3(-5.2f, 2.15f, -22.5f), 0.01f, new Color(0.7f, 0.7f, 0.65f));
-            FxPart(root, "Pranie / koszula", PrimitiveType.Cube, new Vector3(-6.7f, 1.85f, -22.5f), new Vector3(0.38f, 0.52f, 0.03f), EstateMaterial(new Color(0.84f, 0.86f, 0.90f)));
-            FxPart(root, "Pranie / ręcznik", PrimitiveType.Cube, new Vector3(-6.0f, 1.80f, -22.5f), new Vector3(0.34f, 0.60f, 0.03f), EstateMaterial(new Color(0.76f, 0.34f, 0.24f)));
+            var post=new Color(.27f,.36f,.33f);
+            foreach(float x in new[]{-7.4f,-5.2f})
+                EstatePipe(root,"Suszarnia / słupek",new Vector3(x,0,-22.5f),new Vector3(x,2.22f,-22.5f),.028f,post);
+            AddLaundry(root,-6.82f,.62f,.72f,new Color(.84f,.86f,.91f),true);
+            AddLaundry(root,-6.12f,.45f,.68f,new Color(.78f,.29f,.19f),false);
+            AddLaundry(root,-5.58f,.33f,.51f,new Color(.29f,.55f,.58f),false);
 
             // Volumetric glow cone under the main courtyard streetlamp
             AddLampGlowCone(root, new Vector3(-7.2f, 3.65f, -29.4f), 3.6f, 3.1f, new Color(1f, 0.78f, 0.44f));
@@ -694,7 +804,21 @@ namespace Lobo.UnityRuntime
                     else if(d<d2){third=second;d3=d2;second=lamp;d2=d;}else if(d<d3){third=lamp;d3=d;}
                 }
                 bool extra=!IsCompactDevice&&ResolutionRank(_estateResolution)>=2;
-                foreach(var lamp in _estatePoolLights)if(lamp!=null)lamp.enabled=lamp==first||lamp==second||(extra&&lamp==third);
+                _nearLampA=first;_nearLampB=second;_nearLampC=extra?third:null;
+            }
+            if(_adventurePlayer!=null){
+                var pos=_adventurePlayer.transform.position;
+                TickCourtyardWind(t,pos);
+                foreach(var lamp in _estatePoolLights){
+                    if(lamp==null)continue;
+                    bool near=lamp==_nearLampA||lamp==_nearLampB||lamp==_nearLampC;
+                    if(lamp==_covenLight){lamp.enabled=near;continue;}
+                    if(!near&&!lamp.enabled)continue;
+                    float dist=(lamp.transform.position-pos).sqrMagnitude;
+                    float target=near?1.52f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(72,265,dist))):0;
+                    lamp.intensity=Mathf.MoveTowards(lamp.intensity,target,Time.unscaledDeltaTime*4.5f);
+                    lamp.enabled=lamp.intensity>.001f;
+                }
             }
             // Subtle sky dome follows player horizontally so horizon is never reached
             if (_adventurePlayer != null)
@@ -751,6 +875,9 @@ namespace Lobo.UnityRuntime
             _skyDomes.Clear();
             _pondDucks.Clear();
             _estatePoolLights.Clear();_estatePoolRefreshAt=0;
+            _rotorMesh=null;_moteFalloff=null;
+            _washing.Clear();_fans.Clear();_windNext=0;
+            _nearLampA=_nearLampB=_nearLampC=null;
             _stationBlinkLights.Clear();
             _ambientMotes = null;
             _beaconSpin = null;

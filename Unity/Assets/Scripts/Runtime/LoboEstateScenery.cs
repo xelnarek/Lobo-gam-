@@ -574,7 +574,7 @@ namespace Lobo.UnityRuntime
             if(lamp!=null)for(int i=0;i<3;i++){
                 var go=SpawnAdventureModel(lamp,_adventureRoot.transform,"Bulwar Ikara / latarnia",4.1f);
                 go.transform.localPosition=new Vector3(i%2==0?4:-4,0,-43-i*11);
-                AddAdventureLight(new Vector3(i%2==0?4:-4,3.8f,-43-i*11),new Color(1f,.77f,.48f),1.45f,11);
+                // Light supplied by the distance-managed Ikara lamp pool.
             }
             var trash=LoadAdventureCharacter("TrashBin");
             if(trash!=null){var bin=SpawnAdventureModel(trash,_adventureRoot.transform,"Bulwar Ikara / kosz",1.0f);bin.transform.localPosition=new Vector3(-4,0,-65);}

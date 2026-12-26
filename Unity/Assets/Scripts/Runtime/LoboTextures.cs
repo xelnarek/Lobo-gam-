@@ -303,6 +303,9 @@ namespace Lobo.UnityRuntime
             var px = new Color32[size * size];
             int seamX = size / 2;
             int seamY = size / 2;
+            // Runoff starts at panel joints. Sample one rain mask per column.
+            var runoff=new float[size];
+            for(int x=0;x<size;x++)runoff[x]=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.48f,.78f,Mathf.PerlinNoise(x*.095f,8.2f)));
             for (int y = 0; y < size; y++)
             {
                 int dy = y % seamY;
@@ -318,7 +321,11 @@ namespace Lobo.UnityRuntime
                     float drip = Mathf.PerlinNoise(u * 18f, v * 2.2f) * 0.11f * (1f - v);
                     float lum = Mathf.Clamp01(0.46f + panelVar + macro + grit - drip * 0.65f + streakSeed * 0.03f);
                     float moss = Mathf.Max(0f, Mathf.PerlinNoise(u * 9f + 4f, v * 9f) - 0.62f) * (dy < 16 ? 0.55f : 0.12f);
+                    float edge=Mathf.Min(Mathf.Min(dx,seamX-dx),Mathf.Min(dy,seamY-dy));
+                    float wet=runoff[x]*Mathf.Pow((float)dy/seamY,3f);
+                    lum-=wet*(.057f+.025f*grit);
                     if (joint) lum *= 0.54f;
+                    else if(edge<5f)lum+=dy<5||dx<5?.047f:-.027f;
                     float r = lum * (0.98f - moss * 0.25f);
                     float g = lum * (0.96f + moss * 0.08f);
                     float b = lum * (0.89f - moss * 0.30f);
@@ -440,13 +447,16 @@ namespace Lobo.UnityRuntime
             var px = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
-                float rib = 0.76f + 0.24f * Mathf.Sin(y * 0.42f);
+                float wave=y*(Mathf.PI*2f*12/size);
+                float rib=.81f+.15f*Mathf.Sin(wave)+.04f*Mathf.Sin(2*wave);
+                float lip=Mathf.Pow(Mathf.Max(0,Mathf.Cos(wave)),8f);
                 for (int x = 0; x < size; x++)
                 {
                     float wear = Mathf.PerlinNoise(x * 0.04f, y * 0.04f) * 0.16f;
                     float grit = (Hash2(x, y) - 0.5f) * 0.05f;
                     float rust = Mathf.Max(0f, Mathf.PerlinNoise(x * 0.03f + 9f, y * 0.02f) - 0.68f) * 0.9f;
-                    float v = Mathf.Clamp01((0.36f + wear + grit) * rib);
+                    float v = Mathf.Clamp01((0.40f + wear + grit) * rib + lip*.066f);
+                    rust*=.42f+1.8f*(1f-(float)y/size);
                     px[y * size + x] = new Color32(
                         ToByte(v * 0.86f + rust * 0.28f),
                         ToByte(v * 0.98f + rust * 0.05f),

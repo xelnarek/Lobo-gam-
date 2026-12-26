@@ -2,6 +2,12 @@
 
 Aktualizacja: 25.12.2026, 16:53 CET.
 
+## Wieczór na Ikarze — ruch i światło
+
+- Ruch głowy, kierunek spojrzenia, przechył przy skręcie, wygaszanie gestów mowy. Sześć zdublowanych świateł zastąpionych jedną pulą z łagodną zmianą natężenia. Zachowane niezależne sterowanie światłem sabatu.
+- Fałdowane tkaniny i wirniki reagujące na odległość, maska zanikania pyłu i świetlików, zacieki przy łączeniach płyt, przetłoczenia metalu i poprawa mapowania kałuż. Bez nowych plików danych i pobrań. Zmniejszona liczba cząstek na małych ekranach.
+- Test struktury i 46 kontroli Node zaliczone. Potrzebny pomiar na fizycznym telefonie i ocena kadru w ruchu. Bez deklaracji FPS.
+
 ## Wersja publiczna (potwierdzona)
 - Commit `e6608740fa530094256961cd8e349c6e00ccb76b`, Cloudflare: [Przygoda 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
 - Main WebGL, core i quality zakończyły się poprawnie. Worker wdrożył pliki, ale natychmiastowa kontrola loadera zwróciła 409 w trakcie propagacji. Publiczny manifest, cztery przypięte URL, wszystkie siedem sum SHA-256, health API, katalog 37 spraw, ZIP CRC i siedem hashy niezależnie potwierdzone; stary pin zwraca oczekiwane 409.
