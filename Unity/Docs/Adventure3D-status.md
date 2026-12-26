@@ -249,3 +249,10 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Ustawienia Adventure niezależne od głównej produkcji: profil renderu przywraca MSAA 2×/4× odpowiednio do sprzętu, cienie i filtrowanie anizotropowe (zachowanie wcześniejszych ustawień po wyjściu). Wyższa rozdzielczość automatyczna/HD w istniejącym limicie pikseli, automatyczny downgrade po spadku FPS. Tekstury istniejących skinned rigów filtrowane w zależności od dostępności mipmap, bez usuwania animacji/modeli.
 - Śpiący grzyb: usunięto wyłącznie powtarzalny gwizd, dodano unoszące się znaki zZzZ… skierowane do kamery, z ograniczeniem dystansu i widoczności. Zjedzenie grzyba, przerywnik i zapis pozostają zgodne. Dźwięki innych postaci, lokacji i dialogów bez zmian.
 - Przed publikacją testy WebGL i rzeczywista kontrola wyglądu oraz interakcji. 
+
+
+### 26.12.2026 — Ultra surface i światło (gałąź weryfikacyjna)
+- Dodano proceduralne, współdzielone mapy detali powierzchni dla betonu/tynku, metalu, drewna, tkaniny i zieleni. Materiały bloków, rekwizytów, rur, fasad oraz płaszcza dostają właściwy typ faktury bez mnożenia rendererów.
+- Tekstury rosną wraz z profilem jakości: do 1024 px na Ultra/PC, do 512 px na High oraz ograniczone rozmiary na urządzeniach kompaktowych. Tekstury są zwalniane wraz z lokacją; bez nowych assetów binarnych i bez zewnętrznych usług.
+- Zwiększono czytelność nocnego oświetlenia: jaśniejsze odbicie nieba i gruntu, mniej gęsta mgła, jaśniejsze światło kluczowe i mniejszy shadow normal bias. Zachowano klimat nocnego Wrocławia i Built-in Render Pipeline.
+- PR wymaga pełnej weryfikacji kompilacji Unity/WebGL, testów struktury, rzeczywistego smoke w Chromium, zrzutów obrazu oraz budżetu pamięci/FPS. Nie publikować przed pozytywnym wynikiem.
