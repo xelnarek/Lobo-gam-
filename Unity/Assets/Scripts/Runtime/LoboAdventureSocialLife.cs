@@ -165,7 +165,6 @@ namespace Lobo.UnityRuntime
 
         private readonly GameObject[] _cinemaProps=new GameObject[3];
         private Transform _moonTram;
-        private float _screening;
         private int _usherStop,_operatorStop;
         private float _usherWait,_operatorWait;
         private static readonly Vector3[] UsherRoute={new Vector3(3,0,-148),new Vector3(3,0,-155),new Vector3(5,0,-155),new Vector3(5,0,-148)};
@@ -173,7 +172,7 @@ namespace Lobo.UnityRuntime
         private void BuildCourtyardCinema(){
             EstateActorAt("Sprzedawczyni","estate-cine-usher","Pola • bileterka",UsherRoute[0],1.62f);
             EstateActorAt("Sasiad","estate-cine-operator","Felek • kinooperator",OperatorRoute[0],1.84f);
-            _usherStop=_operatorStop=1;_usherWait=_operatorWait=0;_screening=0;
+            _usherStop=_operatorStop=1;_usherWait=_operatorWait=0;
             var gold=new Color(1,.74f,.25f);var blue=new Color(.07f,.22f,.43f);
             var night=new Color(.024f,.05f,.105f);var red=new Color(.72f,.09f,.08f);
             _adventureCreateBlock("Kino • ściana szczytowa",new Vector3(8,3,-163),new Vector3(13,6,.45f),new Color(.38f,.34f,.3f));
@@ -206,19 +205,11 @@ namespace Lobo.UnityRuntime
         }
         private void TickCinema(){
             if(_moonTram==null||_adventureProgress.finaleStarted)return;
-            if(_adventurePlayer.transform.position.z> -98&&_screening<=0)return;
+            if(_adventurePlayer.transform.position.z> -98)return;
             UpdateIkarWalker("estate-cine-usher",UsherRoute,ref _usherStop,ref _usherWait,.8f);
             UpdateIkarWalker("estate-cine-operator",OperatorRoute,ref _operatorStop,ref _operatorWait,1.03f);
             if(_cinemaProps[1]!=null&&!_motionReduced)_cinemaProps[1].transform.Rotate(0,Time.deltaTime*130,0);
-            if(_screening<=0)return;
-            _screening=Mathf.Max(0,_screening-Time.deltaTime);
-            float t=1-_screening/10;
-            _moonTram.localPosition=new Vector3(4+6*t,2+1.95f*t*t,-162.43f);
-            _moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30*t);
-            if(_screening==0){
-                SetAdventureStatus("Koniec trasy. Wysiadać! Dalej jest już druga strefa.");
-                _adventureProgress.cinemaShown=true;SaveAdventureProgress();
-            }
+
         }
         private bool TryCinema(string id){
             if(!id.StartsWith("estate-cine-"))return false;
@@ -237,8 +228,10 @@ namespace Lobo.UnityRuntime
             }
             if(id=="estate-cine-show"){
                 if(p.cinemaBits!=7){SetAdventureStatus(LoboAdventureRules.CinemaHint(p));return true;}
-                _screening=10;_moonTram.gameObject.SetActive(true);_audio?.PlayStamp();
-                SetAdventureStatus("Premiera • Ostatni na Księżyce. Prosimy skasować bilety przed startem.");return true;
+                if(_moonTram==null)return true;
+                _moonTram.gameObject.SetActive(true);_moonTram.localPosition=new Vector3(4,2,-162.43f);
+                _moonTram.localRotation=Quaternion.identity;_audio?.PlayStamp();
+                StartInterlude(Interlude.Cinema,_moonTram);return true;
             }
             if(int.TryParse(id.Substring("estate-cine-".Length),out int i)&&LoboAdventureRules.CollectCinema(p,i)){
                 _cinemaProps[i].SetActive(false);_audio?.PlayPaperFlip();

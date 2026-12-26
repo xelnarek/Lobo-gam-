@@ -86,6 +86,7 @@ namespace Lobo.UnityRuntime
         public bool courierStamped;
         public bool whistlerEaten, trackingLetter, metPiotr;
         public bool homeMemorySeen, homeFinaleSeen;
+        public int characterFilmMask; // additive v1: optional films, not evidence
         public int parkMusicChoice, parkScuffleState;
         public int letterStage;
         public bool trackingList;
@@ -119,6 +120,17 @@ namespace Lobo.UnityRuntime
             if(finale){if(!CampaignFinished(p)||p.homeFinaleSeen)return false;p.homeFinaleSeen=true;return true;}
             if(p.homeMemorySeen||p.finaleStarted||(p.estateClues&EstateScent)==0)return false;
             p.homeMemorySeen=true;return true;
+        }
+        public const int FilmMichal=1, FilmBombel=2;
+        public static bool CanMarkCharacterFilm(LoboAdventureProgress p,int film)
+        {
+            return p!=null&&p.estateInitialized&&!p.finaleStarted&&
+                (film==FilmMichal||film==FilmBombel)&&(p.characterFilmMask&film)==0;
+        }
+        public static bool TryMarkCharacterFilm(LoboAdventureProgress p,int film)
+        {
+            if(!CanMarkCharacterFilm(p,film))return false;
+            p.characterFilmMask|=film;return true;
         }
         public static bool RecordParkMusicChoice(LoboAdventureProgress p,int choice){
             if(p==null||!p.estateInitialized||p.finaleStarted||p.parkMusicChoice!=0||(choice!=1&&choice!=2))return false;

@@ -293,3 +293,16 @@ assert.ok(adventureHudArt.includes('CreateAdventureStick')&&adventureHudArt.incl
 assert.ok(adventureHudArt.includes('AmbientMode.Trilight') && adventureHudArt.includes('_adventureOldAmbientSky') && adventureHudArt.includes('OpenAdventureJournal'),'Adventure must restore lighting and offer the evidence journal');
 assert.ok(estateArt.includes('LoboAdventureRules.JournalEntries') && estateArt.includes('NightVoice(response)'),'Evidence journal and NPC response playback must be connected');
 assert.ok(adventureHudArt.includes('LayoutAdventureHeader')&&adventureHudArt.includes('_adventureHeaderTitle.style.minWidth=0'),'Adventure header must shrink and keep the exit visible on portrait');
+
+// Cinematic regression: live scenes, real progression and same skip/completion path.
+const filmRuntime=read("Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs");
+const filmScenes=read("Unity/Assets/Scripts/Runtime/LoboAdventureFilmScenes.cs");
+const filmRules=read("Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs");
+const filmEstate=read("Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs");
+const filmCinema=read("Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs");
+assert.ok(filmRules.includes("TryMarkCharacterFilm")&&filmRules.includes("characterFilmMask"),"First-time films must persist independently from quest progress");
+assert.ok(filmRuntime.includes("Interlude.GarageFlashback")&&filmRuntime.includes("Interlude.BombelBriefing")&&filmRuntime.includes("Interlude.Cinema"),"Film states must support distinct actual sequences");
+assert.equal((filmEstate.match(/TryStartCharacterFilm\(id\)/g)||[]).length,2,"Michał and Bombel interactions must launch the actual film");
+assert.ok(filmScenes.includes("BuildGarageFilmStage")&&filmScenes.includes("AdventureModelMotion.Attach")&&filmScenes.includes("FrameGarageFilm"),"Garage flashback must use an isolated animated 3D set");
+assert.ok(filmCinema.includes("StartInterlude(Interlude.Cinema")&&filmScenes.includes("FrameCinemaFilm"),"Projector must enter cinema camera mode");
+assert.ok(filmRuntime.includes("CompleteCharacterFilm")&&filmRuntime.includes("FinishCinemaFilm")&&filmScenes.includes('TryNeighborhoodInteraction(garage?"estate-michal":"estate-bombel")'),"Skip and end must return to the correct progression");
