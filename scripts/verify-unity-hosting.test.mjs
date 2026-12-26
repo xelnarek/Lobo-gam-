@@ -234,8 +234,12 @@ test('park fox has continuous loft meshes and articulated motion, drain has a sa
 });
 
 test('packed dialogue asset is stamped and rejects tampering or an unbound HTML entry',()=>fixture((root,run)=>{
-  const data=readFileSync(new URL('../Unity/Media/AdventureVoices/adventure-voice-pack-d84557bd6a03.json',import.meta.url));
+  const bundle=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+  const {pack}=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+  assert.match(pack,/^adventure-voice-pack-[a-f0-9]{12}\.json$/);
+  const data=readFileSync(new URL(pack,bundle));
   const hash=createHash('sha256').update(data).digest('hex');const name='adventure-voice-pack-'+hash.slice(0,12)+'.json';
+  assert.equal(pack,name);
   const file=join(root,'Build',name);writeFileSync(file,data);
   writeFileSync(join(root,'index.html'),entry+`<script>window.loboAdventurePackedFile='${name}';window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';</script>`);
   assert.equal(run('--stamp').status,0);assert.equal(run('--check').status,0);

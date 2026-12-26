@@ -226,6 +226,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - W teście 390×844 potwierdzono zapis obu dokumentów (maska 1 → 3). Poprawiono widoczne na obrazie przenikanie szyldów przez ściany, pełny dysk zastąpiono obrysem, dopracowano kasę, księgę i tylną ścianę nawy.
 - Napisy Adventure: przełącznik „Większe napisy”, czytelniejsze podpowiedzi i odpowiedzi, czas komunikatów zależny od długości. „Tylko napisy” pozwala przeczytać rozmowy otoczenia w istniejącym pasku. Osobny oryginał tekstu dla lektora, znaki spoza fontu zastępowane na ekranie. Bez dublowania imion na dotyku.
 
+- Kolejny pakiet: 13 nowych nagrań AI Voice Generator dla kina, zagadek 7C, Felek i Pola. Łącznie 209 kwestii (179 osobnych + 30 w jednym pakiecie). Zachowano wszystkie 17 poprzednich nagrań pakietu bit w bit, test hostingu odczytuje aktualną nazwę z kredytów. Bez zmian limitu artefaktu i danych gry.
+
 ### Drugi pracownik techniczny
 - Kluska może przytrzymać wagę w 7C, a Asia obsłużyć zamek. Nadal potrzeba obu dokumentów i klucza. Po otwarciu pies wraca, osiągnięcie zostaje w dzienniku. Cel dzielnicy zmienia się przy bramie parku. Podążanie psa uwzględnia szerokość drzwi i odsunięcie od lady, szafki i pulpitu.
 - Wspólny ruch sąsiada, teściowej i kuriera oraz dotychczasowych spacerowiczów. Zróżnicowane przerwy w trasach, kontrola drogi kapsułą, gesty i kwestie zależne od tropów, seansu lub Kluski. Lokalnie 531 testów C#, 25 hostingowych, struktura i diff OK.

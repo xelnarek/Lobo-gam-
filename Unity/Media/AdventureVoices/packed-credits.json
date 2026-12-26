@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-d84557bd6a03.json",
+  "pack": "adventure-voice-pack-87323daf27f1.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -120,6 +120,97 @@
       "line": "Kasa 19:51. Księga 20:08. Ile minut zabrano Piotrowi?",
       "sha256": "22ad47beb1c7bcc779cd0f7ac898fddd033f3bf5b955aab982165356f010a4b8",
       "duration": 4.704
+    },
+    {
+      "speaker": "Ogłoszenie 7C",
+      "voice": "normal",
+      "line": "Od wpisu w kościele odejmij godzinę zakupu. Godzina ma 60 minut, również po waloryzacji.",
+      "sha256": "8ea17181d0726cf553e83808db4010857e2cf89b72951817867ce32eb3c97d84",
+      "duration": 6.12
+    },
+    {
+      "speaker": "Ogłoszenie 7C",
+      "voice": "normal",
+      "line": "Czasu nikt nie ukradł. Przeniesiono go z funduszu remontowego na poczet zaległego wczoraj.",
+      "sha256": "5b53de610dc1098779299ec9d1852ee2c519bb11020968ba8889b0893533a00a",
+      "duration": 5.808
+    },
+    {
+      "speaker": "Ogłoszenie 7C",
+      "voice": "normal",
+      "line": "Kluska wyje, gdy jedzie tramwaj. Wniosek oddalony. Na Gądowie takiej częstotliwości kursów nie stwierdzono.",
+      "sha256": "2df5751ccfbfc319662da6554f13367c63ba9af84f5a97fc612afebc400e5fbd",
+      "duration": 6.864
+    },
+    {
+      "speaker": "Zamek 7C",
+      "voice": "normal",
+      "line": "Regał odjeżdża. Wejdź do piwnicy.",
+      "sha256": "0a8c22186a2201c5b330e9d9a6136a0cebd689e7cf03ddcd980e578f961ba846",
+      "duration": 2.304
+    },
+    {
+      "speaker": "Zamek 7C",
+      "voice": "normal",
+      "line": "Rygiel ani drgnął. Do pełnej godziny brakowało dziewięciu minut.",
+      "sha256": "ebb273ce45c0a54ca6119a7b4a6d17543fe530141feba24cfb3eec221befe697",
+      "duration": 4.464
+    },
+    {
+      "speaker": "Narrator",
+      "voice": "normal",
+      "line": "Irena dostała sprostowanie. Piotr żyje.",
+      "sha256": "d299b7cdbd2a3c4755a631879e6c27f79228df420a52783165fe2dcb29855806",
+      "duration": 2.568
+    },
+    {
+      "speaker": "Narrator",
+      "voice": "normal",
+      "line": "Wykaz pracy trafi do raportu. Piotr ratował cudze godziny.",
+      "sha256": "d43d0f6c2c9ecb3458d339b9e0c5ab0d4482cfc20693d9b1ec0df1a8c504a4b5",
+      "duration": 3.672
+    },
+    {
+      "speaker": "Kino",
+      "voice": "normal",
+      "line": "Kaseta leży za regałem, w głębi sklepu.",
+      "sha256": "0ddaef2c8d6f3f2a22c709d3ec1875b4544509c44308015990aa571e87169bf0",
+      "duration": 2.736
+    },
+    {
+      "speaker": "Kino",
+      "voice": "normal",
+      "line": "Bączek kręci się na placu przed kościołem.",
+      "sha256": "10870744e5df2d0be1311685b465ea474ac4c94886a9f96e264c4217ccb3e967",
+      "duration": 3.048
+    },
+    {
+      "speaker": "Kino",
+      "voice": "normal",
+      "line": "Czerwony telefon został na klatce 7C.",
+      "sha256": "1c652ea6228fb0ccf2a3ffea4cce448188eb00d22f2c95fd460538d6728e927a",
+      "duration": 2.64
+    },
+    {
+      "speaker": "Kino",
+      "voice": "normal",
+      "line": "Uruchom projektor przy ścianie bloku obok 7C.",
+      "sha256": "fc15f6c02edc5d2e7da87710de92e06c89836ec25e27c69f02eeb8a48ea9cfed",
+      "duration": 3.12
+    },
+    {
+      "speaker": "Pola",
+      "voice": "delicate",
+      "line": "W samo południe • o osiemnastej. W samo południe sala jest zajęta przez zarząd.",
+      "sha256": "f206748c2b1c2ef413652eccd69b6ae1b13abd136ae3f90ede9b9e8460e62b47",
+      "duration": 5.232
+    },
+    {
+      "speaker": "Felek",
+      "voice": "crisp",
+      "line": "Powrót do przeszłości. Wystarczy wejść do windy i nacisnąć guzik z napisem „remont 1994”.",
+      "sha256": "ea8dc28446b884acfac3b3b55a4236d44d169fb0220f0d6163e15c891ba91cb3",
+      "duration": 6.384
     }
   ]
 }
