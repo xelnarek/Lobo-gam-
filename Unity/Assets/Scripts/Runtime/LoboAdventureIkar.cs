@@ -354,7 +354,7 @@ namespace Lobo.UnityRuntime
         {
             if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.motion?.Locomotion("idle");return;}
+            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.motion?.Locomotion("idle");return;}
             if((t.position-_adventurePlayer.transform.position).sqrMagnitude<6.25f)
             {
                 GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;

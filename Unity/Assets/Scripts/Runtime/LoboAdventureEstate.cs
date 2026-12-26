@@ -157,7 +157,7 @@ namespace Lobo.UnityRuntime
             }
             EstateSign("KIOSK  •  PRASA  •  BILETY",new Vector3(7.5f,2.15f,-31.2f),.13f,0f,true);
             EstateActorAt("Halina","estate-halina","Pani Halina",new Vector3(-4.4f,0,-26.5f),1.63f);
-            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(5.8f,0,-28.3f),1.69f);
+            EstateActorAt("Sprzedawczyni","estate-shop","Pani Bułeczka",new Vector3(4.05f,0,-28.3f),1.69f);
             EstateActorAt("Dozorca","estate-watch","Pan Wiesiek",new Vector3(-3.9f,0,-22.1f),1.72f);
             EstateActorAt("Tesciowa","estate-mother","Teściowa Joanny",new Vector3(-13.8f,0,-56.9f),1.65f);
             EstateActorAt("Dozorca","estate-courier","Kurier Zenek",new Vector3(-14.1f,0,-64.2f),1.72f);
@@ -745,7 +745,7 @@ namespace Lobo.UnityRuntime
                 if(actor.caption==null)continue;
                 bool focused=_adventureFocus!=null&&_adventureFocus.gameObject==actor.root;
                 actor.caption.gameObject.SetActive(focused && !_adventureRadioOpen && !_adventureTouchMode);
-                if(!focused)continue;
+                if(!focused||InConversation(actor.root.transform))continue;
                 if(_adventurePlayer!=null&&actor.root!=null){
                     Vector3 toward=_adventurePlayer.transform.position-actor.root.transform.position;toward.y=0;
                     if(toward.sqrMagnitude>.04f)
