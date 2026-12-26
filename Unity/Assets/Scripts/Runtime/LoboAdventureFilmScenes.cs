@@ -71,9 +71,9 @@ namespace Lobo.UnityRuntime
         }
 
         private static readonly string[] BombelFilmLines={
-            "Piotr mi mówi: «Zero pięć, potrzymaj mi miejsce w kolejce».",
-            "I trzymałeś?",
-            "Dwie godziny. Teraz mam pierwszeństwo do sanatorium i cudzy pogrzeb w czwartek."
+            "Bombel jestem, z Górki. Mówią na mnie zero pięć, bo w tej rodzinie tradycję mierzyło się w litrach.",
+            "Miał być chleb na kolację. Mam śledztwo na trzy akty.",
+            "Pół litra czystej. Zero przecinek pięć. Michał ma zamek bez przecinka, więc zacznij od 05."
         };
         private static readonly string[] CinemaFilmLines={
             "Premiera: Ostatni na Księżyce. Tramwaj opóźniony z przyczyn kosmicznych.",
@@ -81,7 +81,7 @@ namespace Lobo.UnityRuntime
             "Kontrola biletów. Księżyc jest już poza granicami Wrocławia."
         };
         private static readonly float[][] WitnessFilmTimes={new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f},new[]{0f,5.4f,8.4f,14.5f}};
-        private static readonly float[] BombelFilmTimes={0f,8.0f,11.0f,17.7f};
+        private static readonly float[] BombelFilmTimes={0f,7.15f,11.30f,18.10f};
         private static readonly float[] CinemaFilmTimes={0f,4.6f,9.5f,14.0f};
         private static readonly float[] GarageFilmTimes={0,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
@@ -320,6 +320,41 @@ namespace Lobo.UnityRuntime
             _filmCameraLastLens=_office.fieldOfView;
         }
 
+        private readonly Collider[] _filmLensOverlap=new Collider[20];
+        private readonly RaycastHit[] _filmOrbitHits=new RaycastHit[24];
+        private static readonly float[] FilmOrbitAngles={0f,-25f,25f,-52f,52f};
+        private Vector3 FilmSafeEye(Vector3 look,Vector3 desiredRay,float desiredDistance,Transform subject)
+        {
+            // Live scenes must choose a useful free viewing angle, rather than
+            // pushing the lens into a nearby character or wall on a blocked ray.
+            Vector3 best=look+desiredRay*.45f;float bestScore=float.NegativeInfinity;
+            foreach(float angle in FilmOrbitAngles){
+                Vector3 ray=(Quaternion.Euler(0,angle,0)*desiredRay).normalized;
+                float distance=desiredDistance;
+                int hits=Physics.SphereCastNonAlloc(look,.13f,ray,_filmOrbitHits,distance,~0,QueryTriggerInteraction.Ignore);
+                if(hits>=_filmOrbitHits.Length)continue;
+                for(int i=0;i<hits;i++){
+                    var hit=_filmOrbitHits[i];var col=hit.collider;if(col==null)continue;
+                    if(subject!=null&&col.transform.IsChildOf(subject))continue;
+                    if(_adventurePlayer!=null&&col.transform.IsChildOf(_adventurePlayer.transform))continue;
+                    distance=Mathf.Min(distance,Mathf.Max(.08f,hit.distance-.12f));
+                }
+                if(distance<.38f)continue;
+                Vector3 eye=look+ray*distance;
+                int overlap=Physics.OverlapSphereNonAlloc(eye,.13f,_filmLensOverlap,~0,QueryTriggerInteraction.Ignore);
+                if(overlap!=0)continue; // including the actor/player: no lens inside a body
+                float score=distance-Mathf.Abs(angle)*.009f;
+                if(score>bestScore){bestScore=score;best=eye;}
+                if(angle==0&&distance>=desiredDistance-.02f)break;
+            }
+            // If all candidate views are obstructed, keep the last known free view
+            // for this live shot, not a position inside a collider.
+            if(float.IsNegativeInfinity(bestScore)&&_filmCameraBeat>=0&&
+                Physics.OverlapSphereNonAlloc(_filmCameraLastPosition,.13f,_filmLensOverlap,~0,QueryTriggerInteraction.Ignore)==0)
+                return _filmCameraLastPosition;
+            return best;
+        }
+
         private float FilmLens(float vertical,float minimumHorizontal)
         {
             float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
@@ -379,12 +414,7 @@ namespace Lobo.UnityRuntime
             }
             float t=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.InverseLerp(ReunionFilmTimes[beat],ReunionFilmTimes[beat+1],_filmTime));
             ray=Quaternion.Euler(0,t*4f,0)*ray.normalized;
-            int count=Physics.SphereCastNonAlloc(look,.12f,ray,_adventureRayHits,dist,~0,QueryTriggerInteraction.Ignore);
-            for(int i=0;i<count;i++){
-                var hit=_adventureRayHits[i];if(hit.collider==null||hit.collider.transform.IsChildOf(_adventurePlayer.transform)||hit.collider.transform.IsChildOf(_subject))continue;
-                dist=Mathf.Min(dist,Mathf.Max(.45f,hit.distance-.06f));
-            }
-            Vector3 eye=look+ray*dist;
+            Vector3 eye=FilmSafeEye(look,ray,dist,_subject);
             _office.fieldOfView=FilmLens(lens,horizontal);_office.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(look-eye,Vector3.up));
         }
 
@@ -455,6 +485,7 @@ namespace Lobo.UnityRuntime
             HomePart("Skrzynka / uchwyt",new Vector3(-1.22f,1.33f,1.65f),new Vector3(.29f,.07f,.055f),steel);
             var set=_homeStage.transform;
             GarageProp("Storage",set,Vector3.zero);
+            FilmStageAsset("Art/Office/cabinet","Garaż / szafka warsztatowa z gotowej siatki",new Vector3(2.64f,0,.60f),1.24f,90f);
             GarageProp("Vacuum",set,new Vector3(-.44f,1.08f,1.54f));
             _benchMotor=GarageProp("Motor",set,new Vector3(-.44f,1.55f,1.54f));
             _sok=GarageProp("Kaktus",set,Vector3.zero);
@@ -500,6 +531,13 @@ namespace Lobo.UnityRuntime
         }
 
         private float FilmEase(float start,float end)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,_filmTime));
+        private static Vector3 FilmLiftAndPlace(Vector3 from,Vector3 to,float progress,float clearance)
+        {
+            float lift=Mathf.Max(clearance,Mathf.Max(from.y,to.y));
+            if(progress<.28f)return Vector3.Lerp(from,new Vector3(from.x,lift,from.z),Mathf.SmoothStep(0,1,progress/.28f));
+            if(progress<.76f)return Vector3.Lerp(new Vector3(from.x,lift,from.z),new Vector3(to.x,lift,to.z),Mathf.SmoothStep(0,1,(progress-.28f)/.48f));
+            return Vector3.Lerp(new Vector3(to.x,lift,to.z),to,Mathf.SmoothStep(0,1,(progress-.76f)/.24f));
+        }
 
         private void TickGarageFilm()
         {
@@ -533,7 +571,8 @@ namespace Lobo.UnityRuntime
             if(_filmTime>=3.9f&&beat==0)_garageMichalMotion.FilmRelease();
             _benchMotor.localRotation=Quaternion.Euler(0,fit*140+FilmEase(20,21)*500,0);
             _sok.gameObject.SetActive(beat>=1);
-            _sok.localPosition=Vector3.Lerp(Vector3.Lerp(new Vector3(.71f,.82f,.86f),new Vector3(.49f,1.27f,.84f),FilmEase(6,7.3f)),new Vector3(.79f,1.08f,1.46f),FilmEase(16,18.3f));
+            var held=Vector3.Lerp(new Vector3(.71f,.82f,.86f),new Vector3(.49f,1.27f,.84f),FilmEase(6,7.3f));
+            _sok.localPosition=FilmLiftAndPlace(held,new Vector3(.79f,1.08f,1.46f),FilmEase(16,18.3f),1.35f);
             _sok.localRotation=Quaternion.Euler(0,33f*(1-FilmEase(16,18.3f)),0);
             if(beat>=4){
                 _carbonSlip.gameObject.SetActive(true);
