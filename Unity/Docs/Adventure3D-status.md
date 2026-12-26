@@ -357,3 +357,7 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - W pakiecie pozostaje ograniczenie 4 MiB; przed dalszym uzupełnianiem 72 kandydatów należy bezpiecznie podzielić/ładować pakiety, bez rekompresji dotychczasowych nagrań.
 
 - Rzeczywisty przegląd WebGL ujawnił zasłonięte pierwsze ujęcie garażu: blend próbował przesunąć kamerę z rozgrywki do odległej dekoracji i zatrzymywał ją na ścianie. Pierwsze ujęcie teraz od razu używa autorskiego kadru; przy przeszkodzie na trasie kolejnego ujęcia następuje cięcie zamiast blokady kamery. Płynne przejścia pozostają dla wolnej trasy. Wymaga ponownego obejrzenia rzeczywistych kadrów w WebGL.
+
+## Marek i cywilne stroje mieszkańców (26.12)
+- Dwa kompletne głosy Marka (AI Voice Generator, Deep) zastępują niepasującą mową urządzenia; 291 nagrań w archiwum. Pozostałe nienagrane kwestie piwnicy i domofonu pozostają jako czytelny tekst do odnowienia bezpłatnego limitu; żadnych nowych głosów Piper ani przeglądarkowych dla tych rozmów.
+- Wiesiek i Staszek pozostają w ubraniach roboczych. Marek, Zenek, Mirek, Zdzisław i Waldek korzystają z pełnej teksturowanej siatki cywilnej o 12,5 tys. trójkątów na istniejącym rigu, bez torby i portretu Piotra. Indywidualne kolory odzieży i siwe włosy, zachowane detale atlasu, mipmapy i animacje.

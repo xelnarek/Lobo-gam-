@@ -368,3 +368,16 @@ test('film camera cuts to separately framed shots rather than stopping at an obs
  assert.match(blend,/if\(obstructed\)\{\s*alpha=1f;\s*_filmCameraBlendStart=Time\.unscaledTime-duration;/);
  assert.doesNotMatch(blend,/safeDistance|path\.normalized\*safeDistance/);
 });
+
+test('civilian residents keep an imported rig and separate atlas without worker costumes or hero accessories',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const estate=runtime('LoboAdventureEstate.cs'),motion=runtime('AdventureModelMotion.cs');
+ const wardrobe=estate.slice(estate.indexOf('private static bool CivilianWardrobeId'),estate.indexOf('private static readonly Color[] EstateWardrobe'));
+ for(const id of ['estate-marek15','estate-courier','estate-park-mirek','estate-zdzislaw','estate-park-waldek'])assert.ok(wardrobe.includes(id));
+ assert.ok(!wardrobe.includes('estate-watch')&&!wardrobe.includes('estate-ikar-watch'));
+ assert.match(estate,/if\(civilianVariant\)asset="Piotr"/);
+ assert.match(estate,/AdventureModelMotion\.Attach\(go,"AdventureCC0\/"\+asset,scale,true,civilianVariant\)/);
+ assert.match(wardrobe,/source\.GetPixels32\(\)/);assert.match(wardrobe,/source\.width,source\.height,TextureFormat\.RGBA32,true,false/);
+ assert.match(wardrobe,/CreateAdventureTexture\(/);assert.match(wardrobe,/variant\.Apply\(true,true\)/);
+ assert.match(motion,/if\(face!=null&&!civilianVariant\)/);assert.match(motion,/if\(motion\._grip!=null&&!civilianVariant\)/);
+});

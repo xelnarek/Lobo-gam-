@@ -123,7 +123,7 @@ namespace Lobo.UnityRuntime
         private readonly List<Material> _ownedMaterials = new List<Material>();
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
 
-        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false)
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
             motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
@@ -147,7 +147,7 @@ namespace Lobo.UnityRuntime
             if(motion._head!=null){
                 motion._headRest=motion._head.localRotation;
                 var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
-                if(face!=null)Instantiate(face,motion._head,false);
+                if(face!=null&&!civilianVariant)Instantiate(face,motion._head,false);
             }
             if(motion._chest!=null)motion._chestRest=motion._chest.localRotation;
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;
@@ -166,7 +166,7 @@ namespace Lobo.UnityRuntime
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
                 motion.AddResidentAccessories(model, resource);
             }
-            if(motion._grip!=null)motion.AddShoppingBag();
+            if(motion._grip!=null&&!civilianVariant)motion.AddShoppingBag();
             return motion;
         }
 

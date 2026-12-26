@@ -9,6 +9,7 @@
   function clear(){if(timer!==null){window.clearTimeout(timer);timer=null;}}
   function cancel(){generation++;pending=null;active=null;last=0;clear();if(recorded){const a=recorded;recorded=null;try{a.pause();a.removeAttribute('src');a.load();}catch(_){}}try{synth?.cancel();}catch(_){}}
   function device(item){
+    if(item.recordedOnly){last=0;return;}
     if(!supported()||item.id!==generation)return;
     if(choose(item.allow)){start(item);return;}
     if(list().length)return;
@@ -70,10 +71,10 @@
       synth.resume?.();synth.speak(u);
     }catch(_){clear();last=7;active=null;}
   }
-  window.loboSpeakPolish=function(text,volume,rate,allowNetwork){
+  window.loboSpeakPolish=function(text,volume,rate,allowNetwork,recordedOnly=false){
     cancel();
     if(!text||!(Number(volume)>0))return;
-    const item={id:generation,text:String(text),volume:Math.min(1,Math.max(0,Number(volume))),rate:Math.min(1.35,Math.max(.75,Number(rate)||1)),allow:!!allowNetwork};
+    const item={id:generation,text:String(text),volume:Math.min(1,Math.max(0,Number(volume))),rate:Math.min(1.35,Math.max(.75,Number(rate)||1)),allow:!!allowNetwork,recordedOnly:!!recordedOnly};
     // Prepared local media is always preferred; no runtime generation or paid API.
     if(!recording(item))device(item);
   };

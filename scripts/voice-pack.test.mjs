@@ -116,7 +116,7 @@ test('all new cinematic lines resolve to recorded speech with enough time before
  const homeTimes=ticks(home,'HomeFinaleVoiceDurations');const max=(xs)=>Math.max(...xs.map(line=>credits.clips.find(x=>x.line===line).duration));const homeBeats=[[homeLines[0]],[homeLines[1]],homeLines.slice(2,5),[homeLines[5]],homeLines.slice(6)];for(let i=0;i<5;i++)assert.ok(homeTimes[i]+.85>=max(homeBeats[i])+.25,'Home beat can truncate speech');
  const filmKeys=new Set(groups.flatMap(g=>g[1]));const added=credits.clips.filter(c=>c.generator==='Piper TTS'&&filmKeys.has(c.line));assert.equal(added.length,16);assert.ok(added.every(c=>/^pl_PL-(gosia|darkman|mc_speech)-medium$/.test(c.model)&&c.license==='CC0'));
  assert.equal(credits.clips.filter(c=>c.generator==='AI Voice Generator'&&filmKeys.has(c.line)).length,22);
- assert.equal(Object.keys(index).length+Object.keys(pack).length,289);
+ assert.equal(Object.keys(index).length+Object.keys(pack).length,291);
 });
 
 
@@ -128,4 +128,22 @@ test('key investigation responses and resident exchanges use local recordings',(
  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');const resources=rules.match(/public static string AdventureNarrationResource\([^]*?\n        };\n/)[0];for(const row of expected)assert.ok(!resources.includes('\"'+row.line+'\"=>'), 'Already has Unity Resources recording: '+row.line);
  for(const row of expected){const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+row.source,import.meta.url),'utf8');assert.ok(src.includes(row.line),'Stale runtime key: '+row.line);assert.ok(Object.hasOwn(pack,row.line),'Unrecorded: '+row.line);const c=credits.clips.find(x=>x.line===row.line);assert.equal(c?.generator,'Piper TTS');assert.equal(c?.speaker,row.speaker);assert.ok(c?.duration>0);}
  assert.equal(expected.length,21);
+});
+
+test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
+ const f=fixture();f.window.loboSpeakPolish('Witaj Asiu',1,1,false,true);assert.equal(f.played.length,1);
+ f.played[0].onerror();assert.equal(f.spoken.length,0);
+ f.window.loboSpeakPolish('Brakujący głos Marka',1,1,true,true);assert.equal(f.spoken.length,0);
+ const delayed=fixture({loboAdventurePackedFile:packedFiles[0],fetch:async()=>({ok:true,json:async()=>({})})});
+ delayed.window.loboSpeakPolish('Brak w paczce',1,1,true,true);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(delayed.spoken.length,0);
+});
+
+
+test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,2);
+ assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
+ assert.equal([...scenery.matchAll(/recordedOnly:true/g)].length,3);
 });

@@ -35,7 +35,7 @@ mergeInto(LibraryManager.library, {
     root.dataset.loboScene=UTF8ToString(state);
   },
   LoboDeviceVoice: function (ptr, volume, speed, allowNetwork) {
-    try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,!!allowNetwork); } catch (_) {}
+    try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,allowNetwork===1,allowNetwork===2); } catch (_) {}
   },
   LoboDeviceVoiceStatus: function (allowNetwork) {
     try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }
