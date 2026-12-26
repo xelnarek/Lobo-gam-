@@ -316,3 +316,15 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Wspólny model odkurzacza w warsztacie i retrospekcji. Osiem ujęć dialogowych, w tym montaż silniczka, Piotr z Kaktusem i wezwanie sprzed zaginięcia. Nowe scenki sprzedawczyni, dozorcy i sąsiada. Pominięcie prowadzi do rozmowy. Nowe bity zapisu v1 są niezależne od starej sceny radia i dowodów.
 - Modele GarageSet i Portraits są autorskie. Źródła w Unity/Tools/Art, Blender 4.3.2. Detale twarzy dopasowane do szkieletów dziewięciu obecnych modeli. Nieużywany plakat przeniesiony do ArtSource. Bez zmian plików MP4, pionowy kadr zwiastuna w Unity, oryginalny prolog.
 - Lokalnie 549 kontroli C#, 46 testów hostingu i głosu, struktura OK. Nowe kwestie używają polskiej syntezy urządzenia lub napisów. Test WebGL i publikację dokumentuje CI. Do dalszej oceny zbliżenia, styki dłoni i rekwizytów podczas ruchu oraz fizyczny telefon.
+## Bulwar Ikara — godzina dla bloku
+- Rozproszenie pięciu znalezisk z pierwszego podwórka bez zmiany indeksów. Detale listy, przesyłki, mechanizmu zegara, przetworów i skrzynki 7C.
+- Paczka Zenka, kluczyk przy trasie Ady, zegar w garażu i świadek. Wspólny zwrot daje trzeci wybór w finale dopiero po głównym śledztwie. Osobny sekret ze słoikiem ciszy u Ireny i doręczeniem do 7C.
+- Nowe zachowania Zenka, teściowej i Ady na ich trasach. Stan obu zadań w zapisie v1. Lokalne testy domenowe 552 PASS. Do sprawdzenia w rozgrywce dostępność obiektów na trasach i kadry w pionie.
+
+- W połączonym buildzie z #95 ukryto komiksowy napis śpiącego grzyba podczas scenek filmowych, aby nie nachodził na bohaterów. Podczas eksploracji pozostaje dostępny.
+
+- Rzeczywisty przegląd ujawnił zasłonięty promień interakcji paczki przez szafkę. Przesunięto paczkę na wysuniętą półkę odbioru bez kolizji, zostawiając szafkę i drogę Zenka.
+
+## Finały — numer 217 i powrót z bułkami (26.12)
+- Scena odnalezienia w Urzędzie Rzeczy Zaginionych wyjaśnia wezwanie z garażu, brak telefonu, kolejkę, raport i sens decyzji. Sześć wypowiedzi Asi i Piotra, dwa plany, ujęcie dossier R-60, tablica 216/217 zmieniana przez bramkę i reakcja Kluski. Bez zmiany warunków śledztwa albo zapisów.
+- Powrót do mieszkania: Piotr przynosi torbę, oddaje ją na blat, Asia przypomina o telefonie, na stole pojawia się teczka odpowiednia dla każdego z trzech finałów, Kluska dostaje nagrodę. Pięć ujęć, różne puenty w zależności od wyboru, trzeci finał z zegarem oraz potwierdzeniem zwrotu 60 minut. Oryginalny prolog i zwiastun pozostają bez zmian, wspomnienie w mieszkaniu zachowuje cztery stare wypowiedzi.

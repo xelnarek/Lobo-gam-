@@ -7,7 +7,7 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private GameObject _homeStage;
-        private Transform _homeAsia,_homePiotr,_homeDog,_homePhone;
+        private Transform _homeAsia,_homePiotr,_homeDog,_homePhone,_homeBag,_homeReport;
         private AdventureModelMotion _homeAsiaMotion,_homePiotrMotion,_homeDogMotion;
         private static readonly string[] HomeMemoryLines={
             "Piotr, po chleb. Nie po przygodę życia.",
@@ -15,15 +15,21 @@ namespace Lobo.UnityRuntime
             "Telefon. Zostawiłeś go przy czajniku, geniuszu.",
             "Kluska, widziałaś? Plan miał wszystko oprócz planu B."
         };
-        private static readonly string[] HomeFinaleLines={
-            "Jestem! Bułki całe, ale paragon przeżył przygodę większą ode mnie.",
-            "Dwie godziny. Następnym razem zamawiam ci eskortę do piekarni.",
-            "Kluska dostaje premię. W końcu ma lepszą nawigację niż ja.",
-            "Piotr, odłóż torbę. Kluska już przeprowadza kontrolę jakości."
-        };
-        private readonly float[] _homeBeatTimes=new float[5];
+        // A common arrival, then a different concrete consequence and final line for each choice.
+        private string HomeFinaleLine(int ending,int beat)
+        {
+            switch(beat){
+                case 0:return "Jestem! Bułki całe. Paragon dostał więcej pieczątek niż paczka na poczcie.";
+                case 1:return "Piotr, telefon leżał przy czajniku. Dwie godziny. Następnym razem idziesz z Kluską, bez formularza.";
+                case 2:return ending==3?"Oddaliśmy oryginał. Blok odzyskał godzinę. Zobacz, nawet zegar chodzi po naszej stronie.":ending==1?"Jutro kopia raportu trafi do sąsiadów. Wreszcie będą wiedzieli, kto im zabierał czas.":"Akta zostają w tej teczce. Dziś wolę spędzić tę godzinę z wami, a nie na kolejnym zebraniu.";
+                case 3:return "Kluska, nagroda za śledztwo. Ty przynajmniej nie żądasz zaświadczenia o zgubieniu bułki.";
+                default:return ending==3?"Godzina odzyskana. I pierwszy raz od dawna naprawdę zdążyliśmy być razem.":ending==1?"Morał? Czas jest wspólny, ale odpowiedzialność nie może być niczyja.":"Morał? Zaraz wracam to nie jednostka czasu. Jutro idę z psem.";
+            }
+        }
+        private readonly float[] _homeBeatTimes=new float[6];
+        private int _homeBeatCount=4;
         private static readonly float[] HomeMemoryVoiceDurations={2.40f,3.72f,3.00f,3.38f};
-        private static readonly float[] HomeFinaleVoiceDurations={4.66f,4.06f,4.10f,4.20f};
+        private static readonly float[] HomeFinaleVoiceDurations={5.5f,6.1f,7.5f,5.2f,5.6f};
         private bool HomeInterlude => _shot==Interlude.HomeMemory||_shot==Interlude.HomeFinale;
 
         private GameObject HomePart(string name,Vector3 position,Vector3 scale,Color color,PrimitiveType shape=PrimitiveType.Cube,Vector3? rotation=null,Transform parent=null)
@@ -93,7 +99,7 @@ namespace Lobo.UnityRuntime
             HomePart("Klamka",new Vector3(2.46f,1.12f,2.42f),new Vector3(.18f,.035f,.11f),brass);
             HomePart("Wycieraczka",new Vector3(2.66f,.02f,1.95f),new Vector3(.91f,.025f,.54f),dark);
             HomePart("Zegar / tarcza",new Vector3(.05f,2.30f,2.48f),new Vector3(.38f,.04f,.38f),milk,PrimitiveType.Cylinder,new Vector3(90,0,0));
-            HomePart("Zegar / wskazówka",new Vector3(.02f,2.34f,2.43f),new Vector3(.025f,.12f,.018f),dark,PrimitiveType.Cube,new Vector3(0,0,28));
+            HomePart("Zegar / wskazówka",new Vector3(.02f,2.34f,2.43f),new Vector3(.025f,.12f,.018f),dark,PrimitiveType.Cube,new Vector3(0,0,finale&&_adventureProgress.finaleEnding==3?-32:28));
             // Small table, a real room arrangement, visible cups, plate, bread and phone.
             HomePart("Stół / blat",new Vector3(-.25f,.85f,-.05f),new Vector3(1.7f,.10f,.96f),wood);
             foreach(float x in new[]{-1.0f,.5f})foreach(float z in new[]{-.45f,.35f})HomePart("Noga stołu",new Vector3(x,.43f,z),new Vector3(.09f,.84f,.09f),wood);
@@ -105,13 +111,28 @@ namespace Lobo.UnityRuntime
                 HomePart("Herbata",new Vector3(x,1.055f,-.06f),new Vector3(.085f,.006f,.085f),new Color(.35f,.18f,.07f),PrimitiveType.Cylinder);
             }
             if(finale){
-                HomePart("Torba / zakupy",new Vector3(.37f,1.08f,.20f),new Vector3(.26f,.28f,.22f),new Color(.67f,.46f,.24f));
-                HomePart("Torba / zagięcie",new Vector3(.37f,1.23f,.20f),new Vector3(.27f,.045f,.22f),new Color(.48f,.33f,.19f));
+                var bag=new GameObject("Dom / torba Piotra");bag.transform.SetParent(_homeStage.transform,false);_homeBag=bag.transform;
+                _homeBag.localPosition=new Vector3(2.26f,.70f,1.52f);
+                HomePart("Torba / papier",Vector3.zero,new Vector3(.26f,.28f,.22f),new Color(.67f,.46f,.24f),PrimitiveType.Cube,null,_homeBag);
+                HomePart("Torba / uchwyt L",new Vector3(-.092f,.19f,0),new Vector3(.035f,.14f,.035f),wood,PrimitiveType.Cube,null,_homeBag);
+                HomePart("Torba / uchwyt P",new Vector3(.092f,.19f,0),new Vector3(.035f,.14f,.035f),wood,PrimitiveType.Cube,null,_homeBag);
+                HomePart("Torba / uchwyt",new Vector3(0,.255f,0),new Vector3(.20f,.035f,.035f),wood,PrimitiveType.Cube,null,_homeBag);
+                HomePart("Torba / pieczywo",new Vector3(0,.14f,0),new Vector3(.10f,.23f,.10f),new Color(.77f,.48f,.19f),PrimitiveType.Capsule,new Vector3(0,0,15),_homeBag);
+                int ending=_adventureProgress.finaleEnding;
+                Color cover=ending==3?new Color(.25f,.40f,.25f):ending==1?new Color(.59f,.22f,.13f):new Color(.20f,.28f,.36f);
+                _homeReport=HomePart("Dom / teczka decyzji",new Vector3(-.48f,1.03f,.25f),new Vector3(.42f,.21f,.045f),cover).transform;
+                HomePart("Kartka w teczce",new Vector3(-.48f,1.04f,.22f),new Vector3(.35f,.14f,.012f),cream);
+                HomeCaption(ending==3?"R-60 / ZWROT":ending==1?"KOPIA / IKAR":"AKTA / DOM",new Vector3(-.48f,1.045f,.21f),.018f,dark);
+                if(ending==3){
+                    HomePart("Bon / zwrot 60 min",new Vector3(-.26f,.939f,.13f),new Vector3(.25f,.012f,.12f),cream);
+                    HomeCaption("+ 60 MIN",new Vector3(.05f,2.13f,2.44f),.029f,brass);
+                }
             }
             _homePhone=HomePart("Telefon Piotra",new Vector3(.8f,1.098f,1.96f),new Vector3(.08f,.025f,.15f),dark).transform;
             HomePart("Ekran telefonu",new Vector3(0,.53f,0),new Vector3(.84f,.05f,.88f),new Color(.15f,.30f,.40f),PrimitiveType.Cube,null,_homePhone);
             HomePart("Miska Kluski",new Vector3(-1.9f,.06f,-.54f),new Vector3(.36f,.10f,.36f),brass,PrimitiveType.Cylinder);
             HomePart("Miska / wnętrze",new Vector3(-1.9f,.117f,-.54f),new Vector3(.27f,.013f,.27f),dark,PrimitiveType.Cylinder);
+            if(finale)HomePart("Nagroda Kluski",new Vector3(-1.9f,.147f,-.54f),new Vector3(.12f,.045f,.065f),new Color(.68f,.42f,.20f),PrimitiveType.Cube,new Vector3(0,24,0));
             HomePart("Dywan",new Vector3(0,.012f,-1.62f),new Vector3(2.65f,.022f,1.15f),sage);
             HomePart("Ramka / obraz",new Vector3(1.55f,1.91f,2.49f),new Vector3(.76f,.58f,.05f),wood);
             HomePart("Obraz / papier",new Vector3(1.55f,1.91f,2.455f),new Vector3(.66f,.49f,.018f),milk);
@@ -130,6 +151,7 @@ namespace Lobo.UnityRuntime
             _homePiotrMotion=AdventureModelMotion.Attach(_homePiotr.gameObject,"AdventureCC0/Piotr",1.85f);
             _homeDogMotion=AdventureModelMotion.Attach(_homeDog.gameObject,"AdventureCC0/Kluska",.53f);
             _homeAsiaMotion?.Locomotion("idle");_homePiotrMotion?.Locomotion("idle");_homeDogMotion?.Locomotion("idle");
+            if(finale&&_homeBag!=null)_homePiotrMotion?.FilmGrip(_homeBag,Vector3.up*.25f,false);
             return true;
         }
         private bool StartHomeScene(bool finale)
@@ -142,63 +164,86 @@ namespace Lobo.UnityRuntime
             if(finale){_adventureModal?.RemoveFromHierarchy();_adventureModal=null;}
             var durations=finale?HomeFinaleVoiceDurations:HomeMemoryVoiceDurations;
             float rate=Mathf.Clamp(_settings.speechRate,.75f,1.35f);_homeBeatTimes[0]=0;
-            for(int i=0;i<4;i++)_homeBeatTimes[i+1]=_homeBeatTimes[i]+Mathf.Max(4.1f,durations[i]/rate+.85f);
+            _homeBeatCount=finale?5:4;
+            for(int i=0;i<_homeBeatCount;i++)_homeBeatTimes[i+1]=_homeBeatTimes[i]+Mathf.Max(4.1f,durations[i]/rate+.85f);
             StartInterlude(finale?Interlude.HomeFinale:Interlude.HomeMemory,_homePiotr);
             SaveAdventureProgress();return true;
         }
         private void TickHomeScene()
         {
             bool finale=_shot==Interlude.HomeFinale;
-            if(_filmTime>=_homeBeatTimes[4]){EndInterlude();return;}
-            int beat=0;while(beat<3&&_filmTime>=_homeBeatTimes[beat+1])beat++;
-            var lines=finale?HomeFinaleLines:HomeMemoryLines;
+            if(_filmTime>=_homeBeatTimes[_homeBeatCount]){EndInterlude();return;}
+            int beat=0;while(beat+1<_homeBeatCount&&_filmTime>=_homeBeatTimes[beat+1])beat++;
             if(beat!=_spoken){
                 _spoken=beat;bool asia=finale?beat==1||beat==3:beat!=1;
                 _speaker.text=(finale?"DOM / 23:17":"WSPOMNIENIE / 19:15")+"  ·  "+(asia?"ASIA":"PIOTR");
-                _subtitle.text=AdventureCopy(lines[beat]);NightVoice(lines[beat]);
+                string line=finale?HomeFinaleLine(_adventureProgress.finaleEnding,beat):HomeMemoryLines[beat];
+                _subtitle.text=AdventureCopy(line);NightVoice(line);
                 var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);actor?.OneShot("wave",.9f);
-                if(beat==3)_homeDogMotion?.OneShot("wag-tail",1.6f);
-                _audio?.PlayPin();
+                if(finale&&beat==1)_homePiotrMotion?.FilmRelease();
+                if((finale&&beat>=3)||(!finale&&beat==3))_homeDogMotion?.OneShot("wag-tail",1.6f);
+                if(finale&&beat==2)_audio?.PlayPaperFlip();else _audio?.PlayPin();
             }
             if(finale){
                 var target=new Vector3(1.25f,0,.65f);var old=_homePiotr.localPosition;
                 _homePiotr.localPosition=Vector3.MoveTowards(old,target,Time.unscaledDeltaTime*1.0f);
                 _homePiotrMotion?.MoveAt(Vector3.Distance(old,_homePiotr.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),false);
+                if(_homeBag!=null){
+                    Vector3 carry=_homePiotr.localPosition+new Vector3(-.36f,.72f,-.11f);
+                    Vector3 table=new Vector3(.38f,1.06f,.20f);
+                    float put=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.1f,4.7f,_filmTime));
+                    _homeBag.localPosition=Vector3.Lerp(carry,table,put);
+                    if(put>=.99f)_homePiotrMotion?.FilmRelease();
+                }
             }
-            if(beat>=2){var old=_homeDog.localPosition;var target=new Vector3(-.7f,0,-.90f);_homeDog.localPosition=Vector3.MoveTowards(old,target,Time.unscaledDeltaTime*.62f);_homeDogMotion?.MoveAt(Vector3.Distance(old,_homeDog.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),true);}
+            if((finale&&beat>=3)||(!finale&&beat>=2)){
+                var old=_homeDog.localPosition;var target=finale?new Vector3(-1.9f,0,-.52f):new Vector3(-.7f,0,-.90f);
+                _homeDog.localPosition=Vector3.MoveTowards(old,target,Time.unscaledDeltaTime*.62f);
+                _homeDogMotion?.MoveAt(Vector3.Distance(old,_homeDog.localPosition)/Mathf.Max(.001f,Time.unscaledDeltaTime),true);
+            }
             if(!finale&&beat==2&&_homePhone!=null)_homePhone.GetChild(0).GetComponent<Renderer>().sharedMaterial=EstateMaterial(new Color(.82f,.48f,.25f));
-            ApplyFilmFade(_homeBeatTimes[4]);
+            ApplyFilmFade(_homeBeatTimes[_homeBeatCount]);
         }
         private void FrameHomeScene()
         {
             if(_office==null||_homeStage==null)return;
-            int beat=Mathf.Clamp(_spoken,0,3);float t=_motionReduced?0:Mathf.Clamp01((_filmTime-_homeBeatTimes[beat])/(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]));
+            bool finale=_shot==Interlude.HomeFinale;
+            int beat=Mathf.Clamp(_spoken,0,_homeBeatCount-1);float t=_motionReduced?0:Mathf.Clamp01((_filmTime-_homeBeatTimes[beat])/(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]));
+            bool wide=beat==0||beat==_homeBeatCount-1;
             Vector3 eye,look;float lens;
-            switch(beat){
-                case 0:eye=new Vector3(0,2.20f,-3.22f);look=new Vector3(0,1.12f,.56f);lens=54;break;
-                case 1:if(_shot==Interlude.HomeFinale){eye=new Vector3(-.32f,1.59f,-.95f);look=_homeAsia.localPosition+Vector3.up*1.40f;}else{eye=new Vector3(2.10f,1.62f,-.77f);look=_homePiotr.localPosition+Vector3.up*1.48f;}lens=44;break;
-                case 2:eye=new Vector3(-2.48f,1.21f,-1.70f);look=_shot==Interlude.HomeFinale?_homeDog.localPosition+Vector3.up*.39f:new Vector3(.55f,1.10f,1.95f);lens=42;break;
-                default:eye=new Vector3(-.42f,2.06f,-3.06f);look=new Vector3(-.25f,1.08f,.42f);lens=54;break;
+            if(finale){
+                switch(beat){
+                    case 0:eye=new Vector3(.35f,2.05f,-3.50f);look=new Vector3(.35f,1.12f,.74f);lens=54;break;
+                    case 1:eye=new Vector3(-.45f,1.62f,-.95f);look=_homeAsia.localPosition+Vector3.up*1.34f;lens=45;break;
+                    case 2:eye=new Vector3(-.30f,1.56f,-.78f);look=_homeReport!=null?_homeReport.localPosition:new Vector3(-.48f,1.03f,.25f);lens=37;break;
+                    case 3:eye=new Vector3(-2.50f,.79f,-1.62f);look=_homeDog.localPosition+Vector3.up*.29f;lens=43;break;
+                    default:eye=new Vector3(-.34f,1.95f,-3.30f);look=new Vector3(-.22f,1.05f,.52f);lens=54;break;
+                }
+            }else{
+                switch(beat){
+                    case 0:eye=new Vector3(0,2.20f,-3.22f);look=new Vector3(0,1.12f,.56f);lens=54;break;
+                    case 1:eye=new Vector3(2.10f,1.62f,-.77f);look=_homePiotr.localPosition+Vector3.up*1.48f;lens=44;break;
+                    case 2:eye=new Vector3(-2.48f,1.21f,-1.70f);look=new Vector3(.55f,1.10f,1.95f);lens=42;break;
+                    default:eye=new Vector3(-.42f,2.06f,-3.06f);look=new Vector3(-.25f,1.08f,.42f);lens=54;break;
+                }
             }
-            // Unity FOV is vertical: on a tall screen a landscape two-shot crops both actors.
-            // Dolly back for wide shots and preserve a 39-degree horizontal field with a fitted lens.
             float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
-            if(aspect<.92f&&(beat==0||beat==3)){
+            if(aspect<.92f&&wide){
                 eye=beat==0?new Vector3(.35f,2.22f,-5.75f):new Vector3(-.25f,2.20f,-5.35f);
                 look=beat==0?new Vector3(.35f,1.12f,.72f):new Vector3(-.15f,1.10f,.6f);
                 lens=Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(19.5f*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,55f,89f);
             }
             t=Mathf.SmoothStep(0,1,t);
-            eye+=new Vector3(t*.20f,0,t*.19f);
-            if(beat==1)lens-=t*5;
-            if(beat==2&&_shot==Interlude.HomeFinale)look=Vector3.Lerp(look,_homeDog.localPosition+Vector3.up*.39f,t);
+            eye+=new Vector3(t*.12f,0,t*.12f);
+            if(beat==1)lens-=t*3;
+            if(finale&&beat==3)look=Vector3.Lerp(look,_homeDog.localPosition+Vector3.up*.29f,t);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
-            _office.fieldOfView=FilmLens(lens,beat==0||beat==3?39f:30f);_office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
+            _office.fieldOfView=FilmLens(lens,wide?39f:30f);_office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
         private void ClearHomeStage()
         {
             if(_homeStage!=null){_homeStage.SetActive(false);Destroy(_homeStage);}
-            _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
+            _homeStage=null;_homeAsia=_homePiotr=_homeDog=_homePhone=_homeBag=_homeReport=null;_homeAsiaMotion=_homePiotrMotion=_homeDogMotion=null;
             _garageFilmMichal=_garageFilmPiotr=_garageFilmRadio=null;_garageMichalMotion=_garagePiotrMotion=null;_garageRadioLamp=null;
             _benchMotor=_sok=_carbonSlip=null;
         }

@@ -336,6 +336,17 @@ namespace Lobo.UnityRuntime
                 Part(pine,-13, .45f+i*.45f,-122,1,.08f,6);
                 for(int j=0;j<14;j++)Part((j+i)%2==0?glass:brick,-12.8f,.64f+i*.45f,-119.4f-j*.4f,.26f,.33f,.28f);
             }
+            // Batch lids and paper bands with the existing shop geometry.
+            for(int shelf=0;shelf<4;shelf++)for(int j=0;j<14;j++){
+                float y=.64f+shelf*.45f,z=-119.4f-j*.4f;
+                Part(honey,-12.8f,y+.17f,z,.275f,.035f,.29f);
+                Part(stone,-12.66f,y,z,.022f,.11f,.195f);
+            }
+            if(_adventureProgress.jarStage==0){
+                var jar=AdventureTarget("Słoik ciszy nocnej","estate-silence","Zabierz ciszę",new Vector3(-8.04f,1.08f,-122.86f),new Vector3(.26f,.18f,.26f),glass,PrimitiveType.Cylinder);
+                ParkPart(jar.transform,"Wieczko",Vector3.up,new Vector3(1.06f,.12f,1.06f),honey,PrimitiveType.Cylinder);
+                ParkPart(jar.transform,"Etykieta",Vector3.zero,new Vector3(1.02f,.39f,1.02f),new Color(.97f,.88f,.65f),PrimitiveType.Cylinder);
+            }
             Wall("Regał przetworów",-13,.22f,-122,1,.44f,6,pine);
             Wall("Lada",-7,.45f,-123,3,.9f,1,pine);
             Clue("till","Rolka kasy • ostatni klient",-7,1.09f,-122.55f,.65f,.38f,.52f,iron);
@@ -418,6 +429,9 @@ namespace Lobo.UnityRuntime
             Wall("Półpiętro",-13,.56f,-154.1f,2.4f,1.12f,1.86f,pine);
             Clue("notice","Ogłoszenie zarządcy",-14.8f,2.24f,-154,.09f,.76f,.58f,honey);
             for(int i=0;i<6;i++)Part(iron,-4.75f+i*.39f,1.42f,-148.16f,.34f,.48f,.1f);
+            var mailbox=AdventureTarget("Zwroty • klatka 7C","estate-return-silence","Oddaj ciszę",new Vector3(-5.4f,1.3f,-148.31f),new Vector3(.58f,.68f,.36f),brick);
+            ParkPart(mailbox.transform,"Wrzut",new Vector3(0,.27f,-.51f),new Vector3(.76f,.087f,.08f),iron);
+            ParkPart(mailbox.transform,"Zamek",new Vector3(.29f,-.25f,-.54f),new Vector3(.12f,.10f,.12f),honey,PrimitiveType.Sphere);
             _parishPad=AdventureTarget("Waga serwisowa","estate-par-pad","Waga serwisowa",new Vector3(-6.5f,.031f,-153),
                 new Vector3(2.42f,.058f,2.42f),iron);
             foreach(int s in new[]{-1,1}){
@@ -632,6 +646,7 @@ namespace Lobo.UnityRuntime
             // Same canister as in the memory, on the back corner, off the clue hitbox.
             var vacuum=GarageProp("Vacuum",_adventureRoot.transform,new Vector3(6.96f,.92f,-24.03f));
             if(vacuum!=null)vacuum.localRotation=Quaternion.Euler(0,90,0);
+            BuildWorkshopClock();
             var board=_adventureCreateBlock("Tablica kluczy",new Vector3(7.43f,1.66f,-23),new Vector3(.08f,.98f,2.7f),oak,false);
             for(int i=0;i<6;i++){
                 float z=-24.08f+i*.41f;

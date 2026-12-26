@@ -314,6 +314,8 @@ test('mushroom has a camera-facing, distance- and occlusion-limited unvoiced sle
   assert.match(game,/_mushroomSleep.text="zZzZ…"/);
   assert.match(game,/sleep.rotation=_office.transform.rotation/);
   assert.match(game,/distance<11f&&_office!=null&&\s*!Physics.Linecast/);
+  assert.match(game,/_shot==Interlude.None&&distance<11f/);
+  assert.match(game,/if\(_mushroomSleep!=null\)_mushroomSleep.gameObject.SetActive\(false\)/);
   assert.match(game,/_motionReduced\?0:Mathf.Repeat\(t\*\.52f,1f\)/);
   assert.doesNotMatch(game,/_whistleSource|WhistleAt\(/);
   assert.doesNotMatch(audio,/WhistleAt\(/);
@@ -332,4 +334,25 @@ test('Adventure settings accessible from menu and active play, with distinct tab
  assert.match(dialogue,/button\.style\.whiteSpace=WhiteSpace\.Normal/);
  assert.match(dialogue,/button\.style\.minHeight=44/);
  assert.match(shell,/FontDefinition\.FromFont\(/);
+});
+
+test('office reunion explains the disappearance, home finale varies by ending and keeps four-beat memory',()=>{
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n,import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D.cs'),films=runtime('LoboAdventureFilmScenes.cs'),office=runtime('LoboAdventureFinale.cs'),home=runtime('LoboAdventureHome.cs');
+ assert.match(shell,/ReunionFilmTimes=\{0,5\.3f,13\.4f,20\.5f,28\.2f,35\.0f,41\.2f\}/);
+ assert.match(shell,/Interlude.Reunion\)\{TickReunionFilm\(\);return;/);assert.match(shell,/Interlude.Reunion\)\{FrameReunionFilm\(\);return;/);
+ assert.match(shell,/numer.{0,8}kolejki/i);assert.match(shell,/telefon został w kuchni/i);
+ assert.match(films,/case Interlude.Reunion:return ReunionFilmTimes/);assert.match(films,/_finaleDossier.position/);
+ assert.match(office,/DressReunionCounter\(\)/);assert.match(office,/217  \/  ZWOLNIONY/);
+ assert.match(home,/_homeBeatCount=finale\?5:4/);assert.match(home,/HomeFinaleLine\(_adventureProgress.finaleEnding,beat\)/);
+ assert.match(home,/R-60 \/ ZWROT/);assert.match(home,/KOPIA \/ IKAR/);assert.match(home,/AKTA \/ DOM/);
+ assert.match(home,/_homePiotrMotion\?\.FilmGrip\(_homeBag/);assert.match(home,/_homePiotrMotion\?\.FilmRelease\(\)/);
+ assert.match(films,/_homeBeatTimes\[_homeBeatCount\]/);
+});
+
+test('courier parcel is accessible in front of the solid cabinet',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ assert.match(social,/Zwroty \/ półka odbioru.*navy,false/);
+ assert.match(social,/estate-minutes[^\n]*depot\+new Vector3\(\.42f,1\.19f,\.12f\)/);
+ assert.ok(.42+.54*.5>.72*.5,'pickup volume projects beyond cabinet front');
 });

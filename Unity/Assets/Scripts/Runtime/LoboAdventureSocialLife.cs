@@ -75,6 +75,97 @@ namespace Lobo.UnityRuntime
             {"estate-halina","estate-watch","Wiesiu, podobno pod fryzjerem na Ikarze ktoś biegał z pistoletem.","Na wodę, Halino. Fryzjer pryskał włosy, a pani już nadawała komunikat z oblężenia."}
         };
 
+        private Transform _minuteHand;
+        private void DecorateSlip(Transform slip,int style)
+        {
+            var ink=new Color(.13f,.19f,.24f);
+            slip.localRotation=Quaternion.Euler(0,style*13-8,0);
+            for(int n=0;n<4;n++)
+                ParkPart(slip,"Atrament",new Vector3(-.09f,.52f,.29f-.19f*n),new Vector3(.57f-.08f*(n%3),.045f,.035f),ink);
+            ParkPart(slip,"Pieczątka",new Vector3(.29f,.54f,-.21f),new Vector3(.17f,.04f,.23f),new Color(.62f,.16f,.12f),PrimitiveType.Cylinder);
+        }
+
+        private void BuildLostMinutes()
+        {
+            var brass=new Color(.83f,.52f,.16f);
+            var navy=new Color(.10f,.21f,.25f);
+            var depot=new Vector3(-14.97f,0,-62.2f);
+            var box=_adventureCreateBlock("Zwroty / szafka",depot+Vector3.up*.49f,new Vector3(.72f,.98f,.62f),navy);
+            for(int i=0;i<3;i++){
+                ParkPart(box.transform,"Szuflada",new Vector3(.51f,-.30f+i*.30f,0),new Vector3(.04f,.27f,.90f),new Color(.27f,.41f,.42f));
+                ParkPart(box.transform,"Mosiężny uchwyt",new Vector3(.56f,-.30f+i*.30f,0),new Vector3(.07f,.04f,.27f),brass);
+            }
+            // The cabinet's solid top previously intercepted rays from the avatar at y=.9.
+            // A non-colliding extended pickup ledge puts the parcel's interaction volume
+            // on the open aisle side, ahead of the cabinet face and the courier's route.
+            _adventureCreateBlock("Zwroty / półka odbioru",depot+new Vector3(.23f,1.005f,0),new Vector3(1.12f,.045f,.70f),navy,false);
+            if(_adventureProgress.parcelChoice==0){
+                var parcel=AdventureTarget("Przesyłka widmo","estate-minutes","Paczka Zenka • odbiorca nie życzy sobie istnieć",depot+new Vector3(.42f,1.19f,.12f),new Vector3(.54f,.32f,.38f),new Color(.61f,.39f,.21f));
+                ParkPart(parcel.transform,"Taśma",Vector3.zero,new Vector3(.14f,1.02f,1.02f),brass);
+                ParkPart(parcel.transform,"List przewozowy",new Vector3(.27f,.51f,0),new Vector3(.29f,.035f,.61f),Color.white);
+            }
+            if(!_adventureProgress.foundWinder){
+                var key=AdventureTarget("Kluczyk zegarmistrza","estate-winder","Podnieś kluczyk z parku",new Vector3(7.43f,.096f,-78.6f),new Vector3(.32f,.065f,.065f),brass);
+                ParkPart(key.transform,"Motylek",new Vector3(.41f,0,0),new Vector3(.30f,.88f,3.8f),brass,PrimitiveType.Cylinder);
+                ParkPart(key.transform,"Ząbek",new Vector3(-.39f,0,.62f),new Vector3(.14f,.95f,1.6f),brass);
+            }
+        }
+
+        private void BuildWorkshopClock()
+        {
+            var clock=AdventureTarget("Zegar potrąceń","estate-timeclock","Nakręć zegar Michała",new Vector3(6.96f,1.16f,-21.98f),new Vector3(.21f,.48f,.44f),new Color(.38f,.17f,.09f));
+            var dial=ParkPart(clock.transform,"Porcelana",new Vector3(-.54f,0,0),new Vector3(.82f,.06f,.89f),new Color(.94f,.87f,.68f),PrimitiveType.Cylinder);
+            dial.transform.localRotation=Quaternion.Euler(0,0,90);
+            var ink=new Color(.075f,.095f,.13f);
+            for(int i=0;i<12;i++){
+                float a=i*Mathf.PI/6;
+                ParkPart(clock.transform,"Indeks",new Vector3(-.62f,.34f*Mathf.Cos(a),.37f*Mathf.Sin(a)),new Vector3(.04f,.036f,.039f),ink);
+            }
+            _minuteHand=new GameObject("Minuty").transform;
+            _minuteHand.SetParent(clock.transform,false);_minuteHand.localPosition=Vector3.left*.68f;
+            ParkPart(_minuteHand,"Wskazówka",new Vector3(0,.15f,0),new Vector3(.055f,.31f,.032f),ink);
+            _minuteHand.localRotation=Quaternion.Euler(_adventureProgress.clockRunning?60:90,0,0);
+        }
+
+        private bool TryLostMinutes(string id)
+        {
+            var p=_adventureProgress;
+            if(id=="estate-silence"){
+                if(!LoboAdventureRules.ReturnSilence(p,1))return true;
+                _adventureFocus.gameObject.SetActive(false);_audio?.PlayPin();
+                SetAdventureStatus("Cisza nocna w zalewie. Po otwarciu zużyć do szóstej. Zwrot do czerwonej skrzynki w 7C.");return true;
+            }
+            if(id=="estate-return-silence"){
+                if(LoboAdventureRules.ReturnSilence(p,2)){
+                    _audio?.PlayStamp();SetAdventureStatus("W całej klatce zapadła cisza. Na trzecim ktoś dla pewności wyłączył nawet rosół.");
+                }else SetAdventureStatus(p.jarStage==2?"Reklamacja. W ciszy słychać lodówkę sąsiada.":"Brakuje jednej ciszy nocnej. Sprawdź ladę w sklepie obok kościoła.");
+                return true;
+            }
+            if(id=="estate-winder"){
+                p.foundWinder=true;_adventureFocus.gameObject.SetActive(false);_audio?.PlayPin();
+                SetAdventureStatus("Na kluczyku napis: «Michał, garaż». Wieśka zapytaj o zegar monitoringu.");return true;
+            }
+            if(id=="estate-minutes"){
+                var package=_adventureFocus.gameObject;
+                OpenEstateDialogue("Zenek / zwroty","W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.",
+                    new[]{"Zwróć czas lokatorom.","Zużyj bon. Odpocznę kosztem sąsiadów."},choice=>{
+                        if(!LoboAdventureRules.ClaimParcel(p,choice+1))return false;
+                        package.SetActive(false);_audio?.PlayStamp();
+                        SetAdventureStatus(choice==1?"Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.":p.clockRunning?"Mechanizm działa. W urzędzie zażądaj zwrotu.":"Zenek: kluczyk wypadł mi na północnym skraju parku, na wschód od alei.");return true;
+                    });return true;
+            }
+            if(id!="estate-timeclock")return false;
+            if(p.clockRunning){SetAdventureStatus(p.parcelChoice==0?"Zegar ruszył. Sprawdź skrzynkę przy trasie Zenka, na zachód od garaży.":"Tyka. Każda minuta jest już czyjaś.");return true;}
+            if(!p.foundWinder){SetAdventureStatus("Brak kluczyka. Zenek zgubił go w parku, przy wschodniej alejce od strony garaży.");return true;}
+            if((p.estateClues&LoboAdventureRules.EstateWatchman)==0){SetAdventureStatus("Wiesiek wie, o ile spieszy się kamera. Zapytaj go.");return true;}
+            OpenEstateDialogue("Zegar potrąceń","Nagranie pokazuje 19:15. Przywróć faktyczną godzinę przejścia Piotra.",
+                new[]{"19:20","19:10","19:15"},choice=>{
+                    if(!LoboAdventureRules.WindClock(p,choice==1?10:choice==0?20:15)){SetAdventureStatus("Urząd naliczył odsetki od spóźnienia. Odejmij błąd kamery.");return false;}
+                    _minuteHand.localRotation=Quaternion.Euler(60,0,0);_audio?.PlayStamp();
+                    SetAdventureStatus(p.parcelChoice==0?"Zegar wskazuje szafkę Zenka na zachodzie, przy garażach.":"Zegar działa. Michał daje gwarancję do wczoraj.");return true;
+                });return true;
+        }
+
         private void BuildDistributedEstateProps()
         {
             Color enamel=new Color(.13f,.19f,.20f);
@@ -255,7 +346,10 @@ namespace Lobo.UnityRuntime
         }
         private void LocalExchange(string id,string replyId,ref string first,ref string reply){
             var p=_adventureProgress;
-            if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
+            if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
+                first=p.parcelChoice==1?"Zenek, moje minuty też tam są?":"Asia śpi, a kto będzie rządził spółdzielnią?";
+                reply=p.parcelChoice==1?"Są. Tylko proszę je odebrać osobiście między trzynastą a trzynastą.":"Nadal Asia. Zmiany będą niezauważalne.";
+            }else if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
                 first="Pani Halino, mówiła pani, że Piotr był tu o dziewiętnastej osiem?";
                 reply="Tak. Wiem, bo o dziewiątej minucie Wiesiek wyłączył mi wizjer. Stanął pod drzwiami.";
             }else if(id=="estate-ikar-shop"&&replyId=="estate-michal"&&p.garageProof){
