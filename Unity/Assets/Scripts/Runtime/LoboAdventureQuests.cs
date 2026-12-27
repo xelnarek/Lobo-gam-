@@ -317,6 +317,13 @@ namespace Lobo.UnityRuntime
             });
         }
 
+        private void SpeakQuestResidentReply(string line)
+        {
+            CancelAmbientConversation();
+            SetAdventureStatus(line);
+            NightVoice(line,true);
+        }
+
         private bool TryNewWroclawInteraction(string id)
         {
             var p = _adventureProgress;
@@ -325,7 +332,7 @@ namespace Lobo.UnityRuntime
                 case "estate-grazyna":
                     if (p.grazynaDone)
                     {
-                        SetAdventureStatus("Grażyna: „Jak znajdziesz promocję na czas, daj znać pierwsza!”");
+                        SpeakQuestResidentReply("Grażyna: „Jak znajdziesz promocję na czas, daj znać pierwsza!”");
                         return true;
                     }
                     if (!p.grazynaStarted)
@@ -344,7 +351,7 @@ namespace Lobo.UnityRuntime
                     }
                     if (!p.grazynaCoinFound)
                     {
-                        SetAdventureStatus("Grażyna: „Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!”");
+                        SpeakQuestResidentReply("Grażyna: „Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!”");
                         return true;
                     }
                     OpenEstateDialogue("Grażyna / wymiana tajnych akt",
@@ -429,7 +436,7 @@ namespace Lobo.UnityRuntime
                 case "estate-damian":
                     if (p.damianDone)
                     {
-                        SetAdventureStatus("Damian: „Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo.”");
+                        SpeakQuestResidentReply("Damian: „Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo.”");
                         return true;
                     }
                     if (!p.damianStarted)
@@ -448,7 +455,7 @@ namespace Lobo.UnityRuntime
                     }
                     if (!p.damianStampFound)
                     {
-                        SetAdventureStatus("Damian: „Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!”");
+                        SpeakQuestResidentReply("Damian: „Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!”");
                         return true;
                     }
                     OpenEstateDialogue("Barista Damian / rytuał 10. kawy",

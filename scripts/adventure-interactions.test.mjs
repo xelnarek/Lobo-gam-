@@ -26,3 +26,16 @@ test('foley follows real grounded displacement, and pet/random bark share cooldo
  assert.match(audio,/speech\?\.35f:1f/);
  assert.match(quests,/if\(scatterSound\)_audio\?\.PlayAdventurePigeonFlutter\(\)/);
 });
+
+test('direct Grażyna and Damian reminders and completed responses speak exact recorded dialogue once, without narrating rewards',()=>{
+ const s=load('LoboAdventureQuests');
+ const direct=["Grażyna: „Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!”","Grażyna: „Jak znajdziesz promocję na czas, daj znać pierwsza!”","Damian: „Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!”","Damian: „Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo.”"];
+ for(const line of direct){
+  assert.ok(s.includes('SpeakQuestResidentReply("'+line+'");'),'Silent direct response: '+line);
+  assert.equal(s.split('SpeakQuestResidentReply("'+line+'");').length,2);
+ }
+ const helper=s.slice(s.indexOf('private void SpeakQuestResidentReply('),s.indexOf('private bool TryNewWroclawInteraction('));
+ assert.match(helper,/CancelAmbientConversation\(\);[\s\S]*?SetAdventureStatus\(line\);[\s\S]*?NightVoice\(line,true\);/);
+ assert.equal((helper.match(/NightVoice\(/g)||[]).length,1);
+ assert.doesNotMatch(s,/SpeakQuestResidentReply\("(Szukaj|Otrzymano|Złota Karta)/);
+});
