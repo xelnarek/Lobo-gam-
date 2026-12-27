@@ -950,13 +950,15 @@ namespace Lobo.UnityRuntime
             var ring = new GameObject("LOBO / wskaźnik interakcji");
             ring.transform.SetParent(_adventureRoot.transform, false);
             var mat = GraphicsEmissive("focus-ring", new Color(1f, 0.76f, 0.26f), 1.6f);
-            const int segments=36;
-            var verts=new Vector3[segments*2];var idx=new int[segments*6];
+            const int segments=48;
+            var verts=new Vector3[segments*2];var idx=new int[4*9*6];
             for(int i=0;i<segments;i++){
                 float angle=i*Mathf.PI*2/segments;
                 var dir=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                int v=i*2,next=(v+2)%verts.Length,k=i*6;
-                verts[v]=dir*.415f;verts[v+1]=dir*.435f;
+                int v=i*2,next=(v+2)%verts.Length;
+                verts[v]=dir*.396f;verts[v+1]=dir*.435f;
+                if(i%12>=9)continue;
+                int k=(i/12*9+i%12)*6;
                 idx[k]=v;idx[k+1]=next;idx[k+2]=v+1;
                 idx[k+3]=v+1;idx[k+4]=next;idx[k+5]=next+1;
             }
@@ -1029,21 +1031,35 @@ namespace Lobo.UnityRuntime
                 _queueDisplay.text = msgs[_queueDisplayTick++ % msgs.Length];
             }
 
-            // Focus glow ring under current target
-            if (_adventureFocus != null && _adventureFocus.gameObject.activeInHierarchy && !_adventureRadioOpen)
-            {
-                EnsureFocusRing();
-                if (_focusRing != null)
-                {
-                    Vector3 fp = _adventureFocus.transform.position;
-                    _focusRing.gameObject.SetActive(true);
-                    _focusRing.position = new Vector3(fp.x, _adventurePlayer.transform.position.y+.04f, fp.z);
-                    float pulse = _motionReduced ? 1f : 0.92f + 0.14f * Mathf.Sin(t * 4.5f);
-                    _focusRing.localScale = new Vector3(pulse, 1f, pulse);
-
-                }
+            // Keep the marker on the selected surface, including wall controls and
+            // raised objects. Character markers stay at the actor's feet.
+            if(_adventureFocus==null||_focusShape==null||!_focusShape.enabled||
+               !_adventureFocus.gameObject.activeInHierarchy||_adventureRadioOpen||_shot!=Interlude.None){
+                if(_focusRing!=null&&_focusRing.gameObject.activeSelf)_focusRing.gameObject.SetActive(false);
+                return;
             }
-            else if (_focusRing != null) _focusRing.gameObject.SetActive(false);
+            EnsureFocusRing();
+            if(_focusRing==null)return;
+            if(!_focusRing.gameObject.activeSelf)_focusRing.gameObject.SetActive(true);
+            float scale=1;
+            if(_estateActors.ContainsKey(_adventureFocus.Id)){
+                _focusRing.SetPositionAndRotation(_adventureFocus.transform.position+Vector3.up*.035f,Quaternion.identity);
+            }else{
+                var bounds=_focusShape.bounds;
+                var eye=_adventurePlayer.transform.position+Vector3.up*.9f;
+                var point=_focusShape.ClosestPoint(eye);
+                var normal=(eye-point).normalized;
+                if(normal.sqrMagnitude<.01f)normal=Vector3.up;
+                // Keep small items centred, with a slight offset towards the viewer.
+                float extent=bounds.extents.magnitude;
+                if(extent<.55f){
+                    point=bounds.center+normal*Vector3.Dot(point-bounds.center,normal);
+                    scale=Mathf.Clamp(extent*2.35f,.38f,1f);
+                }else scale=.74f;
+                _focusRing.SetPositionAndRotation(point+normal*.028f,Quaternion.FromToRotation(Vector3.up,normal));
+            }
+            if(!_motionReduced)scale*=.99f+.055f*Mathf.Sin(t*4.5f);
+            _focusRing.localScale=new Vector3(scale,1,scale);
         }
 
         private void ClearAdventureGraphics()

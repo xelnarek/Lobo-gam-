@@ -31,6 +31,23 @@ Check(LoboAdventureRules.TunerLamps(98.4f,0,false)==1&&LoboAdventureRules.TunerL
 Check(LoboAdventureRules.TunerLamps(98.4f,0,true)==3&&LoboAdventureRules.TunerLamps(98.3f,1,true)==0&&LoboAdventureRules.TunerLamps(float.NaN,2,false)==0,"reduced motion is immediate without revealing a false lock");
 
 // Estate atlas must use one measured metre scale and never grant quest access.
+var focusScores=new[]{1.9f,1.3f,1.4f};
+Check(LoboAdventureUiRules.ChooseTarget(focusScores,0,1,true,true)==-1,"empty view clears even a locked target");
+Check(LoboAdventureUiRules.ChooseTarget(focusScores,3,-1,false,false)==1,"initial focus uses nearest aligned visible target");
+Check(LoboAdventureUiRules.ChooseTarget(focusScores,3,2,false,false)==2&&LoboAdventureUiRules.ChooseTarget(focusScores,3,0,false,false)==1,"small score fluctuations preserve focus but deliberate aiming changes it");
+Check(LoboAdventureUiRules.ChooseTarget(focusScores,3,0,true,false)==0&&LoboAdventureUiRules.ChooseTarget(focusScores,2,2,true,false)==1,"manual choice persists only while available");
+Check(LoboAdventureUiRules.ChooseTarget(focusScores,3,2,true,true)==0&&LoboAdventureUiRules.ChooseTarget(focusScores,3,0,false,true)==1,"cycle wraps and advances independently of automatic score");
+var focusSave=new LoboAdventureProgress();
+string FieldLabel(string id,bool pressed=false)=>LoboAdventureUiRules.FieldAction(id,focusSave,pressed);
+Check(FieldLabel("estate-relic15")=="OBEJRZYJ"&&FieldLabel("estate-garage")=="SPRAWDŹ"&&FieldLabel("estate-cine-show")=="SPRAWDŹ","interactions do not offer unavailable items, code entry or projection");
+focusSave.metMarek15=true;focusSave.neighborhoodClues=LoboAdventureRules.NeighborhoodAll;focusSave.cinemaBits=7;
+Check(FieldLabel("estate-relic15")=="WEŹ"&&FieldLabel("estate-garage")=="WPISZ KOD"&&FieldLabel("estate-cine-show")=="SEANS","requirements update field actions in place");
+focusSave.tideInscription=true;focusSave.tideValves=1;
+Check(FieldLabel("estate-tide-3")=="SPRAWDŹ"&&FieldLabel("estate-tide-1")=="PRZEKRĘĆ","closed and turnable valves have distinct prompts");
+focusSave.dogToPad=true;
+Check(FieldLabel("estate-par-pad")=="ODWOŁAJ","scale order changes the action immediately");
+focusSave.dogToPad=false;focusSave.dogStay=true;focusSave.parishEvidence=7;
+Check(FieldLabel("estate-par-lock",true)=="OTWÓRZ"&&FieldLabel("estate-par-lock",false)=="ODBLOKUJ"&&FieldLabel("estate-par-grate")=="SPRAWDŹ","scale bypass requires occupation and collected key cannot be fetched again");
 var atlasSave=new LoboAdventureProgress{estateInitialized=true};
 Check(LoboAdventureMapRules.Places(false).Length==11 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");
 Check(!LoboAdventureMapRules.Selectable(atlasSave,"station")&&LoboAdventureMapRules.Selectable(atlasSave,"park")&&!LoboAdventureMapRules.Selectable(atlasSave,"office"),"atlas cannot point through locked station gate or to an unavailable chapter");
