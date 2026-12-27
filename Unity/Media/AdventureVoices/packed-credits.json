@@ -1686,6 +1686,168 @@
       "sha256": "1e40b883b959bc12b7b81c7a6964369313b3e5e3f3aa98be0c497bba037123b3",
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=21597566ba9f45b6b3f84af47cd55003"
+    },
+    {
+      "speaker": "Mirek",
+      "voice": "deep",
+      "line": "Dwa dzwonki, potem szczeknięcie. Irena z parku zna ten sygnał. Mówi, że to ostatni kurs.",
+      "duration": 5.616,
+      "sha256": "b6d82a314b959dc4f8c98cc235ee19b882117ff620eeaddc98305726f034df25",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=906532b6ab634be4b1aead7d901fb875"
+    },
+    {
+      "speaker": "Mirek",
+      "voice": "deep",
+      "line": "Już masz kluczyk. Teraz ona szuka mojej kanapki.",
+      "duration": 3.096,
+      "sha256": "226ea589148a5c6f00730ab651e5edaedcc1b984e02e11a3221150e086c6d1d4",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f973ae26882747d18b1e091d5f9f429e"
+    },
+    {
+      "speaker": "Mirek",
+      "voice": "deep",
+      "line": "Zenek zgubił coś w trawie przy wschodniej alejce. Od strony garaży, tam gdzie zawraca.",
+      "duration": 5.592,
+      "sha256": "61493082fec70123c8df5752c8734e4aa435b24727069ab0f3ae6c5f37dd5849",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=9e698f766da4489fbd3ff83f657900e9"
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Piotr walczył tu o ostatni słoik ogórków, jakby to była niepodległość! Widziałam, gdzie zostawił karteczkę… ale najpierw pomóż mi znaleźć moją złotówkę do wózka. Bez niej nie wejdę w alejkę!",
+      "duration": 13.344,
+      "sha256": "eaef858fd82e6c007d45546b05eb508e47b74e2aa5e95b2e55d98b118bc9ee6d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=538f3eecca8c4d49924019c36b56900f"
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Grażyna: „Bez wózka? A jak ja będę wyglądać jak ekspertka od zakupów?!",
+      "duration": 4.152,
+      "sha256": "1113b8dc715ed2397aa960802b31b5e3757c877b760d6451188e74b3041ab681",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7162c231964e4f0aa5cc4326da4a23ab",
+      "segments": [
+        "Bez wózka? A jak ja będę wyglądać jak ekspertka od zakupów?!"
+      ]
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Grażyna: „Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!”",
+      "duration": 5.088,
+      "sha256": "1bd008bf6b1dab8b393a2b6d40326bddf9a9b1ed00929d25e3cfb7f3026a53f2",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=561f5cb0eba7497bb84488f58c19c92b",
+      "segments": [
+        "Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!"
+      ]
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Jest moja złota jedynka! Dobrze, szybki test dla detektywki: jaki jest najlepszy dzień na promocję na karpia?",
+      "duration": 7.008,
+      "sha256": "2d5405ed6250107f5d51109bbce6e194d1924c077b5f2b14b114fc7b830af549",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=57a5b5e1a02043ec9d5e01666a417885"
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Grażyna: „Pudło! Spróbuj z bardziej realistycznym podejściem!”",
+      "duration": 3.408,
+      "sha256": "bd1f6307ed2d687d7bb91ab9f0d81a04a7a2bf6a770fe5901cc72257b3b3bded",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=efe0516052524ec18288425bae49337b",
+      "segments": [
+        "Pudło! Spróbuj z bardziej realistycznym podejściem!"
+      ]
+    },
+    {
+      "speaker": "Grażyna",
+      "voice": "fancy",
+      "line": "Grażyna: „Jak znajdziesz promocję na czas, daj znać pierwsza!”",
+      "duration": 3.36,
+      "sha256": "b73a06ad4ad284ee6b2007fc7f1f05d28041adf9e6d82f9ab821102dd29e9034",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1ed7bcc33c30417aaf1878e998395816",
+      "segments": [
+        "Jak znajdziesz promocję na czas, daj znać pierwsza!"
+      ]
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Cześć! 24 złote za kubeczek. Piotr wziął „espresso z nadzieją na punktualność” i zostawił kartę z 9/10 pieczątkami. Brakująca spadła przy kiosku w parku!",
+      "duration": 12.84,
+      "sha256": "f22cc144f3fddbf79dfdfc67fa6a1fd998cdf4d324a9c3bee8547e112c05aa4b",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7d08d57e44774c3cb342af44798ab985",
+      "segments": [
+        "Cześć! dwadzieścia cztery złote za kubeczek. Piotr wziął „espresso z nadzieją na punktualność” i zostawił kartę z dziewięć z dziesięciu pieczątkami. Brakująca spadła przy kiosku w parku!"
+      ]
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Damian: „To nie jest kawa, to doświadczenie egzystencjalne w kartoniku.”",
+      "duration": 3.864,
+      "sha256": "64bca38e73d2e2efccf28a44fbb3141372614f0d7b52e9fff16fbb0dcda2f610",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4e138dd2d4d5460996af7ca11e8861c5",
+      "segments": [
+        "To nie jest kawa, to doświadczenie egzystencjalne w kartoniku."
+      ]
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Damian: „Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!”",
+      "duration": 4.776,
+      "sha256": "423a880ad21225cd2c3362534a172dc07d35026bf8d0a6d2035497531c3f74b3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e49d822baf984f59a9f4a3b132e1825b",
+      "segments": [
+        "Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!"
+      ]
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Masz pieczątkę! Ostatnie pytanie z karty lojalnościowej: co jest najważniejsze w nocnym śledztwie?",
+      "duration": 6.192,
+      "sha256": "2c771c2147df946c5a542f42b6653745178bae7e59309ffd76acf0edf8695853",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b08e07f76fd04c6fb6041fafb4840324"
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Damian: „Eee, nie, to tylko na zebraniu zarządu.”",
+      "duration": 2.256,
+      "sha256": "c7f7ff5022b92a673f9737b88a74869974369c6d7ef20a708a79e1bdf1a392b3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=95d86ac8f0c8443eac85359731a9f5ae",
+      "segments": [
+        "Eee, nie, to tylko na zebraniu zarządu."
+      ]
+    },
+    {
+      "speaker": "Damian",
+      "voice": "crisp",
+      "line": "Damian: „Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo.”",
+      "duration": 4.752,
+      "sha256": "edb18394367fd82a6bb3c0f97fbd83024dab4b65d037768995d2b454e79d411d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7bc9c705b0924ae0bab02f673d1fdb4d",
+      "segments": [
+        "Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo."
+      ]
     }
   ],
   "additionalGenerators": [
@@ -1693,6 +1855,6 @@
   ],
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-71b2d9e47c9b.json"
+    "adventure-voice-pack-8b71c3078742.json"
   ]
 }

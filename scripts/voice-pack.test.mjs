@@ -448,3 +448,15 @@ test('Rafał, Ada and Mirek have exact AI recordings for the new dialogue branch
   assert.ok(c.duration>1&&c.duration<15);
  }
 });
+
+test('all 15 remaining Mirek, Grażyna and Damian lines are actual distinct AI Voice Generator recordings',()=>{
+ const lines=[["Mirek","Dwa dzwonki, potem szczeknięcie. Irena z parku zna ten sygnał. Mówi, że to ostatni kurs.","deep"],["Mirek","Już masz kluczyk. Teraz ona szuka mojej kanapki.","deep"],["Mirek","Zenek zgubił coś w trawie przy wschodniej alejce. Od strony garaży, tam gdzie zawraca.","deep"],["Grażyna","Piotr walczył tu o ostatni słoik ogórków, jakby to była niepodległość! Widziałam, gdzie zostawił karteczkę… ale najpierw pomóż mi znaleźć moją złotówkę do wózka. Bez niej nie wejdę w alejkę!","fancy"],["Grażyna","Grażyna: „Bez wózka? A jak ja będę wyglądać jak ekspertka od zakupów?!","fancy"],["Grażyna","Grażyna: „Złotówka musi leżeć koło wózków. Otwórz torbę i puść Kluskę na trop!”","fancy"],["Grażyna","Jest moja złota jedynka! Dobrze, szybki test dla detektywki: jaki jest najlepszy dzień na promocję na karpia?","fancy"],["Grażyna","Grażyna: „Pudło! Spróbuj z bardziej realistycznym podejściem!”","fancy"],["Grażyna","Grażyna: „Jak znajdziesz promocję na czas, daj znać pierwsza!”","fancy"],["Damian","Cześć! 24 złote za kubeczek. Piotr wziął „espresso z nadzieją na punktualność” i zostawił kartę z 9/10 pieczątkami. Brakująca spadła przy kiosku w parku!","crisp"],["Damian","Damian: „To nie jest kawa, to doświadczenie egzystencjalne w kartoniku.”","crisp"],["Damian","Damian: „Pieczątka leży obok kiosku w parku. Bez niej nie ma dziesiątego stempla!”","crisp"],["Damian","Masz pieczątkę! Ostatnie pytanie z karty lojalnościowej: co jest najważniejsze w nocnym śledztwie?","crisp"],["Damian","Damian: „Eee, nie, to tylko na zebraniu zarządu.”","crisp"],["Damian","Damian: „Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo.”","crisp"]];
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ for(const [speaker,line,voice] of lines){
+  assert.ok(Object.hasOwn(pack,line),'Missing recording: '+line);
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');
+  assert.match(c.source,/^https:\/\/www\.aidocmaker\.com\/g0\/audio\?name=[a-f0-9]{32}$/);
+ }
+ assert.equal(new Set(lines.map(([,line])=>credits.find(c=>c.line===line).sha256)).size,lines.length);
+});
