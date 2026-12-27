@@ -275,7 +275,11 @@ namespace Lobo.UnityRuntime
             // Actual warm light pools, not an opaque cylinder masking the scene.
             // Only the nearest two/three lamps stay enabled by distance.
             var go=new GameObject("Latarnia / światło");go.transform.SetParent(parent,false);go.transform.localPosition=topPos-Vector3.up*.14f;
-            var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;
+            // Aim the pool at the pavement. Keep the existing light budget and halos.
+            var light=go.AddComponent<Light>();light.type=LightType.Spot;light.color=color;
+            go.transform.localRotation=Quaternion.Euler(90f,0,0);
+            light.spotAngle=2f*Mathf.Atan2(1.76f*spread,height)*Mathf.Rad2Deg;
+            light.innerSpotAngle=light.spotAngle*.51f;
             light.range=height+spread*2.2f;light.intensity=0;light.shadows=LightShadows.None;light.enabled=false;
             _estatePoolLights.Add(light);
             // A softly feathered lens glow makes the actual lamp readable
@@ -815,28 +819,125 @@ namespace Lobo.UnityRuntime
             mtag.Prompt = "Zbadaj parującą studzienkę.";
             AddAmbientMotes(root, new Vector3(-6.2f, 0.6f, -46.2f), new Vector3(0.7f, 1.6f, 0.7f), new Color(0.84f, 0.90f, 0.94f, 0.32f), 22, 0.45f);
 
-            // Shopping cart corral near Grażyna
-            var corralMat = EstateMaterial(new Color(0.55f, 0.58f, 0.62f));
-            for (int side = -1; side <= 1; side += 2)
-                FxPart(root, "Barierka wózków", PrimitiveType.Cube, new Vector3(12.2f + side * 1.1f, 0.48f, -44.2f), new Vector3(0.06f, 0.92f, 2.2f), corralMat,solid:true);
-            // Tiny iconic shopping cart
-            FxPart(root, "Wózek / kosz", PrimitiveType.Cube, new Vector3(12.2f, 0.74f, -44.2f), new Vector3(0.65f, 0.48f, 0.95f), corralMat,solid:true);
-            FxPart(root, "Wózek / rączka", PrimitiveType.Cube, new Vector3(12.2f, 1.00f, -44.72f), new Vector3(0.68f, 0.06f, 0.06f), GraphicsEmissive("cart-handle", new Color(0.88f, 0.18f, 0.12f), 0.7f));
-
-            // Concrete planters with bright flower accents
-            Color[] flowerColors = { new Color(0.88f, 0.25f, 0.35f), new Color(0.95f, 0.75f, 0.18f), new Color(0.62f, 0.32f, 0.78f) };
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i < 2 ? -5.6f : 5.6f);
-                float z = (i % 2 == 0 ? -41.2f : -61.8f);
-                FxPart(root, "Donica / beton", PrimitiveType.Cube, new Vector3(x, 0.34f, z), new Vector3(1.1f, 0.66f, 1.1f), EstateMaterial(new Color(0.42f, 0.43f, 0.40f)),solid:true);
-                FxPart(root, "Donica / krzak", PrimitiveType.Sphere, new Vector3(x, 0.78f, z), new Vector3(0.85f, 0.55f, 0.85f), EstateMaterial(new Color(0.14f, 0.34f, 0.18f)));
-                FxPart(root, "Donica / kwiaty", PrimitiveType.Sphere, new Vector3(x + 0.18f, 0.98f, z), new Vector3(0.32f, 0.22f, 0.32f), EstateMaterial(flowerColors[i % flowerColors.Length]));
-            }
+            DressCartBay(root);
+            DressBoulevardFlowers(root);
 
             // Build Park & Station visual upgrades
             BuildRichParkDressing(root);
             BuildRichStationDressing(root);
+        }
+
+        // Keep the original three shopping-cart volumes for navigation. The
+        // visible tubular frame and casters share three draws at the shop.
+        private void DressCartBay(Transform root)
+        {
+            var batch=new Dictionary<Material,List<CombineInstance>>();
+            var steel=EstateMaterial(new Color(.54f,.6f,.63f),1);
+            var grip=EstateMaterial(new Color(.68f,.075f,.036f),1);
+            var tyre=EstateMaterial(new Color(.076f,.072f,.083f),3);
+            var centre=new Vector3(12.2f,0,-44.2f);
+            var tube=RevolveEstateProfile(8,new Vector2(0,-.5f),new Vector2(.5f,-.5f),
+                new Vector2(.5f,.5f),new Vector2(0,.5f));
+            var rim=RevolveEstateProfile(14,new Vector2(0,-.5f),new Vector2(.39f,-.5f),
+                new Vector2(.5f,-.31f),new Vector2(.5f,.31f),new Vector2(.39f,.5f),new Vector2(0,.5f));
+            void Pipe(Vector3 a,Vector3 b,float width,Material m)
+                =>QueueEstatePart(batch,tube,m,centre+(a+b)*.5f,new Vector3(width,(b-a).magnitude,width),
+                    Quaternion.FromToRotation(Vector3.up,b-a));
+            void Proxy(string name,Vector3 p,Vector3 size){
+                var proxy=FxPart(root,name,PrimitiveType.Cube,centre+p,size,steel,solid:true);
+                proxy.GetComponent<Renderer>().enabled=false;
+            }
+            Proxy("Wózek / kosz",Vector3.up*.74f,new Vector3(.65f,.48f,.95f));
+            for(int side=-1;side<=1;side+=2){
+                float x=side*1.1f;
+                Proxy("Barierka wózków",new Vector3(x,.48f,0),new Vector3(.06f,.92f,2.2f));
+                Pipe(new Vector3(x,.92f,-1.07f),new Vector3(x,.92f,1.07f),.061f,steel);
+                Pipe(new Vector3(x,.46f,-1.07f),new Vector3(x,.46f,1.07f),.036f,steel);
+                for(int end=-1;end<=1;end+=2){
+                    float z=end*1.07f;
+                    Pipe(new Vector3(x,0,z),new Vector3(x,.93f,z),.059f,steel);
+                    Pipe(new Vector3(x,.66f,z),new Vector3(x,.81f,z),.064f,grip);
+                    var hub=new Vector3(.24f*side,.089f,end*.34f);
+                    var axle=Quaternion.Euler(0,end==1?10:0,90);
+                    QueueEstatePart(batch,rim,tyre,centre+hub,new Vector3(.176f,.052f,.176f),axle);
+                    QueueEstatePart(batch,rim,steel,centre+hub,new Vector3(.08f,.062f,.08f),axle);
+                    Pipe(hub,hub+new Vector3(0,.137f,.038f),.043f,steel);
+                }
+                Pipe(new Vector3(.24f*side,.214f,-.38f),new Vector3(.24f*side,.214f,.39f),.038f,steel);
+                Pipe(new Vector3(.24f*side,.214f,-.26f),new Vector3(.315f*side,1,-.52f),.035f,steel);
+                Pipe(new Vector3(.24f*side,.214f,-.09f),new Vector3(.27f*side,.506f,.32f),.029f,steel);
+                for(int j=0;j<=9;j++){
+                    float t=j/9f;
+                    Pipe(new Vector3(.27f*side,.50f,Mathf.Lerp(-.35f,.38f,t)),
+                         new Vector3(.318f*side,.976f-.14f*t,Mathf.Lerp(-.49f,.47f,t)),.012f,steel);
+                }
+                for(int row=0;row<5;row++){
+                    float t=row*.25f;
+                    float edge=side*Mathf.Lerp(.27f,.318f,t);
+                    var back=new Vector3(edge,.5f+.476f*t,-.35f-.14f*t);
+                    var front=new Vector3(edge,.5f+.336f*t,.38f+.09f*t);
+                    float diameter=row==4||row==0?.024f:.012f;
+                    Pipe(back,front,diameter,steel);
+                    if(side==1){
+                        Pipe(back,new Vector3(-edge,back.y,back.z),diameter,steel);
+                        Pipe(front,new Vector3(-edge,front.y,front.z),diameter,steel);
+                    }
+                }
+            }
+            for(int i=-3;i<=3;i++){
+                var a=new Vector3(i*.0675f,.5f,-.35f);var b=new Vector3(a.x,.5f,.38f);
+                Pipe(a,b,.012f,steel);
+                Pipe(a,new Vector3(i*.0795f,.976f,-.49f),.012f,steel);
+                Pipe(b,new Vector3(i*.0795f,.836f,.47f),.012f,steel);
+            }
+            Pipe(new Vector3(-.338f,1,-.52f),new Vector3(.338f,1,-.52f),.055f,grip);
+            AssembleEstateParts(root,"Sklep / wózek",batch);
+            Destroy(tube);Destroy(rim);
+        }
+
+        private void DressBoulevardFlowers(Transform root)
+        {
+            var batch=new Dictionary<Material,List<CombineInstance>>();
+            var cement=EstateMaterial(new Color(.42f,.43f,.40f),0);
+            var soil=EstateMaterial(new Color(.145f,.097f,.066f),0);
+            var mint=EstateMaterial(new Color(.21f,.45f,.19f),4);
+            var green=EstateMaterial(new Color(.075f,.235f,.122f),4);
+            var honey=EstateMaterial(new Color(.94f,.57f,.096f),4);
+            var rose=EstateMaterial(new Color(.83f,.155f,.24f),4);
+            var cream=EstateMaterial(new Color(.98f,.84f,.69f),4);
+            var bowl=RevolveEstateProfile(12,new Vector2(0,.02f),new Vector2(.36f,.02f),new Vector2(.37f,.09f),
+                new Vector2(.42f,.11f),new Vector2(.51f,.57f),new Vector2(.55f,.58f),new Vector2(.55f,.65f),
+                new Vector2(.532f,.67f),new Vector2(.473f,.67f),new Vector2(.465f,.56f),new Vector2(0,.56f));
+            var blade=RevolveEstateProfile(6,new Vector2(0,0),new Vector2(.32f,.25f),new Vector2(.5f,.68f),
+                new Vector2(.28f,.91f),new Vector2(0,1));
+            var cap=RevolveEstateProfile(12,new Vector2(0,0),new Vector2(.5f,0),new Vector2(.48f,.62f),new Vector2(0,1));
+            for(int i=0;i<4;i++){
+                var at=new Vector3(i<2?-5.6f:5.6f,0,i%2==0?-41.2f:-61.8f);
+                var pot=FxPart(root,"Donica / beton",PrimitiveType.Cube,at+Vector3.up*.34f,new Vector3(1.1f,.66f,1.1f),cement,solid:true);
+                pot.GetComponent<Renderer>().enabled=false;
+                QueueEstatePart(batch,bowl,cement,at,Vector3.one,Quaternion.identity);
+                QueueEstatePart(batch,cap,soil,at+Vector3.up*.565f,new Vector3(.93f,.05f,.93f),Quaternion.identity);
+                for(int j=0;j<39;j++){
+                    var azimuth=Quaternion.Euler(0,j*137.5f+i*47,0);
+                    var origin=at+Vector3.up*.589f+azimuth*Vector3.forward*(.055f+.05f*(j%7));
+                    var tilt=Quaternion.Euler(15+9*(j%7),0,0);
+                    QueueEstatePart(batch,blade,j%2==0?mint:green,origin,new Vector3(.146f,.32f+.034f*(j%5),.041f),azimuth*tilt);
+                }
+                for(int k=0;k<9;k++){
+                    var axis=Quaternion.Euler(0,k*137.5f+37*i,0);
+                    var stem=at+Vector3.up*.597f+axis*Vector3.forward*(.042f*k);
+                    float h=.49f-.019f*k+.024f*Mathf.Sin(3*k+i);
+                    QueueEstatePart(batch,blade,green,stem,new Vector3(.022f,h+.034f,.022f),Quaternion.identity);
+                    var head=stem+Vector3.up*h;
+                    var tilt=axis*Quaternion.Euler(36+4*(k%5),0,0);
+                    var petals=(k+2*i)%4==0?cream:rose;
+                    for(int j=0;j<5;j++)
+                        QueueEstatePart(batch,blade,petals,head,new Vector3(.077f,.094f,.026f),tilt*Quaternion.Euler(0,72*j,0)*Quaternion.Euler(71,0,0));
+                    QueueEstatePart(batch,cap,honey,head,new Vector3(.073f,.045f,.073f),tilt);
+                }
+            }
+            AssembleEstateParts(root,"Bulwar / pelargonie",batch);
+            Destroy(bowl);Destroy(blade);Destroy(cap);
         }
 
         private void BuildRichParkDressing(Transform root)
@@ -993,7 +1094,7 @@ namespace Lobo.UnityRuntime
                     if(lamp==_covenLight){lamp.enabled=near;continue;}
                     if(!near&&!lamp.enabled)continue;
                     float dist=(lamp.transform.position-pos).sqrMagnitude;
-                    float target=near?1.52f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(72,265,dist))):0;
+                    float target=near?(lamp.type==LightType.Spot?1.86f:1.52f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(72,265,dist))):0;
                     lamp.intensity=Mathf.MoveTowards(lamp.intensity,target,Time.unscaledDeltaTime*4.5f);
                     lamp.enabled=lamp.intensity>.001f;
                 }

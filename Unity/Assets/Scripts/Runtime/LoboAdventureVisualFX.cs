@@ -26,6 +26,7 @@ namespace Lobo.UnityRuntime
             public Transform target,shadow;
             public MeshRenderer renderer;
             public bool hero,dog;
+            public Vector3 support,normal;
             public float distanceSq;public int order;
         }
         private readonly List<DepthContact> _depthContacts=new List<DepthContact>();
@@ -80,7 +81,8 @@ namespace Lobo.UnityRuntime
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++){
                 float r=new Vector2((x+.5f-size*.5f)/(size*.5f),(y+.5f-size*.5f)/(size*.5f)).magnitude;
-                float radial=Mathf.Pow(Mathf.Clamp01(1f-r),1.6f);
+                // Tight occlusion at the feet with a feathered outer penumbra.
+                float radial=.56f*Mathf.Exp(-r*r*16f)+.52f*(1f-Mathf.SmoothStep(0f,1f,r));
                 pixels[y*size+x]=new Color32(7,11,18,(byte)Mathf.RoundToInt(radial*110f));
             }
             _depthContactTexture.SetPixels32(pixels);_depthContactTexture.Apply(false,true);
@@ -89,6 +91,7 @@ namespace Lobo.UnityRuntime
         }
         private void ResetAdventureContacts(){
             if(_depthContactMaterial==null)return;
+            foreach(var old in _depthContacts)if(old.shadow!=null)Destroy(old.shadow.gameObject);
             _depthContacts.Clear();_depthNearby.Clear();
             AddDepthContact(_adventurePlayer.transform,true,false);
             AddDepthContact(_adventureKluska.transform,true,true);
@@ -109,14 +112,22 @@ namespace Lobo.UnityRuntime
         }
         private void UpdateAdventureContactShadows()
         {
-            if(_depthContactMaterial==null||_adventurePlayer==null||_adventureKluska==null||Time.unscaledTime<_depthNextContact)return;
+            if(_depthContactMaterial==null||_adventurePlayer==null||_adventureKluska==null)return;
+            // Keep the physics budget. Between probes project the moving feet
+            // onto the last support plane instead of leaving shadows 0.09 s behind.
+            if(Time.unscaledTime<_depthNextContact){
+                foreach(var d in _depthContacts)
+                    if(d.renderer!=null&&d.renderer.enabled)PlaceDepthContact(d);
+                return;
+            }
             _depthNextContact=Time.unscaledTime+.09f;
             // Keep the fill cost bounded even on the crowded estate. Contacts
             // never participate in physics, navigation or interaction raycasts.
             int budget=ResolutionRank(_estateResolution)>=2&&!IsCompactDevice?10:5;
             var player=_adventurePlayer.transform.position;_depthNearby.Clear();
             foreach(var d in _depthContacts){
-                if(d.target==null||d.renderer==null)continue;
+                if(d.renderer==null)continue;
+                if(d.target==null){d.renderer.enabled=false;continue;}
                 d.distanceSq=(d.target.position-player).sqrMagnitude;
                 if(!d.target.gameObject.activeInHierarchy||(!d.hero&&d.distanceSq>=100f)){d.renderer.enabled=false;continue;}
                 if(d.hero)UpdateDepthContact(d);
@@ -131,11 +142,22 @@ namespace Lobo.UnityRuntime
         }
         private void UpdateDepthContact(DepthContact d)
         {
-            if(!TryDogGround(d.target.position,out var ground)){d.renderer.enabled=false;return;}
-            d.shadow.position=ground+Vector3.up*.005f;
-            d.shadow.rotation=Quaternion.Euler(90f,d.target.eulerAngles.y,0f);
-            d.shadow.localScale=d.dog?new Vector3(.82f,1.30f,1f):new Vector3(.95f,.77f,1f);
+            if(!TryDogGround(d.target.position,out d.support,out d.normal)){d.renderer.enabled=false;return;}
             d.renderer.enabled=true;
+            PlaceDepthContact(d);
+        }
+        private void PlaceDepthContact(DepthContact d)
+        {
+            if(d.target==null||!d.target.gameObject.activeInHierarchy){d.renderer.enabled=false;return;}
+            var feet=d.target.position;
+            float lift=Vector3.Dot(feet-d.support,d.normal);
+            if(Mathf.Abs(lift)>.38f||(feet-d.support).sqrMagnitude>1.44f){d.renderer.enabled=false;return;}
+            var heading=!d.dog&&d.hero&&_adventureJoanna!=null?_adventureJoanna.transform.forward:d.target.forward;
+            var along=Vector3.ProjectOnPlane(heading,d.normal);
+            if(along.sqrMagnitude<.001f)along=Vector3.ProjectOnPlane(Vector3.forward,d.normal);
+            d.shadow.SetPositionAndRotation(feet+d.normal*(.005f-lift),Quaternion.LookRotation(-d.normal,along));
+            float weight=1f-.46f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.04f,.36f,lift));
+            d.shadow.localScale=(d.dog?new Vector3(.68f,1.19f,1f):new Vector3(.83f,.68f,1f))*weight;
         }
         private void ClearAdventureDepthLighting()
         {

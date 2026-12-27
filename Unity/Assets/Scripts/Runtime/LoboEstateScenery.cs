@@ -72,7 +72,7 @@ namespace Lobo.UnityRuntime
                     material.EnableKeyword("_NORMALMAP");
                     material.SetTexture("_BumpMap",normal);
                     material.SetTextureScale("_BumpMap",material.mainTextureScale);
-                    material.SetFloat("_BumpScale",kind==1?.12f:kind==2?.24f:kind==3?.10f:kind==4?.18f:.16f);
+                    material.SetFloat("_BumpScale",kind==1?.18f:kind==2?.32f:kind==3?.10f:kind==4?.18f:.26f);
                 }
             }
             if(!suppliedAlbedo){
@@ -81,12 +81,14 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private static void ApplyWalkSurfaceDensity(Renderer renderer,Material material,Vector3 scale)
+        private static void ApplyWalkSurfaceDensity(Renderer renderer,Material material,Vector3 scale,bool wall=false)
         {
             if(renderer==null||material==null||!material.HasProperty("_MainTex")||material.mainTexture==null)return;
             // Two world metres per material repeat; the former single ~2x repeat
             // on a 30 m slab stretched every grain over a dozen metres.
-            var tiling=new Vector2(Mathf.Clamp(scale.x*.5f,1f,32f),Mathf.Clamp(scale.z*.5f,1f,32f));
+            float width=wall?Mathf.Max(scale.x,scale.z):scale.x;
+            float height=wall?scale.y:scale.z;
+            var tiling=new Vector2(Mathf.Clamp(width*.5f,1f,32f),Mathf.Clamp(height*.5f,1f,32f));
             var offset=material.mainTextureOffset;
             var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
             block.SetVector("_MainTex_ST",new Vector4(tiling.x,tiling.y,offset.x,offset.y));
@@ -698,6 +700,7 @@ namespace Lobo.UnityRuntime
         }
 
         private void RefreshPressureLine(bool instant){
+            UpdateCellarGauge(instant);
             for(int i=0;i<3;i++){
                 bool closed=LoboAdventureRules.TideValveClosed(_adventureProgress,i+1);
                 _tideNeedles[i].sharedMaterial=closed?GraphicsEmissive("Cisza",new Color(.14f,.87f,.73f)):
@@ -799,6 +802,241 @@ namespace Lobo.UnityRuntime
             _tideVeil.tintColor=Color.Lerp(Color.white,new Color(.56f,1,.65f),pulse);
         }
 
+        private Transform _cellarDetails,_pressureHand;
+        private Renderer _pressureSignal;
+        private Material _pressureCold,_pressureHot,_pressureSafe;
+
+        // Profile pairs are radius and height. Duplicate the seam for continuous UVs.
+        private static Mesh RevolveEstateProfile(int sides,params Vector2[] profile)
+        {
+            int stride=profile.Length;
+            var vertices=new Vector3[(sides+1)*stride];
+            var normals=new Vector3[vertices.Length];
+            var uv=new Vector2[vertices.Length];
+            var tris=new List<int>(6*sides*(stride-1));
+            for(int i=0;i<=sides;i++){
+                float turn=(float)i/sides,angle=turn*2*Mathf.PI;
+                var radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                for(int j=0;j<stride;j++){
+                    int k=i*stride+j;
+                    var tangent=profile[Mathf.Min(j+1,stride-1)]-profile[Mathf.Max(j-1,0)];
+                    vertices[k]=radial*profile[j].x+Vector3.up*profile[j].y;
+                    normals[k]=(radial*tangent.y-Vector3.up*tangent.x).normalized;
+                    uv[k]=new Vector2(turn,(float)j/(stride-1));
+                    if(i==sides||j==stride-1)continue;
+                    if(profile[j].x>0){tris.Add(k);tris.Add(k+1);tris.Add(k+stride);}
+                    if(profile[j+1].x>0){tris.Add(k+1);tris.Add(k+stride+1);tris.Add(k+stride);}
+                }
+            }
+            var mesh=new Mesh{name="Ikara / profil",vertices=vertices,normals=normals,uv=uv};
+            mesh.SetTriangles(tris,0);mesh.RecalculateTangents();return mesh;
+        }
+
+        private static void QueueEstatePart(Dictionary<Material,List<CombineInstance>> grouped,
+            Mesh shape,Material mat,Vector3 centre,Vector3 scale,Quaternion rot)
+        {
+            if(!grouped.TryGetValue(mat,out var parts))grouped[mat]=parts=new List<CombineInstance>();
+            parts.Add(new CombineInstance{mesh=shape,transform=Matrix4x4.TRS(centre,rot,scale)});
+        }
+
+        private void AssembleEstateParts(Transform frame,string label,Dictionary<Material,List<CombineInstance>> grouped)
+        {
+            foreach(var pair in grouped){
+                var mesh=new Mesh{name=label};
+                mesh.CombineMeshes(pair.Value.ToArray(),true,true);_estateMeshes.Add(mesh);
+                var part=new GameObject(mesh.name);part.transform.SetParent(frame,false);
+                part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                part.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            }
+        }
+
+        private void BuildMarekWorkshop(Mesh cube,float floor)
+        {
+            var frame=_cellarDetails=new GameObject("Ikara 15 / warsztat i spiżarnia").transform;
+            frame.SetParent(_adventureRoot.transform,false);
+            frame.localPosition=new Vector3(34.75f,floor,-48.9f);
+            frame.localRotation=Quaternion.Euler(0,90,0);
+            var tin=EstateMaterial(new Color(.29f,.34f,.34f),1);
+            var iron=EstateMaterial(new Color(.09f,.12f,.135f),1);
+            var oak=EstateMaterial(new Color(.58f,.35f,.17f),2);
+            var walnut=EstateMaterial(new Color(.33f,.175f,.095f),2);
+            var enamel=EstateMaterial(new Color(.12f,.33f,.31f),1);
+            var brass=EstateMaterial(new Color(.78f,.48f,.19f),1);
+            var paper=EstateMaterial(new Color(.88f,.79f,.59f),0);
+            var rust=EstateMaterial(new Color(.65f,.15f,.08f),1);
+            var lamp=GraphicsEmissive("warsztat / świetlówka",new Color(1,.82f,.55f),1.85f);
+            var grouped=new Dictionary<Material,List<CombineInstance>>();
+            var round=RevolveEstateProfile(12,new Vector2(0,-.5f),new Vector2(.46f,-.5f),new Vector2(.5f,-.44f),
+                new Vector2(.5f,.44f),new Vector2(.46f,.5f),new Vector2(0,.5f));
+            var jar=RevolveEstateProfile(12,new Vector2(0,0),new Vector2(.41f,0),new Vector2(.5f,.06f),
+                new Vector2(.5f,.75f),new Vector2(.46f,.84f),new Vector2(.37f,.89f),new Vector2(.37f,.98f),new Vector2(0,.98f));
+            var dial=RevolveEstateProfile(32,new Vector2(0,-.5f),new Vector2(.48f,-.5f),new Vector2(.5f,-.32f),
+                new Vector2(.5f,.32f),new Vector2(.48f,.5f),new Vector2(0,.5f));
+            void Put(Mesh shape,Material mat,Vector3 centre,Vector3 scale,Quaternion rot)
+                =>QueueEstatePart(grouped,shape,mat,centre,scale,rot);
+            void Board(Material mat,float x,float y,float z,float w,float h,float depth,float tilt=0)
+                =>Put(cube,mat,new Vector3(x,y,z),new Vector3(w,h,depth),Quaternion.Euler(0,0,tilt));
+            void Rod(Material mat,Vector3 a,Vector3 b,float diameter)
+                =>Put(round,mat,(a+b)*.5f,new Vector3(diameter,(b-a).magnitude,diameter),Quaternion.FromToRotation(Vector3.up,b-a));
+            void Disc(Material mat,float x,float y,float z,float diameter,float depth)
+                =>Put(dial,mat,new Vector3(x,y,z),new Vector3(diameter,depth,diameter),Quaternion.Euler(90,0,0));
+            void Preserve(float x,float y,float z,float w,float h,int index){
+                var pos=new Vector3(x,y,z);
+                Put(jar,index%3==0?rust:index%3==1?enamel:walnut,pos,new Vector3(w,h,w),Quaternion.identity);
+                Put(round,index%2==0?brass:tin,pos+Vector3.up*(h*.96f),new Vector3(w*.84f,h*.095f,w*.84f),Quaternion.identity);
+                Put(round,paper,pos+Vector3.up*(h*.48f),new Vector3(w*1.014f,h*.32f,w*1.014f),Quaternion.identity);
+            }
+            Board(enamel,.9f,.62f,1.138f,7.56f,1.24f,.018f);
+            Board(walnut,.9f,.095f,1.11f,7.56f,.19f,.05f);
+            Board(brass,.9f,1.24f,1.11f,7.56f,.034f,.036f);
+            for(int i=0;i<2;i++){
+                float x=1.73f+.18f*i;
+                Rod(i==0?tin:rust,new Vector3(x,0,1.01f),new Vector3(x,2.52f,1.01f),.085f);
+                for(int j=0;j<3;j++)Board(iron,x,.18f+1.04f*j,1.04f,.116f,.065f,.18f);
+            }
+            // Plank top, angle-iron legs, drawers, pull handles, bolts and a lower shelf.
+            for(int i=0;i<5;i++)Board(i%2==0?oak:walnut,0,.853f,.1f+.2f*i,2.45f,.094f,.197f);
+            Board(oak,0,.787f,.04f,2.45f,.065f,.083f);
+            for(int side=-1;side<=1;side+=2){
+                for(int j=0;j<2;j++){
+                    float z=.08f+.83f*j;
+                    Board(iron,side*1.132f,.403f,z,.087f,.806f,.097f);
+                    Board(tin,side*1.132f,.042f,z,.126f,.084f,.126f);
+                }
+                Board(iron,side*1.132f,.21f,.49f,.096f,.065f,.91f);
+                Board(tin,side*.907f,.47f,.84f,.064f,.89f,.045f,-side*33);
+            }
+            Board(walnut,0,.256f,.5f,2.2f,.072f,.87f);
+            Board(iron,0,.662f,.5f,2.24f,.237f,.86f);
+            for(int i=0;i<3;i++){
+                float x=(i-1)*.706f;
+                Board(i==1?walnut:oak,x,.648f,.054f,.687f,.195f,.065f);
+                Board(brass,x,.654f,.016f,.169f,.075f,.015f);
+                Board(paper,x,.654f,.005f,.135f,.047f,.009f);
+                Board(iron,x,.602f,-.012f,.18f,.024f,.065f);
+                for(int j=-1;j<=1;j+=2)Board(tin,x+j*.303f,.65f,.014f,.021f,.021f,.019f);
+            }
+            for(int i=0;i<5;i++)Preserve(.14f+i*.197f,.294f,.22f,.16f,i%2==0?.23f:.204f,i);
+            for(int i=0;i<3;i++)Board(i==2?walnut:oak,-.557f,.341f+.082f*i,.38f,.92f,.065f,.55f);
+            for(int j=0;j<4;j++)for(int i=0;i<12-j;i++)
+                Preserve(-1.97f,.201f+.43f*j,-6.51f+i*.32f,.187f+.012f*(i%3),.238f+.034f*((i+j)%3),i+j);
+            // Hanging spanners, pliers and screwdrivers.
+            Board(walnut,0,1.449f,1.045f,2.62f,.89f,.116f);
+            for(int i=0;i<13;i++)Board(oak,(i-6)*.199f,1.435f,.978f,.19f,.8f,.042f);
+            Board(iron,0,1.723f,.929f,2.58f,.042f,.065f);
+            for(int i=0;i<4;i++){
+                float x=-1.115f+i*.163f,drop=.44f-i*.047f;
+                Board(tin,x,1.68f-drop*.5f,.887f,.047f,drop,.039f);
+                Disc(tin,x,1.68f,.89f,.112f,.035f);Disc(iron,x,1.68f,.856f,.053f,.042f);
+                for(int side=-1;side<=1;side+=2)Board(tin,x+.035f*side,1.68f-drop,.88f,.037f,.105f,.041f,side*32);
+                float driver=.625f+i*.155f;
+                Rod(i%2==0?rust:enamel,new Vector3(driver,1.54f,.89f),new Vector3(driver,1.74f,.89f),.076f);
+                Rod(tin,new Vector3(driver,1.54f,.89f),new Vector3(driver,1.26f-.03f*i,.89f),.022f);
+            }
+            for(int side=-1;side<=1;side+=2){
+                Board(tin,.36f-side*.027f,1.595f,.874f,.034f,.223f,.031f,side*18);
+                Board(rust,.36f+side*.043f,1.36f,.864f,.047f,.236f,.04f,side*17);
+            }
+            Disc(iron,.36f,1.485f,.846f,.069f,.04f);
+            Board(iron,0,1.877f,.81f,2.73f,.076f,.49f);
+            Board(lamp,0,1.822f,.638f,2.19f,.048f,.09f);
+            Board(enamel,0,2.061f,1.065f,1.72f,.28f,.119f);
+            for(int i=0;i<3;i++)Preserve(.63f+.213f*i,.902f,.739f,.158f,.21f+i*.023f,i+2);
+            for(int i=0;i<2;i++)Preserve(-1.099f+.23f*i,.902f,.716f,.19f,.27f-i*.042f,i);
+            Board(iron,-.974f,.96f,.28f,.37f,.12f,.353f);
+            for(int i=0;i<4;i++)Board(brass,-1.08f+.074f*i,1.02f,.26f,.043f,.046f,.16f,8);
+            Disc(iron,-.091f,1.402f,.885f,.506f,.155f);
+            Disc(brass,-.091f,1.402f,.799f,.475f,.038f);
+            Disc(paper,-.091f,1.402f,.773f,.423f,.02f);
+            for(int i=-6;i<=6;i++){
+                var a=i*11f*Mathf.Deg2Rad;
+                Board(i>3?rust:iron,-.091f+Mathf.Sin(a)*.166f,1.402f+Mathf.Cos(a)*.166f,.756f,
+                    (i+6)%4==0?.019f:.011f,(i+6)%4==0?.065f:.032f,.012f,-i*11f);
+            }
+            _pressureHand=new GameObject("Manometr / oś").transform;
+            _pressureHand.SetParent(frame,false);_pressureHand.localPosition=new Vector3(-.091f,1.402f,.739f);
+            ParkPart(_pressureHand,"Wskazówka",Vector3.up*.067f,new Vector3(.016f,.181f,.014f),new Color(.72f,.115f,.047f));
+            Disc(iron,-.091f,1.402f,.723f,.054f,.024f);
+            _pressureSignal=ParkPart(frame,"Manometr / kontrolka",new Vector3(-.091f,1.302f,.739f),
+                new Vector3(.065f,.044f,.04f),rust.color,PrimitiveType.Sphere).GetComponent<Renderer>();
+            _pressureCold=GraphicsEmissive("manometr / spoczynek",new Color(.44f,.31f,.17f),.42f);
+            _pressureHot=GraphicsEmissive("manometr / ciśnienie",new Color(1,.235f,.08f),1.3f);
+            _pressureSafe=GraphicsEmissive("manometr / cisza",new Color(.17f,.93f,.73f),1.1f);
+            AssembleEstateParts(frame,"Ikara / wyposażenie",grouped);
+            Destroy(round);Destroy(jar);Destroy(dial);
+        }
+
+
+        private void FinishCellarProps()
+        {
+            // Change the visible meshes only. The original interaction volumes are stable
+            // across all saves and the alternate intercom ending.
+            var stone=RevolveEstateProfile(24,new Vector2(0,-.5f),new Vector2(.31f,-.5f),
+                new Vector2(.44f,-.32f),new Vector2(.5f,.03f),new Vector2(.435f,.27f),
+                new Vector2(.29f,.42f),new Vector2(.1f,.49f),new Vector2(0,.5f));
+            var points=stone.vertices;
+            for(int i=0;i<points.Length;i++){
+                var v=points[i];
+                float warp=.055f*Mathf.Sin(12*v.z+3*v.y)+.062f*Mathf.Cos(8*v.x-7*v.z);
+                points[i]=new Vector3(v.x*(1+warp),v.y+.06f*v.z+v.x*.09f,v.z*(1+warp));
+            }
+            stone.vertices=points;stone.RecalculateNormals();stone.RecalculateTangents();stone.RecalculateBounds();
+            _tideStone.GetComponent<MeshFilter>().sharedMesh=stone;_estateMeshes.Add(stone);
+            var idol=RevolveEstateProfile(20,new Vector2(0,-.5f),new Vector2(.53f,-.5f),
+                new Vector2(.56f,-.43f),new Vector2(.39f,-.36f),new Vector2(.26f,-.2f),
+                new Vector2(.51f,.11f),new Vector2(.54f,.25f),new Vector2(.39f,.39f),
+                new Vector2(.18f,.46f),new Vector2(0,.5f));
+            _relic15.GetComponent<MeshFilter>().sharedMesh=idol;_estateMeshes.Add(idol);
+            const int arms=7,steps=12,sides=7;
+            var verts=new Vector3[arms*(steps+1)*sides];
+            var tex=new Vector2[verts.Length];var indices=new List<int>(arms*steps*sides*6);
+            for(int arm=0;arm<arms;arm++){
+                float spread=(arm-3)/3f;
+                Vector3 At(float t){
+                    float bend=t*Mathf.PI;
+                    return new Vector3(-.33f-.29f*Mathf.Sin(bend*.8f)+.16f*spread*spread,
+                        .08f-.51f*t+.07f*Mathf.Abs(spread)*t,
+                        spread*(.31f+.46f*Mathf.Sin(bend*.74f))+.044f*Mathf.Sin(7*t+arm));
+                }
+                for(int j=0;j<=steps;j++){
+                    float t=(float)j/steps;
+                    var tangent=(At(t+.002f)-At(t-.002f)).normalized;
+                    var u=Vector3.Cross(tangent,Vector3.forward).normalized;
+                    var v=Vector3.Cross(tangent,u);
+                    for(int k=0;k<sides;k++){
+                        int offset=(arm*(steps+1)+j)*sides;
+                        int index=offset+k,next=offset+(k+1)%sides;
+                        float a=k*Mathf.PI*2/sides;
+                        verts[index]=At(t)+(u*Mathf.Cos(a)+v*Mathf.Sin(a))*Mathf.Lerp(.104f,.019f,t);
+                        tex[index]=new Vector2((float)k/sides,t);
+                        if(j==steps)continue;
+                        indices.Add(index);indices.Add(next);indices.Add(index+sides);
+                        indices.Add(next);indices.Add(next+sides);indices.Add(index+sides);
+                    }
+                }
+            }
+            var curls=new Mesh{name="Relikt / splot",vertices=verts,uv=tex};
+            curls.SetTriangles(indices,0);curls.RecalculateNormals();curls.RecalculateTangents();_estateMeshes.Add(curls);
+            var relief=new GameObject("Relikt / macki");relief.transform.SetParent(_relic15,false);
+            relief.AddComponent<MeshFilter>().sharedMesh=curls;
+            relief.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(new Color(.1f,.43f,.36f),1);
+            FxPart(_relic15,"Oko",PrimitiveType.Sphere,new Vector3(-.508f,.207f,0),new Vector3(.144f,.137f,.39f),
+                GraphicsEmissive("Relikt / bursztyn",new Color(.98f,.54f,.13f)));
+            ParkPart(_relic15,"Źrenica",new Vector3(-.58f,.207f,0),new Vector3(.03f,.12f,.067f),new Color(.045f,.055f,.05f),PrimitiveType.Sphere);
+        }
+
+        private void UpdateCellarGauge(bool instant)
+        {
+            if(_pressureHand==null||_pressureSignal==null)return;
+            int pressure=LoboAdventureRules.TidePressure(_adventureProgress);
+            var angle=Quaternion.Euler(0,0,66f-44f*pressure);
+            if(_pressureHand.localRotation!=angle)
+                _pressureHand.localRotation=instant||_motionReduced?angle:
+                    Quaternion.RotateTowards(_pressureHand.localRotation,angle,Time.deltaTime*140f);
+            var signal=!_adventureProgress.cellarRelic?_pressureCold:pressure>0?_pressureHot:_pressureSafe;
+            if(_pressureSignal.sharedMaterial!=signal)_pressureSignal.sharedMaterial=signal;
+        }
+
         private Transform _marekSearch;
         private Transform _relic15;
         private void BuildCellar15()
@@ -836,7 +1074,7 @@ namespace Lobo.UnityRuntime
             Box("strop",31.7f,.55f,z,8.8f,.2f,7.7f,wall);
             Box("mur",36,floor+1.5f,z,.2f,3.07f,7.6f,wall);
             // Slatted storage lockers and stacks of old preserving jars.
-            var planks=new List<Matrix4x4>();var cans=new List<Matrix4x4>();
+            var planks=new List<Matrix4x4>();
             var frame=Box("komórki",30.2f,floor+1.16f,-52.5f,5.4f,2.32f,1.86f,iron);
             var cube=frame.GetComponent<MeshFilter>().sharedMesh;
             for(int i=0;i<36;i++)planks.Add(Matrix4x4.TRS(new Vector3(27.58f+i*.15f,floor+1.15f,-51.52f),Quaternion.identity,new Vector3(.126f,2.28f,.055f)));
@@ -850,19 +1088,15 @@ namespace Lobo.UnityRuntime
             for(int j=0;j<4;j++){
                 float y=floor+.17f+j*.43f;
                 planks.Add(Matrix4x4.TRS(new Vector3(30.1f,y,-46.93f),Quaternion.identity,new Vector3(4.3f,.06f,.43f)));
-                for(int i=0;i<12-j;i++)
-                    cans.Add(Matrix4x4.TRS(new Vector3(28.24f+i*.32f,y+.17f,-46.93f),Quaternion.identity,new Vector3(.21f,.28f,.21f)));
             }
             FacadeBatch("Piwnica / deski",cube,planks,wood);
-            FacadeBatch("Piwnica / weki",cube,cans,new Color(.31f,.42f,.19f));
             AddBicycle(root,new Vector3(34.1f,floor,-52.8f),0,green);
-            Box("warsztat Marka",35.25f,floor+.45f,-48.9f,1,.9f,2.45f,wood);
-            EstateSign("MAREK  /  04",new Vector3(35.86f,floor+2.03f,-48.9f),.12f,90);
+            Box("warsztat Marka",35.25f,floor+.45f,-48.9f,1,.9f,2.45f,wood).GetComponent<Renderer>().enabled=false;
+            BuildMarekWorkshop(cube,floor);
+            EstateSign("MAREK  /  04",new Vector3(35.74f,floor+2.06f,-48.9f),.105f,90);
             _tideStone=AdventureTarget("Kamień do kapusty","estate-stone15","Zbadaj kamień",new Vector3(35,floor+1.015f,-49.58f),new Vector3(.51f,.23f,.38f),new Color(.38f,.34f,.30f),PrimitiveType.Sphere).transform;
             _relic15=AdventureTarget("Relikt spod kamienia","estate-relic15","Obejrzyj relikt",new Vector3(35,floor+1.07f,-48.33f),new Vector3(.19f,.34f,.21f),new Color(.07f,.30f,.24f),PrimitiveType.Sphere).transform;
-            for(int i=-2;i<=2;i++)
-                ParkPart(_relic15,"Macka",new Vector3(-.26f,-.21f,.18f*i),new Vector3(.64f,.19f,.17f),green,PrimitiveType.Sphere);
-            FxPart(_relic15,"Oko",PrimitiveType.Sphere,new Vector3(-.465f,.12f,0),new Vector3(.11f,.09f,.31f),GraphicsEmissive("Bursztyn",brass));
+            FinishCellarProps();
             _relic15.gameObject.SetActive(!_adventureProgress.cellarRelic);
             Box("domofon",19.86f,1.34f,-51.12f,.46f,.68f,.08f,iron,false);
             BuildPressureLine();
@@ -874,20 +1108,25 @@ namespace Lobo.UnityRuntime
                 father.motion?.FilmGrip(_marekSearch,Vector3.zero,false);
             AddAdventureLight(new Vector3(20.4f,2.4f,z),new Color(.72f,.87f,1),1.32f,7);
             AddAdventureLight(new Vector3(28.7f,-.16f,z),new Color(.68f,.83f,.93f),1.4f,7);
-            AddAdventureLight(new Vector3(34,-.16f,-48.9f),new Color(1,.73f,.43f),1.9f,6);
+            AddAdventureLight(new Vector3(34.85f,-.89f,-48.9f),new Color(1,.79f,.54f),1.65f,4.6f);
         }
 
         private void TickMarek15()
         {
-            if(_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.x>24&&_tideWheels[0]!=null){
+            if(_adventurePlayer==null)return;
+            var at=_adventurePlayer.transform.localPosition;
+            bool near=at.x>17f&&Mathf.Abs(at.z+49.8f)<7f;
+            if(_cellarDetails!=null&&_cellarDetails.gameObject.activeSelf!=near)_cellarDetails.gameObject.SetActive(near);
+            if(near)UpdateCellarGauge(false);
+            if(near&&at.x>24&&_tideWheels[0]!=null){
                 for(int i=0;i<3;i++){
                     var target=Quaternion.Euler(0,0,LoboAdventureRules.TideValveClosed(_adventureProgress,i+1)?90:0);
                     var wheel=_tideWheels[i];
                     if(wheel.localRotation!=target)wheel.localRotation=Quaternion.RotateTowards(wheel.localRotation,target,Time.deltaTime*180);
                 }
             }
-            if(_marekSearch==null||_adventurePlayer==null||!_estateActors.TryGetValue("estate-marek15",out var actor)||actor.root==null)return;
-            bool searching=!_adventureRadioOpen&&_adventurePlayer.transform.localPosition.x>=25&&
+            if(_marekSearch==null||!_estateActors.TryGetValue("estate-marek15",out var actor)||actor.root==null)return;
+            bool searching=near&&!_adventureRadioOpen&&at.x>=25&&
                 (_adventureFocus==null||_adventureFocus.Id!="estate-marek15");
             if(_marekSearch.gameObject.activeSelf!=searching)_marekSearch.gameObject.SetActive(searching);
             if(!searching)return;
@@ -1406,6 +1645,8 @@ namespace Lobo.UnityRuntime
 
         private void ClearEstateScenery()
         {
+            _pressureHand=_cellarDetails=null;_pressureSignal=null;
+            _pressureCold=_pressureHot=_pressureSafe=null;
             _tideVeil?.RemoveFromHierarchy();_tideVeil=null;_tideStone=null;
             for(int i=0;i<3;i++){_tideWheels[i]=null;_tideNeedles[i]=null;}
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);

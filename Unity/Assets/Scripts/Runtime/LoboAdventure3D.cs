@@ -190,6 +190,8 @@ namespace Lobo.UnityRuntime
                 if(type==PrimitiveType.Cube&&scale.y<=.45f&&scale.x>=1.8f&&scale.z>=1.8f&&
                     (collider||name.IndexOf("droga",StringComparison.OrdinalIgnoreCase)>=0))
                     ApplyWalkSurfaceDensity(renderer,material,scale);
+                else if(type==PrimitiveType.Cube&&scale.y>=1.8f&&Mathf.Max(scale.x,scale.z)>=3.6f)
+                    ApplyWalkSurfaceDensity(renderer,material,scale,true);
             }
             if (!collider)
             {
@@ -1069,7 +1071,11 @@ namespace Lobo.UnityRuntime
             _adventureFlashlight.color = new Color(1f, .84f, .66f);
             _adventureFlashlight.intensity = 1.65f;
             _adventureFlashlight.range = 19f;
-            _adventureFlashlight.spotAngle = 48f;
+            _adventureFlashlight.spotAngle = 52f;
+            _adventureFlashlight.innerSpotAngle = 23f;
+            _adventureFlashlight.shadowStrength = .62f;
+            _adventureFlashlight.shadowBias = .024f;
+            _adventureFlashlight.shadowNormalBias = .14f;
             _adventureFlashlight.shadows = _estateLevel == 3 ? LightShadows.Hard : LightShadows.None;
             _adventureFlashlight.enabled = _adventureFlashlightOn;
         }
@@ -1631,8 +1637,10 @@ namespace Lobo.UnityRuntime
         private readonly RaycastHit[] _dogGroundHits=new RaycastHit[8];
         // SpawnAdventureModel aligns the paws with the wrapper's zero-height plane.
         // Only accept a real, walkable surface within the dog's step/drop range.
-        private bool TryDogGround(Vector3 point,out Vector3 grounded){
-            grounded=point;
+        private bool TryDogGround(Vector3 point,out Vector3 grounded)
+            =>TryDogGround(point,out grounded,out _);
+        private bool TryDogGround(Vector3 point,out Vector3 grounded,out Vector3 normal){
+            grounded=point;normal=Vector3.up;
             int n=Physics.RaycastNonAlloc(point+Vector3.up*.34f,Vector3.down,_dogGroundHits,.78f,~0,QueryTriggerInteraction.Ignore);
             float best=float.PositiveInfinity;
             for(int i=0;i<n;i++){
@@ -1641,7 +1649,7 @@ namespace Lobo.UnityRuntime
                 if(col.GetComponentInParent<LoboAdventureInteractable>()!=null)continue;
                 float dy=hit.point.y-point.y;
                 if(dy>.24f||dy<-.36f||hit.distance>=best)continue;
-                best=hit.distance;grounded.y=hit.point.y+.012f;
+                best=hit.distance;grounded.y=hit.point.y+.012f;normal=hit.normal;
             }
             return !float.IsPositiveInfinity(best);
         }

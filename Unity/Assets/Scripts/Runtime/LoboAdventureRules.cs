@@ -422,6 +422,8 @@ namespace Lobo.UnityRuntime
             if(p==null||!p.cellarRelic||p.finaleStarted||p.tideEnding!=0)return false;
             p.tideInscription=true;return true;
         }
+        public static int TidePressure(LoboAdventureProgress p)
+            =>p==null||!p.cellarRelic||p.tideEnding!=0?0:3-Math.Max(0,Math.Min(3,p.tideValves));
         public static bool TideValveClosed(LoboAdventureProgress p,int number)
             =>p!=null&&p.tideInscription&&number>=1&&number<=3&&p.tideValves>=(number==3?1:number+1);
         // -1 invalid, 0 pressure reset, 1..3 current count. No quest reward on repeats.

@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Detale Bulwaru i piwnica Marka
+- Osiedle ma kierunkowe światła latarń, korektę skali tekstur na dużych ścianach i cienie kontaktowe dopasowane do nachylenia podłoża. Pomiędzy istniejącymi pomiarami gruntu cień śledzi ruch stóp i łap.
+- Pod sklepem pojawił się druciany wózek na kółkach i cztery donice z pelargoniami. Siatki zgrupowano według materiału, pozostawiając poprzednie bryły kolizji.
+- Ikara 15 ma warsztat z narzędziami, regał weków, rzeźbiony kamień i relikt. Manometr pokazuje stan już zapisanych zaworów. Błędny ruch ponownie podnosi ciśnienie. Nie zmieniono formatu zapisu.
+- Do weryfikacji wizualnej na telefonie pozostają schody, nocne światło przy sklepie i czytelność wskazówki po wznowieniu. Testy C# obejmują cały cykl ciśnienia.
+
 ## Sprawy w toku
 - Torba → Tropy lub Postęp → Sprawy w toku. Skrót J na PC otwiera tę samą listę. Dostępnych jest 19 wątków, w tym kino i sabat. Lista wyświetla tylko rozpoczęte i niezakończone sprawy.
 - Wskazanie śledzi okolicę następnego działania na podstawie aktualnych dowodów. Zmienia rejon po postępie, znika po zamknięciu sprawy, nie prowadzi do ukrytych przedmiotów. Używa istniejącego pola atlasGuide. Zwykłe pinezki i cel główny pozostają dostępne. Bez zmian głosów ani filmów.
