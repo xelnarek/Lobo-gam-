@@ -99,6 +99,13 @@ class Model:
     def finish(self,name):
         bmesh.ops.remove_doubles(self.bm,verts=list(self.bm.verts),dist=.000001)
         bmesh.ops.recalc_face_normals(self.bm,faces=list(self.bm.faces)); self.bm.normal_update()
+        # recalc normals can arbitrarily flip disconnected flat glass quads.
+        # The retail front faces Blender +Y (glTF -Z), so enforce that once
+        # after recalc before exporting to the single-sided Unity shader.
+        if 'ShopGlass' in [m.name for m in self.slots]:
+            idx=next(i for i,m in enumerate(self.slots) if m.name=='ShopGlass')
+            outward=[f for f in self.bm.faces if f.material_index==idx and f.normal.y<0]
+            if outward:bmesh.ops.reverse_faces(self.bm,faces=outward);self.bm.normal_update()
         # A tangent basis is needed on the water disk even though its ripple
         # material is assigned by Unity after import. Give the otherwise flat-
         # shaded faces valid projected coordinates too, then triangulate.
