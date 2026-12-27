@@ -311,6 +311,10 @@ namespace Lobo.UnityRuntime
         private GameObject _parishShelf,_parishKey,_parishDoor;
         private float _warnAt;
         private GameObject _parishPad;
+        private Transform _scaleNeedle;
+        private Renderer _scaleLamp;
+        private Material _scaleAmber,_scaleGreen;
+        private bool _scaleLit;
         private bool DogOnPad()=>_parishPad!=null&&_adventureKluska!=null&&
             (_adventureKluska.transform.position-_parishPad.transform.position).sqrMagnitude<1.46f;
         private static readonly Vector3 KeyNiche=new Vector3(-10,.1f,-140);
@@ -469,6 +473,25 @@ namespace Lobo.UnityRuntime
             ParkPart(mailbox.transform,"Zamek",new Vector3(.29f,-.25f,-.54f),new Vector3(.12f,.10f,.12f),honey,PrimitiveType.Sphere);
             _parishPad=AdventureTarget("Waga serwisowa","estate-par-pad","Waga serwisowa",new Vector3(-6.5f,.031f,-153),
                 new Vector3(2.42f,.058f,2.42f),iron);
+            _adventureClueTargets.Add(_parishPad.GetComponent<LoboAdventureInteractable>());
+            // Analogue dial at the back edge. Fixed parts join the existing facade batches.
+            Part(iron,-6.5f,.51f,-154.3f,.095f,1.02f,.095f);
+            Part(iron,-6.5f,1.12f,-154.3f,.9f,.46f,.14f);
+            Part(new Color(.83f,.79f,.65f),-6.5f,1.12f,-154.215f,.79f,.35f,.036f);
+            var centre=new Vector3(-6.5f,.99f,-154.18f);
+            for(int i=-4;i<=4;i++){
+                var tick=centre+Quaternion.Euler(0,0,i*12)*Vector3.up*.252f;
+                Part(iron,tick.x,tick.y,tick.z,.015f,i%2==0?.064f:.035f,.018f,i*12);
+            }
+            _scaleNeedle=new GameObject("Waga / wskazówka").transform;
+            _scaleNeedle.SetParent(_adventureRoot.transform,false);_scaleNeedle.localPosition=centre+Vector3.forward*.02f;
+            _scaleNeedle.localRotation=Quaternion.Euler(0,0,48);
+            ParkPart(_scaleNeedle,"Igła",Vector3.up*.113f,new Vector3(.024f,.226f,.017f),brick);
+            _scaleLamp=ParkPart(_adventureRoot.transform,"Waga / gotowość",new Vector3(-6.5f,1.385f,-154.3f),
+                new Vector3(.15f,.105f,.12f),honey,PrimitiveType.Sphere).GetComponent<Renderer>();
+            _scaleAmber=GraphicsEmissive("waga / wolna",honey);
+            _scaleGreen=GraphicsEmissive("waga / nacisk",new Color(.12f,.88f,.58f));
+            _scaleLamp.sharedMaterial=_scaleAmber;_scaleLit=false;
             foreach(int s in new[]{-1,1}){
                 Part(honey,-6.5f+s*1.14f,.069f,-153,.055f,.012f,2.35f);
                 Part(honey,-6.5f,.069f,-153+s*1.14f,2.35f,.012f,.055f);
@@ -504,8 +527,14 @@ namespace Lobo.UnityRuntime
             EstateSign("PAMIĘCI CZASU",new Vector3(-10,1.36f,-137.78f),.055f,180);
             foreach(var pair in details)FacadeBatch("Parafia / detal",cube,pair.Value,pair.Key,pair.Key==honey);
         }
+        private bool NearKeyGrate(){
+            return _adventurePlayer.transform.localPosition.z>-138&&Vector3.Distance(_adventurePlayer.transform.localPosition,KeyNiche)<4.9f;
+        }
         private void AskForKey(){
-            if(!LoboAdventureRules.FetchKey(_adventureProgress,_adventurePlayer.transform.localPosition.z>-138&&Vector3.Distance(_adventurePlayer.transform.localPosition,KeyNiche)<4.9f)){
+            if(_adventureProgress.dogFetch||_adventureProgress.dogCarrying){
+                SetAdventureStatus(LoboAdventureRules.DogActivity(_adventureProgress));return;
+            }
+            if(!LoboAdventureRules.FetchKey(_adventureProgress,NearKeyGrate())){
                 SetAdventureStatus((_adventureProgress.parishEvidence&4)!=0?"Klucz 7C jest w torbie.":"Podejdź do kraty między grobami i zawołaj Kluskę.");return;
             }
             SetAdventureStatus("Kluska, pod kratą! Zostaw jej miejsce na powrót.");
@@ -515,7 +544,14 @@ namespace Lobo.UnityRuntime
             if(_parishShelf==null||p.finaleStarted)return;
             if(_parishPad!=null){
                 bool pressed=DogOnPad();
-                _parishPad.transform.localPosition=new Vector3(-6.5f,pressed?.013f:.031f,-153);
+                if(_scaleLit!=pressed){
+                    _scaleLit=pressed;
+                    _parishPad.transform.localPosition=new Vector3(-6.5f,pressed?.013f:.031f,-153);
+                    _scaleLamp.sharedMaterial=pressed?_scaleGreen:_scaleAmber;
+                }
+                var angle=Quaternion.Euler(0,0,pressed?-48:48);
+                if(_scaleNeedle.localRotation!=angle)
+                    _scaleNeedle.localRotation=Quaternion.RotateTowards(_scaleNeedle.localRotation,angle,Time.deltaTime*320);
             }
             if(p.parishOpen&&_parishShelf.transform.localPosition.x< -5.9f){
                 var t=_parishShelf.transform;
@@ -523,6 +559,14 @@ namespace Lobo.UnityRuntime
             }
             if(_adventureRadioOpen||_adventureKluska==null)return;
             var dog=_adventureKluska.transform;
+            if(p.dogToPad){
+                var pos=dog.position;
+                if(LoboAdventureRules.HoldPad(p,(pos-_parishPad.transform.position).sqrMagnitude<.81f,pos.x,pos.y,pos.z)){
+                    _kluskaMotion?.OneShot("wag-tail",.7f);
+                    ClearPawTrail();UpdateAdventureHud();SaveAdventureProgress();
+                    SetAdventureStatus("Cztery łapy na etacie. Kluska trzyma wagę. Sprawdź zamek po lewej.");
+                }
+            }
             if(p.dogFetch||p.dogCarrying){
                 if(LoboAdventureRules.MoveKey(p,Vector3.Distance(dog.localPosition,KeyNiche)<1.02f,
                     Vector3.Distance(dog.position,_adventurePlayer.transform.position)<1.55f&&dog.localPosition.z>-137.95f)){
@@ -551,14 +595,16 @@ namespace Lobo.UnityRuntime
                     SetAdventureStatus("Na półpiętrze ogłoszenie. Za regałem coś szura.");break;
                 case "estate-par-pad":
                     if(p.parishOpen){SetAdventureStatus("Koniec zmiany. Wynagrodzenie w parówkach.");return true;}
-                    if(p.dogStay){
-                        LoboAdventureRules.RecallDog(p);SetAdventureStatus("Kluska wraca. Wejdź na środek wagi i poczekaj na nią.");return true;
+                    if(p.dogToPad||(p.dogStay&&DogOnPad())){
+                        LoboAdventureRules.RecallDog(p);
+                        SetAdventureStatus("Kluska schodzi ze zmiany. Waga zwolniona.");
+                    }else if(LoboAdventureRules.SendDogToPad(p,true)){
+                        SetAdventureStatus("Kluska, na wagę! Odsuń się i poczekaj na zieloną lampkę.");
+                    }else{
+                        SetAdventureStatus(p.dogCarrying||p.dogFetch?LoboAdventureRules.DogActivity(p):"Najpierw otwórz drzwi klatki 7C.");
+                        return true;
                     }
-                    if(!DogOnPad()||p.dogCarrying){SetAdventureStatus("Stań na środku wagi. Gdy Kluska wejdzie na nią, dotknij WAGA ponownie.");return true;}
-                    LoboAdventureRules.RecallDog(p);p.dogStay=true;
-                    var dogPos=_adventureKluska.transform.position;p.waitX=dogPos.x;p.waitY=dogPos.y;p.waitZ=dogPos.z;
-                    _kluskaMotion?.OneShot("wag-tail",.7f);
-                    SetAdventureStatus("Zostań! Kluska trzyma wagę. Podejdź do zamka po drugiej stronie regału.");return true;
+                    _trail.Reset();UpdateAdventureHud();SaveAdventureProgress();return true;
                 case "estate-par-notice":
                     OpenEstateDialogue("Spółdzielnia • Gądów","W związku z plagą anonimów uprasza się o podpisywanie donosów. Zarząd, podpis nieczytelny.",
                         new[]{"Jak otworzyć regał?","Kto ukradł czas?","Skarga na psa"},i=>{
@@ -1354,6 +1400,7 @@ namespace Lobo.UnityRuntime
             _tideVeil?.RemoveFromHierarchy();_tideVeil=null;_tideStone=null;
             for(int i=0;i<3;i++){_tideWheels[i]=null;_tideNeedles[i]=null;}
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
+            _scaleNeedle=null;_scaleLamp=null;_scaleGreen=_scaleAmber=null;_parishPad=null;
             _shutter=null;_workshopLoaded=false;
             ClearPawTrail();_pawMesh=null;_pawSurface=null;_pawVertices=_pawStamp=null;
             _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;

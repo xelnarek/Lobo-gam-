@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Kluska — komendy w terenie i waga w 7C
+- Skrót K lub Torba → Kluska. Można wskazać konkretny odblokowany zapach, w tym zgubę Tomasza i torbę Piotra. Komendy nie przerywają noszenia klucza. Przywołanie anuluje tropienie.
+- Na wadze w 7C Kluska przechodzi do pozycji Zostań po faktycznym dojściu. Lampka i wskazówka reagują na nacisk. Nadal wymagane są dowody i osobna interakcja przy zamku. Stare zapisy nie wymagają migracji.
+- 706 lokalnych testów C#, 91 JS i kontrola struktury zaliczone. Test Chrome rozszerzony o otwarcie komend skrótem. Do oceny w grze na telefonie pozostają czytelność wskaźnika i dojście psa do wagi przy zablokowanym środku.
+
 ## Tropienie i atlas
 - Kluska korzysta z lokalnych współrzędnych schodów Ikara 15 i z przejść między rejonami. Ostatnie dziesięć odcisków łap podczas tropienia rysuje jedna siatka bez kolizji. Przełącznik podpowiedzi wyłącza też odciski.
 - Zapis Adventure przechowuje wybór miejsca albo tryb prowadzenia do okolicy celu. Stare zapisy bez wyboru pozostają zgodne. Wejście do urzędu czyści wskazanie. Legenda liczy aktualne miejsca.
