@@ -142,7 +142,7 @@ namespace Lobo.UnityRuntime
                                 LoboAdventureRules.AdvanceBell(_adventureProgress,3);
                                 SetAdventureStatus(_adventureProgress.foundWinder?"Piotr zamontował mu dzwonek na balkoniku. A ten kluczyk, co znalazłaś, pasuje do zegara u Michała.":
                                     "Piotr zamontował mu dzwonek na balkoniku. Jurek widział, jak Zenek zgubił kluczyk do zegara przy wschodniej alejce, od strony garaży.");
-                                return true;});return true;
+                                return true;},recordedOnly:true);return true;
                     }
                     if(_adventureProgress.parishEvidence!=0){
                         ShowAmbientLine(_adventureFocus.transform,_adventureProgress.parishDecision switch {
@@ -318,12 +318,25 @@ namespace Lobo.UnityRuntime
             };
             OpenEstateDialogue(PromenadeNames[i],line,new[]{"Co wiesz o Piotrze?","Gdzie obraduje rada?"},choice=>{
                 var p=_adventureProgress;
-                SetAdventureStatus(choice==1?p.covenVerdict==1?"Lidka ci oddała paragon? To cud. One normalnie wystawiają tylko klątwy.":"Za kryptą przy zachodnim murze. Szukaj zielonej łuny. Miotły stoją pod zakazem.":
-                    p.parishDecision!=0?"Piotr oddał czas dozorcy. A mówią, że na Gądowie nikt się niczym nie dzieli.":
-                    i<2?"Sprawdź kasę w sklepie i godzinę w kościele. Ktoś wpisał Piotra do dwóch kolejek naraz.":
-                    "Widziałem, jak wypadł mu klucz przy kracie. Ja się nie zmieszczę, ale Kluska ma szansę.");
+                // Keep later-state dialogue and all investigation progress unchanged.
+                // Default replies are distinct to each actor, so their recorded voices
+                // cannot collide on a shared transcript key.
+                string response=choice==1
+                    ?p.covenVerdict==1?"Lidka ci oddała paragon? To cud. One normalnie wystawiają tylko klątwy.":i switch{
+                        0=>"Za kryptą przy zachodnim murze szukaj zielonej łuny. Miotły stoją na zakazie.",
+                        1=>"Za kryptą, przy zachodnim murze, zobaczysz zieloną łunę. Miotły zaparkowane pod zakazem.",
+                        2=>"Za kryptą od zachodniego muru zobaczysz zieloną łunę. Miotły stoją pod zakazem postoju.",
+                        _=>"Za kryptą przy zachodnim murze świeci zielona łuna. Miotły mają zakaz parkowania."
+                    }
+                    :p.parishDecision!=0?"Piotr oddał czas dozorcy. A mówią, że na Gądowie nikt się niczym nie dzieli.":i switch{
+                        0=>"Sprawdź kasę w sklepie i godzinę w kościele. Piotra wpisali do dwóch kolejek, a mnie do żadnej.",
+                        1=>"Na kasie w sklepie jest ślad, w kościele sprawdź godzinę. Piotr trafił do dwóch kolejek naraz.",
+                        2=>"Widziałem, że Piotrowi przy kracie wypadł klucz. Kluska się zmieści, ja nie.",
+                        _=>"Piotrowi wypadł klucz przy kracie. Ja tam nie wlezę, ale Kluska powinna się zmieścić."
+                    };
+                SetAdventureStatus(response);
                 return true;
-            });return true;
+            },recordedOnly:true);return true;
         }
 
         private void UpdateIkarResidents()

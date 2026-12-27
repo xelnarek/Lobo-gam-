@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-47dc146b8899.json",
+  "pack": "adventure-voice-pack-9345393f2e53.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1104,13 +1104,130 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=cc840a53814548b3a5d34a4a946b5dda",
       "duration": 4.176009,
       "sha256": "ac04704cfd373d874627e7ce8800539487e5f3d3415ae750dbdff677ef04b54a"
+    },
+    {
+      "speaker": "Radek",
+      "voice": "crisp",
+      "line": "Dzwony przestały bić. Przeniosłem je do aplikacji. Parafianie dzwonią teraz do mnie.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d6689d95b1294344a5649cb0b0c58114",
+      "duration": 5.352,
+      "sha256": "625d2bacd43d0f6abd6c60a8317c22beed2bc2515f1eaf07245e6b3cb3fde559"
+    },
+    {
+      "speaker": "Krzysiek",
+      "voice": "normal",
+      "line": "Pani spokojnie wejdzie. Ja tu tylko trzymam miejsce. Dla kogo? To się okaże, jak otworzą drugą kasę.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e9f06c8e8ce64c398b56575d6715ac2c",
+      "duration": 6.528,
+      "sha256": "ea2b482fb3a6dd47659af468fa57ead5be86d40836b4b9e43af8660fa9746c85"
+    },
+    {
+      "speaker": "Jola",
+      "voice": "fancy",
+      "line": "Nasz sklep pracuje do ostatniego klienta. Krzysiek wie. Trzeci rok nie możemy zamknąć.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1c3f96f2941644ca903cd200cd345055",
+      "duration": 5.592,
+      "sha256": "c52dcaf5f34a54720fcef55a887cfcab53331eb7af055747e6129b4c451a2986"
+    },
+    {
+      "speaker": "Marian",
+      "voice": "deep",
+      "line": "Po prawej kościół, po lewej cmentarz. W obie strony idzie się na skróty, tylko z jednej można zawrócić.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=af3ceb0a8b9147bc846335ed673d34f3",
+      "duration": 6.288,
+      "sha256": "af21119dc68cdbfd7753374e9530c20c239f4e03d3ed23c8a67e9e5facfd1b3e"
+    },
+    {
+      "speaker": "Krzysiek",
+      "voice": "normal",
+      "line": "Sprawdź kasę w sklepie i godzinę w kościele. Piotra wpisali do dwóch kolejek, a mnie do żadnej.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=bc6d98da5c7b4d518b62b4ae9762151e",
+      "duration": 6.384,
+      "sha256": "f97616407dc3330f6fbba1a49c95cbb5815f2a5f03f4ba36def5c40ad8c7938c"
+    },
+    {
+      "speaker": "Krzysiek",
+      "voice": "normal",
+      "line": "Za kryptą przy zachodnim murze szukaj zielonej łuny. Miotły stoją na zakazie.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=73032d9e0cce4c379a74f04e6a19296c",
+      "duration": 5.232,
+      "sha256": "cd1fdbb33ecdec7852a946690b2df8bab945802bc86c11906fd5ed5bba0f3139"
+    },
+    {
+      "speaker": "Jola",
+      "voice": "fancy",
+      "line": "Na kasie w sklepie jest ślad, w kościele sprawdź godzinę. Piotr trafił do dwóch kolejek naraz.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c58dc91b110b4d7890e4d374b88b4ce5",
+      "duration": 6.312,
+      "sha256": "f0293c59fece7b693314e90367ea70e9065ae48154cd21ce4d017496db108fad"
+    },
+    {
+      "speaker": "Jola",
+      "voice": "fancy",
+      "line": "Za kryptą, przy zachodnim murze, zobaczysz zieloną łunę. Miotły zaparkowane pod zakazem.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=63ee33b147ef4aceba73251f256a851c",
+      "duration": 5.808,
+      "sha256": "3378f2b4cefc3e88d0964e16241687443c56c623c5d61bb2c893cd32424f463a"
+    },
+    {
+      "speaker": "Marian",
+      "voice": "deep",
+      "line": "Widziałem, że Piotrowi przy kracie wypadł klucz. Kluska się zmieści, ja nie.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=83f71e5420414439bc80cc9959a71ebf",
+      "duration": 4.992,
+      "sha256": "4df0f26c2bc8fd23dd61df6cfc222e3c371622f578ced076d667589e445d991e"
+    },
+    {
+      "speaker": "Marian",
+      "voice": "deep",
+      "line": "Za kryptą od zachodniego muru zobaczysz zieloną łunę. Miotły stoją pod zakazem postoju.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=095c5679b58546a5943d8b8c2aa0eb5f",
+      "duration": 5.952,
+      "sha256": "eddfb6e719d9de2e4c8dc91aff7979af7289fc1949fc981c0aeb42c7651ca306"
+    },
+    {
+      "speaker": "Radek",
+      "voice": "crisp",
+      "line": "Piotrowi wypadł klucz przy kracie. Ja tam nie wlezę, ale Kluska powinna się zmieścić.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=86a04d031c1744699ec87e49fc6f6531",
+      "duration": 5.592,
+      "sha256": "f725675c72a08eefd41c19a35a3e06aeb116a60648a48e336b553dc9c30ed4da"
+    },
+    {
+      "speaker": "Radek",
+      "voice": "crisp",
+      "line": "Za kryptą przy zachodnim murze świeci zielona łuna. Miotły mają zakaz parkowania.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3ebf053d0bc14f77a3dacc7f63cfe54d",
+      "duration": 4.824,
+      "sha256": "54d8c929e1576837deecccba19ffefa5dbea48e986d9520e2575889a4bdcc52e"
+    },
+    {
+      "speaker": "Irena",
+      "voice": "delicate",
+      "line": "Dwa dzwonki? To pan Jurek. Czterdzieści lat woził ludzi na Pilczyce. Teraz do ławki ma trzy przystanki.",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=37000ddaba7344d788f712a43e34212c",
+      "duration": 6.624,
+      "sha256": "a262a5de9134238cea083f2421f9ae633908e2c5bd42ba5070788e906ac512b0"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-e6facd444071.json"
+    "adventure-voice-pack-9345393f2e53.json",
+    "adventure-voice-pack-47dc146b8899.json"
   ]
 }

@@ -208,3 +208,31 @@ test('complete Halina/Wiesiek and Michal/Zenek pairs have AI recordings',()=>{
  assert.deepEqual(new Set(standalone.clips.map(c=>c.line)),new Set(Object.keys(index)));
  assert.ok(Object.keys(index).length+Object.keys(pack).length>=308);
 });
+
+test('church promenade default replies have distinct actor recordings; later quest states stay text-readable',()=>{
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureIkar.cs',import.meta.url),'utf8');
+ const block=source.match(/private bool TryPromenade\(string id\)\{[\s\S]*?private void UpdateIkarResidents/)[0];
+ const irena=source.match(/if\(_adventureProgress\.tramBellStage==2\)\{[\s\S]*?if\(_adventureProgress\.parishEvidence!=0\)/)[0];
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const pack=readPacked();
+ const speakers={Krzysiek:'normal',Jola:'fancy',Marian:'deep',Radek:'crisp'};
+ const lines=[];
+ for(const [speaker,voice] of Object.entries(speakers)){
+   const records=credits.filter(c=>c.speaker===speaker&&block.includes('"'+c.line+'"'));
+   assert.equal(records.length,3,speaker+' must have a greeting and two default answers');
+   for(const c of records){
+     assert.equal(c.voice,voice);
+     assert.equal(c.generator,'AI Voice Generator');
+     assert.ok(c.duration>1&&c.duration<15);
+     assert.ok(Object.hasOwn(pack,c.line));
+     lines.push(c.line);
+   }
+ }
+ assert.equal(new Set(lines).size,12);
+ assert.match(block,/p\.covenVerdict==1\?"Lidka ci oddała paragon\? To cud\. One normalnie wystawiają tylko klątwy\."/);
+ assert.match(block,/p\.parishDecision!=0\?"Piotr oddał czas dozorcy\. A mówią, że na Gądowie nikt się niczym nie dzieli\."/);
+ assert.match(block,/recordedOnly:true/);
+ assert.match(irena,/recordedOnly:true/);
+ assert.match(irena,/LoboAdventureRules\.AdvanceBell\(_adventureProgress,3\)/);
+ assert.ok(credits.some(c=>c.speaker==='Irena'&&c.voice==='delicate'&&c.generator==='AI Voice Generator'&&irena.includes(c.line)&&Object.hasOwn(pack,c.line)));
+});
