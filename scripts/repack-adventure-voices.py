@@ -50,16 +50,31 @@ for take in json.loads(args.takes.read_text()):
     duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',take['path']]))
     new[line]=base64.b64encode(data).decode('ascii')
     entries[line]={**{k:take[k] for k in ('speaker','line','voice','generator','source')},'duration':duration,'sha256':hashlib.sha256(data).hexdigest()}
-# Preserve output file count by moving one existing standalone recording byte-identically.
+    if 'segments' in take: entries[line]['segments']=take['segments']
+# The first two-pack release moved one standalone file byte-identically to
+# stay within the WebGL file count. Future recording batches must retain that
+# move rather than removing an already packed key.
 move='Bombel, masz minutkę?'
-name=index.pop(move)
-data=(source/name).read_bytes()
-assert hashlib.sha256(data).hexdigest()=='77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe'
-credit=next(c for c in standalone['clips'] if c['line']==move)
-new[move]=base64.b64encode(data).decode('ascii')
-duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(source/name)]))
-entries[move]={**{k:credit[k] for k in ('speaker','line','voice','sha256')},'generator':standalone['generator'],'duration':duration}
-standalone['clips']=[c for c in standalone['clips'] if c['line']!=move]
+moved_file=None
+moved_data_sha='77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe'
+if move in index:
+    moved_file=index.pop(move)
+    data=(source/moved_file).read_bytes()
+    assert hashlib.sha256(data).hexdigest()==moved_data_sha
+    credit=next(c for c in standalone['clips'] if c['line']==move)
+    new[move]=base64.b64encode(data).decode('ascii')
+    duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(source/moved_file)]))
+    entries[move]={**{k:credit[k] for k in ('speaker','line','voice','sha256')},'generator':standalone['generator'],'duration':duration}
+else:
+    assert before[move]==moved_data_sha and move in original
+# Remove only stale credit entries whose original recording has already
+# been verified byte-identical in the pack; never drop an indexed credit.
+for c in standalone['clips']:
+    if c['line'] not in index:
+        assert c['line'] in new
+        assert hashlib.sha256(base64.b64decode(new[c['line']])).hexdigest()==c['sha256']
+standalone['clips']=[c for c in standalone['clips'] if c['line'] in index]
+assert {c['line'] for c in standalone['clips']}==set(index)
 serialize=lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':')).encode()
 batch=[{}]
 for key,clip in new.items():
@@ -77,7 +92,7 @@ assert set(before)<=set(after)
 assert all(after[line]==sha for line,sha in before.items() if line not in changed)
 shutil.copytree(source,output)
 for name in packs:(output/name).unlink()
-(output/'adventure-voice-77b90f83dad5.ogg').unlink()
+if moved_file: (output/moved_file).unlink()
 names=[]
 for b in batch:
     data=serialize(b);packname='adventure-voice-pack-'+hashlib.sha256(data).hexdigest()[:12]+'.json'
@@ -86,4 +101,4 @@ names.sort()
 meta['pack']=names[0];meta['packs']=names;meta['clips']=list(entries.values())
 write=lambda name,obj:(output/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
 write('index.json',index);write('credits.json',standalone);write('packed-credits.json',meta)
-print(json.dumps({'oldTotal':old_total,'total':len(after),'added':sorted(added),'replaced':sorted(changed),'moved':move,'packs':[(name,(output/name).stat().st_size) for name in names]},ensure_ascii=False,indent=2))
+print(json.dumps({'oldTotal':old_total,'total':len(after),'added':sorted(added),'replaced':sorted(changed),'moved':move if moved_file else None,'packs':[(name,(output/name).stat().st_size) for name in names]},ensure_ascii=False,indent=2))

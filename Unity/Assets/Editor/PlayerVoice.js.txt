@@ -33,6 +33,16 @@
       return packed;
     });
   }
+  // Check availability without starting, cancelling or guessing a voice. Ambient
+  // exchanges only begin when both sides have prepared recordings.
+  window.loboHasAdventureRecording=function(text){
+    if(typeof text!=='string'||typeof window.Audio!=='function'||!/^[a-f0-9]{40}$/.test(packCommit||''))return false;
+    const map=window.loboAdventureRecordings;
+    if(map&&Object.prototype.hasOwnProperty.call(map,text)&&/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(map[text]||''))return true;
+    if(!packed||!Object.prototype.hasOwnProperty.call(packed,text))return false;
+    const clip=packed[text];
+    return typeof clip==='string'&&clip.length<=1400000&&/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip);
+  };
   function packedClip(item){
     if(!packed||!Object.prototype.hasOwnProperty.call(packed,item.text))return false;
     const clip=packed[item.text];

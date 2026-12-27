@@ -136,7 +136,8 @@ test('key investigation responses and resident exchanges use local recordings',(
  const pack=readPacked();
  const expected=[{"line":"Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.","source":"LoboAdventureEstate.cs","speaker":"Pan Wiesiek, dozorca"},{"line":"Sąsiad: parter to plus, piąte piętro to minus. W windzie mówię tylko co trzeci wyraz, bo ściany mają Bluetooth. Zrozumie mnie pani za siedem remontów.","source":"LoboEstateScenery.cs","speaker":"Sąsiad z góry"},{"line":"Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.","source":"LoboEstateScenery.cs","speaker":"Michał"},{"line":"Cały blok odzyskał godzinę. Piotr wrócił do domu.","source":"LoboAdventureFinale.cs","speaker":"narrator"},{"line":"W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Mechanizm działa. W urzędzie zażądaj zwrotu.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Zenek: kluczyk wypadł mi na północnym skraju parku, na wschód od alei.","source":"LoboAdventureSocialLife.cs","speaker":"Zenek / zwroty"},{"line":"Nagranie pokazuje 19:15. Przywróć faktyczną godzinę przejścia Piotra.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Urząd naliczył odsetki od spóźnienia. Odejmij błąd kamery.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Zegar wskazuje szafkę Zenka na zachodzie, przy garażach.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Zegar działa. Michał daje gwarancję do wczoraj.","source":"LoboAdventureSocialLife.cs","speaker":"Zegar potrąceń"},{"line":"Pani Halino, chleb mam krojony.","source":"LoboAdventureSocialLife.cs","speaker":"Pani Bułeczka"},{"line":"To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.","source":"LoboAdventureSocialLife.cs","speaker":"Pani Halina"},{"line":"Kto zabrał ostatni koszyk?","source":"LoboAdventureSocialLife.cs","speaker":"Pani Bułeczka"},{"line":"Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.","source":"LoboAdventureSocialLife.cs","speaker":"Pan Wiesiek, dozorca"},{"line":"Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.","source":"LoboAdventureQuests.cs","speaker":"Dziadek Zdzisław"},{"line":"Zdzisiu, co ci różdżka pokazuje?","source":"LoboAdventureSocialLife.cs","speaker":"Bombel"},{"line":"Pół litra czystej. Albo ci rura w kieszeni pękła.","source":"LoboAdventureSocialLife.cs","speaker":"Dziadek Zdzisław"}];
  const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');const resources=rules.match(/public static string AdventureNarrationResource\([^]*?\n        };\n/)[0];for(const row of expected)assert.ok(!resources.includes('\"'+row.line+'\"=>'), 'Already has Unity Resources recording: '+row.line);
- for(const row of expected){const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+row.source,import.meta.url),'utf8');assert.ok(src.includes(row.line),'Stale runtime key: '+row.line);assert.ok(Object.hasOwn(pack,row.line),'Unrecorded: '+row.line);const c=credits.clips.find(x=>x.line===row.line);assert.equal(c?.generator,'Piper TTS');assert.equal(c?.speaker,row.speaker);assert.ok(c?.duration>0);}
+ const restored=new Map([["Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.", "deep"], ["Cały blok odzyskał godzinę. Piotr wrócił do domu.", "deep"], ["W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.", "deep"], ["Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.", "deep"], ["Mechanizm działa. W urzędzie zażądaj zwrotu.", "deep"], ["Pani Halino, chleb mam krojony.", "clear"], ["To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.", "delicate"], ["Kto zabrał ostatni koszyk?", "clear"], ["Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.", "deep"], ["Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!", "deep"], ["Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”", "deep"], ["Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.", "deep"], ["Zdzisiu, co ci różdżka pokazuje?", "normal"]]);
+ for(const row of expected){const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+row.source,import.meta.url),'utf8');assert.ok(src.includes(row.line),'Stale runtime key: '+row.line);assert.ok(Object.hasOwn(pack,row.line),'Unrecorded: '+row.line);const c=credits.clips.find(x=>x.line===row.line);assert.equal(c?.generator,restored.has(row.line)?'AI Voice Generator':'Piper TTS');if(restored.has(row.line))assert.equal(c?.voice,restored.get(row.line));assert.equal(c?.speaker,row.speaker);assert.ok(c?.duration>0);}
  assert.equal(expected.length,21);
 });
 
@@ -153,8 +154,11 @@ test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
 test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
- const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,2);
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,3);
  assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
+ const mixed=credits.clips.filter(c=>c.speaker==='Asia + Pan Marek (tata Asi)'||c.speaker==='Głos z rur + Pan Marek (tata Asi)');
+ assert.equal(mixed.length,2);for(const c of mixed){assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,'clear+deep');assert.ok(scenery.includes(c.line));assert.equal(c.segments.length,2);assert.deepEqual(c.segments.map(x=>x.voice),['clear','deep']);assert.ok(c.segments.every(x=>x.text&&x.source.startsWith('https://www.aidocmaker.com/g0/audio?name=')));}
+
  assert.equal([...scenery.matchAll(/recordedOnly:true/g)].length,3);
 });
 
@@ -185,4 +189,22 @@ test('Rafał cinematic has five exact AI recordings and timing fits every line',
  assert.equal(lines.length,5);assert.equal(times.length,6);
  for(let i=0;i<lines.length;i++){const c=credits.clips.find(x=>x.line===lines[i]);assert.ok(c&&pack[lines[i]]);assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,i%2===0?'deep':'clear');assert.ok(times[i+1]-times[i]>=c.duration+.25);}
  assert.match(src,/NightVoice\(RanchLines\[beat\],true\)/);
+});
+
+// New local conversations keep exact runtime keys and the actor's established voice.
+test('complete Halina/Wiesiek and Michal/Zenek pairs have AI recordings',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const standalone=JSON.parse(readFileSync(new URL('credits.json',bundle),'utf8'));
+ const pack=readPacked();
+ const pairs=[
+  ['Pani Halina','delicate','Panie Wiesiu, mam nagranie sprawcy. Wynosi gruz do papieru.'],
+  ['Pan Wiesiek, dozorca','deep','To ja, pani Halino. W kartonach był regulamin segregacji.'],
+  ['Michał','deep','Zenek, silnik do odkurzacza przyszedł?'],
+  ['Kurier Zenek','deep','Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru.']
+ ];
+ for(const [speaker,voice,line] of pairs){const c=credits.clips.find(c=>c.line===line);assert.ok(social.includes(line)&&Object.hasOwn(pack,line));assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');assert.ok(c.duration>0)}
+ assert.deepEqual(new Set(standalone.clips.map(c=>c.line)),new Set(Object.keys(index)));
+ assert.ok(Object.keys(index).length+Object.keys(pack).length>=308);
 });

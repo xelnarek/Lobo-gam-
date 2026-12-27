@@ -37,6 +37,9 @@ mergeInto(LibraryManager.library, {
   LoboDeviceVoice: function (ptr, volume, speed, allowNetwork) {
     try { window.loboSpeakPolish(UTF8ToString(ptr),volume,speed,allowNetwork===1,allowNetwork===2); } catch (_) {}
   },
+  LoboAdventureHasRecording: function (ptr) {
+    try { return window.loboHasAdventureRecording(UTF8ToString(ptr)) ? 1 : 0; } catch (_) { return 0; }
+  },
   LoboDeviceVoiceStatus: function (allowNetwork) {
     try { return window.loboPolishVoiceStatus(!!allowNetwork); } catch (_) { return 0; }
   },

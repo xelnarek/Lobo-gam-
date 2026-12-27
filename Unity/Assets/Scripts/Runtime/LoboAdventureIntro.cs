@@ -10,7 +10,7 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private const string AdventureIntroFile="adventure-intro-9736b60e03ee.mp4";
-        private const string AdventureTrailerFile="adventure-trailer-95f958e26739.mp4";
+        private const string AdventureTrailerFile="adventure-trailer-406edc4a07c7.mp4";
         private const string IntroStory="Piotr, mąż Asi, poszedł po zakupy. Dwie godziny później telefon milczy. Asia zakłada płaszcz. Kluska, szukaj!";
         private VideoPlayer _adventureIntroPlayer;
         private RenderTexture _adventureIntroTexture;
@@ -24,8 +24,11 @@ namespace Lobo.UnityRuntime
         private Label _previewSlate;
         private Button _previewPlayback;
         private static readonly string[] TrailerSlates={"BULWAR IKARA","LINIA WIDMO","PIĘTRO WYŻEJ","GARAŻ MICHAŁA","ŚWIADEK 05","OSTATNI ZAKUP","DWIE GODZINY CISZY","TROP KLUSKI","DWIE GODZINY PO BUŁKACH"};
-        // Subject position within the wide source. Crop the sides only for singles.
-        private static readonly float[] TrailerCentre={.50f,.53f,.49f,.382f,.50f,.50f,.50f,.54f,.50f};
+        // Per-shot safe area from actual portrait frame checks: keep the tram
+        // destination board, radio as well as Michał, and BOTH empty plate
+        // and phone in the kitchen. Retain the full title frames.
+        private static readonly float[] TrailerCentre={.50f,.42f,.49f,.382f,.50f,.50f,.40f,.54f,.50f};
+        private static readonly float[] TrailerVisible={1,.66f,.46f,.76f,.54f,.46f,.65f,.57f,1};
         private void FrameTrailer(int beat,bool playing)
         {
             if(_previewFrame==null||_previewFrame.parent==null)return;
@@ -33,18 +36,24 @@ namespace Lobo.UnityRuntime
             if(bounds.width<=0||bounds.height<=0)return;
             float ratio=bounds.width/bounds.height;
             bool title=beat==0||beat==8;
-            float visible=title?1:beat==3?.76f:beat==7?.57f:.46f;
+            float visible=TrailerVisible[beat];
             float width=Mathf.Min(bounds.width/visible,bounds.height*16f/9f);
             float height=width*9f/16f;
             float left=Mathf.Clamp(bounds.width*.5f-width*TrailerCentre[beat],Mathf.Min(0,bounds.width-width),0);
             _previewFrame.style.left=width<bounds.width?(bounds.width-width)/2:left;
             _previewFrame.style.top=(bounds.height-height)/2;
             _previewFrame.style.width=width;_previewFrame.style.height=height;
-            _previewSlate.style.display=ratio<1&&bounds.height-height>94?DisplayStyle.Flex:DisplayStyle.None;
+            // In portrait the slate belongs in the upper letterbox, not across
+            // the actors. Large opening/end titles stay readable on a phone.
+            float safeGutter=(bounds.height-height)/2;
+            _previewSlate.style.display=ratio<1&&safeGutter>=48?DisplayStyle.Flex:DisplayStyle.None;
+            _previewSlate.style.fontSize=title&&safeGutter>=66?22:15;
             _previewSlate.text=TrailerSlates[beat];
             _previewPlayback.text=playing?"PAUZA":"ODTWÓRZ / WZNÓW";
         }
-        private static readonly float[] IntroCaptionTimes={0,3.5f,7.25f,11.75f,14.56f,17.21f,20.81f,24.39f,28.9f};
+        // Menu remaster cut boundaries in seconds at 30 fps. Keep the shot label
+        // and mobile framing synchronized with the actual visual edit.
+        private static readonly float[] IntroCaptionTimes={0,3.6f,7.266667f,11.766667f,14.6f,17.266667f,20.866667f,24.4f,28.9f};
         private static readonly string[] IntroCaptions={
             "Wrocław. Bulwar Ikara i okolice. Tu życie toczy się własnym rytmem.",
             "Tramwaj jest za pięć minut. Od wczoraj.",
@@ -106,7 +115,8 @@ namespace Lobo.UnityRuntime
                 frame.style.backgroundColor=new Color(.016f,.026f,.045f);stage.Add(frame);
                 _previewFrame=picture;picture.style.position=Position.Absolute;frame.Add(picture);
                 _previewSlate=CoverLabel(frame,"",15,new Color(1,.74f,.38f),true);
-                _previewSlate.style.position=Position.Absolute;_previewSlate.style.left=16;_previewSlate.style.top=12;
+                _previewSlate.style.position=Position.Absolute;_previewSlate.style.left=_previewSlate.style.right=16;_previewSlate.style.top=12;
+                _previewSlate.style.unityTextAlign=TextAnchor.MiddleCenter;
                 header.style.backgroundColor=new Color(.034f,.062f,.09f);
             }else stage.Add(picture);
             var foot=new VisualElement();foot.style.paddingLeft=foot.style.paddingRight=12;foot.style.paddingBottom=8;
@@ -172,6 +182,12 @@ namespace Lobo.UnityRuntime
         {
             if(_adventureIntroClosing||_adventureIntroFallback)return;
             _adventureIntroFallback=true;
+            // The menu preview is optional and its prepared voice is already
+            // inside the film. Never substitute the new-game story or TTS for it.
+            if(_adventureIntroPreview){
+                _adventureIntroStatus.text="Nie udało się odtworzyć zwiastuna. Wybierz ODTWÓRZ, jeśli film jest gotowy, albo wróć do menu.";
+                return;
+            }
             _adventureIntroStatus.text=IntroStory+"\nFilm nie jest dostępny na tym urządzeniu. Pomiń, aby zagrać.";
             NightVoice(IntroStory);
         }
@@ -195,7 +211,7 @@ namespace Lobo.UnityRuntime
                     }
                 }
             }
-            if(!_adventureIntroStarted&&Time.unscaledTime>_adventureIntroDeadline)FallbackAdventureIntro();
+            if(!_adventureIntroStarted&&Time.unscaledTime>_adventureIntroDeadline&&(!_adventureIntroPreview||v==null||!v.isPrepared))FallbackAdventureIntro();
             #if UNITY_WEBGL && !UNITY_EDITOR
             var point=ControlTarget(_adventureIntroSkip);
             if(point.x>0)

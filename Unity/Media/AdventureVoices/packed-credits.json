@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-703c5e6e9a2d.json",
+  "pack": "adventure-voice-pack-47dc146b8899.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -714,58 +714,48 @@
     },
     {
       "speaker": "Michał",
-      "voice": "pl_PL-darkman-medium",
       "line": "Pomagał wyjąć kwit z odkurzacza. Wziął oryginał. Kopię schowałem, bo znam życie i system reklamacji.",
-      "sha256": "2fb045dd7192f1b8f868e29195cca63f5c5486a3f83c2326791934b004f3aac2",
-      "duration": 8.921375,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -7.1
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=ac6ca0de7f3c4e2e8b627f54690b87cd",
+      "duration": 6.936009,
+      "sha256": "43d6e66cc1c43b403ff111d8ff668e7442ad0d71abe148a3af8849508a895ea3"
     },
     {
       "speaker": "narrator",
-      "voice": "pl_PL-mc_speech-medium",
       "line": "Cały blok odzyskał godzinę. Piotr wrócił do domu.",
-      "sha256": "a162c1d39ca4d128c4cb891ea57cf2e8049e05193a864edc9f2fc23fe2e9a1da",
-      "duration": 3.1115,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -5.1
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b3dd53e51207460fa5bb13ffe56e4b6c",
+      "duration": 3.456009,
+      "sha256": "82f374e1a70ecc01f7d0ff54d1126fb3fb696e0b885b3ad919e5b40753d628ee"
     },
     {
       "speaker": "Zenek / zwroty",
-      "voice": "pl_PL-mc_speech-medium",
       "line": "W środku godziny zabrane lokatorom. Oddamy wszystkim, jeśli naprawisz zegar u Michała. Albo bon na drzemkę tylko dla ciebie.",
-      "sha256": "e3dec12aa5f0dc7ae249cc361d6e645ab137277a595dc52fea98cefda21fb94d",
-      "duration": 7.137917,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -4.8
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=fdea5ea56da040ea8a08e6322c6f4b55",
+      "duration": 8.064036,
+      "sha256": "9e99b15b0911e2a6dc1260812207ecb505fee271be9a94d3c2da53d4e03e830d"
     },
     {
       "speaker": "Zenek / zwroty",
-      "voice": "pl_PL-mc_speech-medium",
       "line": "Przespałaś zebranie. Jednogłośnie wybrano cię na prezesa.",
-      "sha256": "b272933e3e5ec269fa3bbf5192bb6c07db9f6f3b52fc3a50822243ff998b59a2",
-      "duration": 3.351625,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -3.9
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0577bd739fd444ad9b7bc38fe969457a",
+      "duration": 4.008027,
+      "sha256": "3dffe4b4d2afc2669aa14cc3e9beb3e1347131376b160d0fa1e8e196539479fd"
     },
     {
       "speaker": "Zenek / zwroty",
-      "voice": "pl_PL-mc_speech-medium",
       "line": "Mechanizm działa. W urzędzie zażądaj zwrotu.",
-      "sha256": "154f888d00feee2f72c9182e5850b667eea6155d767ce824636577fd4efcd0ec",
-      "duration": 2.825417,
-      "generator": "Piper TTS",
-      "model": "pl_PL-mc_speech-medium",
-      "license": "CC0",
-      "gainDb": -4.1
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d48d3ee1f08d450f81ec80a47dfd83dd",
+      "duration": 3.024036,
+      "sha256": "508c2d7d78d287c3e111a19b9b43dbedb3545a413274f3602dfac56b800e0e3e"
     },
     {
       "speaker": "Zenek / zwroty",
@@ -824,91 +814,75 @@
     },
     {
       "speaker": "Pani Bułeczka",
-      "voice": "pl_PL-gosia-medium",
       "line": "Pani Halino, chleb mam krojony.",
-      "sha256": "42cf0812d4f9902b56ee99a021a4cd3314b5de0c18ad7afab9fb8c5e7f5d06c4",
-      "duration": 2.455333,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -8.6
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d38dc20be92248b18bf11414e84cf8d1",
+      "duration": 1.92,
+      "sha256": "cfd40db58a54462fb35807906a58553019a121d109d99c71c17fea05bc28059a"
     },
     {
       "speaker": "Pani Halina",
-      "voice": "pl_PL-gosia-medium",
       "line": "To ja poproszę środkową kromkę. Resztę już wczoraj kupiłam.",
-      "sha256": "1b6c8a68b4743084ed1e9d5426c9c9c76a431a96ddc52734460aae7c52f58d21",
-      "duration": 5.792667,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -7.8
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8cc9383a51ec4dc88bb4c0c375fe4d22",
+      "duration": 4.296009,
+      "sha256": "e0267fb8767b277a0489f31da5ae59b426464551e7f135f08cec55e089052dea"
     },
     {
       "speaker": "Pani Bułeczka",
-      "voice": "pl_PL-gosia-medium",
       "line": "Kto zabrał ostatni koszyk?",
-      "sha256": "4f24d131511cd28da5368cb7503542190c6d4522d2c8be3d59386294a35999ab",
-      "duration": 2.010958,
-      "generator": "Piper TTS",
-      "model": "pl_PL-gosia-medium",
-      "license": "CC0",
-      "gainDb": -4.6
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=562ec7aa38e24ba48da2e982637bab33",
+      "duration": 1.704036,
+      "sha256": "499f7555159c11412e1552a57d5579d07e58450e526a3c49ef871239789009b9"
     },
     {
       "speaker": "Pan Wiesiek, dozorca",
-      "voice": "pl_PL-darkman-medium",
       "line": "Zarząd. Sprawdza, czy da się go wynająć jako kawalerkę.",
-      "sha256": "5feeca3a3483ada646ba5ec84aebf0c10aa3a3cb0fda6cd5270e629bd9861c97",
-      "duration": 5.139875,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -5.5
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=97866cdb639f4793b188d0317aebb606",
+      "duration": 3.72,
+      "sha256": "22bd33503a86232a5ca99b66dd7bcb25fd2fc7802a5ccf61137526f7ef746113"
     },
     {
       "speaker": "Dziadek Zdzisław",
-      "voice": "pl_PL-darkman-medium",
       "line": "Cicho! Słyszysz ten pisk? Moja czapeczka z folii łapie głos Piotra prosto z podziemia! Sprawdź przystanek Linii 000 i parującą studzienkę — tam są dwie anomalie!",
-      "sha256": "c914d0b7cd043afeabb8512707daae790570f781a07d6d37bd9543a529318150",
-      "duration": 14.850625,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -6.5
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c825804119504c459f2c8a873caf5224",
+      "duration": 10.871973,
+      "sha256": "d8e61957ac9207962dffcd53ed308124fd4b57bc0dd26cba71ae6aa46194e43d"
     },
     {
       "speaker": "Dziadek Zdzisław",
-      "voice": "pl_PL-darkman-medium",
       "line": "Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”",
-      "sha256": "15d416c11d1c98350270a0b02727c9a244a56013e97c4793e82262b03db1a3a4",
-      "duration": 5.907125,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -5.8
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3d87e5ed01df49b99e819d43bb6661f3",
+      "duration": 4.32,
+      "sha256": "4d91a05c87a1d1812809480957e434342ce8e5bf19e487bd707f6a28a508e8a4"
     },
     {
       "speaker": "Dziadek Zdzisław",
-      "voice": "pl_PL-darkman-medium",
       "line": "Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.",
-      "sha256": "d75f43228713575e42808b90c16781b45e0e91792aa065d1e29766e5fa44d942",
-      "duration": 5.524333,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -6.1
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4376eff125a2420a9bcfc96110e7b152",
+      "duration": 4.824036,
+      "sha256": "5576969e6fd0ad1b15a3e3208ce5d538ec952e16642bfed32eebd687da73e4e0"
     },
     {
       "speaker": "Bombel",
-      "voice": "pl_PL-darkman-medium",
       "line": "Zdzisiu, co ci różdżka pokazuje?",
-      "sha256": "f3e37ce6749e6e4f430aff21adf7b22e884a24b0bb9d3bb08a4bad6ee4aa3fb9",
-      "duration": 3.087792,
-      "generator": "Piper TTS",
-      "model": "pl_PL-darkman-medium",
-      "license": "CC0",
-      "gainDb": -7.0
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8bbdd86dcf3642e6abcff2b1c9dafe99",
+      "duration": 2.136009,
+      "sha256": "0950bf83d08bb020e173d45aed09f987187a5c9fbb31ccb865c950232de5b35f"
     },
     {
       "speaker": "Dziadek Zdzisław",
@@ -1036,13 +1010,107 @@
       "sha256": "77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe",
       "generator": "AI Voice Generator",
       "duration": 1.32
+    },
+    {
+      "speaker": "Asia + Pan Marek (tata Asi)",
+      "line": "Asia: To ma macki! Marek: I napis „R’lyeh”. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.",
+      "voice": "clear+deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d7be2989db5247259812e9982f632ccd",
+      "duration": 5.484036,
+      "sha256": "538a04315363ad30aff2eea767c9aa02ef79ca3153ef4d9003989c4f85e28b08",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "To ma macki!",
+          "source": "https://www.aidocmaker.com/g0/audio?name=d7be2989db5247259812e9982f632ccd"
+        },
+        {
+          "voice": "deep",
+          "text": "I napis R’lyeh. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=ba40a35e3846424fab66945ca32c7f01"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b4f6385e042f4f78ae99819854edf8a3",
+      "duration": 7.391973,
+      "sha256": "07d60470e7425cbc0b75896864dfd896d09bccad0b92e1534bd455f75c991065",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=b4f6385e042f4f78ae99819854edf8a3"
+        }
+      ]
+    },
+    {
+      "speaker": "Głos z rur + Pan Marek (tata Asi)",
+      "line": "„Ojcze, wpuść mnie”. Marek blednie. „Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?”",
+      "voice": "clear+deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=816432dbace74045a833b7ee978f22c1",
+      "duration": 5.868027,
+      "sha256": "c64fa531459f880ce7beb422e56849c48682dffb2f70c443e3db55179af43e81",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Ojcze, wpuść mnie.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=816432dbace74045a833b7ee978f22c1"
+        },
+        {
+          "voice": "deep",
+          "text": "Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?",
+          "source": "https://www.aidocmaker.com/g0/audio?name=ac91093c1b4b44eabc439a2eb9e33b36"
+        }
+      ]
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Panie Wiesiu, mam nagranie sprawcy. Wynosi gruz do papieru.",
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a39debbeb6b249749c3ee28a1fc79694",
+      "duration": 3.648027,
+      "sha256": "421d11cb9221922d73f6a0b89ccfc1dabf56773bdb7510d50691e550be8e7f15"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "To ja, pani Halino. W kartonach był regulamin segregacji.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d7d30c7472b4443fb2bcdb0d88e2d9b9",
+      "duration": 3.6,
+      "sha256": "accd1c4a1b71338ff38570af30a85b95212699f649d6180dcaefefafe079f7fc"
+    },
+    {
+      "speaker": "Michał",
+      "line": "Zenek, silnik do odkurzacza przyszedł?",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d9ec024092a04c06ab95226a7aee585d",
+      "duration": 2.376009,
+      "sha256": "af536b60c37fd69d7e5dc628872b49fbc9aa48d0dc6cc16f9dd9fbbbc8d1d569"
+    },
+    {
+      "speaker": "Kurier Zenek",
+      "line": "Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=cc840a53814548b3a5d34a4a946b5dda",
+      "duration": 4.176009,
+      "sha256": "ac04704cfd373d874627e7ce8800539487e5f3d3415ae750dbdff677ef04b54a"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-703c5e6e9a2d.json",
-    "adventure-voice-pack-a3372948118a.json"
+    "adventure-voice-pack-47dc146b8899.json",
+    "adventure-voice-pack-e6facd444071.json"
   ]
 }

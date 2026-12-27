@@ -408,11 +408,11 @@ namespace Lobo.UnityRuntime
                 float duration=(ReunionFilmTimes[beat+1]-ReunionFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate);
                 Transform focus=beat==4&&_adventureKluska!=null?_adventureKluska.transform:_subject;
                 if(asia){
-                    _joannaMotion?.SpeakFor(duration);_joannaMotion?.Acknowledge();
+                    SetFilmSpeaker(_joannaMotion,duration);_joannaMotion?.Acknowledge();
                     _joannaMotion?.FilmLookAt(focus,.62f,Vector3.up*(focus==_subject?1.64f:.38f));
                 }
                 else if(_estateActors.TryGetValue("office-piotr",out var piotr)){
-                    piotr.motion?.SpeakFor(duration);piotr.motion?.Acknowledge();
+                    SetFilmSpeaker(piotr.motion,duration);piotr.motion?.Acknowledge();
                     piotr.motion?.FilmLookAt(_adventurePlayer.transform,.60f,Vector3.up*1.52f);
                 }
                 _kluskaMotion?.FilmLookAt(asia?_subject:_adventurePlayer.transform,.36f,Vector3.up*.90f);
@@ -567,7 +567,7 @@ namespace Lobo.UnityRuntime
                 _speaker.text=speakers[beat];_subtitle.text=AdventureCopy(lines[beat]);
                 NightVoice(lines[beat],true);
                 float duration=(times[beat+1]-times[beat])/Mathf.Max(.75f,_settings.speechRate);
-                _conversationActorMotion?.SpeakFor(asia?0:duration);_conversationAsiaMotion?.SpeakFor(asia?duration:0);
+                SetFilmSpeaker(asia?_conversationAsiaMotion:_conversationActorMotion,duration);
                 if(asia)_conversationAsiaMotion?.Acknowledge();else _conversationActorMotion?.Acknowledge();
                 // Face-level gaze, not the root at ground height; no broad arm swings across bodies.
                 _conversationActorMotion?.FilmLookAt(_conversationFilmAsia.position+Vector3.up*1.52f,.42f);
@@ -716,7 +716,7 @@ namespace Lobo.UnityRuntime
                 _garageMichalMotion?.FilmLookAt(beat==5?_garageFilmRadio:beat>=4?_carbonSlip:_benchMotor,.62f);
                 _garagePiotrMotion?.FilmLookAt(_garageFilmMichal,.54f,Vector3.up*1.62f);
                 var motion=beat==5?null:GarageSpeakers[beat]=="PIOTR"?_garagePiotrMotion:_garageMichalMotion;
-                motion?.SpeakFor((GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
+                SetFilmSpeaker(motion,(GarageFilmTimes[beat+1]-GarageFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));
                 if(beat==1){
                     _sok.gameObject.SetActive(true);
                     _garagePiotrMotion?.FilmGrip(_sok,new Vector3(.105f,.105f,-.035f),false);

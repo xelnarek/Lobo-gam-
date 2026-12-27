@@ -358,12 +358,10 @@ namespace Lobo.UnityRuntime
         private void GreetWalker(string id,EstateActor actor){
             if(Time.unscaledTime<actor.lastGreeting||_adventureRadioOpen||_adventureEnding)return;
             var t=actor.root.transform;
-            Vector3 eye=t.position+Vector3.up*1.35f;
-            var delta=_adventurePlayer.transform.position-t.position;delta.y=0;
-            if(delta.sqrMagnitude<.01f||Physics.Raycast(eye,delta.normalized,delta.magnitude-.5f,~0,QueryTriggerInteraction.Ignore))return;
+            if(!CanHear(t,_adventurePlayer.transform,3f))return;
             actor.lastGreeting=Time.unscaledTime+35;
             actor.motion?.OneShot("wave",.67f);
-            if(Time.unscaledTime<_socialNextAt||_adventureKluska==null)return;
+            if(Time.unscaledTime<_socialNextAt||_adventureKluska==null||AmbientSpeechBusy())return;
             bool nearby=(_adventureKluska.transform.position-t.position).sqrMagnitude<10;
             var p=_adventureProgress;
             string line=id switch {
@@ -376,7 +374,8 @@ namespace Lobo.UnityRuntime
                 "estate-ikar-watch" when nearby=>"Tylko pies czyta tabliczkę o zakazie wstępu. I on jeden ma tu meldunek.",
                 _=>""
             };
-            if(line.Length==0)return;
+            if(!CanSpeakAmbient(line,Time.unscaledTime))return;
+            _ambientLastPlayed[line]=Time.unscaledTime;
             ShowAmbientLine(t,line,5,true);_socialNextAt=Time.unscaledTime+17;
             if(nearby&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)=="")_kluskaMotion?.OneShot("wag-tail",.9f);
         }
@@ -417,7 +416,7 @@ namespace Lobo.UnityRuntime
                     dwell=pickup&&_adventureProgress.parcelChoice==0?8:4;
                     actor.motion?.OneShot(audit?"clapping":"wave",1.25f);
                     float now=Time.unscaledTime;
-                    if(now>=_socialNextAt&&now>=_adventureToastUntil&&CanHear(_adventurePlayer.transform,t,8)){
+                    if(now>=_socialNextAt&&now>=_adventureToastUntil&&!AmbientSpeechBusy()&&CanHear(_adventurePlayer.transform,t,8)){
                         string line=search?"Kluska, błyszczy coś w trawie. Albo kluczyk, albo ząb prezesa.":
                             audit&&_adventureProgress.jarStage==2?"Na 7C cicho jak makiem zasiał. Kto teraz będzie świadkiem?":
                             audit?(_adventureProgress.parcelChoice==2?"Zięć zaginął, córka prezesem. Wreszcie jakiś awans.":"Sprawdzam, czy Zenek liczy minuty z przerwą na papierosa."):
@@ -436,12 +435,15 @@ namespace Lobo.UnityRuntime
                 if(buying||vigil){
                     t.localRotation=Quaternion.Euler(0,180,0);
                     actor.motion?.OneShot("wave",1);
-                    if(Vector3.Distance(t.position,_adventurePlayer.transform.position)<9&&Time.unscaledTime>=_socialNextAt){
+                    if(CanHear(t,_adventurePlayer.transform,9)&&Time.unscaledTime>=_socialNextAt&&!AmbientSpeechBusy()){
                         bool dog=_adventureKluska!=null&&Vector3.Distance(t.position,_adventureKluska.transform.position)<5;
-                        ShowAmbientLine(t,dog&&vigil?"Kluska, łapa. O, pierwsza osoba na tym osiedlu, co sama podaje rękę.":dog?"Dla Kluski parówka. Dla pani wydruk składu na własne ryzyko.":vigil?
+                        string line=dog&&vigil?"Kluska, łapa. O, pierwsza osoba na tym osiedlu, co sama podaje rękę.":dog?"Dla Kluski parówka. Dla pani wydruk składu na własne ryzyko.":vigil?
                             "Miałem minutę ciszy. Urząd potrącił mi ją z wypłaty.":UnityEngine.Random.value<.5f?
-                            "Bułki są z dziś. Cena już z przyszłego roku.":"Poproszę reklamówkę. Zakupy się nie zmieszczą, ale paragon może.",4,true);
-                        _socialNextAt=Time.unscaledTime+14;
+                            "Bułki są z dziś. Cena już z przyszłego roku.":"Poproszę reklamówkę. Zakupy się nie zmieszczą, ale paragon może.";
+                        if(CanSpeakAmbient(line,Time.unscaledTime)){
+                            _ambientLastPlayed[line]=Time.unscaledTime;
+                            ShowAmbientLine(t,line,4,true);_socialNextAt=Time.unscaledTime+14;
+                        }
                     }
                 }
                 actor.motion?.Locomotion("idle");return;

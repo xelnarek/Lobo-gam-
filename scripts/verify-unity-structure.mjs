@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { verifyJoannaCoat } from "./verify-joanna-coat.mjs";
 
 const read = (path) => readFileSync(path, "utf8");
@@ -335,7 +336,11 @@ assert.ok(coverIntro.includes("ShowAdventureIntro(bool preview)")&&coverIntro.in
 const coverVideo=coverIntro.match(/AdventureIntroFile="(adventure-intro-[a-f0-9]{12}\.mp4)"/)?.[1];
 const trailerVideo=coverIntro.match(/AdventureTrailerFile="(adventure-trailer-[a-f0-9]{12}\.mp4)"/)?.[1];
 assert.equal(coverVideo,"adventure-intro-9736b60e03ee.mp4","Original user prologue must not be replaced");
-assert.equal(trailerVideo,"adventure-trailer-95f958e26739.mp4","New animated film remains the menu trailer");
+assert.ok(trailerVideo && trailerVideo!==coverVideo,"The optional menu trailer must remain separate from the New Game prologue");
+const videoSha=(filename)=>createHash("sha256").update(readFileSync("Unity/Media/"+filename)).digest("hex");
+assert.equal(videoSha(coverVideo),"9736b60e03ee9cc6f736495f5cc2882d3c0e9e38aa1f089af5260349ad6b31fa","Original authored prologue must stay byte identical");
+assert.equal(trailerVideo,"adventure-trailer-"+videoSha(trailerVideo).slice(0,12)+".mp4","Menu trailer filename must pin its actual bytes");
+assert.deepEqual(readdirSync("Unity/Media").filter(n=>/^adventure-(intro|trailer)-.*\.mp4$/.test(n)).sort(),[coverVideo,trailerVideo].sort(),"No duplicate or stale film in the release");
 assert.ok(existsSync("Unity/Media/"+coverVideo)&&existsSync("Unity/Media/"+trailerVideo)&&coverIntro.includes("string movie=preview?AdventureTrailerFile:AdventureIntroFile")&&coverIntro.includes("new RenderTexture(previewWidth,previewHeight,0,RenderTextureFormat.ARGB32)"),"Two distinct videos and HD preview surface");
 assert.ok(filmRuntime.includes('CoverButton(actions,"FILM WSTĘPNY",BeginAdventureTrailer)'),"The menu exposes the separate introductory film");
 assert.ok(coverIntro.includes("private void ShowAdventureIntro()=>ShowAdventureIntro(false);")&&coverIntro.includes("private const string IntroStory=")&&coverIntro.includes("private static readonly float[] IntroCaptionTimes=")&&coverIntro.includes("private static readonly string[] IntroCaptions="),"The new-game prologue, story and authored captions remain intact");
