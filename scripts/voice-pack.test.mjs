@@ -332,3 +332,119 @@ test('Cthulhu door has three exact recorded-only cues and Marek direct replies s
  // If a recording becomes unavailable, never fall through to a system voice.
  const f=fixture();f.window.loboSpeakPolish('Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.',1,1,false,true);assert.equal(f.spoken.length,0);
 });
+
+test('a fast voice pack plays while the other pack is still loading',async()=>{
+ const names=['adventure-voice-pack-111111111111.json','adventure-voice-pack-222222222222.json'];
+ const real=readPacked(),keys=Object.keys(real).slice(0,3);
+ let finishSlow;
+ const f=fixture({loboAdventurePackedFiles:names,fetch:url=>url.includes(names[0])?
+  new Promise(r=>finishSlow=r):Promise.resolve({ok:true,json:async()=>({[keys[1]]:real[keys[1]],[keys[2]]:real[keys[2]]})})});
+ f.window.loboSpeakPolish(keys[1],1,1,false,true);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(f.window.loboHasAdventureRecording(keys[1]),true);
+ assert.equal(f.played.length,1);assert.equal(f.window.loboPolishVoiceStatus(false),4);
+ f.played[0].onended();assert.equal(f.window.loboPolishVoiceStatus(false),6);
+ f.window.loboSpeakPolish(keys[0],1,1,false,true);
+ f.window.loboSpeakPolish('',1,1,false);
+ finishSlow({ok:true,json:async()=>({[keys[0]]:real[keys[0]]})});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(f.played.length,1,'cancelled speech must not play late');
+ f.window.loboSpeakPolish(keys[0],1,1,false,true);
+ assert.equal(f.played.length,2);assert.equal(f.spoken.length,0);
+});
+
+
+test('Rafał, Ada and Mirek have exact AI recordings for the new dialogue branches',()=>{
+ const ranch=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanch.cs',import.meta.url),'utf8');
+ const ikar=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureIkar.cs',import.meta.url),'utf8');
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const expected=[
+  [
+    "Rafał",
+    "deep",
+    "Piotr to mój kumpel. Wpadł po jajka, wyszedł jako świadek zamachu na pieczęć rancza."
+  ],
+  [
+    "Rafał",
+    "deep",
+    "No właśnie. Też mi to powiedział. Znamy się od podstawówki, a zawsze wyłapie jakąś lukę w biznesplanie."
+  ],
+  [
+    "Rafał",
+    "deep",
+    "Z czasów gildii. Wtedy broniłem twierdzy. Teraz bronię marchwi przed własnym elektoratem."
+  ],
+  [
+    "Rafał",
+    "deep",
+    "Sznurek przeszedł pod płotem. Kto zabrał pieczęć? I kto ma teraz prowadzić ranczo?"
+  ],
+  [
+    "Rafał",
+    "deep",
+    "A kopyta w co włożył? W kapcie? Spójrz na błoto przy koniach."
+  ],
+  [
+    "Rafał",
+    "deep",
+    "Odzyskałem urząd! Piotr zostawił kopię kwitu u Michała. Niech żyje wolna zagroda!"
+  ],
+  [
+    "Rafał",
+    "deep",
+    "Kapibara wygrała stosunkiem ośmiu głosów do jednej plwociny. Piotr zostawił kopię kwitu u Michała."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Widziałam dziś pana Jurka na pętli. Wreszcie ktoś we Wrocławiu trzyma się rozkładu."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Na tej alejce zadzwonił tramwaj. Odruchowo skasowałam bilet. Asiu, tu od wojny nie ma torów."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Idź główną aleją na Bulwar. Za przerwą w murze zobaczysz podwórko Piotra."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Tak. Zwrócą mi cztery pięćdziesiąt, jak podam numer boczny drzewa."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Mirek już mi puścił nagranie. Dwa razy dzyń, raz hau. Irena zna ten kurs."
+  ],
+  [
+    "Ada",
+    "clear",
+    "Mirek nagrywa spacery, bo mu żona nie wierzy. Ten w turkusowych słuchawkach. Zapytaj go o ostatni kurs."
+  ],
+  [
+    "Mirek",
+    "deep",
+    "Żona dała mi krokomierz. Przypiąłem go psu. Wczoraj lekarz pogratulował mi kondycji i spytał, czemu o trzeciej w nocy gonię listonosza."
+  ],
+  [
+    "Mirek",
+    "deep",
+    "Najpierw zapytaj Adę, co tu wczoraj jeździło. Potem ci puszczę. Nie chcę sugerować zeznań."
+  ],
+  [
+    "Mirek",
+    "deep",
+    "Słyszysz? Dwa dzwonki. Szczeknięcie było na żywo. Irena wie, kto tu jeździ po zmroku."
+  ]
+];
+ for(const [speaker,voice,line] of expected){
+  assert.ok((speaker==='Rafał'?ranch:ikar).includes(JSON.stringify(line)),line);
+  assert.ok(Object.hasOwn(pack,line),line);
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');
+  assert.ok(c.duration>1&&c.duration<15);
+ }
+});
