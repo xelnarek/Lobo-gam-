@@ -164,7 +164,7 @@ namespace Lobo.UnityRuntime
             var panel=_adventureCreateBlock("Numer kolejki / tablica",new Vector3(-2.20f,2.25f,45.26f),new Vector3(2.10f,.48f,.10f),ink,false);
             var digits=new GameObject("Numer kolejki / komunikat");digits.transform.SetParent(_adventureRoot.transform,false);digits.transform.localPosition=new Vector3(-2.20f,2.25f,45.18f);
             _finaleNumber=digits.AddComponent<TextMesh>();_finaleNumber.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            digits.GetComponent<MeshRenderer>().sharedMaterial=_finaleNumber.font.material;
+            BindAdventureWorldText(_finaleNumber);
             _finaleNumber.fontSize=44;_finaleNumber.characterSize=.081f;_finaleNumber.anchor=TextAnchor.MiddleCenter;_finaleNumber.alignment=TextAlignment.Center;_finaleNumber.color=new Color(.98f,.71f,.31f);
         }
 

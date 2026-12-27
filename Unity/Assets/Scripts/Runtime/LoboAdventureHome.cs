@@ -109,7 +109,7 @@ namespace Lobo.UnityRuntime
             var go=new GameObject("Dom / napis");go.transform.SetParent(_homeStage.transform,false);go.transform.localPosition=position;
             go.transform.localRotation=Quaternion.identity;
             var label=go.AddComponent<TextMesh>();label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            go.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;label.text=text;label.color=color;label.fontSize=44;
+            BindAdventureWorldText(label);label.text=text;label.color=color;label.fontSize=44;
             label.characterSize=scale;label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
         }
         private bool BuildHomeStage(bool finale)

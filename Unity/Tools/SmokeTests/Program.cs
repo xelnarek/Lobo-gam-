@@ -7,6 +7,14 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+// Backup is a local recovery copy, not a second gameplay save or encryption.
+const string recoveryFixture="{\"version\":1,\"playerZ\":-125.45,\"estateClues\":31,\"note\":\"Kluska — Łąka\"}";
+var recoveryCopy=LoboAdventureRules.EncodeSaveBackup(recoveryFixture);
+Check(LoboAdventureRules.TryDecodeSaveBackup(recoveryCopy,out var recovered)&&recovered==recoveryFixture,"snapshot backup round-trips exact Unicode and progress");
+Check(!LoboAdventureRules.TryDecodeSaveBackup(recoveryCopy.Substring(0,4)+"00000000"+recoveryCopy.Substring(12),out _),"corrupt snapshot checksum cannot be restored");
+Check(!LoboAdventureRules.TryDecodeSaveBackup("not a save",out _)&&!LoboAdventureRules.TryDecodeSaveBackup(recoveryCopy+"!",out _),"malformed backup is ignored");
+Check(!LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{playerZ=float.NaN})&&!LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{version=999})&&LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{playerZ=-125.45f}),"legacy v1 locations remain valid; non-finite or unknown snapshots are refused");
+
 // Estate atlas must use one measured metre scale and never grant quest access.
 var atlasSave=new LoboAdventureProgress{estateInitialized=true};
 Check(LoboAdventureMapRules.Places(false).Length==10 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");

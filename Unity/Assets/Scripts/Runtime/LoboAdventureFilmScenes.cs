@@ -643,7 +643,7 @@ namespace Lobo.UnityRuntime
             var badge=new GameObject("Kaktus / banderola");badge.transform.SetParent(_sok,false);
             badge.transform.localPosition=new Vector3(0,.075f,-.041f);
             var print=badge.AddComponent<TextMesh>();print.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            badge.GetComponent<MeshRenderer>().sharedMaterial=print.font.material;
+            BindAdventureWorldText(print);
             print.text="KAKTUS\n200 ml";print.characterSize=.0028f;print.fontSize=44;print.anchor=TextAnchor.MiddleCenter;
             print.alignment=TextAlignment.Center;print.color=dark;
             _sok.gameObject.SetActive(false);
@@ -657,7 +657,7 @@ namespace Lobo.UnityRuntime
                 row.transform.SetParent(_carbonSlip,false);
                 row.transform.localPosition=new Vector3(x,y,-.0015f);
                 row.transform.localRotation=Quaternion.Euler(0,0,tilt);
-                row.font=print.font;row.GetComponent<MeshRenderer>().sharedMaterial=print.font.material;
+                row.font=print.font;BindAdventureWorldText(row);
                 row.fontSize=44;row.characterSize=size;row.anchor=TextAnchor.MiddleCenter;
                 row.alignment=TextAlignment.Center;row.color=ink;row.text=text;
             }

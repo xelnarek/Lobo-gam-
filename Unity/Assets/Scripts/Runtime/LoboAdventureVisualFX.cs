@@ -26,8 +26,13 @@ namespace Lobo.UnityRuntime
             public Transform target,shadow;
             public MeshRenderer renderer;
             public bool hero,dog;
+            public float distanceSq;public int order;
         }
         private readonly List<DepthContact> _depthContacts=new List<DepthContact>();
+        private readonly List<DepthContact> _depthNearby=new List<DepthContact>();
+        private static int CompareDepthContacts(DepthContact a,DepthContact b){
+            int distance=a.distanceSq.CompareTo(b.distanceSq);return distance!=0?distance:a.order.CompareTo(b.order);
+        }
 
         private void BeginAdventureDepthLighting()
         {
@@ -84,7 +89,7 @@ namespace Lobo.UnityRuntime
         }
         private void ResetAdventureContacts(){
             if(_depthContactMaterial==null)return;
-            _depthContacts.Clear();
+            _depthContacts.Clear();_depthNearby.Clear();
             AddDepthContact(_adventurePlayer.transform,true,false);
             AddDepthContact(_adventureKluska.transform,true,true);
             foreach(var actor in _estateActors.Values)if(actor.root!=null)AddDepthContact(actor.root.transform,false,false);
@@ -100,7 +105,7 @@ namespace Lobo.UnityRuntime
             r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
             r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
             r.enabled=false;
-            _depthContacts.Add(new DepthContact{target=target,shadow=go.transform,renderer=r,hero=hero,dog=dog});
+            _depthContacts.Add(new DepthContact{target=target,shadow=go.transform,renderer=r,hero=hero,dog=dog,order=_depthContacts.Count});
         }
         private void UpdateAdventureContactShadows()
         {
@@ -108,26 +113,34 @@ namespace Lobo.UnityRuntime
             _depthNextContact=Time.unscaledTime+.09f;
             // Keep the fill cost bounded even on the crowded estate. Contacts
             // never participate in physics, navigation or interaction raycasts.
-            int budget=ResolutionRank(_estateResolution)>=2&&!IsCompactDevice?10:5,locals=0;
-            var player=_adventurePlayer.transform.position;
+            int budget=ResolutionRank(_estateResolution)>=2&&!IsCompactDevice?10:5;
+            var player=_adventurePlayer.transform.position;_depthNearby.Clear();
             foreach(var d in _depthContacts){
                 if(d.target==null||d.renderer==null)continue;
-                var p=d.target.position;
-                float distance=(p-player).sqrMagnitude;
-                bool visible=d.target.gameObject.activeInHierarchy&&(d.hero||(distance<100f&&locals<budget));
-                if(!visible){d.renderer.enabled=false;continue;}
-                if(!d.hero)locals++;
-                if(!TryDogGround(p,out var ground)){d.renderer.enabled=false;continue;}
-                d.shadow.position=ground+Vector3.up*.005f;
-                d.shadow.rotation=Quaternion.Euler(90f,d.target.eulerAngles.y,0f);
-                d.shadow.localScale=d.dog?new Vector3(.82f,1.30f,1f):new Vector3(.95f,.77f,1f);
-                d.renderer.enabled=true;
+                d.distanceSq=(d.target.position-player).sqrMagnitude;
+                if(!d.target.gameObject.activeInHierarchy||(!d.hero&&d.distanceSq>=100f)){d.renderer.enabled=false;continue;}
+                if(d.hero)UpdateDepthContact(d);
+                else _depthNearby.Add(d);
             }
+            // Dictionary insertion order put distant people ahead of close ones.
+            // Keep the same raycast budget, reusing a list and a stable tie break.
+            _depthNearby.Sort(CompareDepthContacts);
+            for(int i=0;i<_depthNearby.Count;i++){
+                var d=_depthNearby[i];if(i<budget)UpdateDepthContact(d);else d.renderer.enabled=false;
+            }
+        }
+        private void UpdateDepthContact(DepthContact d)
+        {
+            if(!TryDogGround(d.target.position,out var ground)){d.renderer.enabled=false;return;}
+            d.shadow.position=ground+Vector3.up*.005f;
+            d.shadow.rotation=Quaternion.Euler(90f,d.target.eulerAngles.y,0f);
+            d.shadow.localScale=d.dog?new Vector3(.82f,1.30f,1f):new Vector3(.95f,.77f,1f);
+            d.renderer.enabled=true;
         }
         private void ClearAdventureDepthLighting()
         {
             foreach(var c in _depthContacts)if(c.shadow!=null)Destroy(c.shadow.gameObject);
-            _depthContacts.Clear();_depthNextContact=0;
+            _depthContacts.Clear();_depthNearby.Clear();_depthNextContact=0;
             if(_depthContactMaterial!=null)Destroy(_depthContactMaterial);
             if(_depthContactTexture!=null)Destroy(_depthContactTexture);
             _depthContactMaterial=null;_depthContactTexture=null;

@@ -123,6 +123,7 @@ namespace Lobo.UnityRuntime
 
         private LoboAdventureProgress _adventureProgress;
         private string _adventureLastPersistedJson;
+        private bool _adventureRecoveredBackup;
         private GameObject _adventureRoot;
         private GameObject _adventurePlayer;
         private GameObject _adventureJoanna;
@@ -199,7 +200,7 @@ namespace Lobo.UnityRuntime
         }
 
         private int _estateLevel,_estateResolution,_estateRequestedResolution,_previousResolution,_estateFrames;
-        private float _estateWindow,_estateSlow,_estateFast;
+        private float _estateWindow,_estateSlow,_estateFast,_estateLastFps;
         private Light _estateSun;
 
         private void SetEstateResolution(int mode)
@@ -221,10 +222,12 @@ namespace Lobo.UnityRuntime
         }
         private void UpdateEstateBudget()
         {
-            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused || Time.unscaledDeltaTime>1f)return;
+            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused || Time.unscaledDeltaTime>1f){
+                _estateWindow=0;_estateFrames=0;return;
+            }
             _estateWindow+=Time.unscaledDeltaTime;
             if(++_estateFrames<3 || _estateWindow<4)return;
-            float fps=_estateFrames/_estateWindow;
+            float fps=_estateFrames/_estateWindow;_estateLastFps=fps;
             bool compact=IsCompactDevice || (Application.targetFrameRate>0 && Application.targetFrameRate<=30);
             _estateSlow=fps<(compact?25:42)?_estateSlow+1:0;
             _estateFast=fps>(compact?29:54)?_estateFast+1:0;
@@ -347,6 +350,7 @@ namespace Lobo.UnityRuntime
             var saved=LoadAdventureProgress();bool inProgress=saved!=null&&!LoboAdventureRules.CampaignFinished(saved);
             bool ready=LoadAdventureCharacter("Joanna")!=null&&LoadAdventureCharacter("Kluska")!=null;
             CoverLabel(dock,inProgress?"WRÓĆ DO ŚLEDZTWA":"WIECZÓR, KTÓRY POSZEDŁ NIE TAK",12,CoverBrick,true);
+            if(_adventureRecoveredBackup&&saved!=null)CoverLabel(dock,"Zapis odczytany z kopii zapasowej.",12,CoverInk,true);
             if(ready){
                 if(inProgress){
                     var resume=CoverButton(dock,"GRAJ DALEJ",()=>EnterAdventure(true),true);resume.style.minHeight=49;resume.style.fontSize=17;
@@ -474,9 +478,16 @@ namespace Lobo.UnityRuntime
             string[] desc={"Mniejszy koszt obrazu i cieni; dla słabszych urządzeń.","Kompromis pomiędzy szczegółami a płynnością.","Ostrzejszy obraz i cienie; większe obciążenie.", "Najwyższy dostępny profil PC; wymaga sprawnej karty graficznej."};
             int selected=Mathf.Clamp(PlayerPrefs.GetInt("lobo.adventure.graphics",1),0,labels.Length-1);var buttons=new Button[labels.Length];
             var note=CoverLabel(block,desc[selected],12,CoverInk,true);
-            for(int i=0;i<labels.Length;i++){
-                int index=i;buttons[i]=CoverButton(block,labels[i],()=>{selected=index;for(int j=0;j<buttons.Length;j++)if(buttons[j]!=null)SetCoverButtonFace(buttons[j],j==selected);note.text=desc[selected];ApplyFieldGraphics(index);},i==selected);
+            Label applied=null;
+            string ActiveSample(){
+                int actual=Mathf.Clamp(ResolutionRank(_estateResolution),0,labels.Length-1);
+                return "Rzeczywista jakość: "+labels[actual]+(actual<selected?" · adaptacja":"")+"\n"+
+                    (_estateLastFps>0?"Pomiar z ostatniego okna rozgrywki: "+Mathf.RoundToInt(_estateLastFps)+" kl./s":"Pomiar rozpocznie się w trakcie rozgrywki.");
             }
+            for(int i=0;i<labels.Length;i++){
+                int index=i;buttons[i]=CoverButton(block,labels[i],()=>{selected=index;for(int j=0;j<buttons.Length;j++)if(buttons[j]!=null)SetCoverButtonFace(buttons[j],j==selected);note.text=desc[selected];ApplyFieldGraphics(index);if(applied!=null)applied.text=ActiveSample();},i==selected);
+            }
+            if(_adventureActive)applied=CoverLabel(block,ActiveSample(),12,CoverMuted,true);
         }
 
         private void ApplyFieldGraphics(int quality)
@@ -484,7 +495,7 @@ namespace Lobo.UnityRuntime
             PlayerPrefs.SetInt("lobo.adventure.graphics",quality);PlayerPrefs.Save();
             if(!_adventureActive)return;
             int rank=Mathf.Clamp(quality,0,IsCompactDevice?2:3);_estateRequestedResolution=rank==0?1:rank==1?0:rank;
-            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=0;SetEstateResolution(_estateRequestedResolution);RefreshEstateShadows();
+            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=_estateLastFps=0;SetEstateResolution(_estateRequestedResolution);RefreshEstateShadows();
         }
         private void DrawAdventureOptionsPage(VisualElement panel,int page)
         {
@@ -515,16 +526,23 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private static LoboAdventureProgress TryReadAdventureSave(string json)
+        {
+            if(string.IsNullOrWhiteSpace(json)||json.Length>65536||json.IndexOf("\"version\"",StringComparison.Ordinal)<0||json.IndexOf("\"playerZ\"",StringComparison.Ordinal)<0)return null;
+            try{
+                var state=JsonUtility.FromJson<LoboAdventureProgress>(json);
+                return LoboAdventureRules.ValidAdventureSnapshot(state)?state:null;
+            }catch(Exception){return null;}
+        }
         private LoboAdventureProgress LoadAdventureProgress()
         {
-            if (!PlayerPrefs.HasKey(AdventureSaveKey)) return null;
-            try
-            {
-                var state = JsonUtility.FromJson<LoboAdventureProgress>(
-                    PlayerPrefs.GetString(AdventureSaveKey, ""));
-                return state != null && state.version == 1 ? state : null;
+            _adventureRecoveredBackup=false;
+            var state=TryReadAdventureSave(PlayerPrefs.GetString(AdventureSaveKey,""));
+            if(state!=null)return state;
+            if(LoboAdventureRules.TryDecodeSaveBackup(PlayerPrefs.GetString(LoboAdventureRules.BackupSaveKey,""),out var backup)){
+                state=TryReadAdventureSave(backup);_adventureRecoveredBackup=state!=null;
             }
-            catch (Exception) { return null; }
+            return state;
         }
 
         private void SaveAdventureProgress()
@@ -542,7 +560,10 @@ namespace Lobo.UnityRuntime
             _adventureProgress.playerYaw = _adventureYaw;
             string json=JsonUtility.ToJson(_adventureProgress);
             _adventureSaveAt=Time.unscaledTime;
-            if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey))return;
+            if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey)&&PlayerPrefs.HasKey(LoboAdventureRules.BackupSaveKey))return;
+            // Store a validated copy of the exact current generation. Starting a
+            // new game writes both keys together, never restoring an old campaign.
+            PlayerPrefs.SetString(LoboAdventureRules.BackupSaveKey,LoboAdventureRules.EncodeSaveBackup(json));
             PlayerPrefs.SetString(AdventureSaveKey,json);
             PlayerPrefs.Save();
             _adventureLastPersistedJson=json;
@@ -611,7 +632,7 @@ namespace Lobo.UnityRuntime
             _adventureCameraPitchVelocity=0f;
             _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
             _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
-            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=0;
+            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=_estateLastFps=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
             #endif
@@ -1299,7 +1320,15 @@ namespace Lobo.UnityRuntime
             foreach(var reset in _adventureStickResets)reset();
             _adventureMobileMove=_adventureMobileLook=Vector2.zero;_joannaMovementVelocity=Vector3.zero;
         }
-        private void OnApplicationFocus(bool focused){if(!focused&&_adventureActive)ResetAdventureTouch();}
+        private void SaveAdventureOnInterrupt()
+        {
+            if(!_adventureActive)return;
+            ResetAdventureTouch();Input.ResetInputAxes();
+            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=0;
+            SaveAdventureProgress();
+        }
+        private void OnApplicationFocus(bool focused){if(!focused)SaveAdventureOnInterrupt();}
+        private void OnApplicationPause(bool paused){if(paused)SaveAdventureOnInterrupt();}
 
         private void PublishAdventureTouch()
         {
@@ -1497,8 +1526,8 @@ namespace Lobo.UnityRuntime
 
         private void LateUpdate()
         {
-            if(_shot!=Interlude.None){FrameInterlude();return;}
-            if(_adventureActive&&!_adventureEnding)UpdateAdventureCamera();
+            if(_shot!=Interlude.None){FrameInterlude();RefreshAdventureWorldText();return;}
+            if(_adventureActive){if(!_adventureEnding)UpdateAdventureCamera();RefreshAdventureWorldText();}
         }
 
         private readonly LoboAdventureRules.ScentPath _trail=new LoboAdventureRules.ScentPath();
@@ -1767,7 +1796,7 @@ namespace Lobo.UnityRuntime
             _mushroomSleep=sleep.AddComponent<TextMesh>();
             _mushroomSleep.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var letters=sleep.GetComponent<MeshRenderer>();
-            letters.sharedMaterial=_mushroomSleep.font.material;
+            BindAdventureWorldText(_mushroomSleep);
             letters.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             letters.receiveShadows=false;
             _mushroomSleep.text="zZzZ…";
@@ -2342,7 +2371,7 @@ namespace Lobo.UnityRuntime
             SaveAdventureProgress();
             EndCinematicPresentation();
             SetEstateResolution(_previousResolution);
-            ClearAdventureDepthLighting();ResetAdventureMap();
+            ClearAdventureDepthLighting();ClearAdventureWorldText();ResetAdventureMap();
             _estateSun=null;
             CloseAdventureSettings();
             _adventureActive = false;

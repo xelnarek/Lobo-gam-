@@ -125,6 +125,33 @@ namespace Lobo.UnityRuntime
     public static class LoboAdventureRules
     {
         public const string SaveKey = "lobo.adventure.v1";
+        public const string BackupSaveKey=SaveKey+".backup";
+        private static uint SnapshotChecksum(byte[] bytes)
+        {
+            // FNV-1a is a corruption check, not an authentication mechanism.
+            uint hash=2166136261;
+            unchecked{foreach(byte b in bytes){hash^=b;hash*=16777619;}}
+            return hash;
+        }
+        public static string EncodeSaveBackup(string json)
+        {
+            var bytes=System.Text.Encoding.UTF8.GetBytes(json??"");
+            return "LB1:"+SnapshotChecksum(bytes).ToString("x8",System.Globalization.CultureInfo.InvariantCulture)+":"+Convert.ToBase64String(bytes);
+        }
+        public static bool TryDecodeSaveBackup(string encoded,out string json)
+        {
+            json=null;
+            if(string.IsNullOrEmpty(encoded)||encoded.Length>131072||encoded.Length<14||!encoded.StartsWith("LB1:",StringComparison.Ordinal)||encoded[12]!=':')return false;
+            if(!uint.TryParse(encoded.Substring(4,8),System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out var expected))return false;
+            try{
+                byte[] bytes=Convert.FromBase64String(encoded.Substring(13));
+                if(bytes.Length==0||SnapshotChecksum(bytes)!=expected)return false;
+                json=new System.Text.UTF8Encoding(false,true).GetString(bytes);return true;
+            }catch(FormatException){return false;}catch(System.Text.DecoderFallbackException){return false;}
+        }
+        private static bool Finite(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value);
+        public static bool ValidAdventureSnapshot(LoboAdventureProgress p)
+            =>p!=null&&p.version==1&&Finite(p.playerX)&&Finite(p.playerY)&&Finite(p.playerZ)&&Finite(p.playerYaw);
         public static bool TryMarkHomeScene(LoboAdventureProgress p,bool finale){
             if(p==null)return false;
             if(finale){if(!CampaignFinished(p)||p.homeFinaleSeen)return false;p.homeFinaleSeen=true;return true;}

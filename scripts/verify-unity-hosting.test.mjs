@@ -602,3 +602,38 @@ test('Rafał explicit WebGL tattoo atlas is byte-identical to original GLB image
  assert.match(motion,/Resources.Load<Texture2D>\("AdventureMaterials\/Rafal-ink"\)/);
  assert.match(motion,/StartsWith\("Rafal_Ink",StringComparison.OrdinalIgnoreCase\)/);
 });
+
+test('world signage has depth-tested glyphs and updates after the actual camera, including dialogue and films',()=>{
+ const runtime=name=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+name,import.meta.url),'utf8');
+ const shell=runtime('LoboAdventure3D.cs'),estate=runtime('LoboAdventureEstate.cs');
+ const late=shell.slice(shell.indexOf('private void LateUpdate()'),shell.indexOf('private readonly LoboAdventureRules.ScentPath'));
+ assert.match(late,/FrameInterlude\(\);[\s\S]*?RefreshAdventureWorldText\(\)/);
+ assert.match(late,/UpdateAdventureCamera\(\);[\s\S]*?RefreshAdventureWorldText\(\)/);
+ assert.match(estate,/Resources\.Load<Shader>\("Art\/Interface\/WorldTextDepth"\)/);
+ const shader=readFileSync(new URL('../Unity/Assets/Resources/Art/Interface/WorldTextDepth.shader',import.meta.url),'utf8');
+ assert.match(shader,/ZTest LEqual/);assert.match(shader,/ZWrite Off/);assert.match(shader,/Blend SrcAlpha OneMinusSrcAlpha/);
+ assert.doesNotMatch(shader,/ZTest Always/);
+ assert.match(estate,/BindAdventureWorldText\(t\)/);assert.match(estate,/BindAdventureWorldText\(text\)/);
+ assert.match(shell,/ClearAdventureWorldText\(\)/);
+});
+test('Adventure saves its redundant validated snapshot and flushes progress when interrupted',()=>{
+ const shell=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+ const load=shell.slice(shell.indexOf('private LoboAdventureProgress LoadAdventureProgress()'),shell.indexOf('private void SaveAdventureProgress()'));
+ const save=shell.slice(shell.indexOf('private void SaveAdventureProgress()'),shell.indexOf('private void EnterAdventure(bool resume)'));
+ assert.match(load,/TryDecodeSaveBackup/);assert.match(load,/TryReadAdventureSave/);
+ assert.match(save,/EncodeSaveBackup\(json\)/);assert.match(save,/PlayerPrefs\.SetString\(AdventureSaveKey,json\)/);
+ assert.match(shell,/OnApplicationPause\(bool paused\)/);assert.match(shell,/OnApplicationFocus\(bool focused\)/);assert.match(shell,/SaveAdventureOnInterrupt\(\)/);
+});
+test('graphics settings distinguish requested profile from sampled gameplay quality rather than inventing FPS',()=>{
+ const shell=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+ assert.match(shell,/_estateLastFps=fps/);assert.match(shell,/Rzeczywista jakość:/);
+ assert.match(shell,/Pomiar z ostatniego okna rozgrywki/);assert.match(shell,/Pomiar rozpocznie się w trakcie rozgrywki/);
+});
+
+test('contact shadows prioritise the closest residents within the existing GPU budget',()=>{
+ const s=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureVisualFX.cs',import.meta.url),'utf8');
+ assert.match(s,/_depthNearby\.Sort\(CompareDepthContacts\)/);
+ assert.match(s,/distanceSq\.CompareTo\(b\.distanceSq\)/);
+ assert.match(s,/int budget=ResolutionRank\(_estateResolution\)>=2&&!IsCompactDevice\?10:5/);
+ assert.match(s,/if\(d\.hero\)UpdateDepthContact\(d\)/);
+});
