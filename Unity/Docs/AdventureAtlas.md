@@ -1,0 +1,7 @@
+# Atlas terenu Adventure 3D
+
+- MAPA w HUD lub M otwiera plan aktualnego obszaru. WZNÓW, Esc i ponowne M zamykają go. Podczas otwarcia postacie nie przemieszczają się i wejście dotykowe jest zerowane.
+- 10 publicznych miejsc na osiedlu, park, boczna droga do rancza, Gądów oraz oddzielny plan urzędu. Punkty i skala wynikają z lokalnych współrzędnych świata Unity; klatka, garaż i reszta brył to uproszczone obrysy. A i K oznaczają Joannę i Kluskę. W poziomie plan obraca się o 90° bez zmiany proporcji.
+- Dotknięcie numeru lub nazwy ustawia dobrowolny wskaźnik kierunku i odległości w HUD. WSKAŻ OKOLICĘ CELU wybiera dzielnicę aktualnego zadania, a nie dowód lub rozwiązanie. Odległość do wybranego miejsca jest w linii prostej; kierunek może wskazać najbliższą główną furtkę (park, klatka 4, ranczo, urząd), nie wylicza pełnej trasy NavMesh. Gracz nadal sam omija ławki, przechodzi przez drzwi i rozwiązuje zagadki. Brak automatycznego chodzenia, teleportów i przyznawania dowodów.
+- Wskazanie jest świadomie osobne od save: nie zmienia zapisów, przejść, tropów ani utrwalonych komend Kluski. Po restarcie i zmianie rozdziału wraca do stanu bez wskazania. Można je usunąć w mapie.
+- Testy domenowe sprawdzają blokady stacji/poczekalni, rozdziały, bieżący cel, skalę mapy, kierunek przy kumulacji obrotów kamery i główne przejścia. Smoke WebGL otwiera mapę realnym kliknięciem, wybiera okolicę celu, sprawdza zamrożenie ruchu/stan tropów, przełącza portret, usuwa wskazanie i zamyka mapę. Potem wykonuje dotychczasowe testy ruchu, rozmowy i zapisu.

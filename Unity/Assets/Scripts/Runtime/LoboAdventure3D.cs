@@ -1091,6 +1091,7 @@ namespace Lobo.UnityRuntime
 
         private void BuildAdventureHud()
         {
+            ResetAdventureMap();
             _root.Clear();
             _root.style.flexGrow=1;
             _root.style.backgroundColor=Color.clear;
@@ -1107,6 +1108,7 @@ namespace Lobo.UnityRuntime
             var title=_adventureHeaderTitle=AdventureLabel(top,"LOBO / 3D",13,Gold,true);
             title.style.flexGrow=1;title.style.flexShrink=1;title.style.flexBasis=0;title.style.minWidth=0;
             title.style.whiteSpace=WhiteSpace.NoWrap;title.style.overflow=Overflow.Hidden;title.style.textOverflow=TextOverflow.Ellipsis;
+            _adventureMapControl=AdventureAction(top,"MAPA",OpenAdventureMap);
             _adventureJournalControl=AdventureAction(top,"TORBA",OpenAdventureJournal);
             _adventureOptionsControl=AdventureAction(top,"OPCJE",OpenAdventureSettings);
             _adventureExitControl=AdventureAction(top,"WYJDŹ",ExitAdventure);
@@ -1130,6 +1132,7 @@ namespace Lobo.UnityRuntime
             _finaleTravelControl=AdventureAction(missionRow,"URZĄD",ShowFinaleTravelChoice,true);
             _finaleTravelControl.style.width=70;_finaleTravelControl.style.flexShrink=0;
             _finaleTravelControl.style.display=DisplayStyle.None;
+            _waypointHint=AdventureLabel(mission,"",11,Ice,true);_waypointHint.style.display=DisplayStyle.None;
             _trailHint=AdventureLabel(mission,"",12,Gold,true);_trailHint.style.display=DisplayStyle.None;
             _trail.Reset();_trailRetry=_nextHint=_dogRecallUntil=0;_scentId="";_adventureLastDogAlert="";
             _adventureTaskBody=new VisualElement{pickingMode=PickingMode.Ignore};mission.Add(_adventureTaskBody);
@@ -1194,7 +1197,7 @@ namespace Lobo.UnityRuntime
             _adventureHeaderTitle.text=NW<325?"LOBO":narrow?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
             _adventureHeaderTitle.style.minWidth=0;_adventureHeaderTitle.style.flexBasis=0;
             _adventureHeaderTitle.style.fontSize=narrow?12:14;
-            foreach(var button in new[]{_adventureJournalControl,_adventureOptionsControl,_adventureExitControl}){
+            foreach(var button in new[]{_adventureMapControl,_adventureJournalControl,_adventureOptionsControl,_adventureExitControl}){
                 if(button==null)continue;
                 button.style.width=NW<325?58:narrow?62:80;
                 button.style.minWidth=narrow?58:76;
@@ -1410,6 +1413,7 @@ namespace Lobo.UnityRuntime
             if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil)_adventureStatusPanel.style.display=DisplayStyle.None;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if(_adventureAtlas!=null){CloseAdventureMap();return;}
                 if(_adventureOptionsOpen){CloseAdventureSettings();return;}
                 if(_adventureEnding&&LoboAdventureRules.CanEnterFinale(_adventureProgress)){ContinueAdventureExploration();return;}
                 if (_adventureRadioOpen)
@@ -1423,6 +1427,7 @@ namespace Lobo.UnityRuntime
                 else OpenAdventureSettings();
                 return;
             }
+            if(Input.GetKeyDown(KeyCode.M)){if(_adventureAtlas!=null)CloseAdventureMap();else OpenAdventureMap();return;}
             if(!_adventureOptionsOpen&&Input.GetKeyDown(KeyCode.I)) OpenAdventureJournal();
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
@@ -1486,7 +1491,7 @@ namespace Lobo.UnityRuntime
                 _nextFocusProbe=Time.unscaledTime+.045f;
                 UpdateAdventureFocus();
             }
-            UpdateEstate();
+            UpdateEstate();UpdateAdventureWaypoint();
             if (Time.unscaledTime - _adventureSaveAt > 5f) SaveAdventureProgress();
         }
 
@@ -2337,7 +2342,7 @@ namespace Lobo.UnityRuntime
             SaveAdventureProgress();
             EndCinematicPresentation();
             SetEstateResolution(_previousResolution);
-            ClearAdventureDepthLighting();
+            ClearAdventureDepthLighting();ResetAdventureMap();
             _estateSun=null;
             CloseAdventureSettings();
             _adventureActive = false;

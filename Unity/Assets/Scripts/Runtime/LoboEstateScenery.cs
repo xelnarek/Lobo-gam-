@@ -1278,7 +1278,7 @@ namespace Lobo.UnityRuntime
             // Cap oversized menu presets relative to the browser's CSS viewport.
             float render=WebViewportScale();
             if(touch)_panelSettings.scale=Mathf.Min(_panelSettings.scale,render*LoboAdventureRules.HudScale(Screen.width/render,Screen.height/render));
-            LayoutAdventureHeader();
+            LayoutAdventureHeader();LayoutAdventureMap();
             bool landscape=NW>NH*1.16f;
             _adventureTouchMode=touch;
             float stick=Mathf.Clamp(Mathf.Min(NW*.225f,NH*.235f),66f,98f);

@@ -208,6 +208,10 @@ try{
   await observe(epilogue,'HomeFinale','home',async()=>{
    if(ending===1)await tap('loboAdventureAnswer');
    else{const [x,y]=await checkedCoords('LOBO_ENDING_CHOICE','choice');await page.touchscreen.tap(x,y);}
+   // Choosing a response opens the two-phase review; do not mistake selection
+   // for committing the ending. The second exposed Answer is ZATWIERDŹ.
+   await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventureUndoX)>0,{},{timeout:20000});
+   await tap('loboAdventureAnswer');
   });
   await snap('epilogue');
   const [x,y]=await checkedCoords('LOBO_ENDING_EXIT','exit');await page.touchscreen.tap(x,y);
