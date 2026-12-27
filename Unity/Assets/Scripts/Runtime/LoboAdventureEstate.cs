@@ -25,6 +25,27 @@ namespace Lobo.UnityRuntime
         private GameObject _estateGate;
         private GameObject _breadLeadBag;
 
+        private Material _worldTextMaterial;
+        private Font _worldTextFont;
+        private void BindAdventureWorldText(TextMesh text)
+        {
+            var renderer=text.GetComponent<MeshRenderer>();
+            if(renderer==null||text.font==null)return;
+            if(_worldTextMaterial==null){
+                var shader=Resources.Load<Shader>("Art/Interface/WorldTextDepth");
+                if(shader!=null&&shader.isSupported){
+                    _worldTextFont=text.font;
+                    _worldTextMaterial=new Material(shader){name="LOBO / napisy w przestrzeni",mainTexture=text.font.material.mainTexture};
+                }
+            }
+            renderer.sharedMaterial=_worldTextMaterial!=null&&text.font==_worldTextFont?_worldTextMaterial:text.font.material;
+        }
+        private void ClearAdventureWorldText()
+        {
+            if(_worldTextMaterial!=null)Destroy(_worldTextMaterial);
+            _worldTextMaterial=null;_worldTextFont=null;_estateSignRefreshAt=0;_estateSignSlice=0;
+        }
+
         private void EstateSign(string title,Vector3 position,float size=.22f,float facing=0,bool doubleSided=false)
         {
             if(doubleSided){
@@ -48,7 +69,7 @@ namespace Lobo.UnityRuntime
                     face.transform.localRotation=Quaternion.Euler(0,side>0?180:0,0);
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    var faceRenderer=face.GetComponent<MeshRenderer>();faceRenderer.sharedMaterial=t.font.material;faceRenderer.enabled=false;
+                    var faceRenderer=face.GetComponent<MeshRenderer>();BindAdventureWorldText(t);faceRenderer.enabled=false;
                     if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer));
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
@@ -61,7 +82,7 @@ namespace Lobo.UnityRuntime
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var signRenderer=label.GetComponent<MeshRenderer>();signRenderer.sharedMaterial=text.font.material;signRenderer.enabled=false;_estateSigns.Add((signRenderer,null));
+            var signRenderer=label.GetComponent<MeshRenderer>();BindAdventureWorldText(text);signRenderer.enabled=false;_estateSigns.Add((signRenderer,null));
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -86,7 +107,7 @@ namespace Lobo.UnityRuntime
                 var target=go.AddComponent<LoboAdventureInteractable>();target.Id=id;target.Prompt="Rozmowa: "+name;
             }
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
-            var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.GetComponent<MeshRenderer>().sharedMaterial=caption.font.material;
+            var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");BindAdventureWorldText(caption);
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
             _estateActors[id]=new EstateActor{walkSlot=_estateActors.Count,root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
             ApplyResidentWardrobe(go,id);
@@ -888,24 +909,30 @@ namespace Lobo.UnityRuntime
             if(sign.enabled!=show)sign.enabled=show;
         }
 
+        // Use the final camera pose, even when dialogue/atlas pauses the simulation
+        // or a film changes the shot. Depth testing handles partially hidden text;
+        // the facing and near-camera guards also work on the legacy fallback.
+        private void RefreshAdventureWorldText()
+        {
+            if(_office==null)return;
+            if(_worldTextMaterial!=null&&_worldTextFont!=null&&_worldTextMaterial.mainTexture!=_worldTextFont.material.mainTexture)
+                _worldTextMaterial.mainTexture=_worldTextFont.material.mainTexture;
+            var eye=_office.transform.position;var forward=_office.transform.forward;
+            bool refresh=Time.unscaledTime>=_estateSignRefreshAt;
+            int start=_estateSignSlice;
+            if(refresh){_estateSignRefreshAt=Time.unscaledTime+.03f;_estateSignSlice=(start+1)%4;}
+            for(int i=0;i<_estateSigns.Count;i++){
+                var pair=_estateSigns[i];
+                // Near camera text must never stay giant for a sliced refresh window.
+                bool near=pair.front!=null&&(pair.front.transform.position-eye).sqrMagnitude<16f;
+                if(!near&&(!refresh||i%4!=start))continue;
+                RefreshSignFace(pair.front,eye,forward);RefreshSignFace(pair.back,eye,forward);
+            }
+        }
+
         private void UpdateEstate()
         {
             if(_office==null)return;
-            // LegacyRuntime font material renders both sides. Show only the side
-            // facing the actual camera to prevent mirrored overlapping lettering.
-            if(Time.unscaledTime>=_estateSignRefreshAt){
-                _estateSignRefreshAt=Time.unscaledTime+.03f;
-                var eye=_office.transform.position;
-                var forward=_office.transform.forward;
-                int start=_estateSignSlice;
-                _estateSignSlice=(start+1)%4;
-                for(int i=start;i<_estateSigns.Count;i+=4){
-                    // Update both faces together when the camera crosses a sign.
-                    var pair=_estateSigns[i];
-                    RefreshSignFace(pair.front,eye,forward);
-                    RefreshSignFace(pair.back,eye,forward);
-                }
-            }
             TickMarek15();TickCinema();TickParish();UpdateEstateSwing();UpdateNeighborhoodCharacters();UpdateTomasz();UpdateIkarResidents();UpdateParkLife();UpdateNewWroclawQuests();UpdateAdventureGraphics();UpdateAmbientSocialLife();UpdateParkComedy();
             EstateActor actor=null;
             if(_adventureFocus!=null)_estateActors.TryGetValue(_adventureFocus.Id,out actor);

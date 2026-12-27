@@ -10,6 +10,7 @@ const root=resolve(process.env.LOBO_PUBLIC_DIR || 'public');
 const types={'.html':'text/html','.js':'application/javascript','.wasm':'application/wasm','.data':'application/octet-stream','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4'};
 const server=createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/fixture'&&process.env.LOBO_BACKUP_PROBE==='1'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Local save test</title>');return;}
   const file=resolve(root,'.'+pathname);
   try {
     if(!file.startsWith(root+sep)||!statSync(file).isFile())throw Error('not found');
@@ -132,11 +133,34 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
 
   await clickVisible('loboAdventureExit');await scene('production-selector');
+  if(process.env.LOBO_BACKUP_PROBE==='1'){
+    // Real local save already holds both collected clues. Deliberately corrupt
+    // only its primary JSON in this isolated Chromium profile, never a user save.
+    const origin=`http://127.0.0.1:${server.address().port}`;
+    await page.waitForTimeout(1000);await page.goto(origin+'/fixture');
+    const changed=await page.evaluate(async()=>{
+      const db=await new Promise((ok,no)=>{const r=indexedDB.open('/idbfs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+      try{
+        const keys=await new Promise((ok,no)=>{const r=db.transaction('FILE_DATA','readonly').objectStore('FILE_DATA').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+        const key=keys.find(k=>String(k).endsWith('/PlayerPrefs'));if(!key)throw Error('real local PlayerPrefs missing');
+        const old=await new Promise((ok,no)=>{const r=db.transaction('FILE_DATA','readonly').objectStore('FILE_DATA').get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+        const bytes=new Uint8Array(old.contents),text=new TextDecoder().decode(bytes);
+        if(!text.includes('lobo.adventure.v1.backup')||!text.includes('LB1:'))throw Error('backup missing in actual saved PlayerPrefs');
+        const target=new TextEncoder().encode('{"version":1');let index=-1;
+        for(let i=0;i<bytes.length-target.length;i++)if(target.every((b,j)=>bytes[i+j]===b)){if(index!==-1)throw Error('ambiguous primary snapshot');index=i;}
+        if(index<0)throw Error('primary JSON missing');bytes[index]=33;
+        await new Promise((ok,no)=>{const tx=db.transaction('FILE_DATA','readwrite');tx.objectStore('FILE_DATA').put({...old,contents:bytes},key);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});
+        return true;
+      }finally{db.close();}
+    });assert.equal(changed,true);
+    await page.goto(origin+'/unity/index.html',{timeout:120000});await scene('production-selector');
+  }
   await clickVisible('loboAdventure');await scene('adventure-menu');
   await clickVisible('loboAdventureResume');await scene('adventure-active');
   await page.waitForFunction(()=>{const d=document.documentElement.dataset;return (Number(d.loboEstateClues)&3)===3 && Number(d.loboAdventurePlayerX)<-3;},{},{timeout:20000});
   await clickVisible('loboAdventureExit');await scene('production-selector');
   console.log('Actual Adventure 3D: resume restores both clues and witness position.');
+  if(process.env.LOBO_BACKUP_PROBE==='1')console.log('BACKUP PASSED: both actual clues restored after corruption of primary JSON.');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');
   assert.equal(await page.locator('html').getAttribute('data-lobo-scene'),'night-home','actual home scene must render');

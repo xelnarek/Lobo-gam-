@@ -783,12 +783,13 @@ namespace Lobo.UnityRuntime
                 new Vector3(-1.6f, 2.72f, 38.76f), new Vector3(1.65f, 0.46f, 0.08f),
                 EstateMaterial(new Color(0.05f, 0.07f, 0.08f)));
             var qgo = new GameObject("Urząd / tekst kolejki");
-            qgo.transform.SetParent(board.transform, false);
-            qgo.transform.localPosition = new Vector3(0, 0, -0.55f);
+            // The board is a scaled cube; parenting the font to it distorted the letters.
+            qgo.transform.SetParent(root, false);
+            qgo.transform.localPosition = board.transform.localPosition + new Vector3(0, 0, -.045f);
             _queueDisplay = qgo.AddComponent<TextMesh>();
             _queueDisplay.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            qgo.GetComponent<MeshRenderer>().sharedMaterial = _queueDisplay.font.material;
-            _queueDisplay.characterSize = 0.09f;
+            BindAdventureWorldText(_queueDisplay);
+            _queueDisplay.characterSize = .032f;
             _queueDisplay.fontSize = 44;
             _queueDisplay.anchor = TextAnchor.MiddleCenter;
             _queueDisplay.alignment = TextAlignment.Center;
