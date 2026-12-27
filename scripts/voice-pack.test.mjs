@@ -154,8 +154,14 @@ test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
 test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
- const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,5);
- assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,7);
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ const tide=rules.match(/const string TideClue="([^"]+)"/)[1];
+ assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&(
+    scenery.includes(c.line)||
+    (c.line==='Marek: Numery są nad zaworami. '+tide&&scenery.includes('"Numery są nad zaworami. "+LoboAdventureRules.TideClue'))||
+    (c.line==='Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.'&&scenery.includes(c.line.slice(7)))
+ )));
  const mixed=credits.clips.filter(c=>c.speaker==='Asia + Pan Marek (tata Asi)'||c.speaker==='Głos z rur + Pan Marek (tata Asi)');
  assert.equal(mixed.length,2);for(const c of mixed){assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,'clear+deep');assert.ok(scenery.includes(c.line));assert.equal(c.segments.length,2);assert.deepEqual(c.segments.map(x=>x.voice),['clear','deep']);assert.ok(c.segments.every(x=>x.text&&x.source.startsWith('https://www.aidocmaker.com/g0/audio?name=')));}
 
@@ -315,6 +321,14 @@ test('Cthulhu door has three exact recorded-only cues and Marek direct replies s
  assert.match(marek,/SpeakMarekTideReply\(p.tideEnding==1\?/);
  assert.match(marek,/SpeakMarekTideReply\("Marek: "\+\(p.tideInscription\?/);
  assert.match(marek,/LoboAdventureRules.FinishTide\(p,choice\+1\)/);
- // Missing recordings must not fall through to a system voice.
+ const hints=[
+  'Marek: Numery są nad zaworami. Najpierw ostatnia komórka. Potem ta najbliżej schodów. Na końcu ta pomiędzy nimi.',
+  'Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.'
+ ];
+ for(const line of hints){
+  const c=credits.find(c=>c.line===line);
+  assert.ok(Object.hasOwn(pack,line));assert.equal(c?.speaker,'Pan Marek (tata Asi)');assert.equal(c?.voice,'deep');assert.equal(c?.generator,'AI Voice Generator');assert.ok(c?.duration>1&&c.duration<15);
+ }
+ // If a recording becomes unavailable, never fall through to a system voice.
  const f=fixture();f.window.loboSpeakPolish('Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.',1,1,false,true);assert.equal(f.spoken.length,0);
 });

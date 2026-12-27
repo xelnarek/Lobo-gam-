@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-9b3d672b6d1b.json",
+  "pack": "adventure-voice-pack-958418d2f9c0.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1510,13 +1510,45 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=458b7a3e0cbc4eaa99118585c8d06d4c"
         }
       ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Numery są nad zaworami. Najpierw ostatnia komórka. Potem ta najbliżej schodów. Na końcu ta pomiędzy nimi.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=daf66af4e5cb47df95cfb60627850122",
+      "duration": 6.888,
+      "sha256": "cfada862e82dfca96988eb740adda932f6adb154ee46b274b10bd1ba1f507bd7",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Numery są nad zaworami. Najpierw ostatnia komórka. Potem ta najbliżej schodów. Na końcu ta pomiędzy nimi.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=daf66af4e5cb47df95cfb60627850122"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=cf14a52a5e814e3ba39a99ea630120e9",
+      "duration": 5.208,
+      "sha256": "1012c26724cd5fd019ac857f040ae6cd0fababab99bef592490dadcf492fb0a8",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=cf14a52a5e814e3ba39a99ea630120e9"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-9b3d672b6d1b.json",
+    "adventure-voice-pack-958418d2f9c0.json",
     "adventure-voice-pack-47dc146b8899.json"
   ]
 }

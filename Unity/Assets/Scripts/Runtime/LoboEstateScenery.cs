@@ -866,7 +866,7 @@ namespace Lobo.UnityRuntime
             _relic15.gameObject.SetActive(!_adventureProgress.cellarRelic);
             Box("domofon",19.86f,1.34f,-51.12f,.46f,.68f,.08f,iron,false);
             BuildPressureLine();
-            EstateActorAt("Dozorca","estate-marek15","Pan Marek",new Vector3(34.28f,floor,-49.1f),1.75f);
+            EstateActorAt("Dozorca","estate-marek15","Pan Marek",new Vector3(34.28f,floor,-47.49f),1.75f);
             _marekSearch=new GameObject("Marek / szukanie nakrętki").transform;
             _marekSearch.SetParent(root,false);
             _marekSearch.gameObject.SetActive(false);
@@ -892,8 +892,8 @@ namespace Lobo.UnityRuntime
             if(_marekSearch.gameObject.activeSelf!=searching)_marekSearch.gameObject.SetActive(searching);
             if(!searching)return;
             var t=actor.root.transform;
-            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(0,90+22*Mathf.Sin(Time.time*.93f),0),Time.deltaTime*3);
-            _marekSearch.localPosition=new Vector3(34.84f,-1.54f+.09f*Mathf.Sin(Time.time*3),-49.16f+.24f*Mathf.Sin(Time.time*1.6f));
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(0,122+15*Mathf.Sin(Time.time*.93f),0),Time.deltaTime*3);
+            _marekSearch.localPosition=new Vector3(34.84f,-1.54f+.09f*Mathf.Sin(Time.time*3),-47.86f+.12f*Mathf.Sin(Time.time*1.6f));
         }
 
         private bool TryCellar15(string id)
