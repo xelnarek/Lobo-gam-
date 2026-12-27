@@ -504,7 +504,8 @@ namespace Lobo.UnityRuntime
             for(int j=0;j<3;j++){
                 float x=-3.45f+j*3.45f;
                 HomePart("Okno / rama",new Vector3(x,3.54f,2.59f),new Vector3(1.38f,1.35f,.13f),cream);
-                HomePart("Okno / szyba",new Vector3(x,3.54f,2.50f),new Vector3(1.24f,1.21f,.035f),j==1?amber:glass);
+                var pane=HomePart("Okno / szyba",new Vector3(x,3.54f,2.50f),new Vector3(1.24f,1.21f,.035f),j==1?amber:glass);
+                if(j==1)pane.GetComponent<Renderer>().sharedMaterial=FilmPractical(amber);
                 HomePart("Okno / szpros",new Vector3(x,3.54f,2.47f),new Vector3(.055f,1.21f,.06f),steel);
                 HomePart("Parapet / beton",new Vector3(x,2.90f,2.47f),new Vector3(1.50f,.085f,.30f),concrete);
             }
@@ -512,14 +513,27 @@ namespace Lobo.UnityRuntime
             HomePart("Klatka / szyba",new Vector3(-3.15f,1.45f,2.50f),new Vector3(.90f,.67f,.045f),glass);
             HomePart("Klatka / uchwyt",new Vector3(-2.70f,.95f,2.43f),new Vector3(.06f,.26f,.08f),cream);
             HomePart("Klatka / lampka",new Vector3(-3.15f,2.44f,2.48f),new Vector3(.31f,.13f,.19f),amber);
-            HomePart("Ławka / blat",new Vector3(.70f,.49f,1.84f),new Vector3(2.2f,.10f,.46f),wood);
-            for(int j=0;j<3;j++)HomePart("Ławka / drewniana listwa",new Vector3(.70f,.77f+j*.14f,2.04f),new Vector3(2.2f,.11f,.07f),wood);
-            for(int side=-1;side<=1;side+=2){
-                HomePart("Ławka / noga stalowa",new Vector3(.70f+side*.86f,.24f,1.84f),new Vector3(.085f,.48f,.36f),steel);
-                HomePart("Ławka / oparcie stalowe",new Vector3(.70f+side*.86f,.76f,2.04f),new Vector3(.07f,.70f,.075f),steel);
+            // Reuse the estate meshes, not a second low-detail copy of each prop.
+            var benchPrefab=LoadAdventureCharacter("ParkBench");
+            if(benchPrefab!=null){
+                var bench=SpawnAdventureModel(benchPrefab,_homeStage.transform,"Film / ławka",.85f);
+                bench.transform.localPosition=new Vector3(.70f,0,1.9f);bench.transform.localRotation=Quaternion.Euler(0,180,0);
+            }else{
+                HomePart("Ławka / blat",new Vector3(.70f,.49f,1.84f),new Vector3(2.2f,.10f,.46f),wood);
+                for(int j=0;j<3;j++)HomePart("Ławka / drewniana listwa",new Vector3(.70f,.77f+j*.14f,2.04f),new Vector3(2.2f,.11f,.07f),wood);
+                for(int side=-1;side<=1;side+=2){
+                    HomePart("Ławka / noga stalowa",new Vector3(.70f+side*.86f,.24f,1.84f),new Vector3(.085f,.48f,.36f),steel);
+                    HomePart("Ławka / oparcie stalowe",new Vector3(.70f+side*.86f,.76f,2.04f),new Vector3(.07f,.70f,.075f),steel);
+                }
             }
-            HomePart("Latarnia / słup stalowy",new Vector3(3.1f,1.6f,1.70f),new Vector3(.08f,1.6f,.08f),steel,PrimitiveType.Cylinder);
-            HomePart("Latarnia / klosz",new Vector3(3.1f,3.19f,1.70f),new Vector3(.27f,.10f,.27f),amber,PrimitiveType.Cylinder);
+            var lampPrefab=LoadAdventureCharacter("Lamp");
+            if(lampPrefab!=null){
+                var lamp=SpawnAdventureModel(lampPrefab,_homeStage.transform,"Film / latarnia",3.20f);
+                lamp.transform.localPosition=new Vector3(3.1f,0,1.70f);lamp.transform.localRotation=Quaternion.Euler(0,180,0);
+            }else{
+                HomePart("Latarnia / słup stalowy",new Vector3(3.1f,1.6f,1.70f),new Vector3(.08f,1.6f,.08f),steel,PrimitiveType.Cylinder);
+                HomePart("Latarnia / klosz",new Vector3(3.1f,3.19f,1.70f),new Vector3(.27f,.10f,.27f),amber,PrimitiveType.Cylinder);
+            }
             if(variant==0){
                 HomePart("Piekarnia / szyld",new Vector3(1.35f,2.38f,2.45f),new Vector3(2.4f,.42f,.11f),new Color(.47f,.20f,.12f));
                 HomePart("Piekarnia / witryna",new Vector3(1.35f,1.35f,2.48f),new Vector3(2.40f,.87f,.11f),glass);
@@ -537,9 +551,9 @@ namespace Lobo.UnityRuntime
                 for(int j=0;j<5;j++)HomePart("Klatka / przycisk",new Vector3(2.29f,1.23f+j*.073f,2.38f),new Vector3(.13f,.043f,.025f),steel);
                 HomeCaption("KLATKA 4",new Vector3(1.50f,2.58f,2.37f),.018f,cream);
             }
-            HomeLamp("Ławka / miękkie ciepłe światło",new Vector3(1.60f,2.4f,-1.7f),new Color(1f,.79f,.58f),1.2f,5.6f);
-            HomeLamp("Ławka / chłodne wypełnienie",new Vector3(-2.10f,2.15f,-1.4f),new Color(.58f,.72f,1f),.74f,5.1f);
-            HomeLamp("Ławka / latarnia",new Vector3(3.10f,3.0f,1.70f),new Color(1f,.69f,.35f),.66f,5.2f);
+            HomeLamp("Ławka / miękkie ciepłe światło",new Vector3(1.60f,2.4f,-1.7f),new Color(1f,.86f,.72f),1.02f,5.6f);
+            HomeLamp("Ławka / chłodne wypełnienie",new Vector3(-2.10f,2.15f,-1.4f),new Color(.66f,.79f,1f),.68f,5.1f);
+            HomeLamp("Ławka / latarnia",new Vector3(3.10f,3.0f,1.70f),new Color(1f,.73f,.47f),.54f,5.2f);
             _conversationFilmActor=SpawnAdventureModel(witness,_homeStage.transform,"Film / "+name,height).transform;
             _conversationFilmAsia=SpawnAdventureModel(asia,_homeStage.transform,"Film / Joanna",1.68f).transform;
             _conversationFilmDog=SpawnAdventureModel(dog,_homeStage.transform,"Film / Kluska",.53f).transform;
@@ -570,8 +584,8 @@ namespace Lobo.UnityRuntime
                 SetFilmSpeaker(asia?_conversationAsiaMotion:_conversationActorMotion,duration);
                 if(asia)_conversationAsiaMotion?.Acknowledge();else _conversationActorMotion?.Acknowledge();
                 // Face-level gaze, not the root at ground height; no broad arm swings across bodies.
-                _conversationActorMotion?.FilmLookAt(_conversationFilmAsia.position+Vector3.up*1.52f,.42f);
-                _conversationAsiaMotion?.FilmLookAt(_conversationFilmActor.position+Vector3.up*(_conversationFilmHeight-.17f),.42f);
+                _conversationActorMotion?.FilmLookAt(_conversationFilmAsia,.35f);
+                _conversationAsiaMotion?.FilmLookAt(_conversationFilmActor,.35f);
                 _conversationDogMotion?.FilmLookAt((asia?_conversationFilmAsia.position:_conversationFilmActor.position)+Vector3.up*.90f,.32f);
                 if(beat==3||beat==5)_conversationDogMotion?.OneShot("wag-tail",1.2f);
             }
@@ -589,12 +603,15 @@ namespace Lobo.UnityRuntime
             // shots share the same side of the conversational axis. Never orbit live NPCs.
             bool wide=beat==0||beat==speakers.Length-1;
             bool asia=speakers[beat]=="JOANNA";
-            Vector3 eye=wide?new Vector3(0,1.47f,-4.25f):asia?new Vector3(-1.26f,1.44f,-2.36f):new Vector3(1.26f,1.49f,-2.36f);
-            Vector3 look=wide?new Vector3(0,1.04f,.20f):asia?_conversationFilmAsia.localPosition+Vector3.up*1.30f:_conversationFilmActor.localPosition+Vector3.up*(_conversationFilmHeight-.41f);
+            // Keep both eyes visible: shoot from the inner side of the conversational axis.
+            // Lower the optical centre to leave natural headroom instead of an empty wall.
+            Vector3 speaker=asia?_conversationFilmAsia.localPosition:_conversationFilmActor.localPosition;
+            Vector3 eye=wide?new Vector3(0,1.47f,-3.85f):speaker+new Vector3(asia?.92f:-.92f,1.56f,-1.82f);
+            Vector3 look=wide?new Vector3(0,.84f,.20f):speaker+Vector3.up*(asia?1.05f:_conversationFilmHeight*.63f);
             float drift=_motionReduced?0:FilmEase(times[beat],times[beat+1]);
             eye+=new Vector3(0,0,drift*.07f);
             Vector3 worldEye=_homeStage.transform.TransformPoint(eye),worldLook=_homeStage.transform.TransformPoint(look);
-            _office.fieldOfView=FilmLens(wide?48:42,wide?40:28);
+            _office.fieldOfView=FilmLens(wide?48:42,wide?40:32);
             _office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
 
@@ -681,9 +698,9 @@ namespace Lobo.UnityRuntime
             HomePart("Półka / puszki",new Vector3(1.70f,1.54f,2.12f),new Vector3(1.25f,.075f,.40f),timber);
             for(int i=0;i<3;i++)HomePart("Puszka oleju",new Vector3(1.35f+i*.35f,1.70f,2.10f),new Vector3(.20f,.22f,.20f),i%2==0?rust:steel,PrimitiveType.Cylinder);
             HomePart("Świetlówka warsztatowa",new Vector3(-.35f,2.62f,.60f),new Vector3(1.5f,.10f,.15f),cream);
-            HomeLamp("Garaż / ciepła świetlówka",new Vector3(-.35f,2.42f,.60f),new Color(1f,.81f,.62f),1.85f,6f);
-            HomeLamp("Garaż / chłodne wypełnienie",new Vector3(2.1f,2.1f,-1.2f),new Color(.48f,.65f,1f),.95f,5.6f);
-            HomeLamp("Garaż / doświetlenie radia",new Vector3(-.15f,1.9f,.85f),new Color(1f,.72f,.41f),.55f,2.8f);
+            HomeLamp("Garaż / ciepła świetlówka",new Vector3(-.35f,2.42f,.60f),new Color(1f,.90f,.77f),1.42f,6f);
+            HomeLamp("Garaż / chłodne wypełnienie",new Vector3(2.1f,2.1f,-1.2f),new Color(.67f,.80f,1f),.75f,5.6f);
+            HomeLamp("Garaż / doświetlenie radia",new Vector3(-.15f,1.9f,.85f),new Color(1f,.78f,.55f),.42f,2.8f);
             _garageFilmMichal=SpawnAdventureModel(michal,_homeStage.transform,"Garaż / Michał",1.81f).transform;
             _garageFilmPiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Garaż / Piotr",1.85f).transform;
             _garageFilmMichal.localPosition=new Vector3(-.72f,0,1.05f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
@@ -766,16 +783,17 @@ namespace Lobo.UnityRuntime
             float t=_motionReduced?0:FilmEase(GarageFilmTimes[beat],GarageFilmTimes[beat+1]);
             Vector3 eye,look;float lens;
             bool wide=beat==0&&_filmTime>3.1f||beat==7&&_filmTime>38.7f;
+            bool speakerShot=false;
             if(wide){eye=new Vector3(0,1.64f,-3.22f);look=new Vector3(0,1.32f,.92f);lens=46;}
-            else if(beat==0){eye=new Vector3(.22f,1.98f,.54f);look=new Vector3(-.44f,1.41f,1.52f);lens=40;}
+            else if(beat==0){eye=new Vector3(.26f,2.02f,.30f);look=new Vector3(-.44f,1.41f,1.52f);lens=40;}
             else if(beat==1&&_filmTime>7.45f){eye=new Vector3(.20f,1.63f,-.42f);look=Vector3.Lerp(_sok.localPosition+Vector3.up*.16f,_garageFilmPiotr.localPosition+Vector3.up*1.33f,.28f);lens=43;}
-            else if(beat==1||beat==3||beat==7){eye=new Vector3(-.13f,1.59f,-.45f);look=_garageFilmPiotr.localPosition+Vector3.up*1.52f;lens=40;}
+            else if(beat==1||beat==3||beat==7){speakerShot=true;eye=_garageFilmPiotr.localPosition+new Vector3(-1.20f,1.54f,-1.55f);look=_garageFilmPiotr.localPosition+Vector3.up*1.18f;lens=42;}
             else if(beat==4){eye=new Vector3(.06f,1.74f,.17f);look=new Vector3(-.20f,1.37f,1.36f);lens=43;}
             else if(beat==5){eye=new Vector3(.02f,1.56f,.58f);look=Vector3.Lerp(_carbonSlip.localPosition,_garageFilmRadio.localPosition,FilmEase(27,28));lens=35;}
-            else{eye=new Vector3(.24f,1.62f,-.09f);look=_garageFilmMichal.localPosition+Vector3.up*1.53f;lens=39;}
+            else{speakerShot=true;eye=_garageFilmMichal.localPosition+new Vector3(1.35f,1.56f,-1.58f);look=_garageFilmMichal.localPosition+Vector3.up*1.18f;lens=42;}
             eye+=new Vector3(t*.056f,0,t*.081f);
             var worldEye=_homeStage.transform.TransformPoint(eye);var worldLook=_homeStage.transform.TransformPoint(look);
-            _office.fieldOfView=FilmLens(lens,wide?40:26);
+            _office.fieldOfView=FilmLens(lens,wide?40:speakerShot?32:26);
             _office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
         }
 

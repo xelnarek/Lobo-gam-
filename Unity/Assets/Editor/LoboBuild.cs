@@ -152,6 +152,22 @@ namespace Lobo.UnityEditor
                     !renderer.sharedMaterials.Any(m=>m.name.StartsWith("StreetPaint",System.StringComparison.OrdinalIgnoreCase)))
                     throw new BuildFailedException("Incomplete streetscape geometry or material: "+part);
             }
+            var shopGlass=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/ShopGlass.png");
+            if(shopGlass==null||shopGlass.width!=256||shopGlass.height!=128||shopGlass.mipmapCount<2)
+                throw new BuildFailedException("Missing or invalid retail display texture");
+            var parkFurniture=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/ParkFurniture.glb");
+            foreach(string part in new[]{"RetailFront","ParkSlide","ParkSpringRider","ParkFountain"}){
+                var node=parkFurniture==null?null:parkFurniture.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==part);
+                var mesh=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
+                var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
+                if(mesh==null||mesh.sharedMesh==null||mesh.sharedMesh.vertexCount<20||renderer==null||
+                    renderer.sharedMaterials.Length<3||renderer.sharedMaterials.Any(m=>m==null))
+                    throw new BuildFailedException("Incomplete park furniture geometry or material: "+part);
+                if(part=="RetailFront"&&!renderer.sharedMaterials.Any(m=>m.name.StartsWith("ShopGlass",System.StringComparison.OrdinalIgnoreCase)))
+                    throw new BuildFailedException("Missing authored retail glass material");
+                if(part=="ParkFountain"&&!renderer.sharedMaterials.Any(m=>m.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)))
+                    throw new BuildFailedException("Missing fountain water material");
+            }
             ValidateOfficeAssets();
             ValidateFieldAssets();
             foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})

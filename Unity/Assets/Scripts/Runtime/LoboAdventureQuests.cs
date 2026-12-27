@@ -162,23 +162,20 @@ namespace Lobo.UnityRuntime
         private void PetKluska()
         {
             if (!_adventureActive || _adventureKluska == null || _adventureRadioOpen || _adventureEnding) return;
-            if (_adventurePlayer != null && Vector3.Distance(_adventurePlayer.transform.position, _adventureKluska.transform.position) > 4.2f)
+            if (_adventurePlayer != null && !CanHear(_adventurePlayer.transform,_adventureKluska.transform,4.2f))
             {
                 SetAdventureStatus("Podejdź bliżej Kluski, żeby ją pogłaskać!");
                 return;
             }
+            if(Time.unscaledTime<_adventureNextPetAt)return;
+            _adventureNextPetAt=Time.unscaledTime+1.6f;
             LoboAdventureRules.RecordKluskaPet(_adventureProgress);
             _kluskaMotion?.OneShot("wag-tail", 1.8f);
             _joannaMotion?.OneShot("wave", 0.7f);
-            if (_sfxEnabled)
-            {
-                EnsureKluskaBark();
-                if (_kluskaBarkClip != null && _kluskaBarkSource != null)
-                    _kluskaBarkSource.PlayOneShot(_kluskaBarkClip, 0.75f * _settings.sfxVolume);
-            }
+            _audio?.PlayAdventurePet();
+            if(_adventureProgress.kluskaPets%3==0)TryPlayKluskaBark(.26f);
             SpawnKluskaHeartPuff();
-            string reaction = PetReactions[_adventureProgress.kluskaPets % PetReactions.Length];
-            ShowAmbientLine(_adventureKluska.transform, "Hau! ♥", 1.9f, false);
+            string reaction = PetReactions[Mathf.Max(0,_adventureProgress.kluskaPets-1) % PetReactions.Length];
             SetAdventureStatus(reaction);
             SaveAdventureProgress();
         }
@@ -216,6 +213,7 @@ namespace Lobo.UnityRuntime
             float t = Time.unscaledTime;
             if (_adventurePlayer == null) return;
             Vector3 ppos = _adventurePlayer.transform.position;
+            bool scatterSound=false;
             foreach (var p in _pigeons)
             {
                 if (p.root == null) continue;
@@ -227,7 +225,7 @@ namespace Lobo.UnityRuntime
                     p.scatterDir = (wp - ppos); p.scatterDir.y = 0;
                     if (p.scatterDir.sqrMagnitude < 0.01f) p.scatterDir = Vector3.right;
                     p.scatterDir = p.scatterDir.normalized;
-                    LoboAdventureRules.RecordPigeonScare(_adventureProgress);
+                    LoboAdventureRules.RecordPigeonScare(_adventureProgress);scatterSound=true;
                 }
                 if (t < p.scatterUntil)
                 {
@@ -243,6 +241,7 @@ namespace Lobo.UnityRuntime
                     p.root.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 0.9f + p.phase) * 35f, 0);
                 }
             }
+            if(scatterSound)_audio?.PlayAdventurePigeonFlutter();
         }
 
         private void StreetSecret(int n,string title,string setup,string action,string ordinary)
@@ -257,8 +256,7 @@ namespace Lobo.UnityRuntime
                     _kluskaMotion?.SpeakFor(.8f);
                     _kluskaMotion?.OneShot("wag-tail",1f);
                     EnsureKluskaBark();
-                    if(_sfxEnabled&&_kluskaBarkSource!=null&&_kluskaBarkClip!=null)
-                        _kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.4f*_settings.sfxVolume);
+                    TryPlayKluskaBark(.4f);
                 }
                 bool fresh=LoboAdventureRules.RecordStreetReel(p,n);
                 if(fresh)_audio?.PlayStamp();

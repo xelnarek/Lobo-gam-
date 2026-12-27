@@ -381,6 +381,113 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // Four domestic window scenes in one padded atlas. Frame and mullion
+        // dimensions remain proportional at every device tier. Same two
+        // facade material draws, not a separate texture/renderer per flat.
+        public static Texture2D CreateResidentialWindowAtlas(int tileSize,bool lit)
+        {
+            tileSize=Mathf.Clamp(tileSize,64,256);
+            const int pad=4;
+            int size=tileSize*2;
+            var tex=NewTex(lit?"LOBO / mieszkania po zmroku":"LOBO / zamknięte okna",size,size,TextureWrapMode.Clamp,true);
+            var px=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                int variant=(x/tileSize)+2*(y/tileSize);
+                float u=Mathf.Clamp01((x%tileSize-pad)/(float)(tileSize-2*pad-1));
+                float v=Mathf.Clamp01((y%tileSize-pad)/(float)(tileSize-2*pad-1));
+                bool frame=u<.036f||u>.964f||v<.04f||v>.96f||Mathf.Abs(u-.5f)<.013f||
+                    Mathf.Abs(v-.68f)<.013f;
+                Color c;
+                if(frame)c=new Color(.14f,.16f,.16f);
+                else if(lit){
+                    float warmth=variant==2?.82f:variant==3?.94f:1f;
+                    float glow=Mathf.Clamp01(1.02f-Vector2.Distance(new Vector2(u,v),new Vector2(.53f,.47f))*.92f);
+                    c=Color.Lerp(new Color(.35f,.20f,.105f),new Color(.97f,.71f,.38f),glow)*warmth;
+                    // Half-open lace, closed drapes, Venetian blinds and a
+                    // small apartment lamp behind the glass look distinct.
+                    float fold=.82f+.15f*Mathf.Sin(u*73f+v*.45f);
+                    if(variant==0&&(u<.21f+v*.055f||u>.79f-v*.055f))
+                        c*=.77f*fold;
+                    else if(variant==1)
+                        c*=.48f+fold*.29f+.07f*Mathf.Sin(v*21f);
+                    else if(variant==2&&v>.40f)
+                        c*=Mathf.Repeat(v*19f,1f)<.27f?.31f:.76f;
+                    else if(variant==3){
+                        float lamp=Mathf.Abs(u-.69f);
+                        if(v>.34f&&v<.55f&&lamp<Mathf.Lerp(.123f,.075f,(v-.34f)/.21f))
+                            c=Color.Lerp(c,new Color(.99f,.85f,.55f),.8f);
+                        else if(v>.10f&&v<.34f&&lamp<.02f)c*=.38f;
+                        if(v<.18f)c*=.64f;
+                    }
+                    c=Color.Lerp(c,new Color(.38f,.43f,.50f),Mathf.Clamp01((u+v*.43f-.99f)*.39f));
+                }
+                else{
+                    float t=(1f-v)*.55f+Mathf.PerlinNoise(u*4f+variant*3.1f,v*5f)*.25f;
+                    c=Color.Lerp(new Color(.065f,.105f,.17f),new Color(.25f,.37f,.50f),t);
+                    float gleam=Mathf.Pow(Mathf.Clamp01(1f-Mathf.Abs(u*.91f+v*.57f-.88f)*9f),2f);
+                    c+=new Color(.065f,.090f,.12f)*gleam;
+                    if(variant==1&&(u<.28f||u>.76f))c*=.66f+.18f*Mathf.Sin(u*63f);
+                    if(variant==2&&v>.25f)c*=Mathf.Repeat(v*21f,1f)<.25f?.53f:.85f;
+                    if(variant==3&&(u<.50f||v<.20f))c*=.59f;
+                }
+                float grain=(Hash2(x,y)-.5f)*.018f;
+                px[y*size+x]=new Color32(ToByte(c.r+grain),ToByte(c.g+grain),ToByte(c.b+grain),255);
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
+        // Soft lens feather, only for the nearest active street lamps.
+        // Zero alpha outside the circle avoids a rectangular sprite artifact.
+        public static Texture2D CreateStreetHalo(int size=64)
+        {
+            size=Mathf.Clamp(size,32,128);
+            var tex=NewTex("LOBO / soczewka światła",size,size,TextureWrapMode.Clamp);
+            var px=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float r=new Vector2((x+.5f-size*.5f)/(size*.5f),(y+.5f-size*.5f)/(size*.5f)).magnitude;
+                float alpha=Mathf.Pow(Mathf.Clamp01(1f-r),2.6f)*.48f;
+                float core=Mathf.Clamp01(1f-r*2.7f);
+                var c=Color.Lerp(new Color(1f,.57f,.22f),new Color(1f,.87f,.62f),core);
+                px[y*size+x]=new Color32(ToByte(c.r),ToByte(c.g),ToByte(c.b),ToByte(alpha));
+            }
+            tex.SetPixels32(px);tex.Apply(false,true);return tex;
+        }
+
+        // Shared, periodic ripple texture and tangent-space normal map for
+        // fountain and pond. No screen-space reflection/render texture.
+        public static Texture2D CreateParkWaterSurface(int size=128,bool normal=false)
+        {
+            size=Mathf.Clamp(size,64,256);
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true,normal){
+                name=normal?"LOBO / normalna wody":"LOBO / spokojna woda",
+                wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4
+            };
+            var px=new Color32[size*size];const float tau=6.28318530718f;
+            float Height(float u,float v)
+            {
+                return .12f*Mathf.Sin(tau*(u*3f+v*2f+.17f*Mathf.Sin(tau*v)))+
+                    .065f*Mathf.Sin(tau*(u*7f-v*3f+.08f*Mathf.Cos(tau*u*2f)))+
+                    .035f*Mathf.Cos(tau*(u*11f+v*6f));
+            }
+            float step=1f/size;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                if(normal){
+                    float dx=(Height(u+step,v)-Height(u-step,v))*size*.5f;
+                    float dy=(Height(u,v+step)-Height(u,v-step))*size*.5f;
+                    var n=new Vector3(-dx*.056f,-dy*.056f,1f).normalized;
+                    px[y*size+x]=new Color32(ToByte(n.x*.5f+.5f),ToByte(n.y*.5f+.5f),ToByte(n.z*.5f+.5f),255);
+                }
+                else{
+                    float h=Height(u,v);float ripple=Mathf.Clamp01(h*.85f+.37f);
+                    var c=Color.Lerp(new Color(.075f,.22f,.25f),new Color(.28f,.47f,.49f),ripple);
+                    c+=new Color(.09f,.12f,.14f)*Mathf.Pow(Mathf.Clamp01(h*3f+.15f),3f);
+                    px[y*size+x]=new Color32(ToByte(c.r),ToByte(c.g),ToByte(c.b),255);
+                }
+            }
+            tex.SetPixels32(px);tex.Apply(true,true);return tex;
+        }
+
         public static Texture2D CreateBrickWall(int size = 256)
         {
             var tex = NewTex("LOBO Brick Wall", size, size, TextureWrapMode.Repeat, true);

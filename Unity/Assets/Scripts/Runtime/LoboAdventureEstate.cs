@@ -556,10 +556,12 @@ namespace Lobo.UnityRuntime
             // A content-sized bottom sheet, not a full-height blackout of the scene.
             panel.style.bottom=8;panel.style.flexShrink=0;
             panel.style.paddingLeft=panel.style.paddingRight=10;panel.style.paddingTop=panel.style.paddingBottom=8;
-            StyleAdventurePanel(panel,new Color(.035f,.06f,.078f,.98f),Gold);
+            StyleAdventurePanel(panel,FieldNight,FieldBrass);
             _adventureHud.Add(panel);
             var headingRow=new VisualElement();headingRow.style.flexDirection=FlexDirection.Row;headingRow.style.alignItems=Align.Center;headingRow.style.flexShrink=0;panel.Add(headingRow);
-            var heading=AdventureLabel(headingRow,"TORBA JOANNY",16,Gold,true);heading.style.flexGrow=1;heading.style.marginBottom=0;
+            var headingStack=new VisualElement();headingStack.style.flexGrow=1;headingStack.style.minWidth=0;headingRow.Add(headingStack);
+            AdventureLabel(headingStack,"AKTA TERENOWE / LOBO",10,FieldMint,true);
+            var heading=AdventureLabel(headingStack,"TORBA JOANNY",19,FieldBrass,true);heading.style.marginBottom=0;
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
             void FitJournal(){
@@ -567,7 +569,7 @@ namespace Lobo.UnityRuntime
                 scroll.schedule.Execute(()=>{
                     if(scroll.panel==null)return;
                     float h=scroll.contentContainer.resolvedStyle.height;
-                    if(!float.IsNaN(h)&&h>0)scroll.style.height=Mathf.Clamp(h,82,Mathf.Max(82,NH*.54f));
+                    if(!float.IsNaN(h)&&h>0)scroll.style.height=LoboAdventureUiRules.JournalScrollHeight(h,NH);
 
                 }).ExecuteLater(45);
             }
@@ -605,11 +607,11 @@ namespace Lobo.UnityRuntime
             void Card(string title,string body,string icon="folder"){
                 var item=new VisualElement();item.style.flexDirection=FlexDirection.Row;item.style.alignItems=Align.Center;
                 item.style.paddingLeft=item.style.paddingRight=8;item.style.paddingTop=item.style.paddingBottom=7;item.style.marginBottom=5;
-                StyleAdventurePanel(item,new Color(.075f,.12f,.15f,.99f),new Color(.37f,.55f,.58f));scroll.Add(item);
+                item.style.backgroundColor=FieldCard;item.style.borderLeftWidth=2;item.style.borderLeftColor=FieldBrass;scroll.Add(item);
                 var texture=Resources.Load<Texture2D>("Art/Interface/"+icon);
-                if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=34;thumb.style.height=34;thumb.style.flexShrink=0;thumb.style.marginRight=10;item.Add(thumb);}
+                if(texture!=null){var thumb=new Image{image=texture,scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};thumb.style.width=27;thumb.style.height=27;thumb.style.flexShrink=0;thumb.style.marginRight=9;item.Add(thumb);}
                 var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
-                if(!string.IsNullOrEmpty(title))Text(words,title,13,true,Gold);var line=Text(words,AdventureCopy(body),14+_captionBoost,false,_paper);line.style.marginBottom=0;
+                if(!string.IsNullOrEmpty(title))AdventureLabel(words,title,13,FieldBrass,true);var line=AdventureLabel(words,AdventureCopy(body),14+_captionBoost,FieldText);line.style.marginBottom=0;
             }
             void Journal(){
                 ClearPage();SelectTab(false);
@@ -776,7 +778,7 @@ namespace Lobo.UnityRuntime
             var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
             row.RegisterCallback<GeometryChangedEvent>(evt=>{
                 bool narrow=evt.newRect.width<506;
-                heading.style.fontSize=evt.newRect.width<310?13:16;
+                heading.style.fontSize=evt.newRect.width<310?15:19;
                 moral.style.width=moral.style.minWidth=evt.newRect.width<310?90:108;
                 foreach(var tab in new[]{bag,notes,stats,close}){
                     tab.style.whiteSpace=WhiteSpace.NoWrap;
@@ -807,18 +809,24 @@ namespace Lobo.UnityRuntime
             var panel=new VisualElement();_adventureModal=panel;
             panel.AddToClassList("field-dialogue");panel.style.position=Position.Absolute;panel.style.bottom=5;
             panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
-            StyleAdventurePanel(panel,new Color(.022f,.041f,.055f,.98f),Ice);_adventureHud.Add(panel);LayoutAdventureDialogue();
-            var header=new VisualElement();header.style.flexDirection=FlexDirection.Column;header.style.marginBottom=5;header.style.flexShrink=0;panel.Add(header);
-            var eyebrow=AdventureLabel(header,"ROZMOWA / ŚWIADEK",10,Ice,true);eyebrow.style.marginBottom=1;
-            var person=AdventureLabel(header,speaker,18,Gold,true);person.style.minWidth=0;person.style.flexShrink=1;
+            StyleAdventurePanel(panel,FieldNight,FieldBrass);_adventureHud.Add(panel);LayoutAdventureDialogue();
+            var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;header.style.alignItems=Align.Center;header.style.marginBottom=7;header.style.flexShrink=0;panel.Add(header);
+            // A typographic nameplate, not a generic profile picture or another heavy texture.
+            var badge=new VisualElement();badge.style.width=badge.style.height=38;badge.style.flexShrink=0;badge.style.marginRight=10;
+            badge.style.backgroundColor=FieldBrass;badge.style.justifyContent=Justify.Center;badge.style.borderTopLeftRadius=badge.style.borderTopRightRadius=badge.style.borderBottomLeftRadius=badge.style.borderBottomRightRadius=5;header.Add(badge);
+            var initial=AdventureLabel(badge,string.IsNullOrEmpty(speaker)?"?":speaker.Substring(0,1).ToUpperInvariant(),20,CoverInk,true);initial.style.unityTextAlign=TextAnchor.MiddleCenter;
+            var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;header.Add(words);
+            var eyebrow=AdventureLabel(words,"ROZMOWA / ŚWIADEK",10,FieldMint,true);eyebrow.style.marginBottom=1;
+            var person=AdventureLabel(words,speaker,19,FieldBrass,true);person.style.minWidth=0;person.style.flexShrink=1;
             var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;panel.Add(content);
-            var speech=AdventureLabel(content,line,15+_captionBoost,Color.white);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=1;
+            var speech=AdventureLabel(content,line,15+_captionBoost,FieldText);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=0;speech.style.paddingLeft=10;speech.style.paddingTop=speech.style.paddingBottom=6;speech.style.borderLeftWidth=2;speech.style.borderLeftColor=FieldMint;speech.style.backgroundColor=FieldCard;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
             NightVoice(line,recordedOnly);
-            var reply=AdventureLabel(content,"",15+_captionBoost,Ice,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
-            reply.style.backgroundColor=new Color(.05f,.11f,.15f,.95f);reply.style.borderLeftWidth=2;reply.style.borderLeftColor=Gold;reply.style.marginBottom=6;
+            var reply=AdventureLabel(content,"",15+_captionBoost,FieldMint,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
+            reply.style.backgroundColor=FieldCard;reply.style.borderLeftWidth=2;reply.style.borderLeftColor=FieldBrass;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
+            var instruction=AdventureLabel(content,"WYBIERZ KWESTIĘ JOANNY",10,FieldMint,true);instruction.style.marginBottom=3;
             var choiceButtons=new List<Button>();_adventureDialogChoice=null;_adventureDialogClose=null;_adventureDialogUndo=null;
             // Stage the line first. Callbacks can consume clues, open doors or start
             // a film and must never run until the player commits to the answer.
@@ -837,6 +845,7 @@ namespace Lobo.UnityRuntime
             confirm.style.fontSize=undo.style.fontSize=12;
             void Review(int index){
                 pending=index;
+                instruction.text=index<0?"WYBIERZ KWESTIĘ JOANNY":"WYBRANA ODPOWIEDŹ · POTWIERDŹ LUB COFNIJ";
                 review.style.display=index<0?DisplayStyle.None:DisplayStyle.Flex;
                 for(int j=0;j<choiceButtons.Count;j++){
                     var option=choiceButtons[j];
@@ -876,7 +885,7 @@ namespace Lobo.UnityRuntime
                     Review(pending==choice?-1:choice);
                 });
                 button.style.whiteSpace=WhiteSpace.Normal;button.style.flexShrink=0;button.style.minHeight=44;button.style.height=StyleKeyword.Auto;button.style.fontSize=13+_captionBoost;
-                button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;
+                button.style.unityTextAlign=TextAnchor.MiddleLeft;button.style.marginTop=3;button.style.marginBottom=3;button.style.paddingLeft=12;button.style.borderLeftWidth=3;
                 choiceButtons.Add(button);if(i==0)_adventureDialogChoice=button;
             }
             _adventureDialogClose=FieldMenuButton(panel,"WRÓĆ DO GRY",()=>{NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;_adventureDialogChoice=_adventureDialogClose=_adventureDialogUndo=null;SaveAdventureProgress();});
@@ -893,9 +902,9 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if(!_adventureModal.ClassListContains("field-dialogue"))return;
-            float width=Mathf.Min(Mathf.Max(160,NW-24),580);
+            float width=LoboAdventureUiRules.DialogueWidth(NW,NH);
             _adventureModal.style.width=width;_adventureModal.style.left=Mathf.Max(4,(NW-12-width)*.5f);
-            _adventureModal.style.maxHeight=Length.Percent(NH<440?82:60);
+            _adventureModal.style.maxHeight=Length.Percent(LoboAdventureUiRules.DialogueHeightPercent(NH));
         }
 
         private static void RefreshSignFace(MeshRenderer sign,Vector3 eye,Vector3 forward)

@@ -25,6 +25,17 @@ namespace Lobo.UnityRuntime
         private float _estatePoolRefreshAt,_windNext;
         private Texture2D _moteFalloff;
         private Mesh _rotorMesh;
+        private sealed class EstateLampHalo
+        {
+            public Light light;
+            public Transform billboard;
+            public MeshRenderer renderer;
+        }
+        private readonly List<EstateLampHalo> _estateLampHalos=new List<EstateLampHalo>(7);
+        private Material _streetHaloMaterial,_parkWaterMaterial,_retailGlassMaterial;
+        private MaterialPropertyBlock _streetHaloProps;
+        private float _parkWaterNext;
+
         private Light _nearLampA,_nearLampB,_nearLampC;
         private readonly List<Transform> _washing=new List<Transform>(3);
         private readonly List<Transform> _fans=new List<Transform>(4);
@@ -267,6 +278,120 @@ namespace Lobo.UnityRuntime
             var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=color;
             light.range=height+spread*2.2f;light.intensity=0;light.shadows=LightShadows.None;light.enabled=false;
             _estatePoolLights.Add(light);
+            // A softly feathered lens glow makes the actual lamp readable
+            // without an opaque cone, costly shadowed point light or another light.
+            if(_streetHaloMaterial==null){
+                var shader=Shader.Find("Sprites/Default");
+                if(shader!=null&&shader.isSupported){
+                    var tex=CreateAdventureTexture(LoboTextures.CreateStreetHalo(64));
+                    _streetHaloMaterial=new Material(shader){name="LOBO / poświata soczewki",mainTexture=tex,color=Color.white};
+                    _adventureMaterials[new Color(.98f,.77f,.42f,.915f)]=_streetHaloMaterial;
+                }
+            }
+            if(_streetHaloMaterial!=null){
+                var halo=FxPart(parent,"Latarnia / poświata soczewki",PrimitiveType.Quad,topPos,
+                    Vector3.one*(.68f+spread*.035f),_streetHaloMaterial);
+                var renderer=halo.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows=false;renderer.enabled=false;
+                _estateLampHalos.Add(new EstateLampHalo{light=light,billboard=halo.transform,renderer=renderer});
+            }
+        }
+
+        // Import a static authored dressing mesh, not a second gameplay object.
+        // Colliders always remain in the established world builders.
+        private GameObject TryWorldScenery(string part,Vector3 position)
+        {
+            var source=AdventureModelMotion.FilmPart("ParkFurniture",part);
+            if(source==null)return null;
+            var instance=Instantiate(source.gameObject,_adventureRoot.transform,false);
+            instance.name="Osiedle / "+part;
+            instance.transform.localPosition=position;
+            instance.transform.localRotation=Quaternion.identity;
+            instance.transform.localScale=Vector3.one;
+            bool valid=false;
+            foreach(var renderer in instance.GetComponentsInChildren<MeshRenderer>(true)){
+                var filter=renderer.GetComponent<MeshFilter>();
+                var slots=renderer.sharedMaterials;
+                if(filter==null||filter.sharedMesh==null||slots.Length==0)continue;
+                bool complete=true;
+                for(int i=0;i<slots.Length;i++){
+                    var mat=slots[i];
+                    if(mat==null){complete=false;continue;}
+                    if(mat.name.StartsWith("ShopGlass",System.StringComparison.OrdinalIgnoreCase)){
+                        var glass=RetailGlassMaterial();
+                        if(glass==null){complete=false;continue;}
+                        slots[i]=glass;
+                    }else if(mat.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)){
+                        var water=ParkWaterMaterial();
+                        if(water!=null)slots[i]=water;
+                    }
+                }
+                renderer.sharedMaterials=slots;
+                valid|=complete;
+            }
+            foreach(var hit in instance.GetComponentsInChildren<Collider>(true))hit.enabled=false;
+            if(valid)return instance;
+            instance.SetActive(false);Destroy(instance);return null;
+        }
+
+        // The glTF texture shader can render textured slots as solid white in the
+        // WebGL player (also observed on Rafał's tattoo). Explicitly load the
+        // original authored texture through Unity's Resources importer instead.
+        // Baked shop illumination belongs to the glass itself, so street shadows
+        // cannot turn the display into a blank rectangle.
+        private Material RetailGlassMaterial()
+        {
+            if(_retailGlassMaterial!=null)return _retailGlassMaterial;
+            var tex=Resources.Load<Texture2D>("AdventureMaterials/ShopGlass");
+            var shader=Shader.Find("Unlit/Texture")??Shader.Find("Standard");
+            if(tex==null||shader==null)return null;
+            _retailGlassMaterial=new Material(shader){name="LOBO / sklep / oświetlona witryna",mainTexture=tex};
+            if(_retailGlassMaterial.HasProperty("_Color"))_retailGlassMaterial.color=Color.white;
+            return _retailGlassMaterial;
+        }
+
+        private Material ParkWaterMaterial()
+        {
+            if(_parkWaterMaterial!=null)return _parkWaterMaterial;
+            var shader=Shader.Find("Standard");if(shader==null)return null;
+            var tex=CreateAdventureTexture(LoboTextures.CreateParkWaterSurface(AdventureTextureSize(128),false));
+            var normal=CreateAdventureTexture(LoboTextures.CreateParkWaterSurface(AdventureTextureSize(128),true));
+            _parkWaterMaterial=new Material(shader){name="LOBO / spokojna woda parku",color=Color.white,mainTexture=tex};
+            _parkWaterMaterial.SetFloat("_Metallic",.035f);
+            _parkWaterMaterial.SetFloat("_Glossiness",.72f);
+            _parkWaterMaterial.mainTextureScale=new Vector2(2.4f,2.4f);
+            _parkWaterMaterial.EnableKeyword("_NORMALMAP");
+            _parkWaterMaterial.SetTexture("_BumpMap",normal);
+            _parkWaterMaterial.SetTextureScale("_BumpMap",_parkWaterMaterial.mainTextureScale);
+            _parkWaterMaterial.SetFloat("_BumpScale",.32f);
+            _adventureMaterials[new Color(.15f,.35f,.39f,.927f)]=_parkWaterMaterial;
+            return _parkWaterMaterial;
+        }
+
+        private void UpdateStreetAmbientVisuals(float now,Vector3 worldPlayer)
+        {
+            if(_streetHaloProps==null&&_estateLampHalos.Count>0)_streetHaloProps=new MaterialPropertyBlock();
+            foreach(var halo in _estateLampHalos){
+                if(halo.light==null||halo.renderer==null||halo.billboard==null)continue;
+                bool visible=halo.light.enabled&&_office!=null&&
+                    (halo.light==_nearLampA||halo.light==_nearLampB||halo.light==_nearLampC);
+                halo.renderer.enabled=visible;
+                if(!visible)continue;
+                halo.billboard.rotation=_office.transform.rotation;
+                _streetHaloProps.SetColor("_Color",new Color(1f,1f,1f,Mathf.Clamp01(halo.light.intensity/.85f)));
+                halo.renderer.SetPropertyBlock(_streetHaloProps);
+            }
+            if(_motionReduced||_parkWaterMaterial==null||now<_parkWaterNext||_adventureRoot==null)return;
+            _parkWaterNext=now+.10f;
+            var player=_adventureRoot.transform.InverseTransformPoint(worldPlayer);
+            // One shared update, only near the pond/fountain. Don't animate
+            // water behind the player all over the estate or in the finale.
+            if((player-new Vector3(-12f,0,-87.5f)).sqrMagnitude>400f&&
+               (player-new Vector3(12.6f,0,-99.1f)).sqrMagnitude>400f)return;
+            var offset=new Vector2(Mathf.Repeat(now*.014f,1f),Mathf.Repeat(now*.009f,1f));
+            _parkWaterMaterial.mainTextureOffset=offset;
+            _parkWaterMaterial.SetTextureOffset("_BumpMap",offset);
         }
 
         // The imported metre-scale street pieces replace only the dressing mesh.
@@ -870,6 +995,7 @@ namespace Lobo.UnityRuntime
                     lamp.intensity=Mathf.MoveTowards(lamp.intensity,target,Time.unscaledDeltaTime*4.5f);
                     lamp.enabled=lamp.intensity>.001f;
                 }
+                UpdateStreetAmbientVisuals(t,pos);
             }
             // Subtle sky dome follows player horizontally so horizon is never reached
             if (_adventurePlayer != null)
@@ -927,6 +1053,10 @@ namespace Lobo.UnityRuntime
             _pondDucks.Clear();
             _estatePoolLights.Clear();_estatePoolRefreshAt=0;
             _rotorMesh=null;_moteFalloff=null;
+            _estateLampHalos.Clear();_streetHaloMaterial=null;_streetHaloProps=null;
+            _parkWaterMaterial=null;_parkWaterNext=0;
+            if(_retailGlassMaterial!=null)Destroy(_retailGlassMaterial);
+            _retailGlassMaterial=null;
             _washing.Clear();_fans.Clear();_windNext=0;
             _nearLampA=_nearLampB=_nearLampC=null;
             _stationBlinkLights.Clear();

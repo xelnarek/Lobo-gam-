@@ -25,8 +25,8 @@ namespace Lobo.UnityRuntime
         private string _atlasWaypoint;
         private bool _atlasTrackObjective;
         private float _nextMapHint;
-        private static readonly Color AtlasGround=new Color(.79f,.79f,.66f), AtlasPark=new Color(.62f,.72f,.55f),
-            AtlasRoad=new Color(.94f,.90f,.79f),AtlasBuilding=new Color(.56f,.59f,.51f);
+        private static readonly Color AtlasGround=new Color(.78f,.79f,.67f), AtlasPark=new Color(.55f,.68f,.50f),
+            AtlasRoad=new Color(.99f,.96f,.86f),AtlasBuilding=new Color(.42f,.48f,.41f);
 
         private void ResetAdventureMap()
         {
@@ -47,20 +47,22 @@ namespace Lobo.UnityRuntime
             _root.Add(overlay);
             var sheet=new VisualElement();sheet.style.width=Length.Percent(96);sheet.style.height=Length.Percent(96);sheet.style.maxWidth=920;sheet.style.maxHeight=800;
             sheet.style.backgroundColor=CoverPaper;sheet.style.paddingLeft=sheet.style.paddingRight=10;sheet.style.paddingTop=sheet.style.paddingBottom=6;
-            sheet.style.borderTopWidth=4;sheet.style.borderTopColor=CoverBrick;overlay.Add(sheet);
+            sheet.style.borderTopWidth=4;sheet.style.borderTopColor=CoverBrick;sheet.style.borderTopLeftRadius=sheet.style.borderTopRightRadius=sheet.style.borderBottomLeftRadius=sheet.style.borderBottomRightRadius=8;overlay.Add(sheet);
             var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;header.style.alignItems=Align.Center;header.style.flexShrink=0;sheet.Add(header);
             var brand=new VisualElement();brand.style.flexGrow=1;brand.style.minWidth=0;header.Add(brand);
             CoverLabel(brand,"LOBO / ATLAS TERENU",10,CoverBrick,true);
-            CoverLabel(brand,_adventureProgress.finaleStarted?"Urząd • plan sal":"Bulwar Ikara i okolice",19,CoverInk,true);
+            CoverLabel(brand,_adventureProgress.finaleStarted?"Urząd • plan sal":"Bulwar Ikara i okolice",20,CoverInk,true);
             var close=_atlasCloseButton=CoverButton(header,"WZNÓW",CloseAdventureMap,true);close.style.flexShrink=0;close.style.minWidth=73;
-            var legend=CoverLabel(sheet,"A  Asia     K  Kluska     •  numery miejsc     /  skala w metrach",11,CoverMuted,true);legend.style.flexShrink=0;
+            var legendRow=new VisualElement();legendRow.style.flexDirection=FlexDirection.Row;legendRow.style.flexWrap=Wrap.Wrap;legendRow.style.flexShrink=0;sheet.Add(legendRow);
+            void Key(string name,Color dot){var tag=CoverLabel(legendRow,name,11,CoverInk,true);tag.style.backgroundColor=dot;tag.style.paddingLeft=tag.style.paddingRight=5;tag.style.marginRight=4;}
+            Key("A · Asia",new Color(.98f,.76f,.40f));Key("K · Kluska",new Color(.64f,.83f,.83f));Key(_adventureProgress.finaleStarted?"1–2 · sale":"1–10 · miejsca",new Color(.86f,.88f,.76f));
             _atlasContent=new VisualElement();_atlasContent.style.flexGrow=1;_atlasContent.style.minHeight=0;sheet.Add(_atlasContent);
             _atlasDiagram=new VisualElement();_atlasDiagram.style.backgroundColor=new Color(.88f,.86f,.75f);_atlasDiagram.style.overflow=Overflow.Hidden;
             _atlasDiagram.style.borderTopWidth=_atlasDiagram.style.borderBottomWidth=_atlasDiagram.style.borderLeftWidth=_atlasDiagram.style.borderRightWidth=1;
             _atlasDiagram.style.borderTopColor=_atlasDiagram.style.borderBottomColor=_atlasDiagram.style.borderLeftColor=_atlasDiagram.style.borderRightColor=CoverBorder;
             _atlasContent.Add(_atlasDiagram);
             _atlasPlaces=new ScrollView(ScrollViewMode.Vertical);_atlasPlaces.style.minHeight=0;_atlasPlaces.style.minWidth=0;_atlasPlaces.verticalScrollerVisibility=ScrollerVisibility.Auto;_atlasContent.Add(_atlasPlaces);
-            _atlasSelection=CoverLabel(sheet,"",12,CoverInk,true);_atlasSelection.style.flexShrink=0;
+            _atlasSelection=CoverLabel(sheet,"",12,CoverInk,true);_atlasSelection.style.flexShrink=0;_atlasSelection.style.backgroundColor=new Color(.89f,.88f,.75f);_atlasSelection.style.paddingLeft=_atlasSelection.style.paddingRight=7;_atlasSelection.style.paddingTop=_atlasSelection.style.paddingBottom=5;_atlasSelection.style.borderLeftWidth=3;_atlasSelection.style.borderLeftColor=CoverBrick;
             var buttons=new VisualElement();buttons.style.flexShrink=0;buttons.style.flexDirection=FlexDirection.Row;sheet.Add(buttons);
             _atlasObjectiveButton=CoverButton(buttons,"WSKAŻ OKOLICĘ CELU",()=>{
                 _atlasTrackObjective=true;_atlasWaypoint=null;RefreshAtlasSelection();

@@ -1,3 +1,5 @@
+import './adventure-interactions.test.mjs';
+import './smoke-progress.test.mjs';
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';

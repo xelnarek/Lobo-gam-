@@ -176,7 +176,19 @@ namespace Lobo.UnityRuntime
             var temp=GameObject.CreatePrimitive(PrimitiveType.Cube);
             var cube=temp.GetComponent<MeshFilter>().sharedMesh;
             temp.SetActive(false);Destroy(temp);
-            var darkWindows=new List<Matrix4x4>();var litWindows=new List<Matrix4x4>();
+            var darkWindows=new List<CombineInstance>();var litWindows=new List<CombineInstance>();
+            int windowTile=Mathf.Clamp(AdventureTextureSize(128),64,256);
+            const int windowPad=4;
+            // Each clone has the same 24 vertices but samples a different
+            // quadrant of the padded atlas. All flats still batch in two draws.
+            var windowMeshes=new Mesh[4];
+            for(int variant=0;variant<windowMeshes.Length;variant++){
+                var mesh=Instantiate(cube);mesh.name="LOBO / wariant okna "+variant;
+                var uv=mesh.uv;float size=windowTile*2f;
+                var origin=new Vector2((variant%2)*windowTile+windowPad+.5f,(variant/2)*windowTile+windowPad+.5f);
+                for(int i=0;i<uv.Length;i++)uv[i]=(origin+uv[i]*(windowTile-2*windowPad-1))/size;
+                mesh.uv=uv;windowMeshes[variant]=mesh;_estateMeshes.Add(mesh);
+            }
             var frames=new List<Matrix4x4>();var balconies=new List<Matrix4x4>();
             var dividers=new List<Matrix4x4>();
             // Balcony everyday-life details are combined by shared material,
@@ -196,7 +208,9 @@ namespace Lobo.UnityRuntime
                     {
                         float z=-39+bay*2.9f,y=floorY+1.57f;
                         var m=Matrix4x4.TRS(new Vector3(side*8.84f,y,z),Quaternion.identity,new Vector3(.07f,1.42f,1.78f));
-                        if((row*7+bay*3+side)%5==0)litWindows.Add(m);else darkWindows.Add(m);
+                        int variant=(row*11+bay*5+(side+1))&3;
+                        var window=new CombineInstance{mesh=windowMeshes[variant],transform=m};
+                        if((row*7+bay*3+side)%5==0)litWindows.Add(window);else darkWindows.Add(window);
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.78f,y,z),Quaternion.identity,new Vector3(.10f,1.44f,.055f)));
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.72f,y+.72f,z),Quaternion.identity,new Vector3(.12f,.09f,1.88f)));
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.72f,y-.72f,z),Quaternion.identity,new Vector3(.12f,.09f,1.88f)));
@@ -221,15 +235,23 @@ namespace Lobo.UnityRuntime
             }
             // Dedicated textured facade materials; preserve the batch draw call count.
             Material WinMaterial(bool lit){
-                var tex=CreateAdventureTexture(LoboTextures.CreateWindowTexture(AdventureTextureSize(256),lit,lit?1:0));
+                var tex=CreateAdventureTexture(LoboTextures.CreateResidentialWindowAtlas(windowTile,lit));
                 tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;
                 var mat=new Material(Shader.Find("Standard")){name=lit?"LOBO okno z firaną":"LOBO okno z odbiciem",mainTexture=tex,color=Color.white};
                 mat.SetFloat("_Metallic",lit?0f:.10f);mat.SetFloat("_Glossiness",lit?.14f:.40f);
                 if(lit){mat.EnableKeyword("_EMISSION");mat.SetTexture("_EmissionMap",tex);mat.SetColor("_EmissionColor",new Color(.72f,.60f,.44f));}
                 _adventureMaterials[lit?new Color(.75f,.49f,.20f,.93f):new Color(.16f,.27f,.32f,.93f)]=mat;return mat;
             }
-            FacadeBatch("Osiedle / grupowane zimne okna",cube,darkWindows,glass,false,WinMaterial(false));
-            FacadeBatch("Osiedle / światło mieszkań",cube,litWindows,warm,false,WinMaterial(true));
+            void WindowBatch(string name,List<CombineInstance> windows,Material mat){
+                if(windows.Count==0)return;
+                var mesh=new Mesh{name=name};mesh.CombineMeshes(windows.ToArray(),true,true);mesh.RecalculateBounds();
+                _estateMeshes.Add(mesh);
+                var go=new GameObject(name);go.transform.SetParent(_adventureRoot.transform,false);
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            }
+            WindowBatch("Osiedle / grupowane zimne okna",darkWindows,WinMaterial(false));
+            WindowBatch("Osiedle / światło mieszkań",litWindows,WinMaterial(true));
             FacadeBatch("Osiedle / grupowane ramy i poręcze",cube,frames,new Color(.19f,.22f,.23f));
             FacadeBatch("Osiedle / grupowane balkony",cube,balconies,concrete);
             FacadeBatch("Osiedle / pasy kondygnacji",cube,dividers,new Color(.34f,.34f,.32f));
@@ -908,10 +930,16 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Sklep / pawilon",new Vector3(6.8f,1.65f,-27.6f),new Vector3(3.7f,3.3f,4.0f),cream);
             _adventureCreateBlock("Sklep / czerwony pas",new Vector3(6.8f,2.78f,-29.65f),new Vector3(3.7f,.65f,.14f),red,false);
             EstateSign("BIEDRONKA",new Vector3(6.8f,2.78f,-29.74f),.22f,0f,true);
-            _adventureCreateBlock("Sklep / witryna",new Vector3(7.25f,1.46f,-29.67f),new Vector3(2.2f,1.55f,.08f),glass,false);
-            _adventureCreateBlock("Sklep / szyba wejścia",new Vector3(5.6f,1.17f,-29.67f),new Vector3(.95f,2.25f,.10f),glass,false);
+            var window=_adventureCreateBlock("Sklep / witryna",new Vector3(7.25f,1.46f,-29.67f),new Vector3(2.2f,1.55f,.08f),glass,false);
+            var doorGlass=_adventureCreateBlock("Sklep / szyba wejścia",new Vector3(5.6f,1.17f,-29.67f),new Vector3(.95f,2.25f,.10f),glass,false);
             _adventureCreateBlock("Sklep / próg",new Vector3(5.6f,.06f,-30.05f),new Vector3(1.3f,.12f,.75f),new Color(.40f,.38f,.37f),false);
             EstateSign("BUŁKI  •  OSTATNIA SZTUKA",new Vector3(7.22f,1.7f,-29.78f),.11f,0f,true);
+            // Glass scene, door hardware and aluminium surround are a thin
+            // authored facade overlay. No new door, access point or collider.
+            if(TryWorldScenery("RetailFront",new Vector3(6.8f,0,-29.65f))!=null){
+                window.GetComponent<Renderer>().enabled=false;
+                doorGlass.GetComponent<Renderer>().enabled=false;
+            }
         }
 
         // A separate optional investigation: a full three-person clue chain and
@@ -1283,7 +1311,7 @@ namespace Lobo.UnityRuntime
             _adventureTouchMode=touch;
             float stick=Mathf.Clamp(Mathf.Min(NW*.225f,NH*.235f),66f,98f);
             float width=Mathf.Max(1,NW-12);
-            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=landscape?Mathf.Min(285,width*.42f):width;
+            if(_adventureMissionPanel!=null)_adventureMissionPanel.style.width=LoboAdventureUiRules.MissionWidth(NW,NH);
             if(_adventureStatusPanel!=null){
                 float missionHeight=_adventureMissionPanel!=null?_adventureMissionPanel.resolvedStyle.height:42;
                 if(float.IsNaN(missionHeight)||missionHeight<1)missionHeight=42;

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
+import { waitForRealMovement } from './smoke-progress.mjs';
 const require=createRequire(import.meta.url);
 const { chromium }=require(process.env.LOBO_PLAYWRIGHT_MODULE || 'playwright-core');
 const root=resolve(process.env.LOBO_PUBLIC_DIR || 'public');
@@ -112,7 +113,8 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
   await page.keyboard.down('a');
-  try{await page.waitForFunction(()=>Number(document.documentElement.dataset.loboAdventurePlayerX)<-3.85,{},{timeout:15000});}
+  try{await waitForRealMovement({target:-3.85,sleep:ms=>page.waitForTimeout(ms),
+    sample:()=>page.evaluate(()=>{const d=document.documentElement.dataset;return {x:Number(d.loboAdventurePlayerX),z:Number(d.loboAdventurePlayerZ),modal:d.loboAdventureModal,focus:d.loboAdventureFocus,visibility:document.visibilityState};})});}
   finally{await page.keyboard.up('a');}
   await page.keyboard.down('w');
   try{await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureFocus==='estate-halina',{},{timeout:20000});}

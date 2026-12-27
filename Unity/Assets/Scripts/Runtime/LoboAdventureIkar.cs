@@ -128,7 +128,7 @@ namespace Lobo.UnityRuntime
                                 if(near){
                                     _kluskaMotion?.SpeakFor(.8f);_kluskaMotion?.OneShot("wag-tail",1);
                                     EnsureKluskaBark();
-                                    if(_sfxEnabled&&_kluskaBarkSource!=null&&_kluskaBarkClip!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.45f*_settings.sfxVolume);
+                                    TryPlayKluskaBark(.45f);
                                 }
                                 SetAdventureStatus(near?"Słyszysz? Dwa dzwonki. Szczeknięcie było na żywo. Irena wie, kto tu jeździ po zmroku.":"Dwa dzwonki, potem szczeknięcie. Irena z parku zna ten sygnał. Mówi, że to ostatni kurs.");return false;
                             }
@@ -374,9 +374,8 @@ namespace Lobo.UnityRuntime
                 "estate-ikar-watch" when nearby=>"Tylko pies czyta tabliczkę o zakazie wstępu. I on jeden ma tu meldunek.",
                 _=>""
             };
-            if(!CanSpeakAmbient(line,Time.unscaledTime))return;
-            _ambientLastPlayed[line]=Time.unscaledTime;
-            ShowAmbientLine(t,line,5,true);_socialNextAt=Time.unscaledTime+17;
+            if(!CanSpeakAmbient(line,Time.unscaledTime)||!TryShowAmbientLine(t,line,5,true))return;
+            _ambientLastPlayed[line]=Time.unscaledTime;_socialNextAt=Time.unscaledTime+17;
             if(nearby&&!p.dogStay&&!p.dogCarrying&&LoboAdventureRules.ActiveScent(p)=="")_kluskaMotion?.OneShot("wag-tail",.9f);
         }
 
@@ -423,8 +422,8 @@ namespace Lobo.UnityRuntime
                             _adventureProgress.parcelChoice==1?"Minuty wróciły do ludzi. Za pobraniem, bo cudów nie ma.":
                             _adventureProgress.parcelChoice==2?"Awizo dla pani prezes. Nie budzić do wyborów.":
                             UnityEngine.Random.value<.5f?"Paczka dla całego bloku. Proszę podpisać jednym charakterem pisma.":"Adresat zbiorowy. Wszyscy w domu, nikogo nie zastałem.";
-                        if(CanSpeakAmbient(line,now)){
-                            _ambientLastPlayed[line]=now;ShowAmbientLine(t,line,4,true);_socialNextAt=now+18;
+                        if(CanSpeakAmbient(line,now)&&TryShowAmbientLine(t,line,4,true)){
+                            _ambientLastPlayed[line]=now;_socialNextAt=now+18;
                         }
                     }
                 }
@@ -440,9 +439,8 @@ namespace Lobo.UnityRuntime
                         string line=dog&&vigil?"Kluska, łapa. O, pierwsza osoba na tym osiedlu, co sama podaje rękę.":dog?"Dla Kluski parówka. Dla pani wydruk składu na własne ryzyko.":vigil?
                             "Miałem minutę ciszy. Urząd potrącił mi ją z wypłaty.":UnityEngine.Random.value<.5f?
                             "Bułki są z dziś. Cena już z przyszłego roku.":"Poproszę reklamówkę. Zakupy się nie zmieszczą, ale paragon może.";
-                        if(CanSpeakAmbient(line,Time.unscaledTime)){
-                            _ambientLastPlayed[line]=Time.unscaledTime;
-                            ShowAmbientLine(t,line,4,true);_socialNextAt=Time.unscaledTime+14;
+                        if(CanSpeakAmbient(line,Time.unscaledTime)&&TryShowAmbientLine(t,line,4,true)){
+                            _ambientLastPlayed[line]=Time.unscaledTime;_socialNextAt=Time.unscaledTime+14;
                         }
                     }
                 }
