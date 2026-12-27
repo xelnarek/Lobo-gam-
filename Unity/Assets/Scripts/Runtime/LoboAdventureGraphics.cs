@@ -843,14 +843,12 @@ namespace Lobo.UnityRuntime
             void Pipe(Vector3 a,Vector3 b,float width,Material m)
                 =>QueueEstatePart(batch,tube,m,centre+(a+b)*.5f,new Vector3(width,(b-a).magnitude,width),
                     Quaternion.FromToRotation(Vector3.up,b-a));
-            void Proxy(string name,Vector3 p,Vector3 size){
-                var proxy=FxPart(root,name,PrimitiveType.Cube,centre+p,size,steel,solid:true);
-                proxy.GetComponent<Renderer>().enabled=false;
-            }
-            Proxy("Wózek / kosz",Vector3.up*.74f,new Vector3(.65f,.48f,.95f));
+            var basket=FxPart(root,"Wózek / kosz",PrimitiveType.Cube,centre+Vector3.up*.74f,new Vector3(.65f,.48f,.95f),steel,solid:true);
+            basket.GetComponent<Renderer>().enabled=false;
             for(int side=-1;side<=1;side+=2){
                 float x=side*1.1f;
-                Proxy("Barierka wózków",new Vector3(x,.48f,0),new Vector3(.06f,.92f,2.2f));
+                var rail=FxPart(root,"Barierka wózków",PrimitiveType.Cube,centre+new Vector3(x,.48f,0),new Vector3(.06f,.92f,2.2f),steel,solid:true);
+                rail.GetComponent<Renderer>().enabled=false;
                 Pipe(new Vector3(x,.92f,-1.07f),new Vector3(x,.92f,1.07f),.061f,steel);
                 Pipe(new Vector3(x,.46f,-1.07f),new Vector3(x,.46f,1.07f),.036f,steel);
                 for(int end=-1;end<=1;end+=2){

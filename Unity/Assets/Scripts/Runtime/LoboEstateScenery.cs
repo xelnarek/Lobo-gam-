@@ -81,14 +81,12 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private static void ApplyWalkSurfaceDensity(Renderer renderer,Material material,Vector3 scale,bool wall=false)
+        private static void ApplyWalkSurfaceDensity(Renderer renderer,Material material,Vector3 scale)
         {
             if(renderer==null||material==null||!material.HasProperty("_MainTex")||material.mainTexture==null)return;
             // Two world metres per material repeat; the former single ~2x repeat
             // on a 30 m slab stretched every grain over a dozen metres.
-            float width=wall?Mathf.Max(scale.x,scale.z):scale.x;
-            float height=wall?scale.y:scale.z;
-            var tiling=new Vector2(Mathf.Clamp(width*.5f,1f,32f),Mathf.Clamp(height*.5f,1f,32f));
+            var tiling=new Vector2(Mathf.Clamp(scale.x*.5f,1f,32f),Mathf.Clamp(scale.z*.5f,1f,32f));
             var offset=material.mainTextureOffset;
             var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
             block.SetVector("_MainTex_ST",new Vector4(tiling.x,tiling.y,offset.x,offset.y));

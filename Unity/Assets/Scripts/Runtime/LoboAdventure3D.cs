@@ -191,7 +191,7 @@ namespace Lobo.UnityRuntime
                     (collider||name.IndexOf("droga",StringComparison.OrdinalIgnoreCase)>=0))
                     ApplyWalkSurfaceDensity(renderer,material,scale);
                 else if(type==PrimitiveType.Cube&&scale.y>=1.8f&&Mathf.Max(scale.x,scale.z)>=3.6f)
-                    ApplyWalkSurfaceDensity(renderer,material,scale,true);
+                    ApplyWalkSurfaceDensity(renderer,material,new Vector3(Mathf.Max(scale.x,scale.z),0,scale.y));
             }
             if (!collider)
             {
