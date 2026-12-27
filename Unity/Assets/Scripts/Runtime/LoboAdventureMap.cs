@@ -22,8 +22,14 @@ namespace Lobo.UnityRuntime
             LoboWebAdventureMap(_adventureAtlas!=null?1:0,map.x,map.y,objective.x,objective.y,close.x,close.y,clear.x,clear.y,chosen);
             #endif
         }
-        private string _atlasWaypoint;
-        private bool _atlasTrackObjective;
+        private bool TrackingObjective => _adventureProgress?.atlasGuide==LoboAdventureMapRules.TrackObjective;
+        private void SelectGuide(string id)
+        {
+            _adventureProgress.atlasGuide=LoboAdventureMapRules.ValidGuide(_adventureProgress,id);
+            _nextMapHint=0;
+            RefreshAtlasSelection();
+            SaveAdventureProgress();
+        }
         private float _nextMapHint;
         private static readonly Color AtlasGround=new Color(.78f,.79f,.67f), AtlasPark=new Color(.55f,.68f,.50f),
             AtlasRoad=new Color(.99f,.96f,.86f),AtlasBuilding=new Color(.42f,.48f,.41f);
@@ -31,10 +37,10 @@ namespace Lobo.UnityRuntime
         private void ResetAdventureMap()
         {
             _adventureAtlas?.RemoveFromHierarchy();_adventureAtlas=_atlasDiagram=_atlasContent=null;_atlasPlaces=null;
-            _atlasSelection=_waypointHint=null;_atlasObjectiveButton=_atlasCloseButton=_atlasClearButton=null;_atlasWaypoint=null;_atlasTrackObjective=false;_nextMapHint=0;
+            _atlasSelection=_waypointHint=null;_atlasObjectiveButton=_atlasCloseButton=_atlasClearButton=null;_nextMapHint=0;
         }
         private string CurrentAtlasDestination()
-            => _atlasTrackObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement):_atlasWaypoint;
+            => TrackingObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement):_adventureProgress?.atlasGuide;
 
         private void OpenAdventureMap()
         {
@@ -55,7 +61,7 @@ namespace Lobo.UnityRuntime
             var close=_atlasCloseButton=CoverButton(header,"WZNÓW",CloseAdventureMap,true);close.style.flexShrink=0;close.style.minWidth=73;
             var legendRow=new VisualElement();legendRow.style.flexDirection=FlexDirection.Row;legendRow.style.flexWrap=Wrap.Wrap;legendRow.style.flexShrink=0;sheet.Add(legendRow);
             void Key(string name,Color dot){var tag=CoverLabel(legendRow,name,11,CoverInk,true);tag.style.backgroundColor=dot;tag.style.paddingLeft=tag.style.paddingRight=5;tag.style.marginRight=4;}
-            Key("A · Asia",new Color(.98f,.76f,.40f));Key("K · Kluska",new Color(.64f,.83f,.83f));Key(_adventureProgress.finaleStarted?"1–2 · sale":"1–10 · miejsca",new Color(.86f,.88f,.76f));
+            Key("A · Asia",new Color(.98f,.76f,.40f));Key("K · Kluska",new Color(.64f,.83f,.83f));Key("1–"+LoboAdventureMapRules.Places(_adventureProgress.finaleStarted).Length+(_adventureProgress.finaleStarted?" · sale":" · miejsca"),new Color(.86f,.88f,.76f));
             _atlasContent=new VisualElement();_atlasContent.style.flexGrow=1;_atlasContent.style.minHeight=0;sheet.Add(_atlasContent);
             _atlasDiagram=new VisualElement();_atlasDiagram.style.backgroundColor=new Color(.88f,.86f,.75f);_atlasDiagram.style.overflow=Overflow.Hidden;
             _atlasDiagram.style.borderTopWidth=_atlasDiagram.style.borderBottomWidth=_atlasDiagram.style.borderLeftWidth=_atlasDiagram.style.borderRightWidth=1;
@@ -65,10 +71,10 @@ namespace Lobo.UnityRuntime
             _atlasSelection=CoverLabel(sheet,"",12,CoverInk,true);_atlasSelection.style.flexShrink=0;_atlasSelection.style.backgroundColor=new Color(.89f,.88f,.75f);_atlasSelection.style.paddingLeft=_atlasSelection.style.paddingRight=7;_atlasSelection.style.paddingTop=_atlasSelection.style.paddingBottom=5;_atlasSelection.style.borderLeftWidth=3;_atlasSelection.style.borderLeftColor=CoverBrick;
             var buttons=new VisualElement();buttons.style.flexShrink=0;buttons.style.flexDirection=FlexDirection.Row;sheet.Add(buttons);
             _atlasObjectiveButton=CoverButton(buttons,"WSKAŻ OKOLICĘ CELU",()=>{
-                _atlasTrackObjective=true;_atlasWaypoint=null;RefreshAtlasSelection();
+                SelectGuide(LoboAdventureMapRules.TrackObjective);
             });_atlasObjectiveButton.style.flexGrow=1;_atlasObjectiveButton.style.marginRight=4;_atlasObjectiveButton.style.fontSize=11;
-            var clear=_atlasClearButton=CoverButton(buttons,"USUŃ WSKAZANIE",()=>{_atlasTrackObjective=false;_atlasWaypoint=null;RefreshAtlasSelection();});clear.style.flexGrow=1;clear.style.fontSize=11;
-            CoverLabel(sheet,"Plan terenu. Wskazanie prowadzi przez główne przejścia, bez automatycznego ruchu.  /  M lub Esc",10,CoverMuted);
+            var clear=_atlasClearButton=CoverButton(buttons,"USUŃ WSKAZANIE",()=>{SelectGuide("");});clear.style.flexGrow=1;clear.style.fontSize=11;
+            CoverLabel(sheet,"Wskazanie zapisuje się razem z grą."+(_adventureTouchMode?"":"    M / Esc · zamknij"),10,CoverMuted);
             _atlasDiagram.RegisterCallback<GeometryChangedEvent>(evt=>{
                 if(Mathf.Abs(evt.oldRect.width-evt.newRect.width)>.5f||Mathf.Abs(evt.oldRect.height-evt.newRect.height)>.5f)DrawAdventureAtlas();
             });
@@ -95,7 +101,7 @@ namespace Lobo.UnityRuntime
         private void ChooseAtlasDestination(string id)
         {
             if(!LoboAdventureMapRules.Selectable(_adventureProgress,id))return;
-            _atlasTrackObjective=false;_atlasWaypoint=id;RefreshAtlasSelection();
+            SelectGuide(id);
         }
         private void RefreshAtlasSelection()
         {
@@ -105,9 +111,11 @@ namespace Lobo.UnityRuntime
             if(has){
                 var local=_adventureRoot.transform.InverseTransformPoint(_adventurePlayer.transform.position);
                 float distance=LoboAdventureMapRules.Distance(local.x,local.z,destination.X,destination.Z);
-                _atlasSelection.text=(_atlasTrackObjective?"Okolica celu: ":"Wybrano: ")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
+                _atlasSelection.text=(TrackingObjective?"Cel: ":"")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
+                var step=LoboAdventureMapRules.NextPassage(local.x,local.z,destination,p.finaleStarted);
+                if(step.Via!="")_atlasSelection.text+="  /  Przez "+step.Via;
             }else _atlasSelection.text="Dotknij miejsca, aby włączyć wskazanie kierunku.";
-            SetCoverButtonFace(_atlasObjectiveButton,_atlasTrackObjective&&has);
+            SetCoverButtonFace(_atlasObjectiveButton,TrackingObjective&&has);
             _atlasObjectiveButton.SetEnabled(LoboAdventureMapRules.Selectable(p,LoboAdventureMapRules.ObjectiveDistrict(p,AtRanch(),_inParish,_inBasement)));
             Vector2 offset=_atlasPlaces.scrollOffset;
             _atlasPlaces.Clear();int index=0;
