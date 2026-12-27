@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-958418d2f9c0.json",
+  "pack": "adventure-voice-pack-47dc146b8899.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1542,13 +1542,157 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=cf14a52a5e814e3ba39a99ea630120e9"
         }
       ]
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Piotr to mój kumpel. Wpadł po jajka, wyszedł jako świadek zamachu na pieczęć rancza.",
+      "voice": "deep",
+      "duration": 5.712,
+      "sha256": "d23db5823ceedc0ee870052c9530518dcca8705b65c14e5330b3100b47fb6a49",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8e8f700c6a944ffba632a2425e18923c"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "No właśnie. Też mi to powiedział. Znamy się od podstawówki, a zawsze wyłapie jakąś lukę w biznesplanie.",
+      "voice": "deep",
+      "duration": 6.624,
+      "sha256": "7d090372dc7b9856c827e40d7ef956b8c9ad7eb37605037b90000ec3331bddea",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=2cd94eb33b3b4e6aaf4a17fe831855be"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Z czasów gildii. Wtedy broniłem twierdzy. Teraz bronię marchwi przed własnym elektoratem.",
+      "voice": "deep",
+      "duration": 5.712,
+      "sha256": "1013e744a59a83b88c73f884815d9c7975f782520e108c76687df6b0857ec323",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7b1534ba29bf4a24a3ad157120c8eb78"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Sznurek przeszedł pod płotem. Kto zabrał pieczęć? I kto ma teraz prowadzić ranczo?",
+      "voice": "deep",
+      "duration": 5.592,
+      "sha256": "9bb8aeef71be7da617113fbf9f8c493ab74a88cb33079d40d35f291cba2b5ffb",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3a7aee8e47864c2eafc6a52a5c2619e3"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "A kopyta w co włożył? W kapcie? Spójrz na błoto przy koniach.",
+      "voice": "deep",
+      "duration": 4.128,
+      "sha256": "0d221d1dc23064899669313d4c5efe13211d4876ed542038abf933edadb40b0d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=9512496889934e45815bf2d4591e056b"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Odzyskałem urząd! Piotr zostawił kopię kwitu u Michała. Niech żyje wolna zagroda!",
+      "voice": "deep",
+      "duration": 5.496,
+      "sha256": "048a8844f36784e489003372b5ef303786ee039b4c97292da2dc9416f4a9ca10",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a366d161afff43b2a5c4e161fb66bdbe"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Kapibara wygrała stosunkiem ośmiu głosów do jednej plwociny. Piotr zostawił kopię kwitu u Michała.",
+      "voice": "deep",
+      "duration": 6.72,
+      "sha256": "c2c6b0b61474cbe0ed7e7b7d7932d3508fb22e2e9c2cfe5a41d376037f4654eb",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b764b02ae38d4c4e946655d86bae4a8b"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Widziałam dziś pana Jurka na pętli. Wreszcie ktoś we Wrocławiu trzyma się rozkładu.",
+      "voice": "clear",
+      "duration": 5.736,
+      "sha256": "d67f471eca4680e024f53cb575b2cffd750ef994b200c2fbe0731a6614f19884",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5e67fd189c46477dba0365838d530f49"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Na tej alejce zadzwonił tramwaj. Odruchowo skasowałam bilet. Asiu, tu od wojny nie ma torów.",
+      "voice": "clear",
+      "duration": 5.88,
+      "sha256": "f3757f9e6353e8d50393a214005e698e1c63cc76079b084615069f82d81dc218",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5a789c8954464b618633905bed180f71"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Idź główną aleją na Bulwar. Za przerwą w murze zobaczysz podwórko Piotra.",
+      "voice": "clear",
+      "duration": 4.992,
+      "sha256": "fd32261499386ef680c4bcc57524057adb0de7dbfd52ec6790482dac88a4adfb",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a544f94dca3941fca1b34d79d2a9e36a"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Tak. Zwrócą mi cztery pięćdziesiąt, jak podam numer boczny drzewa.",
+      "voice": "clear",
+      "duration": 4.392,
+      "sha256": "00cdb958f334f47574e8cd0756b5d8c4d3f8b8c4b7f330259ad74ce4d755d471",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b3dd1f3c47e14ce9a547e685bde295c3"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Mirek już mi puścił nagranie. Dwa razy dzyń, raz hau. Irena zna ten kurs.",
+      "voice": "clear",
+      "duration": 4.8,
+      "sha256": "abde2c6cb73b5e0787ad976e1f51a6b1a46ecabbe9c3adf77985a2d27fd04b30",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6bcd8e93aa7d489999339133066a8c55"
+    },
+    {
+      "speaker": "Ada",
+      "line": "Mirek nagrywa spacery, bo mu żona nie wierzy. Ten w turkusowych słuchawkach. Zapytaj go o ostatni kurs.",
+      "voice": "clear",
+      "duration": 6.456,
+      "sha256": "b9aa5510a222483457c3abda994c4278de75126a3e4d1c696c6220fa7e76d1cf",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b31dce46280f48fa93d5d6c6969a8da2"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Żona dała mi krokomierz. Przypiąłem go psu. Wczoraj lekarz pogratulował mi kondycji i spytał, czemu o trzeciej w nocy gonię listonosza.",
+      "voice": "deep",
+      "duration": 9.024,
+      "sha256": "0a33bb27df7acf11c9a4dbd876516226cecdc693550e885fedf313a6acb8b4ce",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3a762572a7cf45c9b7c83b4a0d945c67"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Najpierw zapytaj Adę, co tu wczoraj jeździło. Potem ci puszczę. Nie chcę sugerować zeznań.",
+      "voice": "deep",
+      "duration": 6.144,
+      "sha256": "2386ea40f9fee1c3fc74c14a04410d5959f14a9ba48e0c48589f4229bf80c584",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=36082afcd5e640848c6a9cf4e848ea07"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Słyszysz? Dwa dzwonki. Szczeknięcie było na żywo. Irena wie, kto tu jeździ po zmroku.",
+      "voice": "deep",
+      "duration": 5.592,
+      "sha256": "1e40b883b959bc12b7b81c7a6964369313b3e5e3f3aa98be0c497bba037123b3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=21597566ba9f45b6b3f84af47cd55003"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-958418d2f9c0.json",
-    "adventure-voice-pack-47dc146b8899.json"
+    "adventure-voice-pack-47dc146b8899.json",
+    "adventure-voice-pack-71b2d9e47c9b.json"
   ]
 }

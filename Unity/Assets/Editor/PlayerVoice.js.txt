@@ -7,7 +7,7 @@
   function list(){try{return supported()?synth.getVoices().filter(v=>/^pl(?:[-_]|$)/i.test(v.lang||'')):[];}catch(_){return [];}}
   function choose(allow){const voices=list();return voices.find(v=>v.localService===true)||(allow?voices[0]:null);}
   function clear(){if(timer!==null){window.clearTimeout(timer);timer=null;}}
-  function cancel(){generation++;pending=null;active=null;last=0;clear();if(recorded){const a=recorded;recorded=null;try{a.pause();a.removeAttribute('src');a.load();}catch(_){}}try{synth?.cancel();}catch(_){}}
+  function cancel(){generation++;pending=null;active=null;last=0;onPackReady=null;clear();if(recorded){const a=recorded;recorded=null;try{a.pause();a.removeAttribute('src');a.load();}catch(_){}}try{synth?.cancel();}catch(_){}}
   function device(item){
     if(item.recordedOnly){last=0;return;}
     if(!supported()||item.id!==generation)return;
@@ -17,21 +17,27 @@
   }
   const packFiles=Array.isArray(window.loboAdventurePackedFiles)?window.loboAdventurePackedFiles:[window.loboAdventurePackedFile];
   const packCommit=window.loboAdventureVoiceCommit;
-  let packed=null, packLoad=null;
+  let packMaps=[], packRemaining=0, onPackReady=null;
   const validPack=name=>typeof name==='string'&&/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(name);
   if(typeof window.fetch==='function'&&packFiles.length>=1&&packFiles.length<=2&&
      packFiles.every(validPack)&&new Set(packFiles).size===packFiles.length&&/^[a-f0-9]{40}$/.test(packCommit||'')){
-    // An unavailable second batch must not silence an existing successful one.
-    packLoad=Promise.all(packFiles.map(file=>window.fetch('Build/'+file+'?v='+packCommit).then(response=>{
-      if(!response.ok)throw Error('Voice pack unavailable');return response.json();
-    }).catch(()=>null))).then(maps=>{
-      packed=Object.create(null);
-      for(const map of maps){
-        if(!map||Array.isArray(map)||typeof map!=='object')continue;
-        for(const [text,clip] of Object.entries(map))if(!Object.prototype.hasOwnProperty.call(packed,text))packed[text]=clip;
-      }
-      return packed;
+    // Each content-addressed, disjoint pack becomes usable as soon as it arrives.
+    // A slow or unavailable sibling must not delay an already loaded recording.
+    packRemaining=packFiles.length;
+    packMaps=Array(packRemaining).fill(null);
+    packFiles.forEach((file,index)=>{
+      window.fetch('Build/'+file+'?v='+packCommit).then(response=>{
+        if(!response.ok)throw Error('Voice pack unavailable');return response.json();
+      }).then(map=>{
+        if(map&&!Array.isArray(map)&&typeof map==='object')packMaps[index]=map;
+      }).catch(()=>{}).then(()=>{
+        packRemaining--;onPackReady?.();
+      });
     });
+  }
+  function findPacked(text){
+    for(const map of packMaps)if(map&&Object.prototype.hasOwnProperty.call(map,text))return map[text];
+    return null;
   }
   // Check availability without starting, cancelling or guessing a voice. Ambient
   // exchanges only begin when both sides have prepared recordings.
@@ -39,13 +45,11 @@
     if(typeof text!=='string'||typeof window.Audio!=='function'||!/^[a-f0-9]{40}$/.test(packCommit||''))return false;
     const map=window.loboAdventureRecordings;
     if(map&&Object.prototype.hasOwnProperty.call(map,text)&&/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(map[text]||''))return true;
-    if(!packed||!Object.prototype.hasOwnProperty.call(packed,text))return false;
-    const clip=packed[text];
+    const clip=findPacked(text);
     return typeof clip==='string'&&clip.length<=1400000&&/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip);
   };
   function packedClip(item){
-    if(!packed||!Object.prototype.hasOwnProperty.call(packed,item.text))return false;
-    const clip=packed[item.text];
+    const clip=findPacked(item.text);
     return typeof clip==='string'&&clip.length<=1400000&&/^T2dnUw[A-Za-z0-9+/=]+$/.test(clip)&&playRecording(item,'data:audio/ogg;base64,'+clip);
   }
   function recording(item){
@@ -53,13 +57,19 @@
     const commit=window.loboAdventureVoiceCommit;
     if(typeof window.Audio!=='function'||!/^[a-f0-9]{40}$/.test(commit||''))return false;
     if(/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(path||''))return playRecording(item,'Build/'+path+'?v='+commit);
-    if(packed!==null)return packedClip(item);
-    if(!packLoad)return false;
+    if(packedClip(item))return true;
+    if(!packRemaining)return false;
     last=1;
     let waiting=true;
-    const giveUp=()=>{if(waiting&&item.id===generation){waiting=false;clear();last=0;device(item);}};
+    const giveUp=()=>{if(waiting&&item.id===generation){waiting=false;onPackReady=null;clear();last=0;device(item);}};
     timer=window.setTimeout(giveUp,4000);
-    packLoad.then(()=>{if(!waiting||item.id!==generation)return;clear();if(packedClip(item))waiting=false;else giveUp();});
+    onPackReady=()=>{
+      if(!waiting||item.id!==generation)return;
+      if(window.loboHasAdventureRecording(item.text)){
+        clear();onPackReady=null;
+        if(packedClip(item))waiting=false;else giveUp();
+      }else if(!packRemaining)giveUp();
+    };
     return true;
   }
   function playRecording(item,url){
