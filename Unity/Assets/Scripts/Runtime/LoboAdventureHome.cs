@@ -237,7 +237,7 @@ namespace Lobo.UnityRuntime
                 _speaker.text=(finale?"DOM / 23:17":"WSPOMNIENIE / 19:15")+"  ·  "+(asia?"ASIA":"PIOTR");
                 string line=finale?HomeFinaleLine(_adventureProgress.finaleEnding,beat):HomeMemoryLines[beat];
                 _subtitle.text=AdventureCopy(line);NightVoice(line,true);
-                var actor=asia?_homeAsiaMotion:_homePiotrMotion;actor?.SpeakFor(_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);if(!finale||asia||beat>=2)actor?.OneShot("wave",.9f);
+                var actor=asia?_homeAsiaMotion:_homePiotrMotion;SetFilmSpeaker(actor,_homeBeatTimes[beat+1]-_homeBeatTimes[beat]);if(!finale||asia||beat>=2)actor?.OneShot("wave",.9f);
                 Transform focus=beat==2?(finale&&_homeReport!=null?_homeReport:!finale&&_homePhone!=null?_homePhone:asia?_homePiotr:_homeAsia):(asia?_homePiotr:_homeAsia);
                 Vector3 focusOffset=focus==_homeAsia?Vector3.up*1.52f:focus==_homePiotr?Vector3.up*1.64f:Vector3.zero;
                 if(asia){_homeAsiaMotion?.FilmLookAt(focus,.62f,focusOffset);_homePiotrMotion?.FilmLookAt(_homeAsia,.42f,Vector3.up*1.52f);}

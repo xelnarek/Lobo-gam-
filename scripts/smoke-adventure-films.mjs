@@ -32,6 +32,7 @@ const witness=lines(filmSource,'WitnessReels');
 const cases={
  ranch:{x:23.3,z:-92.35,yaw:0,target:'estate-ranch-rafal',film:'Ranch',lines:lines(runtime('LoboAdventureRanch'),'RanchLines')},
  collision:{x:5.6,z:-39.65,yaw:180},
+ social:{x:-1.6,z:-24.3,yaw:180},
  shop:{x:4.05,z:-27.45,target:'estate-shop',film:'Witness',mask:4,lines:witness.slice(0,3)},
  watch:{x:-3.9,z:-21.2,target:'estate-watch',film:'Witness',mask:8,lines:witness.slice(3,6)},
  neighbor:{x:-6.5,z:-39.25,target:'estate-neighbor',film:'Witness',mask:16,lines:witness.slice(6,9)},
@@ -73,8 +74,29 @@ try{
   return coords;
  }
  const snap=async n=>{await page.screenshot({path:resolve(shots,kind+(kind==='ending'?ending:'')+'-'+n+'.png'),scale:'css'});console.log('FRAME',kind,n);};
+ const menuRequests=[];page.on('request',req=>menuRequests.push(req.url()));
  await page.goto(origin+'/unity/index.html?mode=adventure',{timeout:120000});
- await scene('adventure-menu');await tap('loboAdventureStart');await scene('adventure-intro');await tap();await scene('adventure-active');await tap('loboAdventureExit');await scene('production-selector');await page.waitForTimeout(1000);
+ await scene('adventure-menu');
+ if(process.env.LOBO_TRAILER_PROBE==='1'){
+  await snap('menu');
+  const file=resolve(shots,'trailer-button.json');
+  for(let i=0;i<240&&!process.env.LOBO_TRAILER_COORDS&&!existsSync(file);i++)await new Promise(r=>setTimeout(r,500));
+  const coords=JSON.parse(process.env.LOBO_TRAILER_COORDS||(existsSync(file)?readFileSync(file,'utf8'):'[]'));
+  assert.ok(Array.isArray(coords)&&coords.length===2&&coords.every(Number.isFinite)&&coords[0]>0&&coords[0]<390&&coords[1]>0&&coords[1]<844,'Supply verified trailer button coordinates: '+file);
+  await page.touchscreen.tap(...coords);await scene('adventure-intro');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboIntroPrepared==='1'&&Number(document.documentElement.dataset.loboIntroSeconds)>4.1,null,{timeout:35000});
+  assert.ok(menuRequests.some(u=>/\/adventure-trailer-[a-f0-9]{12}\.mp4(?:\?|$)/.test(u)),'Actual menu trailer required');
+  assert.ok(!menuRequests.some(u=>u.includes('/adventure-intro-9736b60e03ee.mp4')),'Menu must not load original prologue');
+  await snap('trailer-mobile');await tap();await scene('adventure-menu');menuRequests.length=0;
+ }
+ await tap('loboAdventureStart');await scene('adventure-intro');
+ if(process.env.LOBO_TRAILER_PROBE==='1'){
+  await page.waitForFunction(()=>document.documentElement.dataset.loboIntroPrepared==='1'&&Number(document.documentElement.dataset.loboIntroSeconds)>.1,null,{timeout:35000});
+  assert.ok(menuRequests.some(u=>u.includes('/adventure-intro-9736b60e03ee.mp4')),'New game must load exact original prologue');
+  assert.ok(!menuRequests.some(u=>/\/adventure-trailer-[a-f0-9]{12}\.mp4(?:\?|$)/.test(u)));
+  await snap('original-prologue');console.log('TRAILER PASSED actual menu film separate from original new game');
+ }
+ await tap();await scene('adventure-active');await tap('loboAdventureExit');await scene('production-selector');await page.waitForTimeout(1000);
  await page.close();page=await context.newPage();await page.goto(origin+'/fixture');
  const fixture={version:1,estateInitialized:true,estateSolved:false,estateClues:15,health:100,playerY:0,playerYaw:spec.yaw??180,playerX:spec.x,playerZ:spec.z,...spec.extra};
  if(kind==='ending')Object.assign(fixture,{estateSolved:true,estateClues:31,entryOpened:true,fuseCollected:true,powerRestored:true,maintenanceLogCollected:true,cassetteCollected:true,radioTuned:true,archiveOpened:true,completed:true,combatInitialized:true,defeatedMask:3,finaleStarted:true,finaleClues:7,finaleGateOpened:true,parcelChoice:ending===3?1:0,foundWinder:ending===3,clockRunning:ending===3,garageUnlocked:ending===3});
@@ -90,7 +112,23 @@ try{
   db.close();return {key,bytes:contents.length};
  },fixture);console.log('SEED',seed);
  await page.close();page=await context.newPage();monitor();
- await page.addInitScript(()=>{const Native=window.Audio;window.__filmPlayed=[];window.__filmEnded=[];window.__deviceSpoken=[];window.Audio=function(...args){const a=new Native(...args);if(typeof args[0]==='string'&&(args[0].startsWith('data:audio/ogg;base64,')||args[0].startsWith('Build/adventure-voice-'))){a.addEventListener('playing',()=>window.__filmPlayed.push(args[0]));a.addEventListener('ended',()=>window.__filmEnded.push(args[0]));}return a};window.Audio.prototype=Native.prototype;const synth=window.speechSynthesis;if(synth){const original=synth.speak.bind(synth);synth.speak=u=>{window.__deviceSpoken.push(u.text);return original(u);};}});
+ await page.addInitScript(({slow,delay})=>{
+  const Native=window.Audio;window.__filmPlayed=[];window.__filmEnded=[];window.__deviceSpoken=[];window.__audioTrace=[];
+  window.Audio=function(...args){
+   const a=new Native(...args),url=args[0];
+   if(typeof url==='string'&&(url.startsWith('data:audio/ogg;base64,')||url.startsWith('Build/adventure-voice-'))){
+    a.addEventListener('playing',()=>{window.__filmPlayed.push(url);window.__audioTrace.push({url,event:'playing',at:performance.now(),rate:a.playbackRate})});
+    a.addEventListener('ended',()=>{window.__filmEnded.push(url);window.__audioTrace.push({url,event:'ended',at:performance.now(),rate:a.playbackRate})});
+    // Targeted social-audio QA: slow actual HTML media, as if a player chose
+    // .75x or playback buffers. Do not alter the game progression or events.
+    if(slow||delay){const play=a.play.bind(a);
+     a.play=()=>{if(slow)a.playbackRate=.75;return delay?new Promise((resolve,reject)=>setTimeout(()=>play().then(resolve,reject),delay)):play()};
+    }
+   }
+   return a
+  };
+  window.Audio.prototype=Native.prototype;const synth=window.speechSynthesis;if(synth){const original=synth.speak.bind(synth);synth.speak=u=>{window.__deviceSpoken.push(u.text);return original(u);};}
+ },{slow:kind==='social',delay:Number(process.env.LOBO_FILM_AUDIO_DELAY_MS||0)});
  await page.goto(origin+'/unity/index.html?mode=adventure',{timeout:120000});await scene('adventure-menu');await tap('loboAdventureResume');await scene('adventure-active');
  await page.waitForFunction(()=>Number.isFinite(Number(document.documentElement.dataset.loboAdventurePlayerZ)),null,{timeout:20000});console.log('RESUME',await data());
  const cdp=await page.context().newCDPSession(page);
@@ -105,7 +143,27 @@ try{
  const pos=async()=>{const d=await data();return {x:Number(d.loboAdventurePlayerX),z:Number(d.loboAdventurePlayerZ),yaw:Number(d.loboAdventureYaw)};};
  async function moveTo(x,z){for(let i=0;i<32;i++){const q=await pos(),dx=x-q.x,dz=z-q.z,len=Math.hypot(dx,dz);if(len<.38)return;const rad=q.yaw*Math.PI/180;await drive('Move',(Math.cos(rad)*dx-Math.sin(rad)*dz)/len,-(Math.sin(rad)*dx+Math.cos(rad)*dz)/len,Math.max(100,Math.min(700,len*280)));}throw Error('movement blocked');}
  async function lookAt(x,z){for(let i=0;i<16;i++){const q=await pos(),delta=norm(Math.atan2(x-q.x,z-q.z)*180/Math.PI-q.yaw);if(Math.abs(delta)<13)return;await drive('Look',Math.sign(delta),0,Math.max(80,Math.min(650,Math.abs(delta)*12)));}throw Error('cannot face target');}
- if(kind==='collision'){
+ if(kind==='social'){
+  const source=runtime('LoboAdventureSocialLife');
+  const candidates=[...source.matchAll(/\{"(estate-[^"]+|office-[^"]+)","([^"]+)","([^"]+)","([^"]+)"\}/g)].filter(m=>[m[1],m[2]].includes('estate-halina')&&[m[1],m[2]].includes('estate-watch')).map(m=>[m[3],m[4]]);
+  const pairs=await page.evaluate(async data=>{
+   const names=window.loboAdventurePackedFiles||[window.loboAdventurePackedFile];
+   const packed=Object.assign({},...await Promise.all(names.map(async n=>(await fetch('Build/'+n+'?v='+window.loboAdventureVoiceCommit)).json())));
+   return data.map(lines=>({lines,urls:lines.map(line=>{const f=window.loboAdventureRecordings[line];return f?'Build/'+f+'?v='+window.loboAdventureVoiceCommit:packed[line]?'data:audio/ogg;base64,'+packed[line]:null})})).filter(p=>p.urls.every(Boolean));
+  },candidates);
+  assert.ok(pairs.length,'No complete Halina/Wiesiek recorded conversation');
+  const played=await page.waitForFunction(pairs=>{
+   const t=window.__audioTrace;
+   for(const p of pairs){const a=t.findIndex(e=>e.url===p.urls[0]&&e.event==='playing'),b=t.findIndex((e,i)=>i>a&&e.url===p.urls[0]&&e.event==='ended');
+    const c=t.findIndex((e,i)=>i>a&&e.url===p.urls[1]&&e.event==='playing'),d=t.findIndex((e,i)=>i>c&&e.url===p.urls[1]&&e.event==='ended');
+    if(a>=0&&b>a&&c>b&&d>c)return {lines:p.lines,leadEnd:t[b].at,replyStart:t[c].at,rate:t[a].rate,allEnded:true};
+   }return false;
+  },pairs,{timeout:135000,polling:350});
+  const result=await played.jsonValue();console.log('SOCIAL AUDIO',result);
+  assert.equal(result.rate,.75);assert.equal(result.allEnded,true);assert.ok(result.replyStart>=result.leadEnd);
+  assert.equal(await page.evaluate(()=>window.__deviceSpoken.length),0,'device speech substituted recording');
+  await snap('after-exchange');assert.deepEqual(errors,[],'unhandled page errors');console.log('SOCIAL PASSED real recorded conversation at .75x without interruption');
+ }else if(kind==='collision'){
   const initial=await pos();assert.ok(Math.abs(initial.x-5.6)<.25&&Math.abs(initial.z+39.65)<.35,'fixture displaced');
   await snap('before');let samples=[];
   for(let i=0;i<8;i++){await drive('Move',0,-1,240);samples.push(await pos());}

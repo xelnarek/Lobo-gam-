@@ -1803,7 +1803,22 @@ namespace Lobo.UnityRuntime
         private VisualElement _film,_wash,_filmProgress;
         private Label _speaker,_subtitle;
         private Button _interludeSkip;
-        private float _filmTime,_oldLens;
+        private float _filmTime,_oldLens,_filmVoiceWaitUntil;
+        private int _filmVoiceWaitBeat=-1;
+        private AdventureModelMotion _filmSpeakerMotion;
+        private bool FilmUsesActualVoice=>!_settings.subtitlesOnly&&NarrationAllowed()&&_narrationVolume>0;
+        private void SetFilmSpeaker(AdventureModelMotion motion,float nominalSeconds){
+            if(_filmSpeakerMotion!=motion)_filmSpeakerMotion?.SpeakFor(0);
+            _filmSpeakerMotion=motion;
+            motion?.SpeakFor(FilmUsesActualVoice?0:nominalSeconds);
+        }
+        private void UpdateFilmSpeechPose(){
+            if(_filmSpeakerMotion==null||!FilmUsesActualVoice)return;
+            bool playing=_nightPreparedPlayback?_tts!=null&&_tts.PreparedPlaybackActive:DeviceVoiceStatus()==4;
+            // Do not move the lips while the actual recording buffers or has ended.
+            _filmSpeakerMotion.SpeakFor(playing?.15f:0f);
+        }
+
         private int _spoken;
         private Vector3 _oldEye;
         private Quaternion _oldView;
@@ -1830,6 +1845,7 @@ namespace Lobo.UnityRuntime
         {
             if(_shot!=Interlude.None||subject==null)return;
             _shot=kind;_subject=subject;_spoken=-1;_filmTime=0;
+            _filmVoiceWaitBeat=-1;_filmVoiceWaitUntil=0;SetFilmSpeaker(null,0);
             BeginCinematicPresentation(kind);
             if(_mushroomSleep!=null)_mushroomSleep.gameObject.SetActive(false);
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
@@ -1872,10 +1888,42 @@ namespace Lobo.UnityRuntime
             _joannaMotion?.Locomotion("idle");_kluskaMotion?.Locomotion("idle");
             _audio?.PlayPin();
         }
+        // A recorded line can start late in WebGL (decode, network, mobile CPU).
+        // Keep the current shot before its cut/fade while the real audio is
+        // pending or playing. This also covers both home scenes and all endings.
+        private float[] InterludeBeatTimes()=>_shot switch {
+            Interlude.Whistler=>WhistlerFilmTimes,
+            Interlude.Reunion=>ReunionFilmTimes,
+            Interlude.HomeMemory=>_homeBeatTimes,
+            Interlude.HomeFinale=>_homeBeatTimes,
+            Interlude.GarageFlashback=>GarageFilmTimes,
+            Interlude.BombelBriefing=>BombelFilmTimes,
+            Interlude.Cinema=>CinemaFilmTimes,
+            Interlude.Witness=>WitnessFilmTimes[_witnessReel],
+            Interlude.Ranch=>RanchFilmTimes,
+            _=>null
+        };
         private void TickInterlude()
         {
             if(Input.GetKeyDown(KeyCode.Escape)||_subject==null){EndInterlude();return;}
-            _filmTime+=Mathf.Min(.15f,Time.unscaledDeltaTime)*((_shot==Interlude.Whistler||_shot==Interlude.GarageFlashback||_shot==Interlude.BombelBriefing||_shot==Interlude.Witness||_shot==Interlude.Reunion||_shot==Interlude.Cinema||_shot==Interlude.Ranch)?Mathf.Clamp(_settings.speechRate,.75f,1.35f):1f);
+            float step=Mathf.Min(.15f,Time.unscaledDeltaTime)*(HomeInterlude?1f:Mathf.Clamp(_settings.speechRate,.75f,1.35f));
+            float next=_filmTime+step;
+            var times=InterludeBeatTimes();
+            if(times!=null&&_spoken>=0&&_spoken+1<times.Length&&AmbientSpeechBusy()){
+                float boundary=times[_spoken+1];
+                float margin=Mathf.Abs(boundary-FilmLength())<.01f?.54f:.018f;
+                if(next>=boundary-margin){
+                    if(_filmVoiceWaitBeat!=_spoken){
+                        _filmVoiceWaitBeat=_spoken;_filmVoiceWaitUntil=Time.unscaledTime+12f;
+                    }
+                    // A broken audio element must not trap the player; the skip
+                    // button remains functional throughout this bounded wait.
+                    if(Time.unscaledTime<_filmVoiceWaitUntil)
+                        next=LoboAdventureRules.HoldFilmForVoice(_filmTime,next,boundary,margin);
+                    else NightVoice();
+                }
+            }
+            _filmTime=next;UpdateFilmSpeechPose();
             if(_filmProgress!=null)_filmProgress.style.width=Length.Percent(100*Mathf.Clamp01(_filmTime/FilmLength()));
             if(HomeInterlude){TickHomeScene();return;}
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
@@ -1892,7 +1940,7 @@ namespace Lobo.UnityRuntime
             if(face.sqrMagnitude>.01f)_subject.rotation=Quaternion.Slerp(_subject.rotation,Quaternion.LookRotation(face),1-Mathf.Exp(-9*Time.unscaledDeltaTime));
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text="KLUSKA";_subtitle.text=AdventureCopy(Philosophy[beat]);NightVoice(Philosophy[beat],true);
-                _kluskaMotion?.SpeakFor((WhistlerFilmTimes[beat+1]-WhistlerFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
+                SetFilmSpeaker(_kluskaMotion,(WhistlerFilmTimes[beat+1]-WhistlerFilmTimes[beat])/Mathf.Max(.75f,_settings.speechRate));_kluskaMotion?.OneShot(beat==2?"eat":"wag-tail",1.3f);
                 _kluskaMotion?.FilmLookAt(_adventureJoanna.transform.position+Vector3.up*1.52f,.42f);
                 _joannaMotion?.FilmLookAt(_subject.position+Vector3.up*.40f,.34f);
             }
@@ -1937,7 +1985,7 @@ namespace Lobo.UnityRuntime
             foreach(var actor in _estateActors.Values)actor.motion?.FilmLookRelease();
             _garageMichalMotion?.FilmLookRelease();_garagePiotrMotion?.FilmLookRelease();
             _homeAsiaMotion?.FilmLookRelease();_homePiotrMotion?.FilmLookRelease();_homeDogMotion?.FilmLookRelease();
-            _shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
+            SetFilmSpeaker(null,0);_shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
             _filmLetterboxTop=_filmLetterboxBottom=_filmColorGrade=null;
             _filmCameraBeat=-2;
             _adventureJoanna.transform.localRotation=Quaternion.identity;
@@ -2317,7 +2365,7 @@ namespace Lobo.UnityRuntime
             ClearAdventureSocialLife();
             _adventureOptionsControl=null;_finaleTravelControl=null;
             ClearParkComedy();
-            _shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
+            SetFilmSpeaker(null,0);_shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
             ClearHomeStage();
             ClearAdventureCombat();
             _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();

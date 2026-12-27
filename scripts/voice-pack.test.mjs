@@ -153,8 +153,11 @@ test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
 test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
- const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,2);
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,3);
  assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
+ const mixed=credits.clips.filter(c=>c.speaker==='Asia + Pan Marek (tata Asi)'||c.speaker==='Głos z rur + Pan Marek (tata Asi)');
+ assert.equal(mixed.length,2);for(const c of mixed){assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,'clear+deep');assert.ok(scenery.includes(c.line));assert.equal(c.segments.length,2);assert.deepEqual(c.segments.map(x=>x.voice),['clear','deep']);assert.ok(c.segments.every(x=>x.text&&x.source.startsWith('https://www.aidocmaker.com/g0/audio?name=')));}
+
  assert.equal([...scenery.matchAll(/recordedOnly:true/g)].length,3);
 });
 
@@ -185,4 +188,22 @@ test('Rafał cinematic has five exact AI recordings and timing fits every line',
  assert.equal(lines.length,5);assert.equal(times.length,6);
  for(let i=0;i<lines.length;i++){const c=credits.clips.find(x=>x.line===lines[i]);assert.ok(c&&pack[lines[i]]);assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,i%2===0?'deep':'clear');assert.ok(times[i+1]-times[i]>=c.duration+.25);}
  assert.match(src,/NightVoice\(RanchLines\[beat\],true\)/);
+});
+
+// New local conversations keep exact runtime keys and the actor's established voice.
+test('complete Halina/Wiesiek and Michal/Zenek pairs have AI recordings',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const standalone=JSON.parse(readFileSync(new URL('credits.json',bundle),'utf8'));
+ const pack=readPacked();
+ const pairs=[
+  ['Pani Halina','delicate','Panie Wiesiu, mam nagranie sprawcy. Wynosi gruz do papieru.'],
+  ['Pan Wiesiek, dozorca','deep','To ja, pani Halino. W kartonach był regulamin segregacji.'],
+  ['Michał','deep','Zenek, silnik do odkurzacza przyszedł?'],
+  ['Kurier Zenek','deep','Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru.']
+ ];
+ for(const [speaker,voice,line] of pairs){const c=credits.clips.find(c=>c.line===line);assert.ok(social.includes(line)&&Object.hasOwn(pack,line));assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');assert.ok(c.duration>0)}
+ assert.deepEqual(new Set(standalone.clips.map(c=>c.line)),new Set(Object.keys(index)));
+ assert.ok(Object.keys(index).length+Object.keys(pack).length>=308);
 });

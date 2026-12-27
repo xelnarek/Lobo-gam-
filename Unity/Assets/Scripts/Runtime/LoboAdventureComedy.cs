@@ -187,6 +187,7 @@ namespace Lobo.UnityRuntime
         private void BeginParkScuffle()
         {
             if(!LoboAdventureRules.StartParkScuffle(_adventureProgress))return;
+            CancelAmbientConversation();
             _parkFightActive=true;_parkFightBeat=0;_parkFightAt=Time.unscaledTime+.15f;SaveAdventureProgress();
         }
         private void FinishParkScuffle()
@@ -233,6 +234,9 @@ namespace Lobo.UnityRuntime
             if(_accordionBellows!=null&&now>=_accordionNextAt&&Vector3.Distance(_adventurePlayer.transform.localPosition,BuskerHome)<8.5f&&_adventureProgress.parkMusicChoice!=0)PlayParkDuet();
             if(_adventureProgress.parkScuffleState==0&&Vector3.Distance(_adventurePlayer.transform.localPosition,FightAHome)<7.5f)BeginParkScuffle();
             if(!_parkFightActive||now<_parkFightAt)return;
+            // Never interrupt the other resident's recorded line with a fixed
+            // animation delay, even at slower speech-rate settings.
+            if(AmbientSpeechBusy()){if(now>_parkFightAt+28f)FinishParkScuffle();return;}
             if(!_estateActors.TryGetValue("estate-park-janusz",out var a)||!_estateActors.TryGetValue("estate-park-waldek",out var b)){FinishParkScuffle();return;}
             a.root.transform.localRotation=Quaternion.Euler(0,90,0);b.root.transform.localRotation=Quaternion.Euler(0,-90,0);
             // Comedic scripted exchange: actual arm swing/physical recoil, no hits on the player or injuries.

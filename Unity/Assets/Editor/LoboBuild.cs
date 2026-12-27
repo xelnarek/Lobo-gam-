@@ -139,6 +139,19 @@ namespace Lobo.UnityEditor
             if(rafal==null||!rafal.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>
                 r.sharedMaterials.Any(m=>m!=null&&m.name.StartsWith("Rafal_Ink",System.StringComparison.OrdinalIgnoreCase))))
                 throw new BuildFailedException("Rafał tattoo material slot not found");
+            // Runtime uses the authored street dressing at its original metre scale;
+            // abort a bad glTF import rather than silently ship primitive fallback props.
+            var streets=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Streetscape.glb");
+            foreach(string part in new[]{"StreetCar","StreetVan","StreetBike","StreetDumpster"})
+            {
+                var node=streets==null?null:streets.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==part);
+                var mesh=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
+                var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
+                if(mesh==null||mesh.sharedMesh==null||mesh.sharedMesh.vertexCount<20||renderer==null||
+                    renderer.sharedMaterials.Length<3||renderer.sharedMaterials.Any(m=>m==null)||
+                    !renderer.sharedMaterials.Any(m=>m.name.StartsWith("StreetPaint",System.StringComparison.OrdinalIgnoreCase)))
+                    throw new BuildFailedException("Incomplete streetscape geometry or material: "+part);
+            }
             ValidateOfficeAssets();
             ValidateFieldAssets();
             foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})

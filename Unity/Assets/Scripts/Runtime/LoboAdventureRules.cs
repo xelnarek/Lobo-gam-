@@ -812,6 +812,13 @@ namespace Lobo.UnityRuntime
             if(p==null||i<0||i>=CinemaNames.Length||(p.cinemaBits&(1<<i))!=0)return false;
             p.cinemaBits|=1<<i;return true;
         }
+        // A queued HTML audio element is as busy as a currently playing clip:
+        // starting a different line would cancel it in the playback bridge.
+        public static bool AmbientVoiceBusy(bool prepared,int browserState)=>prepared||browserState==1||browserState==4;
+        public static bool AmbientTurnReady(float now,float earliest,bool voiceBusy)=>now>=earliest&&!voiceBusy;
+        // The visual clock never rewinds and cannot cross a pending line's cut.
+        public static float HoldFilmForVoice(float current,float next,float boundary,float margin)=>
+            Math.Max(current,Math.Min(next,boundary-Math.Max(.001f,margin)));
         // A cooldown on the actual resolved sentence, not the random index or pair.
         public static bool CanSpeakAmbientLine(System.Collections.Generic.IDictionary<string,float> heard,string line,float now)=>
             !string.IsNullOrWhiteSpace(line)&&(heard==null||!heard.TryGetValue(line,out float last)||now-last>=180f);

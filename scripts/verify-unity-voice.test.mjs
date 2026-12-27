@@ -88,3 +88,49 @@ test('all Adventure social speech stays on the recorded-only bridge including ma
  assert.match(social,/if\(!_settings.subtitlesOnly\)NightVoice\(line,true\);/);
  assert.doesNotMatch(social,/NightVoice\([^;\n]*,[^;\n]*,[^;\n]*\)/);
 });
+
+test('ambient availability probe is side-effect-free and only accepts a known prepared recording',async()=>{
+ const sha='a'.repeat(40),packName='adventure-voice-pack-0123456789ab.json';
+ let resolvePack,plays=0,spoken=0;
+ const window={loboAdventureVoiceCommit:sha,loboAdventureRecordings:{'Witaj':'adventure-voice-0123456789ab.ogg','Zły':'bad.ogg'},
+   loboAdventurePackedFile:packName,fetch:()=>new Promise(r=>resolvePack=r),Audio:class{constructor(){plays++}},
+   speechSynthesis:{getVoices:()=>[],cancel(){},speak(){spoken++}},SpeechSynthesisUtterance:function(){},addEventListener(){},setTimeout(){},clearTimeout(){}};
+ runInNewContext(source,{window});
+ assert.equal(window.loboHasAdventureRecording('Witaj'),true);
+ assert.equal(window.loboHasAdventureRecording('Zły'),false);
+ assert.equal(window.loboHasAdventureRecording('W paczce'),false);
+ resolvePack({ok:true,json:async()=>({'W paczce':'T2dnUwAAAA==','Zły pakiet':'no'})});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(window.loboHasAdventureRecording('W paczce'),true);
+ assert.equal(window.loboHasAdventureRecording('Zły pakiet'),false);
+ assert.equal(window.loboHasAdventureRecording('Nieznana'),false);
+ assert.equal(plays+spoken,0);
+});
+test('resident dialogue waits for actual audio ending before replying, does not schedule missing pairs, and releases old prop',()=>{
+ const social=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ assert.match(social,/AmbientLineAvailable\(line\)/);
+ assert.match(social,/LoboAdventureHasRecording\(line\)==1/);
+ assert.match(social,/LoboAdventureRules\.AmbientTurnReady\(now,_socialReplyAt,busy\)/);
+ assert.match(social,/_socialLeadMotion\?\.FinishExchange\(\);[\s\S]*?ActExchange\(ResidentPairs\[_lastSocialExchange,1\]/);
+ assert.match(social,/LoboAdventureRules\.AmbientTurnReady\(now,_conversationUntil,busy\)/);
+ assert.match(social,/IsChildOf\(a\).*IsChildOf\(b\)/);
+ assert.match(rules,/prepared\|\|browserState==1\|\|browserState==4/);
+ assert.match(rules,/now>=earliest&&!voiceBusy/);
+});
+
+test('all in-game interludes share a playback-aware visual clock instead of cutting delayed narration',()=>{
+ const s=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+ for(const scene of ['Whistler','Reunion','HomeMemory','HomeFinale','GarageFlashback','BombelBriefing','Cinema','Witness','Ranch'])assert.ok(s.includes('Interlude.'+scene+'=>'));
+ assert.match(s,/AmbientSpeechBusy\(\)/);
+ assert.match(s,/LoboAdventureRules\.HoldFilmForVoice\(_filmTime,next,boundary,margin\)/);
+ assert.match(s,/_filmVoiceWaitUntil=Time\.unscaledTime\+12f/);
+ assert.match(s,/else NightVoice\(\)/);
+});
+
+test('film mouth animation follows actual playback rather than buffered/ended audio',()=>{
+ const s=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventure3D.cs',import.meta.url),'utf8');
+ assert.match(s,/DeviceVoiceStatus\(\)==4/);
+ assert.match(s,/_filmSpeakerMotion\.SpeakFor\(playing\?\.15f:0f\)/);
+ assert.match(s,/SetFilmSpeaker\(null,0\);_shot=Interlude\.None/);
+});

@@ -269,12 +269,63 @@ namespace Lobo.UnityRuntime
             _estatePoolLights.Add(light);
         }
 
+        // The imported metre-scale street pieces replace only the dressing mesh.
+        // Leave the pre-existing world transform, collision and interaction logic
+        // untouched; do not generate a collider for every rim/spoke/handle.
+        private bool TryStreetProp(Transform parent,string part,Vector3 position,Color paint)
+        {
+            var source=AdventureModelMotion.FilmPart("Streetscape",part);
+            if(source==null)return false;
+            var instance=Instantiate(source.gameObject,parent,false);
+            instance.name="Osiedle / "+part;
+            instance.transform.localPosition=position;
+            instance.transform.localRotation=Quaternion.identity;
+            instance.transform.localScale=Vector3.one;
+            bool painted=false;
+            foreach(var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)
+                {
+                    if(slots[i]==null||!slots[i].name.StartsWith("StreetPaint",System.StringComparison.OrdinalIgnoreCase))continue;
+                    // Isolated smooth coat; EstateMaterial would classify a red or
+                    // brown car as wood and backfill the wrong surface textures.
+                    var key=new Color(paint.r,paint.g,paint.b,.892f);
+                    if(!_adventureMaterials.TryGetValue(key,out var coat)||coat==null)
+                    {
+                        var shader=Shader.Find("Standard");
+                        if(shader==null)continue;
+                        coat=new Material(shader){name="LOBO / lakier osiedlowy",color=paint};
+                        coat.SetFloat("_Metallic",.12f);
+                        coat.SetFloat("_Glossiness",.58f);
+                        _adventureMaterials[key]=coat;
+                    }
+                    slots[i]=coat;
+                    painted=true;
+                }
+                renderer.sharedMaterials=slots;
+            }
+            foreach(var hit in instance.GetComponentsInChildren<Collider>(true))hit.enabled=false;
+            if(painted)return true;
+            // Keep the existing primitive fallback if an import is incomplete.
+            instance.SetActive(false);
+            Destroy(instance);
+            return false;
+        }
+
         private void AddDetailedCar(Transform parent, Vector3 pos, float yaw, Color bodyColor, bool van = false)
         {
             var car = new GameObject(van ? "Samochód dostawczy" : "Klasyczne auto osiedlowe");
             car.transform.SetParent(parent, false);
             car.transform.localPosition = pos;
             car.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+
+            float len = van ? 4.35f : 3.55f;
+            float w = van ? 1.72f : 1.56f;
+            // One low-cost box for the car silhouette, not colliders on each lamp or wheel.
+            var solid=car.AddComponent<BoxCollider>();float h=van?1.90f:1.42f;
+            solid.center=new Vector3(0,h*.5f,0);solid.size=new Vector3(w+.16f,h,len*1.04f+.16f);
+            if(TryStreetProp(car.transform,van?"StreetVan":"StreetCar",Vector3.zero,bodyColor))return;
 
             var bodyMat = EstateMaterial(bodyColor);
             bodyMat.SetFloat("_Metallic", 0.42f);
@@ -289,11 +340,6 @@ namespace Lobo.UnityRuntime
             var headMat = GraphicsEmissive("headlight", new Color(1f, 0.90f, 0.68f), 2.1f);
             var tailMat = GraphicsEmissive("taillight", new Color(0.95f, 0.14f, 0.09f), 1.8f);
 
-            float len = van ? 4.35f : 3.55f;
-            float w = van ? 1.72f : 1.56f;
-            // One low-cost box for the car silhouette, not colliders on each lamp or wheel.
-            var solid=car.AddComponent<BoxCollider>();float h=van?1.90f:1.42f;
-            solid.center=new Vector3(0,h*.5f,0);solid.size=new Vector3(w+.16f,h,len*1.04f+.16f);
             FxPart(car.transform, "Karoseria", PrimitiveType.Cube, new Vector3(0, 0.60f, 0), new Vector3(w, 0.64f, len), bodyMat);
             if (van)
                 FxPart(car.transform, "Paka dostawczaka", PrimitiveType.Cube, new Vector3(0, 1.38f, -0.35f), new Vector3(w * 0.97f, 1.05f, 3.05f), bodyMat);
@@ -346,6 +392,7 @@ namespace Lobo.UnityRuntime
             bike.transform.localPosition = pos;
             bike.transform.localRotation = Quaternion.Euler(0, yaw, 0);
             var solid=bike.AddComponent<BoxCollider>();solid.center=new Vector3(0,.43f,0);solid.size=new Vector3(1.52f,.86f,.42f);
+            if(TryStreetProp(bike.transform,"StreetBike",Vector3.zero,frameColor))return;
             var tireMat = EstateMaterial(new Color(0.07f, 0.075f, 0.08f));
             var frameMat = EstateMaterial(frameColor);
             FxPart(bike.transform, "Koło P", PrimitiveType.Cylinder, new Vector3(0.45f, 0.34f, 0), new Vector3(0.62f, 0.03f, 0.62f), tireMat, Quaternion.Euler(90, 0, 0));
@@ -370,6 +417,7 @@ namespace Lobo.UnityRuntime
             for (int i = 0; i < 4; i++)
             {
                 float x = -1.35f + i * 0.9f;
+                if(TryStreetProp(group.transform,"StreetDumpster",new Vector3(x,0,0),binColors[i]))continue;
                 var bm = EstateMaterial(binColors[i]);
                 bm.SetFloat("_Glossiness", 0.38f);
                 FxPart(group.transform, "Kontener / korpus", PrimitiveType.Cube, new Vector3(x, 0.56f, 0), new Vector3(0.76f, 1.05f, 0.72f), bm);

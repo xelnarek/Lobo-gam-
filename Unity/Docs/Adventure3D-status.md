@@ -1,5 +1,17 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Stan bieżący — 27.12.2026
+- Ostatnia potwierdzona produkcja: #114, commit `f277f21536658ac967f10429e6e38f9c3813f721`. Main i manifest Cloudflare zgodne, cztery workflow zaliczone, 187 plików publicznych oraz ZIP sprawdzone niezależnie. [Adventure 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
+- W #114 poprawiono przenikanie dłoni Bombla przy biodrach, materiały mieszkańców, tatuaż i flagę Rafała oraz gęstość tekstur chodnika. Sprawdzone rzeczywiste sceny filmowe, trop szalika Kluski i blokada donicy; pozostają miejscowe niedoskonałości geometrii oraz pomiar na fizycznym telefonie.
+- Kandydat #115: rozmówcy nie przerywają nagrania poprzednika; start wymaga nagrań obu ról (lub jawnego trybu napisów); sprawdzanie prześwitu respektuje pozycję głowy i ściany, rekwizyt zwalniany przed odpowiedzią. Wspólny zegar dziewięciu przerywników zatrzymuje cięcie kadru, gdy nagranie jeszcze się ładuje lub odtwarza; pominięcie i ograniczony czas oczekiwania pozostają czynne. Testy źródłowe i bridge zaliczone; końcowa kompilacja i rzeczywista rozgrywka wymagane przed publikacją.
+- Na dokładnej publicznej wersji #114 kontrolowany test WebGL z opóźnieniem startu plików audio o 1,8 s odtworzył ucięcie 5/6 kwestii Bombla. Test regresji zachowany w `scripts/smoke-adventure-films.mjs`; musi przejść na aktualnym kandydacie. Test wolnej mowy .75x sprawdza realną kolejność zakończenia i rozpoczęcia dwóch wypowiedzi.
+- Nowe oryginalne modele uliczne (samochód, dostawczak, rower, kontener) zachowują poprzednie koperty kolizji. Blok/kiosk uzyskały UV i mikrotekstury w skali metrycznej, ławka/paleta/kosz skorygowane parametry materiałów. Dopasowanie stroju Rafała zmniejszyło pary przecięć skóry z koszulą w próbkach Blender 4.3.2: idle 25→15, interact 51→13, walk 224→108, wave 58→48; to nie pomiar FPS ani kompletna eliminacja clippingu.
+- Film menu: remaster istniejących dziewięciu ujęć, 720p 20→30 fps, 34,4 s, lektor −25→−19 LUFS i kadrowanie telefoniczne. Oryginalny film Nowa gra jest bajtowo niezmieniony (SHA-256 9736b60e03ee9cc6f736495f5cc2882d3c0e9e38aa1f089af5260349ad6b31fa).
+- 9 faktycznie pobranych segmentów AI Voice Generator tworzy 7 nowych kluczy (Marek, dwie pełne wymiany NPC), razem 308 kluczy przy 301 zachowanych bajtowo. Nie zastępuj głosów systemową syntezą. Pozostałe starsze Piper zachowane, bo provider zgłosił błąd generacji; nie uznawać ich za nowe AI Voice Generator.
+- Lokalnie 80 testów Node, struktura i weryfikacja geometrii zaliczone. Przed produkcją konieczna końcowa kompilacja Unity oraz test rzeczywistej wersji WebGL.
+- Poniższe wpisy są historią, nie najnowszym statusem wydania.
+
+
 ## Ranczo Rafała — Pieczęć narodu
 
 - Wschodnie wyjście z parku na końcu poprzecznej alejki. Cztery wybiegi, otwarta stajnia, po dwa zwierzęta każdego gatunku. Gospodarz uruchamia pomijalną scenę i zadanie nr 17.

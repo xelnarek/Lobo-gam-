@@ -213,7 +213,7 @@ namespace Lobo.UnityRuntime
                 _speaker.text=host?"RAFAŁ / NARÓD":"ASIA";
                 _subtitle.text=RanchLines[beat];NightVoice(RanchLines[beat],true);
                 var motion=host?_subject.GetComponent<AdventureModelMotion>():_joannaMotion;
-                motion?.SpeakFor(Mathf.Max(.4f,RanchFilmTimes[beat+1]-RanchFilmTimes[beat]-.3f));motion?.Acknowledge();
+                SetFilmSpeaker(motion,Mathf.Max(.4f,RanchFilmTimes[beat+1]-RanchFilmTimes[beat]-.3f));motion?.Acknowledge();
                 _subject.GetComponent<AdventureModelMotion>()?.FilmLookAt(_adventureJoanna.transform,.56f,Vector3.up*1.52f);
                 _joannaMotion?.FilmLookAt(_subject,.56f,Vector3.up*1.62f);
                 if(beat==2)_audio?.PlayStamp();

@@ -1036,6 +1036,100 @@
       "sha256": "77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe",
       "generator": "AI Voice Generator",
       "duration": 1.32
+    },
+    {
+      "speaker": "Asia + Pan Marek (tata Asi)",
+      "line": "Asia: To ma macki! Marek: I napis „R’lyeh”. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.",
+      "voice": "clear+deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d7be2989db5247259812e9982f632ccd",
+      "duration": 5.484036,
+      "sha256": "538a04315363ad30aff2eea767c9aa02ef79ca3153ef4d9003989c4f85e28b08",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "To ma macki!",
+          "source": "https://www.aidocmaker.com/g0/audio?name=d7be2989db5247259812e9982f632ccd"
+        },
+        {
+          "voice": "deep",
+          "text": "I napis R’lyeh. Myślałem, że producent. Zadzwoniłem. Odebrali w rurze.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=ba40a35e3846424fab66945ca32c7f01"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b4f6385e042f4f78ae99819854edf8a3",
+      "duration": 7.391973,
+      "sha256": "07d60470e7425cbc0b75896864dfd896d09bccad0b92e1534bd455f75c991065",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Zięć pytał, czy mamy sól morską. Wczoraj. Dziś mam słoną wodę w wiadrze, a do Bałtyku pięćset kilometrów.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=b4f6385e042f4f78ae99819854edf8a3"
+        }
+      ]
+    },
+    {
+      "speaker": "Głos z rur + Pan Marek (tata Asi)",
+      "line": "„Ojcze, wpuść mnie”. Marek blednie. „Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?”",
+      "voice": "clear+deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=816432dbace74045a833b7ee978f22c1",
+      "duration": 5.868027,
+      "sha256": "c64fa531459f880ce7beb422e56849c48682dffb2f70c443e3db55179af43e81",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Ojcze, wpuść mnie.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=816432dbace74045a833b7ee978f22c1"
+        },
+        {
+          "voice": "deep",
+          "text": "Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?",
+          "source": "https://www.aidocmaker.com/g0/audio?name=ac91093c1b4b44eabc439a2eb9e33b36"
+        }
+      ]
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Panie Wiesiu, mam nagranie sprawcy. Wynosi gruz do papieru.",
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a39debbeb6b249749c3ee28a1fc79694",
+      "duration": 3.648027,
+      "sha256": "421d11cb9221922d73f6a0b89ccfc1dabf56773bdb7510d50691e550be8e7f15"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "To ja, pani Halino. W kartonach był regulamin segregacji.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d7d30c7472b4443fb2bcdb0d88e2d9b9",
+      "duration": 3.6,
+      "sha256": "accd1c4a1b71338ff38570af30a85b95212699f649d6180dcaefefafe079f7fc"
+    },
+    {
+      "speaker": "Michał",
+      "line": "Zenek, silnik do odkurzacza przyszedł?",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d9ec024092a04c06ab95226a7aee585d",
+      "duration": 2.376009,
+      "sha256": "af536b60c37fd69d7e5dc628872b49fbc9aa48d0dc6cc16f9dd9fbbbc8d1d569"
+    },
+    {
+      "speaker": "Kurier Zenek",
+      "line": "Tak. Jak tylko go rozpakowałem, wciągnął potwierdzenie odbioru.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=cc840a53814548b3a5d34a4a946b5dda",
+      "duration": 4.176009,
+      "sha256": "ac04704cfd373d874627e7ce8800539487e5f3d3415ae750dbdff677ef04b54a"
     }
   ],
   "additionalGenerators": [
@@ -1043,6 +1137,6 @@
   ],
   "packs": [
     "adventure-voice-pack-703c5e6e9a2d.json",
-    "adventure-voice-pack-a3372948118a.json"
+    "adventure-voice-pack-782c712bbc49.json"
   ]
 }

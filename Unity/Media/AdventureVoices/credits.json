@@ -1191,13 +1191,6 @@
       "sha256": "e04f782053fc4c69c09248c6b6f781cdc9e19e3c102090d2ab6300b8efc78fee"
     },
     {
-      "speaker": "estate-park-leon",
-      "line": "Gramy kolejny numer?",
-      "voice": "normal",
-      "file": "adventure-voice-b75bc8d574a2.ogg",
-      "sha256": "b75bc8d574a29f5049c2a1823c85657c9ef35a92d556ff1cbdfb1525046cc2f8"
-    },
-    {
       "speaker": "estate-watch",
       "line": "Halo, szanowna pani, to nie kolejka, to ławka.",
       "voice": "deep",
