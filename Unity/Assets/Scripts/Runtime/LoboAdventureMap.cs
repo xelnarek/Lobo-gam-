@@ -28,6 +28,7 @@ namespace Lobo.UnityRuntime
             _adventureProgress.atlasGuide=LoboAdventureMapRules.ValidGuide(_adventureProgress,id);
             _nextMapHint=0;
             RefreshAtlasSelection();
+            UpdateAdventureHud();
             SaveAdventureProgress();
         }
         private float _nextMapHint;
@@ -40,7 +41,11 @@ namespace Lobo.UnityRuntime
             _atlasSelection=_waypointHint=null;_atlasObjectiveButton=_atlasCloseButton=_atlasClearButton=null;_nextMapHint=0;
         }
         private string CurrentAtlasDestination()
-            => TrackingObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement):_adventureProgress?.atlasGuide;
+        {
+            if(TrackingObjective)return LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement);
+            var id=_adventureProgress?.atlasGuide;
+            return LoboAdventureMapRules.IsCase(id)?LoboAdventureMapRules.CaseStep(_adventureProgress,id).District:id;
+        }
 
         private void OpenAdventureMap()
         {
@@ -67,7 +72,7 @@ namespace Lobo.UnityRuntime
             _atlasDiagram.style.borderTopWidth=_atlasDiagram.style.borderBottomWidth=_atlasDiagram.style.borderLeftWidth=_atlasDiagram.style.borderRightWidth=1;
             _atlasDiagram.style.borderTopColor=_atlasDiagram.style.borderBottomColor=_atlasDiagram.style.borderLeftColor=_atlasDiagram.style.borderRightColor=CoverBorder;
             _atlasContent.Add(_atlasDiagram);
-            _atlasPlaces=new ScrollView(ScrollViewMode.Vertical);_atlasPlaces.style.minHeight=0;_atlasPlaces.style.minWidth=0;_atlasPlaces.verticalScrollerVisibility=ScrollerVisibility.Auto;_atlasContent.Add(_atlasPlaces);
+            _atlasPlaces=new ScrollView(ScrollViewMode.Vertical);_atlasPlaces.style.minHeight=0;_atlasPlaces.style.minWidth=0;_atlasPlaces.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;_atlasContent.Add(_atlasPlaces);
             _atlasSelection=CoverLabel(sheet,"",12,CoverInk,true);_atlasSelection.style.flexShrink=0;_atlasSelection.style.backgroundColor=new Color(.89f,.88f,.75f);_atlasSelection.style.paddingLeft=_atlasSelection.style.paddingRight=7;_atlasSelection.style.paddingTop=_atlasSelection.style.paddingBottom=5;_atlasSelection.style.borderLeftWidth=3;_atlasSelection.style.borderLeftColor=CoverBrick;
             var buttons=new VisualElement();buttons.style.flexShrink=0;buttons.style.flexDirection=FlexDirection.Row;sheet.Add(buttons);
             _atlasObjectiveButton=CoverButton(buttons,"WSKAŻ OKOLICĘ CELU",()=>{
@@ -111,7 +116,8 @@ namespace Lobo.UnityRuntime
             if(has){
                 var local=_adventureRoot.transform.InverseTransformPoint(_adventurePlayer.transform.position);
                 float distance=LoboAdventureMapRules.Distance(local.x,local.z,destination.X,destination.Z);
-                _atlasSelection.text=(TrackingObjective?"Cel: ":"")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
+                var lead=LoboAdventureMapRules.CaseStep(p,p.atlasGuide);
+                _atlasSelection.text=(TrackingObjective?"Cel: ":lead.Title!=null?lead.Title+" • ":"")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
                 var step=LoboAdventureMapRules.NextPassage(local.x,local.z,destination,p.finaleStarted);
                 if(step.Via!="")_atlasSelection.text+="  /  Przez "+step.Via;
             }else _atlasSelection.text="Dotknij miejsca, aby włączyć wskazanie kierunku.";
@@ -203,7 +209,12 @@ namespace Lobo.UnityRuntime
             if(_waypointHint==null||_adventureRoot==null||_adventurePlayer==null||Time.unscaledTime<_nextMapHint)return;
             _nextMapHint=Time.unscaledTime+.15f;
             if(!LoboAdventureMapRules.Find(_adventureProgress,CurrentAtlasDestination(),out var destination)){
-                _waypointHint.style.display=DisplayStyle.None;return;
+                if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide)){
+                    _adventureProgress.atlasGuide="";
+                    UpdateAdventureHud();
+                }
+                if(_waypointHint.style.display.value!=DisplayStyle.None)_waypointHint.style.display=DisplayStyle.None;
+                return;
             }
             var local=_adventureRoot.transform.InverseTransformPoint(_adventurePlayer.transform.position);
             float d=LoboAdventureMapRules.Distance(local.x,local.z,destination.X,destination.Z);
@@ -212,7 +223,12 @@ namespace Lobo.UnityRuntime
             // Close to a gate, continue indicating its direction rather than
             // falsely declaring arrival in a still-distant district.
             if(bearing=="na miejscu"&&step.Via!="")bearing="przejdź przez";
-            _waypointHint.text="MAPA  •  "+destination.Name+"  |  "+(d<4&&step.Via==""?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via));
+            var lead=LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide);
+            bool nearby=step.Via==""&&d<4;
+            string direction=nearby?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via);
+            if(lead.Title!=null&&_adventureObjective!=null&&_adventureObjective.text!=lead.Hint)
+                _adventureObjective.text=lead.Hint;
+            _waypointHint.text=(lead.Title==null?"MAPA  •  ":"")+destination.Name+"  |  "+direction;
             _waypointHint.style.display=DisplayStyle.Flex;
         }
     }

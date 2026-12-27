@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Sprawy w toku
+- Torba → Tropy lub Postęp → Sprawy w toku. Skrót J na PC otwiera tę samą listę. Dostępnych jest 19 wątków, w tym kino i sabat. Lista wyświetla tylko rozpoczęte i niezakończone sprawy.
+- Wskazanie śledzi okolicę następnego działania na podstawie aktualnych dowodów. Zmienia rejon po postępie, znika po zamknięciu sprawy, nie prowadzi do ukrytych przedmiotów. Używa istniejącego pola atlasGuide. Zwykłe pinezki i cel główny pozostają dostępne. Bez zmian głosów ani filmów.
+- W teście 390 × 844 na pierwszej paczce #128 udało się przełączyć trzy cele na stole Marka, wybrać dotykiem sprawę Haliny i zachować wybór po wznowieniu. Poprawiono rozbieżność wskazania z głównym celem HUD i ukryto domyślne paski przewijania na dotyku.
+- 730 lokalnych testów C#, 116 testów JS i kontrola struktury zaliczone. Test WebGL rozszerzony o otwarcie i zamknięcie listy z aktywnym wskazaniem. Do sprawdzenia na urządzeniu pozostaje dotyk i czytelność listy przy wielu sprawach.
+
 ## Interakcje w tłumie i przy warsztacie
 - Gdy dostępnych jest kilka celów, Zmień na dotyku lub Q na klawiaturze przełącza między nimi w stałej kolejności. Zasięg i przeszkody nadal obowiązują. Drobne zmiany kąta nie przełączają automatycznie celu. Podpisy akcji reagują na zmianę stanu bez odchodzenia od obiektu.
 - Zaznaczenie przylega do powierzchni przedmiotu. Marek szuka przy brzegu stołu, zostawiając widok na kamień i relikt. Lokalnie 716 testów C#, 91 JS i kontrola struktury zaliczone. Osobno sprawdzić w grze na telefonie wybór dwóch sąsiednich obiektów.

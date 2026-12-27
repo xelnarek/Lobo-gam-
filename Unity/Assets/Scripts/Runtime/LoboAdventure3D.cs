@@ -449,7 +449,7 @@ namespace Lobo.UnityRuntime
             CoverLabel(brand,"LOBO / USTAWIENIA",11,CoverBrick,true);CoverLabel(brand,"Twój sposób gry",21,CoverInk,true);
             var close=CoverButton(header,inGame?"WZNÓW":"WRÓĆ",CloseAdventureSettings,true);close.style.minWidth=78;close.style.flexShrink=0;
             var tabs=new VisualElement();tabs.style.flexDirection=FlexDirection.Row;tabs.style.marginTop=4;tabs.style.marginBottom=5;sheet.Add(tabs);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=ScrollerVisibility.Auto;sheet.Add(scroll);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;sheet.Add(scroll);
             CoverLabel(sheet,"Zmiany ustawień zapisują się automatycznie.",11,CoverMuted);
             string[] names=new[]{"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[names.Length];
             void Select(int tab){for(int i=0;i<buttons.Length;i++)if(buttons[i]!=null)SetCoverButtonFace(buttons[i],i==tab);scroll.Clear();DrawAdventureOptionsPage(scroll,tab);scroll.scrollOffset=Vector2.zero;}
@@ -550,7 +550,7 @@ namespace Lobo.UnityRuntime
             }else{
                 CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
                 CoverSwitch(panel,"Podpowiedzi Kluski","Ślady łap, kierunek marszu i większy zasięg wykrywania tropów.",_adventureClueHints,on=>{_adventureClueHints=on;if(!on)ClearPawTrail();PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
-                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · Q: zmień cel · I: torba · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
+                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · Q: zmień cel · I: torba · J: sprawy w toku · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
                 CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
         }
@@ -587,6 +587,10 @@ namespace Lobo.UnityRuntime
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
+            if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide)&&LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide).District==null){
+                _adventureProgress.atlasGuide="";
+                UpdateAdventureHud();
+            }
             string json=JsonUtility.ToJson(_adventureProgress);
             _adventureSaveAt=Time.unscaledTime;
             if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey)&&PlayerPrefs.HasKey(LoboAdventureRules.BackupSaveKey))return;
@@ -1414,6 +1418,13 @@ namespace Lobo.UnityRuntime
             _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
             _inRanch=AtRanch();
             _inBasement=AtBasement();
+            var lead=LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide);
+            if(lead.Title!=null){
+                if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
+                if(_adventureClues!=null)_adventureClues.text=lead.Title;
+                if(_adventureObjective!=null)_adventureObjective.text=lead.Hint;
+                return;
+            }
             if(_inBasement){
                 if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
                 if(_adventureObjective!=null)_adventureObjective.text=LoboAdventureMapRules.BasementTask(_adventureProgress);
@@ -1517,10 +1528,11 @@ namespace Lobo.UnityRuntime
             }
             if(Input.GetKeyDown(KeyCode.M)){if(_adventureAtlas!=null)CloseAdventureMap();else OpenAdventureMap();return;}
             bool dogOrders=Input.GetKeyDown(KeyCode.K)&&!_adventureProgress.finaleStarted;
-            if(dogOrders||Input.GetKeyDown(KeyCode.I)){
+            bool openCases=Input.GetKeyDown(KeyCode.J)&&!_adventureProgress.finaleStarted;
+            if(dogOrders||openCases||Input.GetKeyDown(KeyCode.I)){
                 if(_adventureModal!=null&&_adventureModal.ClassListContains("field-journal")){
                     CloseFieldJournal();
-                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal(dogOrders);
+                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal(dogOrders,openCases);
                 return;
             }
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();

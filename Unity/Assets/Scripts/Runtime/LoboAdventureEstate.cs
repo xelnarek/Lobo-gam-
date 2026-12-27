@@ -553,7 +553,7 @@ namespace Lobo.UnityRuntime
         }
 
         private void OpenAdventureJournal()=>OpenAdventureJournal(false);
-        private void OpenAdventureJournal(bool showDog)
+        private void OpenAdventureJournal(bool showDog,bool showCases=false)
         {
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen||_shot!=Interlude.None)return;
             ResetAdventureTouch();
@@ -571,6 +571,8 @@ namespace Lobo.UnityRuntime
             var heading=AdventureLabel(headingStack,"TORBA JOANNY",19,FieldBrass,true);heading.style.marginBottom=0;
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
+            scroll.horizontalScrollerVisibility=ScrollerVisibility.Hidden;
+            scroll.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;
             void FitJournal(){
                 // Natural card height, limited to a scrollable portion of the phone viewport.
                 scroll.schedule.Execute(()=>{
@@ -618,8 +620,36 @@ namespace Lobo.UnityRuntime
                 var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
                 if(!string.IsNullOrEmpty(title))AdventureLabel(words,title,13,FieldBrass,true);var line=AdventureLabel(words,AdventureCopy(body),14+_captionBoost,FieldText);line.style.marginBottom=0;
             }
+            void ActiveCases(){
+                var p=_adventureProgress;
+                ClearPage();SelectTab(false);heading.text="W TOKU";
+                int count=0;
+                void ShowCase(string id,bool pinned){
+                    var lead=LoboAdventureMapRules.CaseStep(p,id);
+                    if(!LoboAdventureMapRules.Find(p,lead.District,out var area))return;
+                    count++;
+                    Card(lead.Title+"  /  "+area.Name,lead.Hint,"map");
+                    var button=FieldMenuButton(scroll,pinned?"ZAKOŃCZ WSKAZYWANIE":"WSKAŻ OKOLICĘ",()=>{
+                        Close();SelectGuide(pinned?"":id);
+                        UpdateAdventureWaypoint();
+                        if(pinned)SetAdventureStatus("Wskazanie wyłączone. Sprawa zostaje w dzienniku.");
+                    },pinned);
+                    button.style.flexShrink=0;
+                }
+                if(LoboAdventureMapRules.IsCase(p.atlasGuide))ShowCase(p.atlasGuide,true);
+                foreach(var id in LoboAdventureMapRules.OpenCases(p))
+                    if(id!=p.atlasGuide)ShowCase(id,false);
+                if(count==0)Card("Brak otwartych spraw pobocznych","Porozmawiaj z mieszkańcami. Na tym osiedlu nawet cisza nocna ma świadka.","map");
+                FitJournal();
+            }
+            void CaseButton(){
+                if(_adventureProgress.finaleStarted)return;
+                int count=0;
+                foreach(var id in LoboAdventureMapRules.OpenCases(_adventureProgress))count++;
+                if(count>0)FieldMenuButton(scroll,"SPRAWY W TOKU  ·  "+count+(_adventureTouchMode?"":"   [J]"),ActiveCases,true).style.flexShrink=0;
+            }
             void Journal(){
-                ClearPage();SelectTab(false);
+                ClearPage();SelectTab(false);CaseButton();
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
                 if(entries.Length==0)Card("Jeszcze nic","Kluska jest w terenie. Internetowy ekspert nie pomógł.","map");
                 for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
@@ -794,6 +824,7 @@ namespace Lobo.UnityRuntime
                 int dwarves=LoboAdventureRules.TotalDwarvesFound(p);
                 int disc=LoboAdventureRules.TotalDiscoveries(p);
                 Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
+                CaseButton();
                 Card("Zadania poboczne · "+sideDone+"/"+LoboAdventureRules.SideQuestCount,
                     sideDone==0?"Brak ukończonych zadań. Porozmawiaj z mieszkańcami.":LoboAdventureRules.CompletedSideCases(p),"folder");
                 Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
@@ -816,7 +847,9 @@ namespace Lobo.UnityRuntime
                     var icon=tab.Q<Image>();if(icon!=null)icon.style.display=narrow?DisplayStyle.None:DisplayStyle.Flex;
                 }
             });
-            if(showDog&&!_adventureProgress.finaleStarted)Commands();else Items();
+            if(showDog&&!_adventureProgress.finaleStarted)Commands();
+            else if(showCases&&!_adventureProgress.finaleStarted)ActiveCases();
+            else Items();
             FitJournal();_audio?.PlayPaperFlip();
         }
 
@@ -847,7 +880,7 @@ namespace Lobo.UnityRuntime
             var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;header.Add(words);
             var eyebrow=AdventureLabel(words,"ROZMOWA / ŚWIADEK",10,FieldMint,true);eyebrow.style.marginBottom=1;
             var person=AdventureLabel(words,speaker,19,FieldBrass,true);person.style.minWidth=0;person.style.flexShrink=1;
-            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;panel.Add(content);
+            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;content.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;panel.Add(content);
             var speech=AdventureLabel(content,line,15+_captionBoost,FieldText);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=0;speech.style.paddingLeft=10;speech.style.paddingTop=speech.style.paddingBottom=6;speech.style.borderLeftWidth=2;speech.style.borderLeftColor=FieldMint;speech.style.backgroundColor=FieldCard;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
