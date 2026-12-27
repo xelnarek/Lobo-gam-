@@ -552,9 +552,11 @@ namespace Lobo.UnityRuntime
             ResetAdventureTouch();
         }
 
-        private void OpenAdventureJournal()
+        private void OpenAdventureJournal()=>OpenAdventureJournal(false);
+        private void OpenAdventureJournal(bool showDog)
         {
-            if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
+            if(!_adventureActive||_adventureEnding||_adventureRadioOpen||_shot!=Interlude.None)return;
+            ResetAdventureTouch();
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
             panel.style.position=Position.Absolute;panel.AddToClassList("field-journal");LayoutAdventureDialogue();
@@ -623,41 +625,64 @@ namespace Lobo.UnityRuntime
                 for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
                 FitJournal();
             }
+            void Commands(){
+                var p=_adventureProgress;
+                ClearPage();SelectTab(true);heading.text="KLUSKA";
+                string state=p.dogStay&&DogOnPad()?"Trzyma wagę. Podejdź do zamka po lewej.":LoboAdventureRules.DogActivity(p);
+                Card("Nocny dyżur • "+Mathf.RoundToInt(Vector3.Distance(_adventureKluska.transform.position,_adventurePlayer.transform.position))+" m",state,"map");
+                void Order(VisualElement parent,string label,System.Action run,bool primary=false){
+                    FieldMenuButton(parent,label,()=>{
+                        Close();run();_trail.Reset();_trailRetry=_nextHint=0;
+                        ClearPawTrail();UpdateAdventureHud();SaveAdventureProgress();
+                    },primary);
+                }
+                if(!p.dogCarrying){
+                    var pair=new VisualElement();pair.style.flexDirection=FlexDirection.Row;pair.style.flexShrink=0;scroll.Add(pair);
+                    Order(pair,"CHODŹ",()=>{
+                        LoboAdventureRules.RecallDog(p);_dogRecallUntil=Time.unscaledTime+10;
+                        SetAdventureStatus("Kluska wraca do nogi.");
+                    });
+                    if(!p.dogFetch&&!p.dogStay)Order(pair,"ZOSTAŃ",()=>{
+                        LoboAdventureRules.RecallDog(p);p.dogStay=true;
+                        var pos=_adventureKluska.transform.position;p.waitX=pos.x;p.waitY=pos.y;p.waitZ=pos.z;
+                        SetAdventureStatus("Kluska czeka. Przywołasz ją komendą Chodź.");
+                    });
+                    foreach(var b in pair.Children()){b.style.flexGrow=1;b.style.flexBasis=0;b.style.marginRight=3;}
+                }
+                if(LoboAdventureRules.CanOrderSearch(p)){
+                    if((p.parishEvidence&LoboAdventureRules.BrassKey)==0&&NearKeyGrate())Order(scroll,"PRZYNIEŚ KLUCZ",AskForKey,true);
+                    void Search(string title,bool active,System.Action begin){
+                        if(active)return;
+                        Order(scroll,"SZUKAJ • "+title,()=>{
+                            begin();_kluskaMotion?.OneShot("eat",1);
+                            SetAdventureStatus(LoboAdventureRules.DogActivity(p));
+                        },true);
+                    }
+                    if(LoboAdventureRules.CanTrackList(p))Search("LISTA PIOTRA",p.trackingList,()=>LoboAdventureRules.ToggleScentTracking(p,false));
+                    if(LoboAdventureRules.CanTrackIkar(p))Search("KOPERTA 7B",p.trackingIkar,()=>LoboAdventureRules.ToggleScentTracking(p,true));
+                    if(p.whistlerEaten&&p.letterStage==0)Search("ATRAMENT",p.trackingLetter,()=>LoboAdventureRules.ToggleLetter(p));
+                    if(LoboAdventureRules.CanTrackDeposit(p))Search("ETYKIETA",p.trackingDeposit,()=>LoboAdventureRules.ToggleDepositScent(p));
+                    if(LoboAdventureRules.CanTrackHoliday(p))Search("PRZEWÓD",p.trackingHoliday,()=>LoboAdventureRules.ToggleHolidayScent(p));
+                    if(LoboAdventureRules.CanTrackGrazyna(p))Search("ZŁOTÓWKA",p.trackingGrazyna,()=>LoboAdventureRules.ToggleGrazynaScent(p));
+                    void Errand(string id,string label){
+                        if(LoboAdventureRules.CanApproachScent(p,id))Search(label,p.dogErrand==id,()=>LoboAdventureRules.TrackErrand(p,id));
+                    }
+                    Errand("estate-tomasz-pistol","ZGUBA TOMASZA");
+                    Errand("estate-bread-bag","TORBA PIOTRA");
+                    if(p.parishDecision==0&&(_inParish||p.parishEvidence!=0))
+                        Search("NOCNY DYŻUR",p.dogSearch,()=>{LoboAdventureRules.RecallDog(p);p.dogSearch=true;});
+                }
+                Order(scroll,p.dogWarn?"WYŁĄCZ OSTRZEGANIE":"OSTRZEGAJ",()=>{
+                    p.dogWarn=!p.dogWarn;SetAdventureStatus(p.dogWarn?"Kluska szczeknie przy ukrytych przejściach.":"Kluska pilnuje ciszy nocnej.");
+                });
+                if(!p.dogCarrying&&!p.dogFetch)Card("Węch","Nowe zapachy odblokujesz, badając przedmioty i rozmawiając z mieszkańcami.");
+                FitJournal();
+            }
             void Items(){
                 ClearPage();SelectTab(true);
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
-                if(!p.finaleStarted)Action(scroll,"KLUSKA • KOMENDY",()=>{
-                    ClearPage();
-                    heading.text="KLUSKA";
-                    Item("Kluska • nocny dyżur",LoboAdventureRules.ParishGoal(p));
-                    void Order(string label,System.Action run){
-                        Action(scroll,label,()=>{Close();run();_trail.Reset();SaveAdventureProgress();},false);
-                    }
-                    Order("CHODŹ",()=>{LoboAdventureRules.RecallDog(p);_dogRecallUntil=Time.unscaledTime+10;SetAdventureStatus("Kluska wraca do nogi.");});
-                    Order("ZOSTAŃ",()=>{
-                        if(p.dogCarrying){SetAdventureStatus("Najpierw odbierz klucz.");return;}
-                        LoboAdventureRules.RecallDog(p);p.dogStay=true;
-                        var pos=_adventureKluska.transform.position;p.waitX=pos.x;p.waitY=pos.y;p.waitZ=pos.z;
-                        SetAdventureStatus("Kluska czeka. W torbie wybierz Kluska → Chodź.");
-                    });
-                    Order("SZUKAJ",()=>{
-                        if(p.dogCarrying)return;
-                        LoboAdventureRules.RecallDog(p);
-                        if(_adventurePlayer.transform.position.z<-110&&p.parishDecision==0)p.dogSearch=true;
-                        else if(LoboAdventureRules.CanTrackList(p))p.trackingList=true;
-                        else if(LoboAdventureRules.CanTrackIkar(p))p.trackingIkar=true;
-                        else if(p.whistlerEaten&&p.letterStage==0)p.trackingLetter=true;
-                        else if(p.parishDecision==0)p.dogSearch=true;
-                        _kluskaMotion?.OneShot("eat",1);
-                        SetAdventureStatus(p.dogSearch?LoboAdventureRules.ParishGoal(p):"Kluska sprawdza okolicę.");
-                    });
-                    Order("PRZYNIEŚ",AskForKey);
-                    Order(p.dogWarn?"OSTRZEGAJ • WŁ.":"OSTRZEGAJ • WYŁ.",()=>{
-                        p.dogWarn=!p.dogWarn;SetAdventureStatus(p.dogWarn?"Kluska szczeknie przy ukrytych przejściach.":"Kluska pilnuje ciszy nocnej.");
-                    });
-                    FitJournal();
-                },false);
+                if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
                 if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?"Zbierz trzy zeznania i oddaj głos przy kotle.":LoboAdventureRules.CovenResult(p));
                 if(p.cinemaBits!=0)Item("Kino pod blokiem",p.cinemaShown?"Seans zaliczony. Projektor gotowy do powtórki.":LoboAdventureRules.CinemaHint(p));
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
@@ -665,7 +690,7 @@ namespace Lobo.UnityRuntime
                 if(p.whistlerEaten&&!p.finaleStarted){
                     if(p.letterStage==0){
                         Item("Skrawek kapelusza","Od spodu pachnie atramentem. Kluska patrzy w stronę przejścia za klatką.");
-                        Action(scroll,p.trackingLetter?"PRZYWOŁAJ KLUSKĘ":"TROP ATRAMENT",()=>{
+                        if(LoboAdventureRules.CanOrderSearch(p))Action(scroll,p.trackingLetter?"PRZYWOŁAJ KLUSKĘ":"TROP ATRAMENT",()=>{
                             LoboAdventureRules.ToggleLetter(p);Close();SaveAdventureProgress();
                             _kluskaMotion?.OneShot("eat",.85f);
                             SetAdventureStatus(p.trackingLetter?"Za Kluską! Przejdź do drugiego podwórza przez przerwę w murze.":"Kluska wraca do nogi.");
@@ -684,7 +709,7 @@ namespace Lobo.UnityRuntime
                 }
                 if((p.estateClues&LoboAdventureRules.EstateList)!=0){
                     Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Na odwrocie odcisk łapy. Kluska dopisała kiełbasę.");
-                    if(LoboAdventureRules.CanTrackList(p))
+                    if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackList(p))
                         Action(scroll,p.trackingList?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ",()=>{
                             Close();ToggleRequiredScent();
                         },true);
@@ -695,7 +720,7 @@ namespace Lobo.UnityRuntime
                 if((p.estateClues&LoboAdventureRules.EstateScent)!=0)Item("Szal Piotra","Pachnie ozonem. Kluska rozpoznała właściciela.");
                 if((p.ikarClues&LoboAdventureRules.IkarNotice)!=0)
                     Item("Sprawa 7B / uchwała o ławce","Zaginęła koperta z protokołem. Sprawdź zeznania mieszkańców i ślad pod ławką.");
-                if(LoboAdventureRules.CanTrackIkar(p))
+                if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackIkar(p))
                     Action(scroll,p.trackingIkar?"ODWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ KOPERTĘ",()=>{
                         LoboAdventureRules.ToggleScentTracking(p,true);Close();
                         _kluskaMotion?.OneShot(p.trackingIkar?"eat":"wag-tail",.9f);
@@ -710,7 +735,7 @@ namespace Lobo.UnityRuntime
                     Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka stabilna. Michał mówi, że u szwagra zrobiłby to bez papierów.");
                 if(p.depositQuestStarted)
                     Item("Butelkomat / kaucja 0,50 zł","Pan Roman walczy z automatem. Sprawdź ekran, a Kluska znajdzie zagiętą etykietę.");
-                if(LoboAdventureRules.CanTrackDeposit(p))
+                if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackDeposit(p))
                     Action(scroll,p.trackingDeposit?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ETYKIETĘ",()=>{
                         LoboAdventureRules.ToggleDepositScent(p);Close();
                         _kluskaMotion?.OneShot(p.trackingDeposit?"wag-tail":"eat",.9f);
@@ -721,7 +746,7 @@ namespace Lobo.UnityRuntime
                 if(p.depositQuestDone)Item("Zwrot kaucji / 0,50 zł","Roman odzyskał kaucję. Opłata manipulacyjna przewyższyła wartość zwrotu.");
                 if(p.holidayEventStarted)
                     Item("Choinka wspólnoty","Bombel czeka na przedłużacz. Znajdź go z pomocą Kluski i uruchom skrzynkę choinki.");
-                if(LoboAdventureRules.CanTrackHoliday(p))
+                if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackHoliday(p))
                     Action(scroll,p.trackingHoliday?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ PRZEDŁUŻACZ",()=>{
                         LoboAdventureRules.ToggleHolidayScent(p);Close();
                         _kluskaMotion?.OneShot(p.trackingHoliday?"wag-tail":"eat",.9f);
@@ -732,7 +757,7 @@ namespace Lobo.UnityRuntime
                 if(p.holidayLightsFixed)Item("Światła choinki","Bulwar Ikara ma świąteczne oświetlenie zatwierdzone przez komisję.");
                 if(p.grazynaStarted)
                     Item("Grażyna / złotówka do wózka",p.grazynaDone?"Paragon VIP zdobyty! Piotr zostawił dopisek o rocznicowej niespodziance.":"Grażyna czeka na złotówkę zagubioną przy barierze wózków.");
-                if(LoboAdventureRules.CanTrackGrazyna(p))
+                if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackGrazyna(p))
                     Action(scroll,p.trackingGrazyna?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ZŁOTÓWKĘ",()=>{
                         LoboAdventureRules.ToggleGrazynaScent(p);Close();
                         _kluskaMotion?.OneShot(p.trackingGrazyna?"wag-tail":"eat",.9f);
@@ -757,7 +782,7 @@ namespace Lobo.UnityRuntime
                 if(p.fuseCollected&&!p.powerRestored)Item("Bezpiecznik 25 A","Zamontuj w rozdzielni stacji.");
                 if(p.cassetteCollected&&!p.radioTuned)Item("Kaseta","Odsłuchaj po ustawieniu częstotliwości nadajnika.");
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
-                if(scroll.contentContainer.childCount==0)Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
+                if(scroll.contentContainer.childCount==(p.finaleStarted?0:1))Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
             void Progress(){
                 ClearPage();
@@ -791,7 +816,8 @@ namespace Lobo.UnityRuntime
                     var icon=tab.Q<Image>();if(icon!=null)icon.style.display=narrow?DisplayStyle.None:DisplayStyle.Flex;
                 }
             });
-            Items();FitJournal();_audio?.PlayPaperFlip();
+            if(showDog&&!_adventureProgress.finaleStarted)Commands();else Items();
+            FitJournal();_audio?.PlayPaperFlip();
         }
 
         private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false)

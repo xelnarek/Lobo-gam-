@@ -550,7 +550,7 @@ namespace Lobo.UnityRuntime
             }else{
                 CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
                 CoverSwitch(panel,"Podpowiedzi Kluski","Ślady łap, kierunek marszu i większy zasięg wykrywania tropów.",_adventureClueHints,on=>{_adventureClueHints=on;if(!on)ClearPawTrail();PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
-                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · I: torba · M: mapa · F: latarka · Esc: ustawienia.");
+                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · I: torba · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
                 CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
         }
@@ -1373,7 +1373,7 @@ namespace Lobo.UnityRuntime
 
         private void ToggleRequiredScent()
         {
-            if(!LoboAdventureRules.CanTrackList(_adventureProgress))return;
+            if(!LoboAdventureRules.CanOrderSearch(_adventureProgress)||!LoboAdventureRules.CanTrackList(_adventureProgress))return;
             bool active=LoboAdventureRules.ToggleScentTracking(_adventureProgress,false);
             _kluskaMotion?.OneShot(active?"eat":"wag-tail",.9f);
             SetAdventureStatus(active?"Kluska szuka szala Piotra. Rusz za nią.":"Kluska wraca do nogi.");
@@ -1396,7 +1396,7 @@ namespace Lobo.UnityRuntime
             if (!_adventureActive || _adventureProgress == null) return;
             if(_finaleTravelControl!=null)_finaleTravelControl.style.display=LoboAdventureRules.CanEnterFinale(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
             if(_requiredScentControl!=null){
-                _requiredScentControl.style.display=LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
+                _requiredScentControl.style.display=LoboAdventureRules.CanOrderSearch(_adventureProgress)&&LoboAdventureRules.RequiredScentPending(_adventureProgress)?DisplayStyle.Flex:DisplayStyle.None;
                 _requiredScentControl.text=_adventureProgress.trackingList?"PRZYWOŁAJ KLUSKĘ":"TROP Z KLUSKĄ";
             }
             _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
@@ -1416,7 +1416,10 @@ namespace Lobo.UnityRuntime
             }
             if(_inParish&&!_adventureProgress.finaleStarted&&_adventureProgress.parishDecision==0){
                 if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
-                if(_adventureObjective!=null)_adventureObjective.text=AdventureCopy(LoboAdventureRules.ParishGoal(_adventureProgress));
+                if(_adventureObjective!=null)_adventureObjective.text=AdventureCopy(
+                    _adventureProgress.dogStay&&DogOnPad()&&!_adventureProgress.parishOpen&&(_adventureProgress.parishEvidence&7)==7
+                    ?"Kluska trzyma wagę. Uruchom zamek po lewej stronie regału."
+                    :LoboAdventureRules.ParishGoal(_adventureProgress));
                 if(_adventureClues!=null)_adventureClues.text="GĄDÓW / NOCNY DYŻUR";
                 return;
             }
@@ -1501,10 +1504,11 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if(Input.GetKeyDown(KeyCode.M)){if(_adventureAtlas!=null)CloseAdventureMap();else OpenAdventureMap();return;}
-            if(Input.GetKeyDown(KeyCode.I)){
+            bool dogOrders=Input.GetKeyDown(KeyCode.K)&&!_adventureProgress.finaleStarted;
+            if(dogOrders||Input.GetKeyDown(KeyCode.I)){
                 if(_adventureModal!=null&&_adventureModal.ClassListContains("field-journal")){
                     CloseFieldJournal();
-                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal();
+                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal(dogOrders);
                 return;
             }
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();
@@ -1868,7 +1872,8 @@ namespace Lobo.UnityRuntime
             _nextHint=Time.unscaledTime+.35f;
             var aim=separation>1.4f||waiting?dog.position:next;
             string way=LoboAdventureMapRules.Bearing(owner.position.x,owner.position.z,aim.x,aim.z,_adventureYaw,.15f);
-            _trailHint.text=radius<2.6f&&arrived?"Kluska • zbadaj ślad obok niej":
+            _trailHint.text=_adventureProgress.dogToPad?"Kluska • zostaw wolne miejsce na wadze":
+                radius<2.6f&&arrived?"Kluska • zbadaj ślad obok niej":
                 waiting?"Kluska czeka • "+way+" · "+Mathf.CeilToInt(separation)+" m":
                 _trail.Searching?"Kluska • szuka przejścia":"Kluska • "+way+" · do tropu "+Mathf.CeilToInt(radius)+" m";
             _trailHint.style.display=DisplayStyle.Flex;
@@ -2300,7 +2305,7 @@ namespace Lobo.UnityRuntime
             if(_adventureInteractControl!=null){
                 _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
                     "estate-tide-1" or "estate-tide-2" or "estate-tide-3"=>"PRZEKRĘĆ","estate-relic15"=>"WEŹ",
-                    "estate-coven"=>"GŁOSUJ","estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>"WAGA","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+                    "estate-coven"=>"GŁOSUJ","estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>_adventureProgress.dogToPad||(_adventureProgress.dogStay&&DogOnPad())?"ODWOŁAJ":"NA WAGĘ","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
                     "estate-lending"=>"CZYTAJ","estate-letterbox"=>"AWIZO","breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",

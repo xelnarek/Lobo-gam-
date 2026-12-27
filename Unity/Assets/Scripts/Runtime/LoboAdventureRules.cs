@@ -7,6 +7,7 @@ namespace Lobo.UnityRuntime
     {
         public int version = 1;
         public string atlasGuide = "";
+        public string dogErrand = "";
         public bool entryOpened;
         public bool fuseCollected;
         public bool powerRestored;
@@ -60,7 +61,7 @@ namespace Lobo.UnityRuntime
         public int cinemaBits;
         public bool cinemaShown;
         public int parishEvidence, parishDecision;
-        public bool parishDoor, parishOpen, dogWarn, dogStay, dogFetch, dogCarrying, dogSearch;
+        public bool parishDoor, parishOpen, dogWarn, dogStay, dogFetch, dogCarrying, dogSearch, dogToPad;
         public float waitX,waitY,waitZ;
         public bool parkFountainReported;
         // Bulwar Ikara expansion: additive v1 save fields preserve all existing saves.
@@ -228,6 +229,8 @@ namespace Lobo.UnityRuntime
             if(p==null||p.finaleStarted)return "";
             if(p.dogCarrying)return "";
             if(p.dogFetch)return "estate-par-key";
+            if(p.dogToPad&&p.parishDoor&&!p.parishOpen)return "estate-par-pad";
+            if((p.dogErrand=="estate-bread-bag"||p.dogErrand=="estate-tomasz-pistol") && CanApproachScent(p,p.dogErrand))return p.dogErrand;
             if(p.dogSearch){
                 if((p.parishEvidence&Till)==0)return "estate-par-till";
                 if((p.parishEvidence&Register)==0)return "estate-par-book";
@@ -244,11 +247,36 @@ namespace Lobo.UnityRuntime
             return "";
         }
 
+        public static bool CanOrderSearch(LoboAdventureProgress p)
+            => p!=null&&!p.finaleStarted&&!p.dogCarrying&&!p.dogFetch;
+        public static bool TrackErrand(LoboAdventureProgress p,string id)
+        {
+            if(!CanOrderSearch(p)||(id!="estate-bread-bag"&&id!="estate-tomasz-pistol")||!CanApproachScent(p,id))return false;
+            RecallDog(p);p.dogErrand=id;return true;
+        }
+        public static string DogActivity(LoboAdventureProgress p)
+        {
+            if(p.dogCarrying)return "Niesie klucz. Poczekaj przed kratą.";
+            if(p.dogStay)return "Czeka na miejscu. Wybierz Chodź, żeby ją przywołać.";
+            return ActiveScent(p) switch {
+                "estate-par-key"=>"Przeciska się po klucz. Zostaw jej drogę powrotną.",
+                "estate-par-pad"=>"Idzie na wagę. Zrób jej miejsce.",
+                "estate-bread-bag"=>"Szuka papierowej torby Piotra.",
+                "estate-tomasz-pistol"=>"Szuka zguby Tomasza w parku.",
+                "estate-scent"=>"Tropi zapach z listy Piotra.",
+                "estate-ikar-scent"=>"Tropi smar na papierze z ławki 7B.",
+                "estate-letter"=>"Tropi atrament ze skrawka kapelusza.",
+                "estate-deposit-label"=>"Szuka etykiety z kodem EAN.",
+                "estate-holiday-cord"=>"Szuka przewodu do lampek.",
+                "estate-grazyna-coin"=>"Szuka złotówki Grażyny.",
+                ""=>"Idzie za Asią. Wybierz zapach albo wydaj komendę.",
+                _=>ParishGoal(p)
+            };
+        }
         public static void ToggleLetter(LoboAdventureProgress p){
-            if(p==null||!p.whistlerEaten||p.letterStage!=0||p.finaleStarted)return;
-            p.dogSearch=p.dogStay=p.dogFetch=false;
-            p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=p.trackingGrazyna=false;
-            p.trackingLetter=!p.trackingLetter;
+            if(!CanOrderSearch(p)||!p.whistlerEaten||p.letterStage!=0)return;
+            bool active=!p.trackingLetter;
+            RecallDog(p);p.trackingLetter=active;
         }
 
         public static bool FindLetter(LoboAdventureProgress p,bool dogNear){
@@ -271,6 +299,7 @@ namespace Lobo.UnityRuntime
         public const int Till=1, Register=2, BrassKey=4, Statement=8;
         public static string ParishGoal(LoboAdventureProgress p){
             if(p.parishDecision!=0)return p.parishDecision==1?"Irena dostała sprostowanie. Piotr żyje.":"Wykaz pracy trafi do raportu. Piotr ratował cudze godziny.";
+            if(p.dogToPad)return "Odsuń się od środka wagi i poczekaj na zieloną lampkę.";
             if(p.parishOpen)return "Zajrzyj do szafki za regałem w piwnicy 7C.";
             if((p.parishEvidence&Till)==0)return "Za parkiem przejdź do sklepu. Odczytaj rolkę przy kasie.";
             if((p.parishEvidence&Register)==0)return "Porównaj godzinę z księgą w kościele za sklepem.";
@@ -279,16 +308,26 @@ namespace Lobo.UnityRuntime
         }
         public static void RecallDog(LoboAdventureProgress p){
             p.trackingList=p.trackingIkar=p.trackingLetter=p.trackingHoliday=p.trackingDeposit=p.trackingGrazyna=false;
-            p.dogStay=p.dogSearch=p.dogFetch=false;
+            p.dogStay=p.dogSearch=p.dogFetch=p.dogToPad=false;p.dogErrand="";
         }
         public static bool FetchKey(LoboAdventureProgress p,bool near){
-            if(!near||p.finaleStarted||p.dogCarrying||(p.parishEvidence&BrassKey)!=0)return false;
+            if(!near||p.finaleStarted||p.dogFetch||p.dogCarrying||(p.parishEvidence&BrassKey)!=0)return false;
             RecallDog(p);p.dogFetch=true;return true;
         }
         public static bool MoveKey(LoboAdventureProgress p,bool atKey,bool atOwner){
             if(p.dogFetch&&atKey){p.dogFetch=false;p.dogCarrying=true;return true;}
             if(p.dogCarrying&&atOwner){p.dogCarrying=false;p.parishEvidence|=BrassKey;return true;}
             return false;
+        }
+        public static bool SendDogToPad(LoboAdventureProgress p,bool near)
+        {
+            if(!near||p==null||p.finaleStarted||!p.parishDoor||p.parishOpen||p.dogCarrying||p.dogFetch)return false;
+            RecallDog(p);p.dogToPad=true;return true;
+        }
+        public static bool HoldPad(LoboAdventureProgress p,bool onPlate,float x,float y,float z)
+        {
+            if(!onPlate||p==null||!p.dogToPad||ActiveScent(p)!="estate-par-pad")return false;
+            RecallDog(p);p.dogStay=true;p.waitX=x;p.waitY=y;p.waitZ=z;return true;
         }
         public static bool BypassWithDog(LoboAdventureProgress p,bool onPlate){
             if(!onPlate||!p.dogStay||p.dogCarrying||p.finaleStarted||p.parishOpen||
@@ -298,7 +337,7 @@ namespace Lobo.UnityRuntime
         }
         public static bool UnlockParish(LoboAdventureProgress p,int minutes){
             if(p.parishOpen||(p.parishEvidence&7)!=7||!(minutes==17||minutes==-1&&p.garageProof))return false;
-            p.parishOpen=true;return true;
+            p.dogToPad=false;p.parishOpen=true;return true;
         }
         public static bool FileParish(LoboAdventureProgress p,int choice){
             if(!p.parishOpen||p.parishDecision!=0||choice<1||choice>2)return false;
@@ -523,7 +562,7 @@ namespace Lobo.UnityRuntime
                 "estate-deposit-label" => CanTrackDeposit(p)&&p.trackingDeposit,
                 "estate-holiday-cord" => CanTrackHoliday(p)&&p.trackingHoliday,
                 "estate-grazyna-coin" => CanTrackGrazyna(p)&&p.trackingGrazyna,
-                "estate-par-door" or "estate-par-key" or "estate-par-till" or "estate-par-book" or "estate-par-grate" or "estate-par-file" or "estate-par-lock" => ActiveScent(p)==id,
+                "estate-par-pad" or "estate-par-door" or "estate-par-key" or "estate-par-till" or "estate-par-book" or "estate-par-grate" or "estate-par-file" or "estate-par-lock" => ActiveScent(p)==id,
                 "estate-letter" => ActiveScent(p)==id,
                 "estate-bread-bag" => p.breadLeadStage==1,
                 "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
@@ -584,16 +623,10 @@ namespace Lobo.UnityRuntime
         // The last explicit scent command wins; recall clears both trails.
         public static bool ToggleScentTracking(LoboAdventureProgress p,bool ikar)
         {
-            if(p==null)return false;
+            if(!CanOrderSearch(p))return false;
             bool active=ikar ? CanTrackIkar(p)&&!p.trackingIkar : CanTrackList(p)&&!p.trackingList;
-            p.dogSearch=p.dogStay=p.dogFetch=false;
-            p.trackingLetter=false;
-            p.trackingList=!ikar&&active;
-            p.trackingIkar=ikar&&active;
-            p.trackingDeposit=false;
-            p.trackingHoliday=false;
-            p.trackingGrazyna=false;
-            return active;
+            RecallDog(p);
+            p.trackingList=!ikar&&active;p.trackingIkar=ikar&&active;return active;
         }
         public static bool SolveIkarCase(LoboAdventureProgress p,int choice)
         {
@@ -619,10 +652,9 @@ namespace Lobo.UnityRuntime
                !p.depositLabelFound && !p.depositQuestDone;
         public static bool ToggleDepositScent(LoboAdventureProgress p)
         {
-            if(p==null)return false;
+            if(!CanOrderSearch(p))return false;
             bool active=CanTrackDeposit(p)&&!p.trackingDeposit;
-            p.dogSearch=p.dogStay=p.dogFetch=false;
-            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingHoliday=false;p.trackingGrazyna=false;
+            RecallDog(p);
             p.trackingDeposit=active;return active;
         }
         public static bool RecordDepositLabel(LoboAdventureProgress p)
@@ -648,10 +680,9 @@ namespace Lobo.UnityRuntime
             => p!=null && p.holidayEventStarted && !p.holidayCordFound && !p.holidayLightsFixed;
         public static bool ToggleHolidayScent(LoboAdventureProgress p)
         {
-            if(p==null)return false;
+            if(!CanOrderSearch(p))return false;
             bool active=CanTrackHoliday(p)&&!p.trackingHoliday;
-            p.dogSearch=p.dogStay=p.dogFetch=false;
-            p.trackingLetter=false;p.trackingList=false;p.trackingIkar=false;p.trackingDeposit=false;p.trackingGrazyna=false;
+            RecallDog(p);
             p.trackingHoliday=active;return active;
         }
         public static bool RecordHolidayCord(LoboAdventureProgress p)
@@ -745,10 +776,9 @@ namespace Lobo.UnityRuntime
             => p!=null && p.estateInitialized && !p.finaleStarted && p.grazynaStarted && !p.grazynaCoinFound && !p.grazynaDone;
         public static bool ToggleGrazynaScent(LoboAdventureProgress p)
         {
-            if(p==null)return false;
+            if(!CanOrderSearch(p))return false;
             bool active=CanTrackGrazyna(p)&&!p.trackingGrazyna;
-            p.dogSearch=p.dogStay=p.dogFetch=false;
-            p.trackingLetter=p.trackingList=p.trackingIkar=p.trackingDeposit=p.trackingHoliday=false;
+            RecallDog(p);
             p.trackingGrazyna=active;return active;
         }
         public static bool FindGrazynaCoin(LoboAdventureProgress p,bool dogNear)
