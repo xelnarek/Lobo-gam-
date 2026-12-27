@@ -826,6 +826,26 @@ namespace Lobo.UnityRuntime
             _showApplied=false;
         }
 
+        private Transform _petPartner;
+        private float _petEnd;
+        public void StopPetting()=>_petPartner=null;
+        public void PetCompanion(Transform partner,float until){
+            if(_reachTarget!=null||_shownProp!=null||_chest==null)return;
+            _reachUpper=_rightArm;_reachLower=_rightFore;_reachHand=FindBone(transform,"RightHand");
+            if(_reachUpper==null||_reachLower==null||_reachHand==null)return;
+            _petPartner=partner;_petEnd=until;
+        }
+        private void StrokeCompanion(){
+            float remaining=_petEnd-Time.unscaledTime;
+            if(remaining<=0){StopPetting();return;}
+            float weight=Mathf.SmoothStep(0,1,Mathf.Min(1.35f-remaining,remaining)/.38f);
+            if(!_leanApplied){_beforeLean=_chest.localRotation;_leanApplied=true;}
+            _chest.rotation=Quaternion.AngleAxis(weight*38,transform.right)*_chest.rotation;
+            var target=_petPartner.position+Vector3.up*.47f+_petPartner.forward*(.29f+.085f*Mathf.Sin(remaining*12));
+            _beforeUpper=_reachUpper.localRotation;_beforeLower=_reachLower.localRotation;_showApplied=true;
+            SolveArm(target,weight);
+        }
+
         private void ShowNeighbourProp()
         {
             float t=Time.unscaledTime-_showStart;
@@ -977,6 +997,7 @@ namespace Lobo.UnityRuntime
             }
             ApplyBodyClearance();
             // The film gaze must still run while a character's hand is held on a prop.
+            if(_petPartner!=null&&_reachTarget==null)StrokeCompanion();
             if(_shownProp!=null&&_reachTarget==null)ShowNeighbourProp();
             if(_reachTarget!=null)ReachForProp();
             if(_reachTarget!=null)return;

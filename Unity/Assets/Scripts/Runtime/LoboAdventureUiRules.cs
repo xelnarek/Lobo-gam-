@@ -9,6 +9,7 @@ namespace Lobo.UnityRuntime
         public static bool WideCover(float width,float height)=>width>=610&&width>height*1.22f;
         public static float CoverHeight(float height,bool wide)=>wide?Clamp(height*.82f,190,650):Clamp(height*.44f,150,355);
         public static float HeaderButtonWidth(float width)=>width<325?Clamp((width-61)/4,45,58):width<540?64:88;
+        public static string HeaderTitle(float width)=>width<315?"":width<390?"LOBO":width<700?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
         public static float HeaderTitleSize(float width)=>width<325?10:width<540?12:15;
         public static float DialogueWidth(float width,float height)=>Math.Min(Math.Max(160,width-24),width>height*1.25f?Math.Min(640,width*.62f):590);
         public static float DialogueHeightPercent(float height)=>height<360?92:height<540?80:63;

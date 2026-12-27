@@ -1327,7 +1327,7 @@ namespace Lobo.UnityRuntime
             if(_adventureActionRow!=null){
                 float space=width-(touch&&landscape?(stick+9)*2:0);
                 bool tight=space<355;
-                foreach(var control in new[]{_adventureInteractControl,_adventureTorchControl,_adventureStrikeControl,_adventureDodgeControl}){
+                foreach(var control in new[]{_adventureInteractControl,_petControl,_adventureTorchControl,_adventureStrikeControl,_adventureDodgeControl}){
                     if(control==null)continue;
                     control.style.fontSize=tight?11:12;
                     control.style.paddingLeft=control.style.paddingRight=tight?5:9;
@@ -1358,6 +1358,7 @@ namespace Lobo.UnityRuntime
             _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
+            _petControl=null;_petUntil=0;
             _adventureHeader=null;_adventureHeaderTitle=null;_adventureJournalControl=_adventureExitControl=null;
         }
     }

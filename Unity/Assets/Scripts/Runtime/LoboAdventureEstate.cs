@@ -547,6 +547,11 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        private void CloseFieldJournal(){
+            NightVoice();_adventureModal?.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
+            ResetAdventureTouch();
+        }
+
         private void OpenAdventureJournal()
         {
             if(!_adventureActive||_adventureEnding||_adventureRadioOpen)return;
@@ -601,9 +606,7 @@ namespace Lobo.UnityRuntime
                 SetFieldButtonFace(stats,false);SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
                 heading.text=items?"TORBA JOANNY":"TROPY / "+LoboAdventureRules.JournalEntries(_adventureProgress).Length.ToString("00");
             }
-            void Close(){
-                NightVoice();panel.RemoveFromHierarchy();_adventureModal=null;_adventureRadioOpen=false;
-            }
+            void Close()=>CloseFieldJournal();
             void Card(string title,string body,string icon="folder"){
                 var item=new VisualElement();item.style.flexDirection=FlexDirection.Row;item.style.alignItems=Align.Center;
                 item.style.paddingLeft=item.style.paddingRight=8;item.style.paddingTop=item.style.paddingBottom=7;item.style.marginBottom=5;
@@ -1039,8 +1042,14 @@ namespace Lobo.UnityRuntime
             _streetBoom=LoboAdventureRules.CameraBoom(_streetBoom,distance,dt);
             _office.transform.position=head+dir*_streetBoom;
             float targetPitch=_adventurePitch;
+            float targetYaw=0;
             if(talk||breadShot){
                 var aim=_adventureFocus.transform.position+Vector3.up*(talk?1.54f:.12f)-_office.transform.position;
+                // Centre the actual partner, even when the player opens dialogue at
+                // the edge of the view. Keep the rig and the controlled yaw intact.
+                Vector3 localAim=rig.InverseTransformDirection(aim);
+                if(!_motionReduced&&localAim.z>.05f)
+                    targetYaw=Mathf.Clamp(Mathf.Atan2(localAim.x,localAim.z)*Mathf.Rad2Deg,-48,48);
                 float down=Mathf.Atan2(-aim.y,Mathf.Sqrt(aim.x*aim.x+aim.z*aim.z))*Mathf.Rad2Deg;
                 targetPitch=Mathf.Clamp(down+lens*(NH<440?.22f:.18f),4f,49f);
             }
@@ -1052,7 +1061,8 @@ namespace Lobo.UnityRuntime
                 float t=Mathf.Clamp01((Time.unscaledTime-_tideStart)/4);
                 roll=1.65f*Mathf.Sin(t*Mathf.PI)*Mathf.Sin(t*14);
             }
-            _office.transform.localRotation=Quaternion.Euler(pitch,0,roll);
+            float yaw=Mathf.LerpAngle(_office.transform.localEulerAngles.y,targetYaw,blend);
+            _office.transform.localRotation=Quaternion.Euler(pitch,yaw,roll);
         }
     }
 }
