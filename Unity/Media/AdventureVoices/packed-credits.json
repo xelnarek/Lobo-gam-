@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-f0c2f32b4afa.json",
+  "pack": "adventure-voice-pack-1ddc94129f6f.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1320,13 +1320,94 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=e3045b6371cd455a9c611b4378d87f6c",
       "duration": 4.92,
       "sha256": "ae7e769cfd47d2ca07996da83eb8594b7a1dae4273c7f0c803be492303f8b6e1"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, ten sam czarny kot przeszedł drugi raz. Albo coś zmienili w Matriksie, albo znowu otworzyli rybny.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=fc298116e2484ac1b3944abc12b2852a",
+      "duration": 6.648,
+      "sha256": "b4c3cfea512bb0106d6ef2f726ea479e9e5f11f8cf0f9993123ccdda0b88f8d2"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Na klatce napisali, że zima nadchodzi. Pod spodem termin wymiany kaloryferów. Marzec.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a2ab559ada294915b01d4f4653d7ca85",
+      "duration": 5.256,
+      "sha256": "c891dec7e3988c2a8e5b215bb36e58072a40f1817e23ea702a286911220a5868"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Jedna obrączka, żeby nimi rządzić. A u nas do otwarcia śmietnika trzeba trzech kluczy.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0e60a14d96094c91b915bb8ddcb7df84",
+      "duration": 5.616,
+      "sha256": "034b8ee1d17c79f2e570e2010507a3b413a5baaea9f8c8cba1e3e2e1579f98e1"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Znalazłaś go, Kluska. Teraz jeszcze powiedz mi, gdzie on zostawił chleb.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a206da839adc46db9d281473a1dda1a7",
+      "duration": 4.512,
+      "sha256": "029e0330730290786992278988375dee6d1ca45fc25f64bf92a7843a33d58c13"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, węsz za bezpiecznikiem. Ja tu czuję tylko zwarcie i kawę sprzed reformy.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=eff3efb8dd7c4ae2913d22a4baf63c8d",
+      "duration": 5.232,
+      "sha256": "2b46544daaefd6bf08382b3db39362929b1c9955a09d6ca92d1300ad40d84630"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Michał ma klucz do wszystkiego. Do własnego garażu akurat szyfr.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=99d801608cd14437aa10dccba28d6074",
+      "duration": 4.176,
+      "sha256": "484ecef535a4a0c1adc841dad08aa410e3ba20fa14df6f7e9eb0a72680591834"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Nie patrz tak. Znicz kupił Piotr, a ciebie interesuje tylko parówka.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1f989ab4fc79481389e338c3836fa85b",
+      "duration": 4.296,
+      "sha256": "60a0abb9caa50eefa7ae284071a081bc1601a7487a82ce4bf472ec6962dd4b20"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Kluska, tu się mówi szeptem. Ty też. Zwłaszcza do gołębi.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f08ca02b0bfb48a3a46bf8a285b51b33",
+      "duration": 3.864,
+      "sha256": "485cb0b53f25d33a4190f2977c5ccd2c1de9e3e771ce485549cc7acf42fac0bb"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Ja sprawdzę szafki. Ty sprawdź, dlaczego na wadze są ślady łap.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e162e79da61a4e3caee81deabea7fbbc",
+      "duration": 4.32,
+      "sha256": "abbce83ec72510fe41ec5ab2761bab33b277da17c3ee1752092cdaf2dba3d410"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-f0c2f32b4afa.json",
+    "adventure-voice-pack-1ddc94129f6f.json",
     "adventure-voice-pack-47dc146b8899.json"
   ]
 }
