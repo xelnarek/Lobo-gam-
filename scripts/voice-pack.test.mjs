@@ -87,7 +87,7 @@ test('ambient life rotates the actual resolved lines and preserves speaker pairi
  assert.match(social,/_ambientLastPlayed\.Clear\(\)/);
  assert.match(social,/if\(p\.metPiotr\).*?\n/s);
  const added=credits.clips.filter(c=>['Asia','estate-halina','estate-watch'].includes(c.speaker)&&social.includes(c.line));
- assert.equal(added.filter(c=>c.speaker==='Asia'&&c.voice==='clear').length,4);
+ assert.equal(added.filter(c=>c.speaker==='Asia'&&c.voice==='clear').length,13);
  assert.ok(added.some(c=>c.speaker==='estate-halina'&&c.voice==='delicate'&&c.line.includes('fryzjerem')));
  assert.ok(added.some(c=>c.speaker==='estate-watch'&&c.voice==='deep'&&c.line.includes('Na wodę')));
 });
@@ -240,4 +240,37 @@ test('church promenade greetings and both quest-state reply variants have distin
  assert.equal(irenaLines.length,4,'greeting, bell explanation and both clock-key branches');
  for(const c of irenaLines){assert.equal(c.voice,'delicate');assert.equal(c.generator,'AI Voice Generator');assert.ok(c.duration>1&&c.duration<15);assert.ok(Object.hasOwn(pack,c.line));}
  assert.match(irena,/_adventureProgress\.foundWinder\?/);
+});
+
+test('all sixteen authored walking quips can use recorded speech without system voices',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const lines=[...src.match(/JoannaQuips=\{([\s\S]*?)\};/)[1].matchAll(/"([^"\n]+)"/g)].map(x=>x[1]);
+ assert.equal(lines.length,16);
+ const pack=readPacked(),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ for(const line of lines)assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),'Missing walk quip: '+line);
+ for(const line of lines.slice(0,3)){
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.speaker,'Asia');assert.equal(c?.voice,'clear');assert.equal(c?.generator,'AI Voice Generator');
+  assert.ok(c.duration>1&&c.duration<15);
+ }
+ assert.match(src,/TryShowAmbientLine\(listener,line,4\.6f,true\)/);
+ assert.match(src,/NightVoice\(line,true\)/);
+});
+
+test('contextual Joanna commentary covers each area and both post-finale alternatives',()=>{
+ const src=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const block=src.match(/if\(p.metPiotr\)\{\s*\/\/ Never talk[\s\S]*?if\(line.Length==0\)/)[0];
+ const lines=[...new Set([...block.matchAll(/"([^"\n]+)"/g)].map(x=>x[1]).filter(x=>x.length>25))];
+ assert.equal(lines.length,7);
+ const pack=readPacked(),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ for(const line of lines){
+  assert.ok(Object.hasOwn(pack,line)||Object.hasOwn(index,line),line);
+  if(!line.startsWith('Piotr odnaleziony')){
+   const c=credits.find(c=>c.line===line);
+   assert.equal(c?.speaker,'Asia');assert.equal(c?.voice,'clear');assert.equal(c?.generator,'AI Voice Generator');
+  }
+ }
+ assert.match(block,/if\(dog&&!p\.dogStay&&!p\.dogCarrying/);
 });
