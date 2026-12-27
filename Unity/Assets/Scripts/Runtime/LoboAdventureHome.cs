@@ -53,6 +53,32 @@ namespace Lobo.UnityRuntime
             ApplyEstateMaterialDetail(material,color,kind);_filmSetMaterials[key]=material;
             return material;
         }
+        // Small emissive practicals distinguish lit windows from painted glass.
+        // Keep ownership with the isolated film set and release on ClearHomeStage.
+        private Material FilmPractical(Color color)
+        {
+            var key=(color,5);if(_filmSetMaterials.TryGetValue(key,out var existing)&&existing!=null)return existing;
+            var shader=Shader.Find("Standard");if(shader==null)return EstateMaterial(color);
+            var material=new Material(shader){name="Film / okno świetlne",color=color};
+            material.EnableKeyword("_EMISSION");material.SetColor("_EmissionColor",color*.32f);
+            _filmSetMaterials[key]=material;return material;
+        }
+        // One texture repeat per roughly 1.5 m, not across an entire 11 m wall.
+        // MaterialPropertyBlock keeps shared world materials unchanged.
+        private void FilmSurfaceDensity(Renderer renderer,string name,Vector3 scale)
+        {
+            bool floor=name.Contains("posadzka")||name.Contains("parkiet");
+            bool wall=name.Contains("ściana")||name.Contains("Ściana /");
+            if(!floor&&!wall||renderer.sharedMaterial==null||!renderer.sharedMaterial.HasProperty("_MainTex")||
+                renderer.sharedMaterial.GetTexture("_MainTex")==null)return;
+            float u=floor?scale.x:Mathf.Max(scale.x,scale.z);
+            float v=floor?scale.z:scale.y;
+            if(u<1||v<1)return;
+            var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
+            var st=new Vector4(Mathf.Clamp(u/1.5f,1,16),Mathf.Clamp(v/1.5f,1,16),0,0);
+            block.SetVector("_MainTex_ST",st);if(renderer.sharedMaterial.HasProperty("_BumpMap"))block.SetVector("_BumpMap_ST",st);
+            renderer.SetPropertyBlock(block);
+        }
         private Mesh FilmBevelMesh()
         {
             if(_filmBevelMesh!=null)return _filmBevelMesh;
@@ -86,6 +112,7 @@ namespace Lobo.UnityRuntime
             // Isolated-set obstacles protect cinematic camera transitions only.
             var collider=go.GetComponent<Collider>();if(collider!=null)collider.enabled=FilmCameraObstacle(name,scale);
             var renderer=go.GetComponent<Renderer>();renderer.sharedMaterial=FilmSetMaterial(name,color);
+            if(shape==PrimitiveType.Cube)FilmSurfaceDensity(renderer,name,scale);
             if(shape==PrimitiveType.Cube&&Mathf.Min(scale.x,Mathf.Min(scale.y,scale.z))>=.05f&&
                 (name.Contains("blat")||name.Contains("Szafka / korpus")||name.Contains("Front szafki")||name.Contains("Skrzynka narzędziowa")||name.Contains("drewniana obudowa")||name.Contains("Torba / papier")))
                 go.GetComponent<MeshFilter>().sharedMesh=FilmBevelMesh();
@@ -131,7 +158,7 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<7;i++){
                 float x=-2.56f+i*.31f;float h=.28f+(i%3)*.17f;
                 HomePart("Widok z okna / blok",new Vector3(x,1.20f+h*.5f,2.53f),new Vector3(.25f,h,.025f),dark);
-                for(int j=0;j<2;j++)HomePart("Okno sąsiada",new Vector3(x-.045f+j*.094f,1.30f+(i%2)*.10f,2.51f),new Vector3(.05f,.07f,.02f),brass);
+                for(int j=0;j<2;j++)HomePart("Okno sąsiada",new Vector3(x-.045f+j*.094f,1.30f+(i%2)*.10f,2.51f),new Vector3(.05f,.07f,.02f),brass).GetComponent<Renderer>().sharedMaterial=FilmPractical(brass);
             }
             for(int i=-1;i<=1;i++)HomePart("Rama okienna",new Vector3(-1.6f+i*1.1f,1.88f,2.47f),new Vector3(.075f,1.45f,.10f),milk);
             HomePart("Parapet",new Vector3(-1.6f,1.15f,2.42f),new Vector3(2.35f,.10f,.24f),milk);
@@ -196,8 +223,8 @@ namespace Lobo.UnityRuntime
             HomePart("Obraz / papier",new Vector3(1.55f,1.91f,2.455f),new Vector3(.66f,.49f,.018f),milk);
             HomeCaption("DOM / WROCŁAW",new Vector3(1.55f,1.91f,2.43f),.025f,dark);
             HomePart("Lampka wisząca / klosz",new Vector3(-.25f,2.66f,-.05f),new Vector3(.50f,.20f,.50f),new Color(.76f,.54f,.25f),PrimitiveType.Cylinder);
-            HomeLamp("Dom / ciepłe światło",new Vector3(-.25f,2.35f,-.05f),new Color(1f,.82f,.62f),1.85f,6f);
-            HomeLamp("Dom / niebieskie światło okna",new Vector3(-1.6f,1.9f,2.12f),new Color(.50f,.70f,1f),.75f,5.2f);
+            HomeLamp("Dom / ciepłe światło",new Vector3(-.25f,2.35f,-.05f),new Color(1f,.88f,.72f),1.45f,6f);
+            HomeLamp("Dom / niebieskie światło okna",new Vector3(-1.6f,1.9f,2.12f),new Color(.62f,.76f,1f),.72f,5.2f);
             HomeLamp("Dom / miękkie doświetlenie twarzy",new Vector3(0,1.8f,-2.1f),new Color(1f,.94f,.84f),.85f,5.8f);
             _homeAsia=SpawnAdventureModel(asia,_homeStage.transform,"Dom / Joanna",1.68f).transform;
             _homePiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Dom / Piotr",1.85f).transform;
@@ -286,8 +313,8 @@ namespace Lobo.UnityRuntime
             }else{
                 switch(beat){
                     case 0:eye=new Vector3(0,2.20f,-3.22f);look=new Vector3(0,1.12f,.56f);lens=54;break;
-                    case 1:eye=new Vector3(2.10f,1.62f,-.77f);look=_homePiotr.localPosition+Vector3.up*1.48f;lens=44;break;
-                    case 2:eye=new Vector3(-2.48f,1.21f,-1.70f);look=new Vector3(.55f,1.10f,1.95f);lens=42;break;
+                    case 1:eye=_homePiotr.localPosition+new Vector3(-1.02f,1.56f,-1.85f);look=_homePiotr.localPosition+Vector3.up*1.16f;lens=44;break;
+                    case 2:eye=new Vector3(.30f,1.78f,.64f);look=new Vector3(.52f,1.16f,1.96f);lens=45;break;
                     default:eye=new Vector3(-.42f,2.06f,-3.06f);look=new Vector3(-.25f,1.08f,.42f);lens=54;break;
                 }
             }
@@ -298,8 +325,8 @@ namespace Lobo.UnityRuntime
                 // tiny faces. Follow the speaker through the entrance, then match the eyeline.
                 var speaker=finale?_homePiotr:_homeAsia;
                 Vector3 p=speaker.localPosition;
-                eye=new Vector3(p.x*.72f,1.54f,-2.55f);
-                look=p+Vector3.up*(finale?1.32f:1.26f);
+                eye=p+new Vector3(finale?-1.02f:.92f,1.56f,-1.85f);
+                look=p+Vector3.up*(finale?1.13f:1.05f);
                 if(finale&&beat==0&&_homeBag!=null)look=Vector3.Lerp(look,_homeBag.localPosition,.16f);
                 lens=43;wide=false;
             }

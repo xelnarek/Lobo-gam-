@@ -15,6 +15,18 @@ Check(!LoboAdventureRules.TryDecodeSaveBackup(recoveryCopy.Substring(0,4)+"00000
 Check(!LoboAdventureRules.TryDecodeSaveBackup("not a save",out _)&&!LoboAdventureRules.TryDecodeSaveBackup(recoveryCopy+"!",out _),"malformed backup is ignored");
 Check(!LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{playerZ=float.NaN})&&!LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{version=999})&&LoboAdventureRules.ValidAdventureSnapshot(new LoboAdventureProgress{playerZ=-125.45f}),"legacy v1 locations remain valid; non-finite or unknown snapshots are refused");
 
+// The same panel dimensions used by Unity must fit narrow phones and landscape.
+Check(!LoboAdventureUiRules.WideCover(390,844)&&LoboAdventureUiRules.WideCover(844,390),"cover stacks on portrait and splits on landscape");
+Check(LoboAdventureUiRules.CoverHeight(844,false)<=355&&LoboAdventureUiRules.CoverHeight(390,true)<=320,"cover gives the live hero scene room without pushing controls off-screen");
+foreach(float panelWidth in new[]{260f,300f,320f,390f,540f,1000f}){
+    float button=LoboAdventureUiRules.HeaderButtonWidth(panelWidth);
+    Check(4*button+20<panelWidth&&button>=45,"all four HUD controls and their gutters fit panel width "+panelWidth);
+}
+Check(LoboAdventureUiRules.DialogueWidth(390,844)<=366&&LoboAdventureUiRules.DialogueWidth(1000,700)<=640,"dialogue leaves horizontal breathing space on phones and desktop");
+Check(LoboAdventureUiRules.DialogueHeightPercent(320)<=92&&LoboAdventureUiRules.DialogueHeightPercent(844)<=63,"dialogue height remains bounded in both orientations");
+Check(LoboAdventureUiRules.JournalScrollHeight(1800,390)<=188&&LoboAdventureUiRules.JournalScrollHeight(10,390)>=64,"long journal uses scrolling instead of overflowing the screen");
+Check(LoboAdventureUiRules.MissionWidth(1000,700)<=310&&LoboAdventureUiRules.MissionWidth(390,844)==378,"mission HUD remains compact in wide view and fits phone margins");
+
 // Estate atlas must use one measured metre scale and never grant quest access.
 var atlasSave=new LoboAdventureProgress{estateInitialized=true};
 Check(LoboAdventureMapRules.Places(false).Length==10 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");
@@ -106,6 +118,16 @@ Check(LoboAdventureRules.HudScale(360,640)<=1f&&LoboAdventureRules.HudScale(320,
 Check(LoboAdventureRules.HudScale(844,390)==1f&&LoboAdventureRules.HudScale(1220,2278)<=1.05f,"orientation and resolution-independent HUD scale cap");
 Check(LoboAdventureRules.AdventureFrameStep(.016f)==.016f,"normal adventure frame keeps motion timing");
 Check(LoboAdventureRules.AdventureFrameStep(3f)==.10f&&LoboAdventureRules.AdventureFrameStep(float.NaN)==0f&&LoboAdventureRules.AdventureFrameStep(-1f)==0f,"browser stalls cannot become a large physics step");
+float footTravel=0;
+Check(!LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,.36f,.15f,true),"short actual displacement cannot trigger a premature footstep");
+Check(!LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,.36f,.15f,true),"sub-stride movement accumulates across frames");
+Check(LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,.36f,.15f,true)&&footTravel<.1f,"one completed walking stride triggers one footfall");
+Check(!LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,0f,.15f,true)&&footTravel==0,"standing against a wall remains quiet");
+footTravel=.8f;Check(!LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,.4f,.1f,false)&&footTravel==0,"airborne movement cannot create footsteps");
+footTravel=.8f;Check(!LoboAdventureRules.AdvanceAdventureFootstep(ref footTravel,2f,.1f,true)&&footTravel==0,"teleport or ground recovery cannot trigger a burst of footsteps");
+Check(LoboAdventureRules.AdventureSoftSurface(5,-80)&&!LoboAdventureRules.AdventureSoftSurface(0,-80),"park grass and main pavement have different sounds");
+Check(!LoboAdventureRules.AdventureSoftSurface(10,-102)&&LoboAdventureRules.AdventureSoftSurface(30,-95)&&!LoboAdventureRules.AdventureSoftSurface(30,-92),"park square and ranch crossing remain hard surfaces");
+
 Check(LoboAdventureRules.AdventureSaveXLimit(-54,false)==18f&&LoboAdventureRules.AdventureSaveXLimit(-30,false)==8f&&LoboAdventureRules.AdventureSaveXLimit(36,true)==6.5f,"save width follows actual courtyard and finale bounds");
 var stillTouch=LoboAdventureRules.TouchVector(1,1,50);
 Check(stillTouch.X==0 && stillTouch.Y==0,"touch deadzone prevents drifting");

@@ -18,6 +18,7 @@
     <Compile Include="../../Assets/Scripts/Runtime/LoboDirector.cs" Link="LoboDirector.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboAdventureRules.cs" Link="LoboAdventureRules.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboAdventureMapRules.cs" Link="LoboAdventureMapRules.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/LoboAdventureUiRules.cs" Link="LoboAdventureUiRules.cs" />
     <Compile Include="../../Assets/Scripts/Runtime/LoboControlPolicy.cs" Link="LoboControlPolicy.cs" />
   </ItemGroup>
 </Project>

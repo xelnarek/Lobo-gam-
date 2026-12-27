@@ -363,22 +363,53 @@ namespace Lobo.UnityRuntime
         // Ambient conversation defaults to audio. The player disabled
         // automatic world-space subtitles, which previously obstructed dialogs.
         // Explicit dialog panels, clue prompts and cutscene captions stay intact.
+        private AdventureModelMotion _ambientSpeechMotion;
+        private float _dogBarkCooldownUntil,_adventureNextPetAt,_adventureFootDistance;
+        private bool AmbientSpeechPlaying()=>_nightPreparedPlayback&&_tts!=null?
+            _tts.PreparedPlaybackActive:DeviceVoiceStatus()==4;
         private void ShowAmbientLine(Transform speaker,string line,float seconds=2.8f,bool voice=true)
+            =>TryShowAmbientLine(speaker,line,seconds,voice);
+
+        private bool TryShowAmbientLine(Transform speaker,string line,float seconds=2.8f,bool voice=true)
         {
-            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding)return;
+            if(!voice||speaker==null||string.IsNullOrWhiteSpace(line)||_adventureRadioOpen||_adventureEnding)return false;
+            if(_adventurePlayer!=null&&!CanHear(_adventurePlayer.transform,speaker,9f))return false;
             if(_settings.subtitlesOnly){
-                if(_adventurePlayer!=null&&Time.unscaledTime>=_adventureToastUntil&&
-                   Vector3.Distance(speaker.position,_adventurePlayer.transform.position)<=9)
-                    SetAdventureStatus(speaker.gameObject.name.Split('/')[0].Trim()+": "+line);
-                return;
+                if(_adventurePlayer==null||Time.unscaledTime<_adventureToastUntil)return false;
+                SetAdventureStatus(speaker.gameObject.name.Split('/')[0].Trim()+": "+line);
+                return true;
             }
-            if(AmbientSpeechBusy()||!AmbientLineAvailable(line))return;
-            if(_adventurePlayer!=null&&!CanHear(_adventurePlayer.transform,speaker,9f))return;
-            // Ambient speech, like scripted scenes, uses prepared recordings only.
+            if(AmbientSpeechBusy()||!AmbientLineAvailable(line))return false;
             NightVoice(line,true);
-            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform)_joannaMotion?.SpeakFor(seconds);
+            _ambientSpeechMotion?.SpeakFor(0);
+            _ambientSpeechMotion=null;
+            if(_adventurePlayer!=null&&speaker==_adventurePlayer.transform)_ambientSpeechMotion=_joannaMotion;
             else foreach(var actor in _estateActors.Values)
-                if(actor.root!=null&&actor.root.transform==speaker){actor.motion?.SpeakFor(seconds);break;}
+                if(actor.root!=null&&actor.root.transform==speaker){_ambientSpeechMotion=actor.motion;break;}
+            return true;
+        }
+
+        private bool TryPlayKluskaBark(float gain)
+        {
+            float now=Time.unscaledTime;
+            if(_audio==null||!_audio.AdventureSfxReady||!_sfxEnabled||now<_dogBarkCooldownUntil||
+                _adventureKluska==null||AmbientSpeechBusy())return false;
+            EnsureKluskaBark();
+            if(_kluskaBarkClip==null||_kluskaBarkSource==null)return false;
+            _kluskaBarkSource.PlayOneShot(_kluskaBarkClip,Mathf.Clamp01(gain*_settings.sfxVolume));
+            _dogBarkCooldownUntil=now+3f;
+            _kluskaBarkNextAt=now+UnityEngine.Random.Range(30f,46f);
+            return true;
+        }
+
+        private void UpdateAdventureFootsteps(float distance,float step,bool grounded)
+        {
+            if(_audio==null||!_audio.AdventureSfxReady){
+                _adventureFootDistance=0;return;
+            }
+            if(!LoboAdventureRules.AdvanceAdventureFootstep(ref _adventureFootDistance,distance,step,grounded))return;
+            var at=_adventurePlayer.transform.localPosition;
+            _audio.PlayAdventureStep(LoboAdventureRules.AdventureSoftSurface(at.x,at.z),distance/Mathf.Max(.001f,step)>3.5f,AmbientSpeechBusy());
         }
 
         private void EnsureKluskaBark()
@@ -403,8 +434,9 @@ namespace Lobo.UnityRuntime
                 float t=i/(float)rate;
                 float envelope=0f;
                 float local=-1f;
-                foreach(float start in new[]{.025f,.285f})
+                for(int pulseIndex=0;pulseIndex<2;pulseIndex++)
                 {
+                    float start=.025f+pulseIndex*.26f;
                     float age=t-start;
                     if(age>=0f&&age<.17f)
                     {
@@ -595,7 +627,7 @@ namespace Lobo.UnityRuntime
         {
             if(actor==null)return;
             actor.FilmLookAt(partner,.77f);
-            actor.SpeakFor(length);
+            actor.SpeakFor(_settings.subtitlesOnly?length:0f);
             int kind=id=="estate-shop"||id=="estate-park-shop"?1:
                 id=="estate-courier"||id=="estate-mother"?2:
                 id=="estate-park-mirek"||id=="estate-neighbor"||id=="estate-halina"?0:-1;
@@ -616,9 +648,10 @@ namespace Lobo.UnityRuntime
         private bool TryStartResidentConversation(){
             if(_settings.subtitlesOnly?Time.unscaledTime<_adventureToastUntil:!NarrationAllowed()||AmbientSpeechBusy())return false;
             int start=UnityEngine.Random.Range(0,ResidentPairs.GetLength(0));
+            for(int pass=0;pass<2;pass++)
             for(int n=0;n<ResidentPairs.GetLength(0);n++){
                 int i=(start+n)%ResidentPairs.GetLength(0);
-                if(i==_lastSocialExchange)continue;
+                if(pass==0?i==_lastSocialExchange:i!=_lastSocialExchange)continue;
                 if(!_estateActors.TryGetValue(ResidentPairs[i,0],out var a)||a.root==null||
                    !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
                 var one=a.root.transform;var two=b.root.transform;var asia=_adventurePlayer.transform;
@@ -626,15 +659,18 @@ namespace Lobo.UnityRuntime
                 float now=Time.unscaledTime;
                 string first=ResidentPairs[i,2],reply=ResidentPairs[i,3];
                 LocalExchange(ResidentPairs[i,0],ResidentPairs[i,1],ref first,ref reply);
+                if(!CanSpeakAmbient(first,now)||!CanSpeakAmbient(reply,now)){
+                    first=ResidentPairs[i,2];reply=ResidentPairs[i,3];
+                }
                 if(!CanSpeakAmbient(first,now)||!CanSpeakAmbient(reply,now))continue;
+                float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
+                if(!TryShowAmbientLine(one,first,seconds,true))continue;
                 _socialFirst=one;_socialReplySpeaker=two;_lastSocialExchange=i;_socialReplyLine=reply;
                 _ambientLastPlayed[first]=now;
                 if(first=="Czy ten pies wyczuje, co mam w kieszeni?")_kluskaMotion?.OneShot("wag-tail",.9f);
-                float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
                 _socialLeadMotion=a.motion;_socialReplyMotion=b.motion;
                 b.motion?.FilmLookAt(one);
                 ActExchange(ResidentPairs[i,0],a.motion,b.motion,two,seconds);
-                ShowAmbientLine(one,first,seconds,true);
                 _socialReplyAt=Time.unscaledTime+seconds;
                 if(_settings.subtitlesOnly)_socialReplyAt=Mathf.Max(_adventureToastUntil+.1f,_socialReplyAt);
                 _conversationUntil=_socialReplyAt;
@@ -661,6 +697,10 @@ namespace Lobo.UnityRuntime
                 if(_socialFirst!=null)CancelAmbientConversation();
                 return;
             }
+            if(_ambientSpeechMotion!=null){
+                _ambientSpeechMotion.SpeakFor(AmbientSpeechPlaying()?.15f:0f);
+                if(!AmbientSpeechBusy())_ambientSpeechMotion=null;
+            }
             var listener=_adventurePlayer.transform;
             float z=listener.localPosition.z;
             int area=z>20?0:z>-20?1:z>-38?2:z>-71?3:z>-112?4:z>-131?5:z>-148?6:7;
@@ -685,7 +725,6 @@ namespace Lobo.UnityRuntime
                 bool busy=AmbientSpeechBusy();
                 if(now>=_socialVoiceDeadline&&busy){CancelAmbientConversation();return;}
                 if(_socialReplyLine!=null){
-                    if(busy&&now>=_socialReplyAt)_socialLeadMotion?.SpeakFor(.35f);
                     if(LoboAdventureRules.AmbientTurnReady(now,_socialReplyAt,busy)&&
                         (!_settings.subtitlesOnly||now>=_adventureToastUntil)){
                         // Release the lead's prop before the partner can take a
@@ -693,9 +732,11 @@ namespace Lobo.UnityRuntime
                         _socialLeadMotion?.FinishExchange();
                         _socialLeadMotion?.FilmLookAt(_socialReplySpeaker);
                         float seconds=Mathf.Clamp(1.3f+_socialReplyLine.Length*.069f,3.4f,10f);
+                        if(!TryShowAmbientLine(_socialReplySpeaker,_socialReplyLine,seconds,true)){
+                            CancelAmbientConversation();return;
+                        }
                         ActExchange(ResidentPairs[_lastSocialExchange,1],_socialReplyMotion,_socialLeadMotion,_socialFirst,seconds);
                         _ambientLastPlayed[_socialReplyLine]=now;
-                        ShowAmbientLine(_socialReplySpeaker,_socialReplyLine,seconds,true);
                         _conversationUntil=now+seconds;
                         if(_settings.subtitlesOnly)_conversationUntil=Mathf.Max(_adventureToastUntil+.1f,_conversationUntil);
                         _socialVoiceDeadline=now+28f;_socialNextAt=_socialVoiceDeadline;
@@ -703,7 +744,6 @@ namespace Lobo.UnityRuntime
                     }
                     return;
                 }
-                if(busy&&now>=_conversationUntil)_socialReplyMotion?.SpeakFor(.35f);
                 if(!LoboAdventureRules.AmbientTurnReady(now,_conversationUntil,busy))return;
                 EndExchangePose();_socialFirst=_socialReplySpeaker=null;
                 _socialNextAt=now+UnityEngine.Random.Range(10f,17f);
@@ -742,8 +782,8 @@ namespace Lobo.UnityRuntime
                             }
                         }
                     }
-                    if(line.Length>0){
-                        _ambientLastPlayed[line]=now;ShowAmbientLine(listener,line,4.6f,true);
+                    if(line.Length>0&&TryShowAmbientLine(listener,line,4.6f,true)){
+                        _ambientLastPlayed[line]=now;
                         _nextQuip=now+UnityEngine.Random.Range(34f,50f);_socialNextAt=now+7;
                     }else _nextQuip=now+12f; // silence is better than immediately repeating a joke
                 }
@@ -751,17 +791,15 @@ namespace Lobo.UnityRuntime
             if(_kluskaBarkNextAt<=0f)_kluskaBarkNextAt=now+UnityEngine.Random.Range(21f,33f);
             if(now>=_kluskaBarkNextAt&&_sfxEnabled&&!_adventureEnding)
             {
-                EnsureKluskaBark();
-                if(_kluskaBarkSource!=null&&_kluskaBarkClip!=null)
-                {
-                    _kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.52f);
-                    ShowAmbientLine(_adventureKluska.transform,"Hau! Hau!",1.35f,false);
-                }
-                _kluskaBarkNextAt=now+UnityEngine.Random.Range(30f,46f);
+                var progress=_adventureProgress;
+                if(_socialFirst!=null||progress.dogStay||progress.dogCarrying||LoboAdventureRules.ActiveScent(progress)!=""||
+                   _adventureKluska==null||!CanHear(listener,_adventureKluska.transform,5.5f)||!TryPlayKluskaBark(.25f))
+                    _kluskaBarkNextAt=now+5f;
             }
         }
 
         private void CancelAmbientConversation(){
+            _ambientSpeechMotion?.SpeakFor(0);_ambientSpeechMotion=null;
             EndExchangePose();
             if(_socialFirst!=null||_socialReplySpeaker!=null)NightVoice();
             _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_socialReplyAt=_conversationUntil=_socialVoiceDeadline=0;
@@ -770,6 +808,8 @@ namespace Lobo.UnityRuntime
 
         private void ClearAdventureSocialLife()
         {
+            _ambientSpeechMotion?.SpeakFor(0);_ambientSpeechMotion=null;
+            _dogBarkCooldownUntil=_adventureNextPetAt=_adventureFootDistance=0;
             EndExchangePose();
             _postSlip=_bookDoor=_evidencePhone=_counterLoaf=_registeredLetter=null;
             if(_kluskaBarkSource!=null)_kluskaBarkSource.Stop();

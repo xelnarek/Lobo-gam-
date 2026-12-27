@@ -1,0 +1,9 @@
+# Interfejs Adventure / nocny Bulwar Ikara
+
+- Jeden kierunek wizualny: głęboka zieleń nocy, złamany papier, mosiądz dla akcji głównych, cegła dla zaznaczeń na jasnych powierzchniach. Zamiast kolejnych dodatkowych okien: 3D jako okładka gry, osobny duży tytuł, zwięzły dock fabularny i rozwijany zapis.
+- Okładka jest pionowa na telefonach i dzielona na poziomych ekranach. Rozmiary napisów, cztery przyciski HUD, mapa, okna rozmów i torba zmieniają układ bez modyfikacji renderowania świata.
+- Rozmowa: tabliczka świadka z inicjałem, wydzielona wypowiedź, ponumerowane opcje Asi, znacznik wyboru i istniejące potwierdzenie/cofnięcie. Długie wypowiedzi przewijają się, a nawigacja pozostaje dostępna. Żadna akcja nie przyznaje tropu bez potwierdzenia.
+- Opcje: cztery istniejące zakładki, czytelne karty i zwarta siatka profili grafiki. W grze wyświetlany jest aktualny profil, `Screen.width × Screen.height` Unity oraz pomiar FPS z rozegranej próby, nie deklaracja 4K. Nie modyfikujemy adaptacji grafiki, odtwarzania ani domyślnych ustawień kamery.
+- Mapa: legenda A/K i numerów dzielnic, uproszczony plan o jednakowej skali osi, osobna czytelna karta wybranego celu. Zachowane dokładne współrzędne, blokady oraz wskaźnik głównych przejść.
+- Kontrast nominalny sRGB: jasny tekst/ciemna karta ~12.6:1, mięta/ciemna karta ~8.7:1, ciemny tekst/mosiądz ~10.5:1, papier/cegła ~7.6:1, wtórny tekst/papier ~5.8:1; rzeczywisty kontrast sceny sprawdzamy na zrzutach WebGL.
+- Test domenowy sprawdza gros rozmiarów od 260 do 1000 jednostek panelu oraz orientację, szerokość i maksymalną wysokość dialogów. Zachowane wszystkie eksporty telemetryczne dotychczasowego smoke: intro, menu, wybór odpowiedzi, mapa, torba, ruch, powrót i zapisy. Weryfikacja rzeczywistej oprawy wymaga zbudowania nowego WebGL; audyt starego zrzutu z rancza posłużył do projektu.

@@ -248,30 +248,38 @@ namespace Lobo.UnityRuntime
             Color orange=new Color(.77f,.31f,.08f);
             Color blue=new Color(.14f,.34f,.49f);
             Color wood=new Color(.43f,.27f,.14f);
-            // Platform, ladder and a genuinely sloped slide chute.
-            _adventureCreateBlock("Zjeżdżalnia / podest",new Vector3(-4.0f,1.52f,-86.1f),
-                new Vector3(1.65f,.18f,1.10f),blue,false);
-            foreach(float x in new[]{-4.65f,-3.35f})
-                foreach(float z in new[]{-86.48f,-85.75f})
-                    _adventureCreateBlock("Zjeżdżalnia / noga",new Vector3(x,.76f,z),
-                        new Vector3(.11f,1.52f,.11f),metal,false);
-            var chute=_adventureCreateBlock("Zjeżdżalnia / ślizg",new Vector3(-4.0f,.87f,-84.75f),
-                new Vector3(.98f,.12f,2.72f),new Color(.63f,.69f,.70f),false);
-            chute.transform.localRotation=Quaternion.Euler(30,0,0);
-            foreach(float x in new[]{-4.54f,-3.46f})
+            // Authored sloped U-channel/railed deck replaces the blocky
+            // playground pieces. They were decorative, non-colliding before.
+            if(TryWorldScenery("ParkSlide",new Vector3(-4f,0,-86.1f))==null)
             {
-                var rail=_adventureCreateBlock("Zjeżdżalnia / burta",new Vector3(x,.98f,-84.75f),
-                    new Vector3(.09f,.23f,2.72f),orange,false);
-                rail.transform.localRotation=Quaternion.Euler(30,0,0);
+                // Retain original dressing fallback if a model cannot import.
+                _adventureCreateBlock("Zjeżdżalnia / podest",new Vector3(-4.0f,1.52f,-86.1f),
+                    new Vector3(1.65f,.18f,1.10f),blue,false);
+                foreach(float x in new[]{-4.65f,-3.35f})
+                    foreach(float z in new[]{-86.48f,-85.75f})
+                        _adventureCreateBlock("Zjeżdżalnia / noga",new Vector3(x,.76f,z),
+                            new Vector3(.11f,1.52f,.11f),metal,false);
+                var chute=_adventureCreateBlock("Zjeżdżalnia / ślizg",new Vector3(-4.0f,.87f,-84.75f),
+                    new Vector3(.98f,.12f,2.72f),new Color(.63f,.69f,.70f),false);
+                chute.transform.localRotation=Quaternion.Euler(30,0,0);
+                foreach(float x in new[]{-4.54f,-3.46f})
+                {
+                    var rail=_adventureCreateBlock("Zjeżdżalnia / burta",new Vector3(x,.98f,-84.75f),
+                        new Vector3(.09f,.23f,2.72f),orange,false);
+                    rail.transform.localRotation=Quaternion.Euler(30,0,0);
+                }
+                for(int i=0;i<5;i++)
+                    _adventureCreateBlock("Zjeżdżalnia / szczebel",new Vector3(-4.0f,.32f+i*.25f,-86.65f),
+                        new Vector3(.82f,.055f,.09f),metal,false);
             }
-            for(int i=0;i<5;i++)
-                _adventureCreateBlock("Zjeżdżalnia / szczebel",new Vector3(-4.0f,.32f+i*.25f,-86.65f),
-                    new Vector3(.82f,.055f,.09f),metal,false);
-            // A battered spring rider and the sand box add a second interaction scale.
-            ParkPart(_adventureRoot.transform,"Plac zabaw / sprężynowiec",new Vector3(1.5f,.56f,-90.2f),
-                new Vector3(.72f,.42f,.40f),orange,PrimitiveType.Sphere);
-            ParkPart(_adventureRoot.transform,"Plac zabaw / sprężyna",new Vector3(1.5f,.25f,-90.2f),
-                new Vector3(.10f,.48f,.10f),metal,PrimitiveType.Cylinder);
+            // Moulded rider and coiled spring are visual only, like the fallback.
+            if(TryWorldScenery("ParkSpringRider",new Vector3(1.5f,0,-90.2f))==null)
+            {
+                ParkPart(_adventureRoot.transform,"Plac zabaw / sprężynowiec",new Vector3(1.5f,.56f,-90.2f),
+                    new Vector3(.72f,.42f,.40f),orange,PrimitiveType.Sphere);
+                ParkPart(_adventureRoot.transform,"Plac zabaw / sprężyna",new Vector3(1.5f,.25f,-90.2f),
+                    new Vector3(.10f,.48f,.10f),metal,PrimitiveType.Cylinder);
+            }
             _adventureCreateBlock("Piaskownica / piasek",new Vector3(-5.4f,.12f,-99.2f),
                 new Vector3(4.1f,.20f,3.1f),new Color(.65f,.53f,.34f),false);
             foreach(float x in new[]{-7.45f,-3.35f})
@@ -347,8 +355,12 @@ namespace Lobo.UnityRuntime
                 new Vector3(5.2f,.12f,7.2f),new Color(.22f,.25f,.22f),PrimitiveType.Cylinder);
             var surface=ParkPart(_adventureRoot.transform,"Staw / woda",new Vector3(12.6f,.13f,-99.1f),
                 new Vector3(4.7f,.06f,6.65f),water,PrimitiveType.Cylinder);
-            var waterMaterial=EstateMaterial(water);
-            waterMaterial.SetFloat("_Metallic",.22f);waterMaterial.SetFloat("_Glossiness",.82f);
+            var waterMaterial=ParkWaterMaterial();
+            if(waterMaterial!=null)surface.GetComponent<Renderer>().sharedMaterial=waterMaterial;
+            else{
+                waterMaterial=EstateMaterial(water);
+                waterMaterial.SetFloat("_Metallic",.04f);waterMaterial.SetFloat("_Glossiness",.72f);
+            }
             for(int i=0;i<5;i++)
             {
                 ParkPart(_adventureRoot.transform,"Staw / kamień",new Vector3(10.0f+i*.90f,.18f,-95.4f),
@@ -518,12 +530,19 @@ namespace Lobo.UnityRuntime
         {
             Color stone=new Color(.37f,.40f,.39f);
             Color water=new Color(.15f,.35f,.39f);
-            ParkPart(_adventureRoot.transform,"Fontanna / misa",new Vector3(-12.0f,.36f,-87.5f),
+            // Keep the exact existing solid cylinder at the old coordinate.
+            // Replace only what is drawn, never the interaction/physics volume.
+            var basin=ParkPart(_adventureRoot.transform,"Fontanna / misa",new Vector3(-12.0f,.36f,-87.5f),
                 new Vector3(2.4f,.62f,2.4f),stone,PrimitiveType.Cylinder,solid:true);
-            ParkPart(_adventureRoot.transform,"Fontanna / słup",new Vector3(-12.0f,.88f,-87.5f),
-                new Vector3(.42f,.65f,.42f),stone,PrimitiveType.Cylinder);
-            ParkPart(_adventureRoot.transform,"Fontanna / woda",new Vector3(-12.0f,1.23f,-87.5f),
-                new Vector3(1.05f,.07f,1.05f),water,PrimitiveType.Cylinder);
+            if(TryWorldScenery("ParkFountain",new Vector3(-12f,0,-87.5f))!=null)
+                basin.GetComponent<Renderer>().enabled=false;
+            else{
+                ParkPart(_adventureRoot.transform,"Fontanna / słup",new Vector3(-12.0f,.88f,-87.5f),
+                    new Vector3(.42f,.65f,.42f),stone,PrimitiveType.Cylinder);
+                var surface=ParkPart(_adventureRoot.transform,"Fontanna / woda",new Vector3(-12.0f,1.23f,-87.5f),
+                    new Vector3(1.05f,.07f,1.05f),water,PrimitiveType.Cylinder);
+                var ripple=ParkWaterMaterial();if(ripple!=null)surface.GetComponent<Renderer>().sharedMaterial=ripple;
+            }
             var target=AdventureTarget("Fontanna z numerem sprawy","estate-park-fountain",
                 "Zbadaj fontannę. Na tabliczce widnieje numer zgłoszenia sprzed trzech lat.",
                 new Vector3(-12.0f,.94f,-86.25f),new Vector3(1.2f,.8f,.55f),stone);
@@ -616,7 +635,7 @@ namespace Lobo.UnityRuntime
                             if(choice!=0){SetAdventureStatus("Asia odchodzi. Balonik szepcze: do zobaczenia na następnym posiedzeniu.");return true;}
                             if(_adventureKluska==null||Vector3.Distance(_adventureKluska.transform.position,_parkDrain.transform.position)>4f){SetAdventureStatus("Najpierw podejdź z Kluską do kratki. Nie zostawiaj jej w tyle.");return false;}
                             if(LoboAdventureRules.DiscoverParkDrain(_adventureProgress)){
-                                EnsureKluskaBark();if(_sfxEnabled&&_kluskaBarkClip!=null&&_kluskaBarkSource!=null)_kluskaBarkSource.PlayOneShot(_kluskaBarkClip,.6f*_settings.sfxVolume);
+                                TryPlayKluskaBark(.6f);
                                 _kluskaBarkNextAt=Time.unscaledTime+32;_kluskaMotion?.OneShot("wag-tail",1f);_audio?.PlayStamp();
                                 SetAdventureStatus("Kluska ostrzega przed kratą. Odkryto sekret: czerwone oczy i balonik. Asia zapisuje numer 02:17, który dobiega z kanału.");SaveAdventureProgress();
                             }return true;

@@ -94,7 +94,7 @@ namespace Lobo.UnityRuntime
             LoadAdventureReducedMotion(this);
             BuildAdventureMenuScene();
             var nav=new VisualElement();nav.style.flexDirection=FlexDirection.Row;nav.style.backgroundColor=CoverInk;
-            nav.style.alignItems=Align.Center;nav.style.paddingLeft=10;nav.style.marginBottom=4;content.Add(nav);
+            nav.style.alignItems=Align.Center;nav.style.paddingLeft=10;nav.style.paddingRight=4;nav.style.marginBottom=4;nav.style.borderBottomWidth=2;nav.style.borderBottomColor=FieldBrass;content.Add(nav);
             var brand=CoverLabel(nav,"LOBO  /  PRZYGODA 3D",13,CoverPaper,true);
             brand.style.flexGrow=1;brand.style.marginBottom=0;
             var back=CoverButton(nav,"WRÓĆ",ShowProductionLauncher);

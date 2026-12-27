@@ -326,6 +326,32 @@ namespace Lobo.UnityRuntime
         }
 
         // A browser loading stall must never become a single huge physics step.
+        // A footfall is driven by actual ground displacement, not input or render frames.
+        public static bool AdvanceAdventureFootstep(ref float walked,float distance,float elapsed,bool grounded)
+        {
+            if(!grounded||float.IsNaN(distance)||float.IsInfinity(distance)||distance<0||
+               distance>1.25f||elapsed<=0||float.IsNaN(elapsed)||float.IsInfinity(elapsed)){
+                walked=0;return false;
+            }
+            float speed=distance/elapsed;
+            if(speed<.15f){walked=0;return false;}
+            float stride=speed>3.5f?1.35f:1.04f;
+            walked+=distance;
+            if(walked<stride)return false;
+            walked-=stride;return true;
+        }
+
+        public static bool AdventureSoftSurface(float x,float z)
+        {
+            bool park=z< -70.25f&&z> -112.75f&&Math.Abs(x)<19f;
+            if(park){
+                bool path=Math.Abs(x)<=3.3f||Math.Abs(z+92f)<=1.9f;
+                bool square=x>6.5f&&x<15.5f&&z> -105.75f&&z< -98.45f;
+                return !path&&!square;
+            }
+            return x>19f&&x<49f&&z> -104f&&z< -80f&&Math.Abs(z+92f)>1.85f;
+        }
+
         public static float AdventureFrameStep(float elapsed)
             => float.IsNaN(elapsed)||float.IsInfinity(elapsed)?0f:Math.Max(0f,Math.Min(.10f,elapsed));
 

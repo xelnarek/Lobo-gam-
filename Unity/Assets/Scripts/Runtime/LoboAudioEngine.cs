@@ -17,6 +17,13 @@ namespace Lobo.UnityRuntime
         private AudioClip _knocking,_tideClip;
         private AudioSource _tideSource;
         private AudioSource _location;
+        private AudioSource _adventureFoley;
+        private readonly AudioClip[] _adventureSteps=new AudioClip[4];
+        private AudioClip _adventurePet,_adventureFlutter;
+        private int _adventureStepIndex;
+        private float _nextAdventureFlutter;
+        public bool AdventureSfxReady=>_initialized&&_audioUnlocked&&_sfxEnabled&&_sfxVolume>0f;
+
 
         private bool _sfxEnabled = true;
         private float _sfxVolume = 0.72f;
@@ -69,6 +76,7 @@ namespace Lobo.UnityRuntime
                 _tideSource.volume=_sfxVolume*.67f;
                 if(!sfxEnabled)_tideSource.Stop();
             }
+            if(!AdventureSfxReady&&_adventureFoley!=null)_adventureFoley.Stop();
             _heat = Mathf.Clamp(heat, 0, 100);
         }
 
@@ -98,6 +106,7 @@ namespace Lobo.UnityRuntime
             if (_sfxSource != null && _sfxSource.isPlaying) _sfxSource.Stop();
             if(_location!=null)_location.Stop();
             if(_tideSource!=null)_tideSource.Stop();
+            if(_adventureFoley!=null)_adventureFoley.Stop();
         }
 
         private void OnDisable()
@@ -116,6 +125,74 @@ namespace Lobo.UnityRuntime
         {
             if (!_audioUnlocked || !_sfxEnabled || _sfxSource == null || clip == null) return;
             _sfxSource.PlayOneShot(clip, Mathf.Clamp01(gain * _sfxVolume));
+        }
+
+        private bool AdventureFoleyReady()
+        {
+            if(!AdventureSfxReady)return false;
+            if(_adventureFoley==null){
+                _adventureFoley=gameObject.AddComponent<AudioSource>();
+                _adventureFoley.playOnAwake=false;_adventureFoley.loop=false;_adventureFoley.spatialBlend=0f;
+            }
+            return true;
+        }
+
+        public void PlayAdventureStep(bool soft,bool sprint,bool speech)
+        {
+            if(!AdventureFoleyReady()||_adventureFoley.isPlaying)return;
+            int index=(soft?2:0)+(_adventureStepIndex++&1);
+            if(_adventureSteps[index]==null)_adventureSteps[index]=BuildAdventureFoley(index);
+            _adventureFoley.PlayOneShot(_adventureSteps[index],_sfxVolume*(sprint?.26f:.19f)*(speech?.35f:1f));
+        }
+
+        public void PlayAdventurePet()
+        {
+            if(!AdventureFoleyReady()||_adventureFoley.isPlaying)return;
+            if(_adventurePet==null)_adventurePet=BuildAdventureFoley(4);
+            _adventureFoley.PlayOneShot(_adventurePet,_sfxVolume*.16f);
+        }
+
+        public void PlayAdventurePigeonFlutter()
+        {
+            if(Time.unscaledTime<_nextAdventureFlutter||!AdventureFoleyReady()||_adventureFoley.isPlaying)return;
+            _nextAdventureFlutter=Time.unscaledTime+2.6f;
+            if(_adventureFlutter==null)_adventureFlutter=BuildAdventureFoley(5);
+            _adventureFoley.PlayOneShot(_adventureFlutter,_sfxVolume*.20f);
+        }
+
+        // Short original non-musical foley, generated lazily in RAM from seeded noise.
+        private static AudioClip BuildAdventureFoley(int kind)
+        {
+            float duration=kind<4?.19f:kind==4?.31f:.49f;
+            var samples=new float[Mathf.RoundToInt(SampleRate*duration)];
+            var random=new System.Random(6809+kind*121);
+            float low=0,air=0;
+            for(int i=0;i<samples.Length;i++){
+                float t=i/(float)SampleRate;
+                float white=(float)random.NextDouble()*2f-1f;
+                low+=(white-low)*.065f;air+=(white-air)*.43f;
+                float v;
+                if(kind<4){
+                    bool soft=kind>=2;
+                    float strike=Mathf.Min(1,t*180f)*Mathf.Exp(-t*(soft?21f:29f));
+                    float toe=Mathf.Max(0,t-.061f);
+                    float scuff=Mathf.Min(1,toe*100f)*Mathf.Exp(-toe*34f);
+                    v=strike*(.44f*low+.24f*air+(!soft?.15f*white:0))+
+                      scuff*(soft?.35f:.23f)*(air-low);
+                }else if(kind==4){
+                    v=.55f*(air-low)*Mathf.Pow(Mathf.Sin(Mathf.PI*t/duration),2)*(.62f+.38f*Mathf.Sin(t*49f));
+                }else{
+                    float flap=0;
+                    for(int n=0;n<3;n++){
+                        float age=t-n*.14f;
+                        if(age>=0f&&age<.13f)flap+=Mathf.Sin(Mathf.PI*age/.13f);
+                    }
+                    v=flap*(.43f*(air-low)+.16f*white+.13f*low);
+                }
+                samples[i]=Mathf.Clamp(v*Mathf.Clamp01((duration-t)*130f),-1f,1f);
+            }
+            var clip=AudioClip.Create("LOBO / ambient foley "+kind,samples.Length,1,SampleRate,false);
+            clip.SetData(samples,0);return clip;
         }
 
         public void PlayTide()
