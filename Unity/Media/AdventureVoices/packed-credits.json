@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-1ddc94129f6f.json",
+  "pack": "adventure-voice-pack-9b3d672b6d1b.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1401,13 +1401,122 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=e162e79da61a4e3caee81deabea7fbbc",
       "duration": 4.32,
       "sha256": "abbce83ec72510fe41ec5ab2761bab33b277da17c3ee1752092cdaf2dba3d410"
+    },
+    {
+      "speaker": "Mirek",
+      "line": "Radek, kto dzwonił na mszę?",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=377a3a7b991d4b1db8a5f18445a6e2ba",
+      "duration": 1.776,
+      "sha256": "789762100c9fdfbc08d23c4fb5eb9e6fdca02347ef6507a1cad5c2e2e9f8146d"
+    },
+    {
+      "speaker": "Radek",
+      "line": "Automat. Jak człowiek dzwoni, ksiądz odbiera.",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c47247e743d1427dbc145aaccd63de04",
+      "duration": 2.856,
+      "sha256": "fd9888000630ca2403c5471ee5a5dd99c3c41a55fc39d0bb53f73310e8ca6c23"
+    },
+    {
+      "speaker": "Leon",
+      "line": "Jak nazwiemy naszą trasę koncertową?",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6ef45b901caa43d586c8f649fe2b25a9",
+      "duration": 2.544,
+      "sha256": "3ba3f91f509671e56b712edcbf729487c333cd9c9a338c910819a53aa5719511"
+    },
+    {
+      "speaker": "Marek",
+      "line": "Od śmietnika do śmietnika. Będzie można oddać bilet z butelkami.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=119172c243b34dbdb0e9257ed561bf49",
+      "duration": 4.464,
+      "sha256": "721a06145d3f3413c31071796154f33fe06e6a15cb9d9e05b547e4fb8148959f"
+    },
+    {
+      "speaker": "Cthulhu",
+      "line": "Tu Cthulhu. Ktoś z góry od tysiąca lat przesuwa krzesło. Czy mogę złożyć skargę?",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=2c9b19ce49874bd4a73798210a9f7359",
+      "duration": 5.592,
+      "sha256": "1e287f27650edc93c4a7dbd1a9e631a2125e272213568bcc8dcd4dfc32184304"
+    },
+    {
+      "speaker": "Cthulhu",
+      "line": "Cthulhu: Na dnie oceanu noc trwa od początku świata.",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7e8cccd04dda4e17bef797c14b4c941f",
+      "duration": 2.64,
+      "sha256": "ddb2457d3ea600399dee94642b5204fe8d4f24af032017f4bef52ef679e515c6",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Na dnie oceanu noc trwa od początku świata.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=7e8cccd04dda4e17bef797c14b4c941f"
+        }
+      ]
+    },
+    {
+      "speaker": "Cthulhu",
+      "line": "Cthulhu: Ostatni raz wyszedłem na ląd w kredzie. Jeszcze ten sam zarząd?",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=829c3c7a407347e28aec81a3ac044dd5",
+      "duration": 4.224,
+      "sha256": "0329e9b0045cfbb077f0cea57a8afb9ee5d3b7f6db9fee7b86c3eda9a0762da9",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Ostatni raz wyszedłem na ląd w kredzie. Jeszcze ten sam zarząd?",
+          "source": "https://www.aidocmaker.com/g0/audio?name=829c3c7a407347e28aec81a3ac044dd5"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=62dee3fcfe5e4ca499b2fe36d0f994e8",
+      "duration": 4.2,
+      "sha256": "2cff57911b4d17575695bd1d4dcc6c84063d8f2134263e808213f08a12fc3cfa",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=62dee3fcfe5e4ca499b2fe36d0f994e8"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Marek (tata Asi)",
+      "line": "Marek: Dzwonił Cthulhu. Pytał, czy od macki też liczą za śmieci.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=458b7a3e0cbc4eaa99118585c8d06d4c",
+      "duration": 3.936,
+      "sha256": "0603829526c6572e594861e0a58181b2c75963df0cfce531415313812c524f07",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Dzwonił Cthulhu. Pytał, czy od macki też liczą za śmieci.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=458b7a3e0cbc4eaa99118585c8d06d4c"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-1ddc94129f6f.json",
+    "adventure-voice-pack-9b3d672b6d1b.json",
     "adventure-voice-pack-47dc146b8899.json"
   ]
 }

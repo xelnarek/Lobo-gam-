@@ -154,7 +154,7 @@ test('recorded-only NPC dialogue never substitutes a device voice',async()=>{
 test('cellar opening and complete first answer are AI Voice Generator recordings, no wrong-speaker fallback',()=>{
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const scenery=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
- const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,3);
+ const marek=credits.clips.filter(c=>c.speaker==='Pan Marek (tata Asi)');assert.equal(marek.length,5);
  assert.ok(marek.every(c=>c.generator==='AI Voice Generator'&&c.voice==='deep'&&scenery.includes(c.line)));
  const mixed=credits.clips.filter(c=>c.speaker==='Asia + Pan Marek (tata Asi)'||c.speaker==='Głos z rur + Pan Marek (tata Asi)');
  assert.equal(mixed.length,2);for(const c of mixed){assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,'clear+deep');assert.ok(scenery.includes(c.line));assert.equal(c.segments.length,2);assert.deepEqual(c.segments.map(x=>x.voice),['clear','deep']);assert.ok(c.segments.every(x=>x.text&&x.source.startsWith('https://www.aidocmaker.com/g0/audio?name=')));}
@@ -273,4 +273,48 @@ test('contextual Joanna commentary covers each area and both post-finale alterna
   }
  }
  assert.match(block,/if\(dog&&!p\.dogStay&&!p\.dogCarrying/);
+});
+
+test('both reachable Mirek/Radek and Leon/Marek exchanges have complete distinct AI voice pairs',()=>{
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureSocialLife.cs',import.meta.url),'utf8');
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const pairs=[
+  ['estate-park-mirek','estate-park-michal',['Mirek','deep','Radek, kto dzwonił na mszę?'],['Radek','crisp','Automat. Jak człowiek dzwoni, ksiądz odbiera.']],
+  ['estate-park-leon','estate-park-marek',['Leon','deep','Jak nazwiemy naszą trasę koncertową?'],['Marek','normal','Od śmietnika do śmietnika. Będzie można oddać bilet z butelkami.']]
+ ];
+ for(const [a,b,lead,reply] of pairs){
+  assert.ok(source.includes(JSON.stringify([a,b,lead[2],reply[2]]).replace('[','{').replace(']','}')));
+  assert.notEqual(lead[1],reply[1]);
+  for(const [speaker,voice,line] of [lead,reply]){
+   const c=credits.find(c=>c.line===line);
+   assert.ok(Object.hasOwn(pack,line));assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');assert.ok(c.duration>1&&c.duration<15);
+  }
+ }
+});
+
+test('Cthulhu door has three exact recorded-only cues and Marek direct replies speak, not only toast',()=>{
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboEstateScenery.cs',import.meta.url),'utf8');
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const tenant=source.match(/if\(id=="estate-tenant15"\)\{([\s\S]*?)if\(id=="estate-stone15"\)/)[1];
+ const lines=[
+  ['Cthulhu','crisp','Tu Cthulhu. Ktoś z góry od tysiąca lat przesuwa krzesło. Czy mogę złożyć skargę?'],
+  ['Cthulhu','crisp','Cthulhu: Na dnie oceanu noc trwa od początku świata.'],
+  ['Cthulhu','crisp','Cthulhu: Ostatni raz wyszedłem na ląd w kredzie. Jeszcze ten sam zarząd?'],
+  ['Pan Marek (tata Asi)','deep','Marek: Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.'],
+  ['Pan Marek (tata Asi)','deep','Marek: Dzwonił Cthulhu. Pytał, czy od macki też liczą za śmieci.']
+ ];
+ for(const [speaker,voice,line] of lines){
+  assert.ok(source.includes('"'+line+'"'));
+  const c=credits.find(c=>c.line===line);
+  assert.ok(Object.hasOwn(pack,line));assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');assert.ok(c.duration>1&&c.duration<15);
+ }
+ assert.match(tenant,/recordedOnly:true/);
+ const hook=source.match(/private void SpeakMarekTideReply\(string line\)\{([\s\S]*?)\n        \}/)[1];
+ assert.match(hook,/CancelAmbientConversation\(\);[\s\S]*?SetAdventureStatus\(line\);[\s\S]*?NightVoice\(line,true\);/);
+ const marek=source.match(/private void AskMarekAboutTide\(\)\{([\s\S]*?)\/\/ Soft tentacle/)[1];
+ assert.match(marek,/SpeakMarekTideReply\(p.tideEnding==1\?/);
+ assert.match(marek,/SpeakMarekTideReply\("Marek: "\+\(p.tideInscription\?/);
+ assert.match(marek,/LoboAdventureRules.FinishTide\(p,choice\+1\)/);
+ // Missing recordings must not fall through to a system voice.
+ const f=fixture();f.window.loboSpeakPolish('Marek: Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem.',1,1,false,true);assert.equal(f.spoken.length,0);
 });
