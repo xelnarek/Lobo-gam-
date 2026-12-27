@@ -32,7 +32,7 @@ namespace Lobo.UnityRuntime
             public MeshRenderer renderer;
         }
         private readonly List<EstateLampHalo> _estateLampHalos=new List<EstateLampHalo>(7);
-        private Material _streetHaloMaterial,_parkWaterMaterial;
+        private Material _streetHaloMaterial,_parkWaterMaterial,_retailGlassMaterial;
         private MaterialPropertyBlock _streetHaloProps;
         private float _parkWaterNext;
 
@@ -318,7 +318,11 @@ namespace Lobo.UnityRuntime
                 for(int i=0;i<slots.Length;i++){
                     var mat=slots[i];
                     if(mat==null){complete=false;continue;}
-                    if(mat.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)){
+                    if(mat.name.StartsWith("ShopGlass",System.StringComparison.OrdinalIgnoreCase)){
+                        var glass=RetailGlassMaterial();
+                        if(glass==null){complete=false;continue;}
+                        slots[i]=glass;
+                    }else if(mat.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)){
                         var water=ParkWaterMaterial();
                         if(water!=null)slots[i]=water;
                     }
@@ -329,6 +333,22 @@ namespace Lobo.UnityRuntime
             foreach(var hit in instance.GetComponentsInChildren<Collider>(true))hit.enabled=false;
             if(valid)return instance;
             instance.SetActive(false);Destroy(instance);return null;
+        }
+
+        // The glTF texture shader can render textured slots as solid white in the
+        // WebGL player (also observed on Rafał's tattoo). Explicitly load the
+        // original authored texture through Unity's Resources importer instead.
+        // Baked shop illumination belongs to the glass itself, so street shadows
+        // cannot turn the display into a blank rectangle.
+        private Material RetailGlassMaterial()
+        {
+            if(_retailGlassMaterial!=null)return _retailGlassMaterial;
+            var tex=Resources.Load<Texture2D>("AdventureMaterials/ShopGlass");
+            var shader=Shader.Find("Unlit/Texture")??Shader.Find("Standard");
+            if(tex==null||shader==null)return null;
+            _retailGlassMaterial=new Material(shader){name="LOBO / sklep / oświetlona witryna",mainTexture=tex};
+            if(_retailGlassMaterial.HasProperty("_Color"))_retailGlassMaterial.color=Color.white;
+            return _retailGlassMaterial;
         }
 
         private Material ParkWaterMaterial()
@@ -1035,6 +1055,8 @@ namespace Lobo.UnityRuntime
             _rotorMesh=null;_moteFalloff=null;
             _estateLampHalos.Clear();_streetHaloMaterial=null;_streetHaloProps=null;
             _parkWaterMaterial=null;_parkWaterNext=0;
+            if(_retailGlassMaterial!=null)Destroy(_retailGlassMaterial);
+            _retailGlassMaterial=null;
             _washing.Clear();_fans.Clear();_windNext=0;
             _nearLampA=_nearLampB=_nearLampC=null;
             _stationBlinkLights.Clear();

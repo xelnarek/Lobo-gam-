@@ -342,15 +342,15 @@ namespace Lobo.UnityRuntime
         {
             var layout=new VisualElement();layout.style.flexDirection=FlexDirection.Column;layout.style.marginBottom=6;parent.Add(layout);
             // The live world is the cover, not a dim background behind a giant card.
-            var cover=new VisualElement();cover.style.height=320;cover.style.flexShrink=0;cover.style.justifyContent=Justify.SpaceBetween;cover.style.paddingLeft=cover.style.paddingRight=13;cover.style.paddingTop=10;cover.style.paddingBottom=10;layout.Add(cover);
+            var cover=new VisualElement();cover.style.height=320;cover.style.flexShrink=0;cover.style.justifyContent=Justify.FlexStart;cover.style.paddingLeft=cover.style.paddingRight=13;cover.style.paddingTop=10;cover.style.paddingBottom=10;layout.Add(cover);
             var heading=new VisualElement();heading.style.alignSelf=Align.FlexStart;heading.style.maxWidth=Length.Percent(96);
             heading.style.paddingLeft=heading.style.paddingRight=14;heading.style.paddingTop=10;heading.style.paddingBottom=12;
             heading.style.backgroundColor=new Color(.04f,.09f,.075f,.85f);heading.style.borderLeftWidth=3;heading.style.borderLeftColor=FieldBrass;cover.Add(heading);
-            CoverLabel(heading,"WROCŁAW • BULWAR IKARA",11,FieldBrass,true);
+            // The timestamp now belongs in the masthead: a second lower ribbon
+            // previously crossed Kluska in the 390×844 mobile frame.
+            CoverLabel(heading,"WROCŁAW · BULWAR IKARA · 21:15",11,FieldBrass,true);
             var wordmark=CoverLabel(heading,"LOBO",25,FieldMint,true);wordmark.style.marginBottom=0;
             var name=CoverLabel(heading,"Dwie godziny\npo bułkach",39,CoverPaper,true);name.style.marginBottom=0;
-            var caption=CoverLabel(cover,"21:15   /   Klatka nr 4 · nocna zmiana",12,CoverPaper,true);
-            caption.style.alignSelf=Align.FlexStart;caption.style.backgroundColor=new Color(.04f,.09f,.075f,.87f);caption.style.paddingLeft=caption.style.paddingRight=8;caption.style.paddingTop=caption.style.paddingBottom=4;
 
             // Compact warm-night dock leaves the actual 3D heroes visible.
             var dock=new VisualElement();dock.style.backgroundColor=FieldNight;dock.style.paddingLeft=dock.style.paddingRight=14;dock.style.paddingTop=12;dock.style.paddingBottom=12;dock.style.flexShrink=0;dock.style.borderTopWidth=3;dock.style.borderTopColor=FieldBrass;dock.style.borderBottomLeftRadius=dock.style.borderBottomRightRadius=6;layout.Add(dock);
@@ -398,7 +398,12 @@ namespace Lobo.UnityRuntime
                 cover.style.width=Length.Percent(wide?57:100);dock.style.width=Length.Percent(wide?43:100);
                 cover.style.height=LoboAdventureUiRules.CoverHeight(NH,wide);
                 dock.style.justifyContent=wide?Justify.Center:Justify.FlexStart;
-                name.style.fontSize=wide?44:w<340?29:36;wordmark.style.fontSize=wide?30:22;
+                // Portrait already has LOBO in its navbar. Repeating the wordmark
+                // costs an entire line and covered Joanna’s face in the actual capture.
+                wordmark.style.display=wide?DisplayStyle.Flex:DisplayStyle.None;
+                wordmark.style.fontSize=30;
+                heading.style.paddingTop=wide?10:7;heading.style.paddingBottom=wide?12:7;
+                name.style.fontSize=wide?44:w<340?27:32;
                 dockTitle.style.fontSize=wide?26:w<340?18:22;
                 dockCopy.style.fontSize=wide?15:13;
             }

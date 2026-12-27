@@ -150,12 +150,12 @@ def shop_texture():
     rgba=np.ones((H,W,4),dtype=np.float32);rgba[:,:,:3]=np.clip(a,0,1)**2.2
     im=bpy.data.images.new('LOBO / sklep, oryginalna witryna',W,H,alpha=False)
     im.pixels.foreach_set(rgba.ravel());im.pack()
-    m=MATS['ShopGlass'];m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF')
-    p.inputs['Roughness'].default_value=.44;p.inputs['Metallic'].default_value=.03
-    tex=m.node_tree.nodes.new('ShaderNodeTexImage');tex.image=im
-    m.node_tree.links.new(tex.outputs['Color'],p.inputs['Base Color'])
-    m.node_tree.links.new(tex.outputs['Color'],p.inputs['Emission Color'])
-    p.inputs['Emission Strength'].default_value=.25
+    # Unity's WebGL glTF material has rendered this textured slot white.
+    # Keep one original PNG, directly bound by the runtime Unity shader;
+    # no duplicate texture payload in the imported GLB.
+    path=os.path.abspath('Unity/Assets/Resources/AdventureMaterials/ShopGlass.png')
+    with open(path,'wb') as f:f.write(im.packed_file.data)
+    m=MATS['ShopGlass'];m.diffuse_color=(.048,.09,.13,1);m.roughness=.44;m.metallic=.03
 
 def front_pane(model,x,y,w,h,depth=-.083):
     verts=[(x-w/2,y-h/2,depth),(x+w/2,y-h/2,depth),(x+w/2,y+h/2,depth),(x-w/2,y+h/2,depth)]

@@ -4,7 +4,6 @@ Run from repo root: python Unity/Tools/Art/verify_park_furniture.py
 from pathlib import Path
 import struct
 import json
-import io
 import numpy as np
 from PIL import Image
 
@@ -45,6 +44,10 @@ for node in doc['nodes']:
         assert np.max(np.abs(np.linalg.norm(nor,axis=1)-1))<.008
         tris=pos[idx.reshape(-1,3)]
         assert not np.any(np.linalg.norm(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0]),axis=1)<1e-10)
+        if material=='ShopGlass':
+            assert 'TEXCOORD_0' in attrs and np.all(nor[:,2]<-.99)
+            assert np.all(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0])[:,2]<0)
+            uv=acc(attrs['TEXCOORD_0']);assert np.all((uv>=0)&(uv<=1))
         if material=='ParkWater':
             assert 'TEXCOORD_0' in attrs and 'TANGENT' in attrs
             uv=acc(attrs['TEXCOORD_0']);tan=acc(attrs['TANGENT'])
@@ -58,12 +61,15 @@ for node in doc['nodes']:
     print(name,'OK envelope, finite normals, valid indices and triangles',ntri)
 assert total_triangles<9000
 glass=next(m for m in doc['materials'] if m['name']=='ShopGlass')
-texture=doc['textures'][glass['pbrMetallicRoughness']['baseColorTexture']['index']]
-image=doc['images'][texture['source']];v=doc['bufferViews'][image['bufferView']]
-a=np.asarray(Image.open(io.BytesIO(buf[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])))
-assert a.shape[:2]==(128,256) and np.std(a[:,:,:3])>10 and image['mimeType']=='image/png'
-assert 'emissiveTexture' in glass
-print('Original shop texture OK, 256x128 with emission and visible tonal range')
+assert 'textures' not in doc and 'images' not in doc
+assert 'baseColorTexture' not in glass['pbrMetallicRoughness'] and 'emissiveTexture' not in glass
+texture=root.parent/'AdventureMaterials'/'ShopGlass.png'
+a=np.asarray(Image.open(texture))
+assert a.shape[:2]==(128,256) and np.std(a[:,:,:3])>10 and np.mean(a[:,:,:3])<140
+runtime=(root.parents[1]/'Scripts/Runtime/LoboAdventureGraphics.cs').read_text()
+assert 'Resources.Load<Texture2D>("AdventureMaterials/ShopGlass")' in runtime
+assert 'slots[i]=glass' in runtime and 'Shader.Find("Unlit/Texture")' in runtime
+print('Original shop texture OK, standalone 256x128, outward facing opaque mapped panes and explicit Unity shader')
 # Four variants, exact normalized UV range and padded texel centres at every
 # adaptive window tile tier used by the estate's CombineMeshes batches.
 for tile in (64,128,256):

@@ -152,6 +152,9 @@ namespace Lobo.UnityEditor
                     !renderer.sharedMaterials.Any(m=>m.name.StartsWith("StreetPaint",System.StringComparison.OrdinalIgnoreCase)))
                     throw new BuildFailedException("Incomplete streetscape geometry or material: "+part);
             }
+            var shopGlass=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/ShopGlass.png");
+            if(shopGlass==null||shopGlass.width!=256||shopGlass.height!=128||shopGlass.mipmapCount<2)
+                throw new BuildFailedException("Missing or invalid retail display texture");
             var parkFurniture=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/ParkFurniture.glb");
             foreach(string part in new[]{"RetailFront","ParkSlide","ParkSpringRider","ParkFountain"}){
                 var node=parkFurniture==null?null:parkFurniture.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==part);
