@@ -93,6 +93,8 @@ try {
   await page.setViewportSize({width:1000,height:700});
   await page.keyboard.press('m');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='1',{},{timeout:15000});
+  await clickVisible('loboAdventureMapObjective');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureMapSelection==='estate',{},{timeout:15000});
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='0'&&document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
   console.log('Actual atlas: optional objective pin, portrait/landscape, movement paused, no awarded clues, keyboard map/escape.');
@@ -160,8 +162,10 @@ try {
   await clickVisible('loboAdventure');await scene('adventure-menu');
   await clickVisible('loboAdventureResume');await scene('adventure-active');
   await page.waitForFunction(()=>{const d=document.documentElement.dataset;return (Number(d.loboEstateClues)&3)===3 && Number(d.loboAdventurePlayerX)<-3;},{},{timeout:20000});
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureMapSelection==='estate',{},{timeout:15000});
   await clickVisible('loboAdventureExit');await scene('production-selector');
   console.log('Actual Adventure 3D: resume restores both clues and witness position.');
+  console.log('Actual atlas: the tracked objective also survives resume.');
   if(process.env.LOBO_BACKUP_PROBE==='1')console.log('BACKUP PASSED: both actual clues restored after corruption of primary JSON.');
   console.log('Actual Adventure 3D: both rigged characters, keyboard movement, return to selector successful');
   await clickVisible();await scene('night-home');

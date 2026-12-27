@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Tropienie i atlas
+- Kluska korzysta z lokalnych współrzędnych schodów Ikara 15 i z przejść między rejonami. Ostatnie dziesięć odcisków łap podczas tropienia rysuje jedna siatka bez kolizji. Przełącznik podpowiedzi wyłącza też odciski.
+- Zapis Adventure przechowuje wybór miejsca albo tryb prowadzenia do okolicy celu. Stare zapisy bez wyboru pozostają zgodne. Wejście do urzędu czyści wskazanie. Legenda liczy aktualne miejsca.
+- Lokalnie 695 testów C#, 91 testów JS i kontrola struktury zaliczone. Test przeglądarkowy dodatkowo sprawdza wskazanie po wznowieniu. Do oceny na telefonie pozostają czytelność łap i przejście schodów w obie strony.
+
 ## Stan bieżący — 27.12.2026
 - Ostatnia potwierdzona produkcja: #114, commit `f277f21536658ac967f10429e6e38f9c3813f721`. Main i manifest Cloudflare zgodne, cztery workflow zaliczone, 187 plików publicznych oraz ZIP sprawdzone niezależnie. [Adventure 3D](https://lobo-preview.xelnarek.workers.dev/unity/index.html?mode=adventure).
 - W #114 poprawiono przenikanie dłoni Bombla przy biodrach, materiały mieszkańców, tatuaż i flagę Rafała oraz gęstość tekstur chodnika. Sprawdzone rzeczywiste sceny filmowe, trop szalika Kluski i blokada donicy; pozostają miejscowe niedoskonałości geometrii oraz pomiar na fizycznym telefonie.

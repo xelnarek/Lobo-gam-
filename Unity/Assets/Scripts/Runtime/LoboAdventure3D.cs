@@ -549,7 +549,7 @@ namespace Lobo.UnityRuntime
                 CoverSwitch(panel,"Odwróć oś pionową","Odwraca kierunek patrzenia w górę i w dół podczas przesuwania kamery.",_adventureInvertLookY,on=>{_adventureInvertLookY=on;PlayerPrefs.SetInt("lobo.adventure.invert_y",on?1:0);PlayerPrefs.Save();});
             }else{
                 CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
-                CoverSwitch(panel,"Podpowiedzi Kluski","Większy zasięg sygnału, gdy pies wyczuje trop. Nie dodaje dowodów ani nie rozwiązuje zagadek.",_adventureClueHints,on=>{_adventureClueHints=on;PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
+                CoverSwitch(panel,"Podpowiedzi Kluski","Ślady łap, kierunek marszu i większy zasięg wykrywania tropów.",_adventureClueHints,on=>{_adventureClueHints=on;if(!on)ClearPawTrail();PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
                 CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · I: torba · M: mapa · F: latarka · Esc: ustawienia.");
                 CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
@@ -1143,6 +1143,7 @@ namespace Lobo.UnityRuntime
         private void BuildAdventureHud()
         {
             ResetAdventureMap();
+            _adventureProgress.atlasGuide=LoboAdventureMapRules.ValidGuide(_adventureProgress,_adventureProgress.atlasGuide);
             _root.Clear();
             _root.style.flexGrow=1;
             _root.style.backgroundColor=Color.clear;
@@ -1695,12 +1696,77 @@ namespace Lobo.UnityRuntime
             return from;
         }
 
+        // One dynamic mesh for the last ten actual footfalls, no per-step objects or colliders.
+        private const int PawSlots=10,PawSides=8,PawSize=5*(PawSides+1);
+        private Mesh _pawMesh;
+        private MeshRenderer _pawSurface;
+        private Vector3[] _pawVertices,_pawStamp;
+        private Vector3 _pawLast;
+        private int _pawCursor;
+        private bool _pawStarted;
+        private void CreatePawTrail()
+        {
+            var trail=new GameObject("Kluska / ślady łap");
+            trail.transform.SetParent(_adventureRoot.transform,false);
+            _pawMesh=new Mesh{name=trail.name};_pawMesh.MarkDynamic();_estateMeshes.Add(_pawMesh);
+            _pawVertices=new Vector3[PawSlots*PawSize];_pawStamp=new Vector3[PawSize];
+            var indices=new int[PawSlots*5*PawSides*3];
+            var normals=new Vector3[_pawVertices.Length];
+            void Pad(int index,float x,float z,float width,float depth)
+            {
+                int start=index*(PawSides+1);
+                _pawStamp[start]=new Vector3(x,0,z);
+                for(int i=0;i<PawSides;i++){
+                    float a=2*Mathf.PI*i/PawSides;
+                    _pawStamp[start+1+i]=_pawStamp[start]+new Vector3(Mathf.Sin(a)*width,0,Mathf.Cos(a)*depth);
+                }
+            }
+            Pad(0,0,-.021f,.046f,.035f);
+            for(int side=-1;side<=1;side+=2){
+                Pad(side+2,side*.048f,.022f,.013f,.019f);
+                Pad(side+3,side*.017f,.045f,.014f,.021f);
+            }
+            for(int i=0;i<normals.Length;i++)normals[i]=Vector3.up;
+            for(int i=0;i<indices.Length/3;i++){
+                int start=i/PawSides*(PawSides+1);
+                indices[3*i]=start;indices[3*i+1]=start+1+i%PawSides;indices[3*i+2]=start+1+(i+1)%PawSides;
+            }
+            _pawMesh.vertices=_pawVertices;_pawMesh.normals=normals;_pawMesh.triangles=indices;
+            trail.AddComponent<MeshFilter>().sharedMesh=_pawMesh;
+            _pawSurface=trail.AddComponent<MeshRenderer>();
+            _pawSurface.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            _pawSurface.receiveShadows=false;
+            _pawSurface.sharedMaterial=GraphicsEmissive("trop",new Color(.25f,.76f,.72f),.62f);
+        }
+        private void ClearPawTrail()
+        {
+            if(_pawStarted&&_pawSurface!=null)_pawSurface.enabled=false;
+            _pawCursor=0;_pawStarted=false;
+            if(_trailHint!=null&&_trailHint.style.display.value!=DisplayStyle.None)_trailHint.style.display=DisplayStyle.None;
+        }
+        private void MarkPawTrail(Vector3 previous,Vector3 position)
+        {
+            if(!_pawStarted){_pawLast=previous;_pawStarted=true;}
+            Vector3 step=position-_pawLast;
+            if(step.sqrMagnitude<.21f)return;
+            if(step.sqrMagnitude>1.44f||Mathf.Abs(step.y)>.045f){ClearPawTrail();return;}
+            if(_pawSurface==null)CreatePawTrail();
+            if(_pawCursor==0&&!_pawSurface.enabled)System.Array.Clear(_pawVertices,0,_pawVertices.Length);
+            step.y=0;
+            var rotation=Quaternion.LookRotation(step);
+            var centre=_pawLast+Vector3.up*.016f+rotation*Vector3.right*(_pawCursor%2==0?.068f:-.068f);
+            for(int i=0;i<PawSize;i++)_pawVertices[_pawCursor*PawSize+i]=centre+rotation*_pawStamp[i];
+            _pawCursor=(_pawCursor+1)%PawSlots;_pawLast=position;
+            _pawMesh.vertices=_pawVertices;_pawMesh.RecalculateBounds();_pawSurface.enabled=true;
+        }
+
         private void UpdateKluskaFollow()
         {
             if (_adventureKluska == null || _adventurePlayer == null) return;
             var dog=_adventureKluska.transform;var owner=_adventurePlayer.transform;
             var from=dog.position;
             if(Time.unscaledTime<_petUntil){
+                ClearPawTrail();
                 var toward=owner.position-from;toward.y=0;
                 if(toward.sqrMagnitude>.01f)dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(toward),1-Mathf.Exp(-10*Time.deltaTime));
                 _kluskaMotion?.DogPose(false,false);
@@ -1709,9 +1775,10 @@ namespace Lobo.UnityRuntime
             string command=LoboAdventureRules.ActiveScent(_adventureProgress);
             _kluskaMotion?.DogPose(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted,command!="");
             if(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted){
-                _trailHint.style.display=DisplayStyle.None;_kluskaMotion?.Locomotion("idle");return;
+                ClearPawTrail();_kluskaMotion?.Locomotion("idle");return;
             }
             if(command!=_scentId){
+                ClearPawTrail();
                 if(command==""&&_scentId!="")_dogRecallUntil=Time.unscaledTime+5f;
                 else if(command!="")_dogRecallUntil=0;
                 _scentId=command;_trail.Reset();_nextHint=_trailRetry=0;_adventureLastDogAlert="";
@@ -1759,10 +1826,15 @@ namespace Lobo.UnityRuntime
             if(!guiding&&separation>6f){goal=owner.position;goal.y=from.y;}
             // The trail grid samples a single height. Follow the stair centreline
             // in short supported steps instead of routing through the ramp.
-            bool stair=from.x>18.3f&&from.x<28.4f&&Mathf.Abs(from.z+49.8f)<1.4f;
-            var next=stair&&Mathf.Abs(goal.x-from.x)>.65f?
-                new Vector3(from.x+Mathf.Sign(goal.x-from.x)*.65f,from.y,Mathf.MoveTowards(from.z,-49.8f,.32f)):
-                DogWaypoint(from,goal);
+            var root=_adventureRoot.transform;
+            var local=root.InverseTransformPoint(from);
+            var target=root.InverseTransformPoint(goal);
+            var passage=LoboAdventureMapRules.DogPassage(local.x,local.z,target.x,target.z,_adventureProgress.finaleStarted);
+            var route=passage.Via==""?goal:root.TransformPoint(new Vector3(passage.X,local.y,passage.Z));
+            bool stair=local.x>18.3f&&local.x<28.4f&&Mathf.Abs(local.z+49.8f)<1.4f;
+            var next=stair&&Mathf.Abs(route.x-from.x)>.65f?
+                root.TransformPoint(new Vector3(local.x+Mathf.Sign(route.x-from.x)*.65f,local.y,Mathf.MoveTowards(local.z,-49.8f,.32f))):
+                DogWaypoint(from,route);
             Vector3 delta=next-from;delta.y=0;
             float distance=delta.magnitude;
             bool arrived=(goal-from).sqrMagnitude<(found!=null?.64f:.25f);
@@ -1789,12 +1861,16 @@ namespace Lobo.UnityRuntime
             if(direction.sqrMagnitude>.0001f)
                 dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-10f*dt));
             _kluskaMotion?.MoveAt(Vector3.Distance(dog.position,from)/Mathf.Max(.001f,dt),true);
-            if(!_adventureClueHints||!guiding){_trailHint.style.display=DisplayStyle.None;return;}
+            if(!_adventureClueHints||!guiding){ClearPawTrail();return;}
+            if(!stair)MarkPawTrail(local,root.InverseTransformPoint(dog.position));
+            else if(_pawStarted)ClearPawTrail();
             if(Time.unscaledTime<_nextHint)return;
             _nextHint=Time.unscaledTime+.35f;
-            var bearing=owner.InverseTransformDirection(separation>1f?dog.position-owner.position:goal-owner.position);
-            string way=bearing.z<-.6f?"za tobą":Mathf.Abs(bearing.x)<.65f?"prosto":bearing.x<0?"w lewo":"w prawo";
-            _trailHint.text=radius<2.6f&&arrived?"Kluska • zbadaj ślad obok niej":_trail.Searching?"Kluska • szuka przejścia":(waiting?"Kluska czeka • ":"Kluska • ")+way+" · "+Mathf.CeilToInt(radius)+" m";
+            var aim=separation>1.4f||waiting?dog.position:next;
+            string way=LoboAdventureMapRules.Bearing(owner.position.x,owner.position.z,aim.x,aim.z,_adventureYaw,.15f);
+            _trailHint.text=radius<2.6f&&arrived?"Kluska • zbadaj ślad obok niej":
+                waiting?"Kluska czeka • "+way+" · "+Mathf.CeilToInt(separation)+" m":
+                _trail.Searching?"Kluska • szuka przejścia":"Kluska • "+way+" · do tropu "+Mathf.CeilToInt(radius)+" m";
             _trailHint.style.display=DisplayStyle.Flex;
         }
 

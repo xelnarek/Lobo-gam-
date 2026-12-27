@@ -41,6 +41,9 @@ namespace Lobo.UnityRuntime
         }
         public static bool Selectable(LoboAdventureProgress p,string id)
             =>Available(p,id)&&(id!="waiting"||p.finaleGateOpened);
+        public const string TrackObjective="objective";
+        public static string ValidGuide(LoboAdventureProgress p,string id)
+            => p!=null&&(id==TrackObjective||Selectable(p,id))?id:"";
         public static bool Find(LoboAdventureProgress p,string id,out Place result)
         {
             if(p!=null)foreach(var place in p.finaleStarted?Office:Estate)
@@ -77,14 +80,19 @@ namespace Lobo.UnityRuntime
         // path or an automatic movement order; local obstacles remain up to the player.
         public static (float X,float Z,string Via) NextPassage(float x,float z,Place destination,bool office)
         {
-            float tx=destination.X,tz=destination.Z;
+            return Passage(x,z,destination.X,destination.Z,office,destination.Id=="ikara15",destination.Id=="ranch");
+        }
+        // Use the physical position for moving targets (Joanna and scent sources).
+        public static (float X,float Z,string Via) DogPassage(float x,float z,float tx,float tz,bool office)
+            => Passage(x,z,tx,tz,office,LoboAdventureRules.InIkar15(tx,tz),LoboAdventureRules.InRanch(tx,tz));
+        private static (float X,float Z,string Via) Passage(float x,float z,float tx,float tz,bool office,bool toBasement,bool toRanch)
+        {
             if(office){
                 if((z<39)!=(tz<39))return (0,Math.Abs(x)>1?(z<39?37.6f:40.4f):(z<39?40.4f:37.6f),"bramkę urzędu");
                 return (tx,tz,"");
             }
             // The two eastern branches overlap in X but have no connecting path.
             bool basement=LoboAdventureRules.InIkar15(x,z),ranch=LoboAdventureRules.InRanch(x,z);
-            bool toBasement=destination.Id=="ikara15",toRanch=destination.Id=="ranch";
             if(basement&&!toBasement)
                 return (Math.Abs(z+49.8f)>.75f?28.6f:17.3f,-49.8f,"schody Ikara 15");
             if(ranch&&!toRanch)

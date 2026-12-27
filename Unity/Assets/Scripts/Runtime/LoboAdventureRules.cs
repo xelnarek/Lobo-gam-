@@ -6,6 +6,7 @@ namespace Lobo.UnityRuntime
     public sealed class LoboAdventureProgress
     {
         public int version = 1;
+        public string atlasGuide = "";
         public bool entryOpened;
         public bool fuseCollected;
         public bool powerRestored;
@@ -1241,7 +1242,7 @@ namespace Lobo.UnityRuntime
             // Do not carry outstanding commands or an undelivered parish key into
             // the new map; completed evidence and optional outcomes stay intact.
             RecallDog(progress);progress.dogCarrying=false;
-            progress.finaleStarted=true;progress.playerX=0;progress.playerY=0;progress.playerZ=FinaleSpawnZ;progress.playerYaw=0;return true;
+            progress.atlasGuide="";progress.finaleStarted=true;progress.playerX=0;progress.playerY=0;progress.playerZ=FinaleSpawnZ;progress.playerYaw=0;return true;
         }
         public static bool RecordFinaleClue(LoboAdventureProgress progress,int clue)
         {

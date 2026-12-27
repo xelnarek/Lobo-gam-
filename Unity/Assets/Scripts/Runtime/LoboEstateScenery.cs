@@ -1355,6 +1355,7 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<3;i++){_tideWheels[i]=null;_tideNeedles[i]=null;}
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _shutter=null;_workshopLoaded=false;
+            ClearPawTrail();_pawMesh=null;_pawSurface=null;_pawVertices=_pawStamp=null;
             _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;
             _adventureMissionPanel=_adventurePromptPanel=_adventureStatusPanel=_adventureMobileControls=null;
             _adventureMoveStick=_adventureLookStick=null;_adventureStickResets.Clear();
