@@ -318,17 +318,26 @@ namespace Lobo.UnityRuntime
             };
             OpenEstateDialogue(PromenadeNames[i],line,new[]{"Co wiesz o Piotrze?","Gdzie obraduje rada?"},choice=>{
                 var p=_adventureProgress;
-                // Keep later-state dialogue and all investigation progress unchanged.
-                // Default replies are distinct to each actor, so their recorded voices
-                // cannot collide on a shared transcript key.
+                // Both default and later-state replies use actor-specific recorded keys.
+                // Keep the investigation flags and choice semantics unchanged.
                 string response=choice==1
-                    ?p.covenVerdict==1?"Lidka ci oddała paragon? To cud. One normalnie wystawiają tylko klątwy.":i switch{
+                    ?p.covenVerdict==1?i switch{
+                        0=>"Lidka oddała ci paragon? To cud. Normalnie wystawia tylko klątwy.",
+                        1=>"Lidka oddała paragon? Niech pani go schowa, bo jeszcze zażąda zwrotu klątwy.",
+                        2=>"Lidka zwróciła paragon? Zapisz datę. W kronice cudów nie ma jeszcze takiej pozycji.",
+                        _=>"Lidka oddała paragon? To cud. Dodam do aplikacji przycisk: cofnięcie klątwy."
+                    }:i switch{
                         0=>"Za kryptą przy zachodnim murze szukaj zielonej łuny. Miotły stoją na zakazie.",
                         1=>"Za kryptą, przy zachodnim murze, zobaczysz zieloną łunę. Miotły zaparkowane pod zakazem.",
                         2=>"Za kryptą od zachodniego muru zobaczysz zieloną łunę. Miotły stoją pod zakazem postoju.",
                         _=>"Za kryptą przy zachodnim murze świeci zielona łuna. Miotły mają zakaz parkowania."
                     }
-                    :p.parishDecision!=0?"Piotr oddał czas dozorcy. A mówią, że na Gądowie nikt się niczym nie dzieli.":i switch{
+                    :p.parishDecision!=0?i switch{
+                        0=>"Piotr oddał czas dozorcy. Na Gądowie taki człowiek to już zabytek.",
+                        1=>"Piotr podarował czas dozorcy. Na osiedlu nikt nawet kolejki nie oddaje.",
+                        2=>"Piotr oddał swój czas dozorcy. Wreszcie ktoś zostawił po sobie coś poza rachunkiem.",
+                        _=>"Piotr oddał czas dozorcy. W aplikacji zaznaczę, że to przypadek niezwykły."
+                    }:i switch{
                         0=>"Sprawdź kasę w sklepie i godzinę w kościele. Piotra wpisali do dwóch kolejek, a mnie do żadnej.",
                         1=>"Na kasie w sklepie jest ślad, w kościele sprawdź godzinę. Piotr trafił do dwóch kolejek naraz.",
                         2=>"Widziałem, że Piotrowi przy kracie wypadł klucz. Kluska się zmieści, ja nie.",

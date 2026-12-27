@@ -209,30 +209,35 @@ test('complete Halina/Wiesiek and Michal/Zenek pairs have AI recordings',()=>{
  assert.ok(Object.keys(index).length+Object.keys(pack).length>=308);
 });
 
-test('church promenade default replies have distinct actor recordings; later quest states stay text-readable',()=>{
+test('church promenade greetings and both quest-state reply variants have distinct AI recordings',()=>{
  const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureIkar.cs',import.meta.url),'utf8');
  const block=source.match(/private bool TryPromenade\(string id\)\{[\s\S]*?private void UpdateIkarResidents/)[0];
  const irena=source.match(/if\(_adventureProgress\.tramBellStage==2\)\{[\s\S]*?if\(_adventureProgress\.parishEvidence!=0\)/)[0];
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
  const pack=readPacked();
- const speakers={Krzysiek:'normal',Jola:'fancy',Marian:'deep',Radek:'crisp'};
+ const speakers=[['Krzysiek','normal'],['Jola','fancy'],['Marian','deep'],['Radek','crisp']];
+ const groups=[...block.matchAll(/i switch\{([\s\S]*?)\}/g)].map(m=>[...m[1].matchAll(/(?:[0-2]|_)=>"([^"\n]+)"/g)].map(x=>x[1]));
+ assert.equal(groups.length,5,'one greeting plus four reply groups');
  const lines=[];
- for(const [speaker,voice] of Object.entries(speakers)){
-   const records=credits.filter(c=>c.speaker===speaker&&block.includes('"'+c.line+'"'));
-   assert.equal(records.length,3,speaker+' must have a greeting and two default answers');
-   for(const c of records){
-     assert.equal(c.voice,voice);
-     assert.equal(c.generator,'AI Voice Generator');
-     assert.ok(c.duration>1&&c.duration<15);
-     assert.ok(Object.hasOwn(pack,c.line));
-     lines.push(c.line);
+ for(const group of groups){
+   assert.equal(group.length,4);
+   for(let i=0;i<4;i++){
+     const [speaker,voice]=speakers[i],line=group[i];
+     const records=credits.filter(c=>c.line===line);
+     assert.equal(records.length,1,speaker+' must have a unique recording for '+line);
+     const c=records[0];assert.equal(c.speaker,speaker);assert.equal(c.voice,voice);
+     assert.equal(c.generator,'AI Voice Generator');assert.ok(c.duration>1&&c.duration<15);
+     assert.ok(Object.hasOwn(pack,line));lines.push(line);
    }
  }
- assert.equal(new Set(lines).size,12);
- assert.match(block,/p\.covenVerdict==1\?"Lidka ci oddała paragon\? To cud\. One normalnie wystawiają tylko klątwy\."/);
- assert.match(block,/p\.parishDecision!=0\?"Piotr oddał czas dozorcy\. A mówią, że na Gądowie nikt się niczym nie dzieli\."/);
+ assert.equal(new Set(lines).size,20);
+ assert.match(block,/p\.covenVerdict==1\?i switch\{/);
+ assert.match(block,/p\.parishDecision!=0\?i switch\{/);
  assert.match(block,/recordedOnly:true/);
  assert.match(irena,/recordedOnly:true/);
  assert.match(irena,/LoboAdventureRules\.AdvanceBell\(_adventureProgress,3\)/);
- assert.ok(credits.some(c=>c.speaker==='Irena'&&c.voice==='delicate'&&c.generator==='AI Voice Generator'&&irena.includes(c.line)&&Object.hasOwn(pack,c.line)));
+ const irenaLines=credits.filter(c=>c.speaker==='Irena'&&irena.includes('"'+c.line+'"'));
+ assert.equal(irenaLines.length,4,'greeting, bell explanation and both clock-key branches');
+ for(const c of irenaLines){assert.equal(c.voice,'delicate');assert.equal(c.generator,'AI Voice Generator');assert.ok(c.duration>1&&c.duration<15);assert.ok(Object.hasOwn(pack,c.line));}
+ assert.match(irena,/_adventureProgress\.foundWinder\?/);
 });

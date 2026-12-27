@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-9345393f2e53.json",
+  "pack": "adventure-voice-pack-f0c2f32b4afa.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -1221,13 +1221,112 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=37000ddaba7344d788f712a43e34212c",
       "duration": 6.624,
       "sha256": "a262a5de9134238cea083f2421f9ae633908e2c5bd42ba5070788e906ac512b0"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Jeden znaczy, że wsiadamy. Dwa, że rusza. Trzy, że na chodniku znów stoi czyjeś audi.",
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0890358807514a9eb6ca3fc2acf3e11e",
+      "duration": 5.424,
+      "sha256": "3af59208a18c8130a37280429aa1c7757602e5fcbc38a0eb10af7a30129e8c31"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Piotr zamontował mu dzwonek na balkoniku. A ten kluczyk, co znalazłaś, pasuje do zegara u Michała.",
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d8f8bd5a3f574a93bce13417d3dcb18f",
+      "duration": 6.336,
+      "sha256": "375fdecce93ac3a8532198ced01dcc4f485eea29805a5acb88d0a25c82b39856"
+    },
+    {
+      "speaker": "Irena",
+      "line": "Piotr zamontował mu dzwonek na balkoniku. Jurek widział, jak Zenek zgubił kluczyk do zegara przy wschodniej alejce, od strony garaży.",
+      "voice": "delicate",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a99f3d0ce5914228b2ab208184013169",
+      "duration": 8.544,
+      "sha256": "7645050bb8d1b86f66d7790d5f2d0afc53bc0c337970f7c90e6528f4e6ad968e"
+    },
+    {
+      "speaker": "Krzysiek",
+      "line": "Piotr oddał czas dozorcy. Na Gądowie taki człowiek to już zabytek.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=739b967c06164e8487498df98fd65639",
+      "duration": 4.488,
+      "sha256": "0d22a64584c7b48eb9775c2ca71e39228ace733bfa1ca4372f1dd3c2247a58eb"
+    },
+    {
+      "speaker": "Krzysiek",
+      "line": "Lidka oddała ci paragon? To cud. Normalnie wystawia tylko klątwy.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8620b4efa4104fff85c05a18636bdf2d",
+      "duration": 4.104,
+      "sha256": "5b4e9bf5ead2e52f987349676bf356eb4f9f193217bcef9925ac5bcdc60b01d5"
+    },
+    {
+      "speaker": "Jola",
+      "line": "Piotr podarował czas dozorcy. Na osiedlu nikt nawet kolejki nie oddaje.",
+      "voice": "fancy",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8a61b983ff984e2b941f0b98fbafe8a5",
+      "duration": 4.584,
+      "sha256": "4ffa13d55993f785982e2fbd003cd4e37bb2e140f18629eac1098ab80cc1496c"
+    },
+    {
+      "speaker": "Jola",
+      "line": "Lidka oddała paragon? Niech pani go schowa, bo jeszcze zażąda zwrotu klątwy.",
+      "voice": "fancy",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=12dda2e7db474ffcb74c9ef0cdb5fac5",
+      "duration": 5.064,
+      "sha256": "b442cd8b253a6d5ea84683064369bf379bc18e3bd822c72e0f7ba630c3ebf515"
+    },
+    {
+      "speaker": "Marian",
+      "line": "Piotr oddał swój czas dozorcy. Wreszcie ktoś zostawił po sobie coś poza rachunkiem.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=380e99444c2a4fd1a15e84d2faabdceb",
+      "duration": 5.568,
+      "sha256": "09a50c684074b5db5edb5f3f3c79b683830a87dec287de6b48f540236eb7192e"
+    },
+    {
+      "speaker": "Marian",
+      "line": "Lidka zwróciła paragon? Zapisz datę. W kronice cudów nie ma jeszcze takiej pozycji.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=cc6ba86f3c7a4c14b2b4bc0585b82597",
+      "duration": 5.232,
+      "sha256": "b0fcb4ef0b1904ee5d65ea9d0ea39a26a0d5e845fb8af80f82a830c0d286dd67"
+    },
+    {
+      "speaker": "Radek",
+      "line": "Piotr oddał czas dozorcy. W aplikacji zaznaczę, że to przypadek niezwykły.",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a5377b9c18614b50b69756b3e3200a88",
+      "duration": 4.728,
+      "sha256": "e41b7e9b6197bfb507f9109f597846b69551ad3ecc55076a8d6b524cfdc8e3b5"
+    },
+    {
+      "speaker": "Radek",
+      "line": "Lidka oddała paragon? To cud. Dodam do aplikacji przycisk: cofnięcie klątwy.",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e3045b6371cd455a9c611b4378d87f6c",
+      "duration": 4.92,
+      "sha256": "ae7e769cfd47d2ca07996da83eb8594b7a1dae4273c7f0c803be492303f8b6e1"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-9345393f2e53.json",
+    "adventure-voice-pack-f0c2f32b4afa.json",
     "adventure-voice-pack-47dc146b8899.json"
   ]
 }
