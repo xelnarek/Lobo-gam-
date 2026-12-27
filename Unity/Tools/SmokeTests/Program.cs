@@ -7,6 +7,43 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+// Estate atlas must use one measured metre scale and never grant quest access.
+var atlasSave=new LoboAdventureProgress{estateInitialized=true};
+Check(LoboAdventureMapRules.Places(false).Length==10 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");
+Check(!LoboAdventureMapRules.Selectable(atlasSave,"station")&&LoboAdventureMapRules.Selectable(atlasSave,"park")&&!LoboAdventureMapRules.Selectable(atlasSave,"office"),"atlas cannot point through locked station gate or to an unavailable chapter");
+Check(LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false)=="estate","initial objective pin intentionally identifies a district, not the shopping-list coordinates");
+atlasSave.estateSolved=true;
+Check(LoboAdventureMapRules.Selectable(atlasSave,"station")&&LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false)=="station","station waypoint follows the original estate unlock condition");
+Check(LoboAdventureMapRules.ObjectiveDistrict(atlasSave,true,false)=="ranch"&&LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,true)=="shop","atlas follows the same regional objectives used by the HUD");
+atlasSave.parishEvidence=LoboAdventureRules.Till|LoboAdventureRules.Register;
+Check(LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,true)=="cemetery","atlas indicates only the cemetery district after the register evidence");
+var portrait=LoboAdventureMapRules.Project(0,-90,300,450,false,false);
+var east=LoboAdventureMapRules.Project(10,-90,300,450,false,false);
+var north=LoboAdventureMapRules.Project(0,-80,300,450,false,false);
+Check(Math.Abs((east.X-portrait.X)-(portrait.Y-north.Y))<.001f&&Math.Abs(east.X-portrait.X-10*portrait.Scale)<.001f,"portrait atlas preserves equal metre scale in both axes");
+var wide=LoboAdventureMapRules.Project(0,-90,600,240,false,true);
+var wideNorth=LoboAdventureMapRules.Project(0,-80,600,240,false,true);
+Check(Math.Abs(wideNorth.X-wide.X-10*wide.Scale)<.001f&&Math.Abs(wide.Y-wideNorth.Y)<.001f,"landscape atlas rotates the world without distorting metre scale");
+Check(LoboAdventureMapRules.Distance(0,0,3,4)==5&&LoboAdventureMapRules.Bearing(0,0,0,10,1080)=="prosto"&&LoboAdventureMapRules.Bearing(0,0,10,0,-1080)=="w prawo"&&LoboAdventureMapRules.Bearing(0,0,0,-10,0)=="za tobą","waypoint compass supports accumulated camera yaw and real planar distances");
+Check(LoboAdventureMapRules.Find(atlasSave,"park",out var parkPin),"park is a public pin");
+Check(LoboAdventureMapRules.Find(atlasSave,"ranch",out var ranchPin),"ranch is a public pin");
+Check(LoboAdventureMapRules.Find(atlasSave,"cellar",out var cellarPin),"residential destination is a public pin");
+var gateStep=LoboAdventureMapRules.NextPassage(-6,-34,parkPin,false);
+Check(gateStep.X==0&&gateStep.Z> -37.4f&&gateStep.Via!="","guidance first aligns player to the real gap in the first courtyard wall");
+var parishStep=LoboAdventureMapRules.NextPassage(-5,-108,cellarPin,false);
+Check(parishStep.X==6&&parishStep.Z> -112.35f,"parish waypoint directs player through eastern gap behind park");
+Check(LoboAdventureMapRules.Find(atlasSave,"estate",out var estatePin),"estate remains a public pin");
+var reverseStep=LoboAdventureMapRules.NextPassage(-10,-142,estatePin,false);
+Check(reverseStep.X==6&&reverseStep.Z< -112.35f,"reverse exploration crosses the nearby parish gate before the distant estate gate");
+var ranchStep=LoboAdventureMapRules.NextPassage(12,-85,ranchPin,false);
+var ranchInterior=LoboAdventureMapRules.NextPassage(27,-92,ranchPin,false);
+Check(ranchInterior.Via==""&&ranchInterior.X==ranchPin.X&&ranchInterior.Z==ranchPin.Z,"inside ranch navigation leads to destination rather than back to gate");
+Check(ranchStep.Z==-92&&ranchStep.X<19,"ranch waypoint directs player toward actual western gate rather than fence");
+atlasSave.finaleStarted=true;
+Check(!LoboAdventureMapRules.Selectable(atlasSave,"park")&&!LoboAdventureMapRules.Selectable(atlasSave,"waiting")&&LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false)=="office","office map hides the departed estate and prevents pointing into locked waiting room");
+atlasSave.finaleGateOpened=true;
+Check(LoboAdventureMapRules.Selectable(atlasSave,"waiting")&&LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false)=="waiting","office waypoint unlocks only through real finale progress");
+
 var adventure = new LoboAdventureProgress();
 Check(LoboAdventureRules.Objective(adventure).Contains("Otwórz drzwi"), "adventure begins with the station entrance objective");
 adventure.entryOpened = true;

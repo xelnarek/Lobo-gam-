@@ -23,6 +23,11 @@ mergeInto(LibraryManager.library, {
     d.loboAdventureTaskExpanded=String(expanded);d.loboAdventureTaskX=String(tx);d.loboAdventureTaskY=String(ty);
     d.loboAdventureAction=UTF8ToString(action);
   },
+  LoboWebAdventureMap: function(open,mx,my,ox,oy,cx,cy,rx,ry,selection) {
+    var d=document.documentElement.dataset;d.loboAdventureAtlas=String(open);d.loboAdventureMapX=String(mx);d.loboAdventureMapY=String(my);
+    d.loboAdventureMapObjectiveX=String(ox);d.loboAdventureMapObjectiveY=String(oy);d.loboAdventureMapCloseX=String(cx);d.loboAdventureMapCloseY=String(cy);
+    d.loboAdventureMapClearX=String(rx);d.loboAdventureMapClearY=String(ry);d.loboAdventureMapSelection=UTF8ToString(selection);
+  },
   LoboWebAdventureFilm: function(mode,x,y,music,scuffle,playing) {var d=document.documentElement.dataset;d.loboAdventureFilm=UTF8ToString(mode);d.loboAdventureFilmSkipX=String(x);d.loboAdventureFilmSkipY=String(y);d.loboAdventureParkMusic=String(music);d.loboAdventureParkScuffle=String(scuffle);d.loboAdventureAccordionPlaying=String(playing);},
   LoboWebAdventureDog: function(x,y,z,scent,tx,ty) {var d=document.documentElement.dataset;d.loboAdventureDogX=String(x);d.loboAdventureDogY=String(y);d.loboAdventureDogZ=String(z);d.loboAdventureDogScent=UTF8ToString(scent);d.loboAdventureGuideX=String(tx);d.loboAdventureGuideY=String(ty);},
   LoboWebAdventureDialogue: function(ax,ay,cx,cy,ux,uy) {var d=document.documentElement.dataset;d.loboAdventureUndoX=String(ux);d.loboAdventureUndoY=String(uy);d.loboAdventureAnswerX=String(ax);d.loboAdventureAnswerY=String(ay);d.loboAdventureCloseX=String(cx);d.loboAdventureCloseY=String(cy);},

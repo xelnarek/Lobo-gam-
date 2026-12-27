@@ -71,6 +71,29 @@ try {
   await page.screenshot({path:'/tmp/lobo-adventure-estate.png',timeout:60000});
   const startZ=Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'));
   assert.ok(Number.isFinite(startZ)&&Math.abs(startZ+33.3)<2,'new adventure must start near the shopping list, not the sky dome boundary');
+  // Actual input, not synthetic save changes: atlas must pause movement and
+  // accept an optional objective district pin on both viewport orientations.
+  await clickVisible('loboAdventureMap');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='1'&&document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await clickVisible('loboAdventureMapObjective');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureMapSelection==='estate',{},{timeout:15000});
+  await page.screenshot({path:'/tmp/lobo-adventure-map-landscape.png',timeout:60000});
+  await page.keyboard.down('w');await page.waitForTimeout(600);await page.keyboard.up('w');
+  assert.ok(Math.abs(Number(await page.locator('html').getAttribute('data-lobo-adventure-player-z'))-startZ)<.08,'Atlas must freeze player movement');
+  assert.equal(await page.locator('html').getAttribute('data-lobo-estate-clues'),'0','Atlas objective selection cannot award clues');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(900);
+  await page.screenshot({path:'/tmp/lobo-adventure-map-portrait.png',timeout:60000});
+  await clickVisible('loboAdventureMapClear');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureMapSelection==='',{},{timeout:15000});
+  await clickVisible('loboAdventureMapClose');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='0'&&document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
+  await page.setViewportSize({width:1000,height:700});
+  await page.keyboard.press('m');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='1',{},{timeout:15000});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureAtlas==='0'&&document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
+  console.log('Actual atlas: optional objective pin, portrait/landscape, movement paused, no awarded clues, keyboard map/escape.');
   await page.keyboard.down('w');
   try {
     await page.waitForFunction(z=>Math.abs(Number(document.documentElement.dataset.loboAdventurePlayerZ)-z)>.35,startZ,{timeout:15000});

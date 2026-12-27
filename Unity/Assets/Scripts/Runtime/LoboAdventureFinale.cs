@@ -179,6 +179,7 @@ namespace Lobo.UnityRuntime
         private void EnterFinaleOffice()
         {
             if(!LoboAdventureRules.StartFinale(_adventureProgress))return;
+            _atlasWaypoint=null;_atlasTrackObjective=false;_nextMapHint=0;UpdateAdventureWaypoint();
             _adventureModal?.RemoveFromHierarchy();_adventureModal=null;_adventureEnding=_adventureRadioOpen=false;
             NightVoice();ResetAdventureTouch();
             // The camera rig, Joanna and Kluska are separate children of the world.

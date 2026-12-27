@@ -64,7 +64,7 @@ namespace Lobo.UnityRuntime
                 // smoke test still independently requires a visible exit.
                 var pos=_adventurePlayer.transform.localPosition;
                 LoboWebAdventureFrame(pos.x,pos.y,pos.z,point.x,point.y,rigged,_adventureFocus?.Id??"",_adventureProgress.entryOpened?1:0,_adventureProgress.estateClues);
-                PublishAdventureTouch();
+                PublishAdventureTouch();PublishAdventureMap();
                 var interact=_adventureInteractControl!=null&&_adventureInteractControl.resolvedStyle.display==DisplayStyle.Flex?ControlTarget(_adventureInteractControl):new Vector2(-1,-1);
                 var task=ControlTarget(_adventureTaskToggle);
                 LoboWebAdventureHud((_adventureMissionPanel?.worldBound.yMax??0)/Mathf.Max(1,NH),
