@@ -27,9 +27,12 @@ Check(LoboAdventureUiRules.DialogueHeightPercent(320)<=92&&LoboAdventureUiRules.
 Check(LoboAdventureUiRules.JournalScrollHeight(1800,390)<=188&&LoboAdventureUiRules.JournalScrollHeight(10,390)>=64,"long journal uses scrolling instead of overflowing the screen");
 Check(LoboAdventureUiRules.MissionWidth(1000,700)<=310&&LoboAdventureUiRules.MissionWidth(390,844)==378,"mission HUD remains compact in wide view and fits phone margins");
 
+Check(LoboAdventureRules.TunerLamps(98.4f,0,false)==1&&LoboAdventureRules.TunerLamps(98.4f,.24f,false)==2&&LoboAdventureRules.TunerLamps(98.4f,.5f,false)==3,"tuned cassette shows three consecutive pulses");
+Check(LoboAdventureRules.TunerLamps(98.4f,0,true)==3&&LoboAdventureRules.TunerLamps(98.3f,1,true)==0&&LoboAdventureRules.TunerLamps(float.NaN,2,false)==0,"reduced motion is immediate without revealing a false lock");
+
 // Estate atlas must use one measured metre scale and never grant quest access.
 var atlasSave=new LoboAdventureProgress{estateInitialized=true};
-Check(LoboAdventureMapRules.Places(false).Length==10 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");
+Check(LoboAdventureMapRules.Places(false).Length==11 && LoboAdventureMapRules.Places(true).Length==2,"atlas has geographic district pins, with a separate office plan");
 Check(!LoboAdventureMapRules.Selectable(atlasSave,"station")&&LoboAdventureMapRules.Selectable(atlasSave,"park")&&!LoboAdventureMapRules.Selectable(atlasSave,"office"),"atlas cannot point through locked station gate or to an unavailable chapter");
 Check(LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false)=="estate","initial objective pin intentionally identifies a district, not the shopping-list coordinates");
 atlasSave.estateSolved=true;
@@ -55,6 +58,23 @@ Check(parishStep.X==6&&parishStep.Z> -112.35f,"parish waypoint directs player th
 Check(LoboAdventureMapRules.Find(atlasSave,"estate",out var estatePin),"estate remains a public pin");
 var reverseStep=LoboAdventureMapRules.NextPassage(-10,-142,estatePin,false);
 Check(reverseStep.X==6&&reverseStep.Z< -112.35f,"reverse exploration crosses the nearby parish gate before the distant estate gate");
+Check(LoboAdventureMapRules.Find(atlasSave,"ikara15",out var ikarPin),"Ikara 15 has a distinct atlas pin from Klatka 7C");
+Check(LoboAdventureRules.InIkar15(34,-48)&&!LoboAdventureRules.InIkar15(34,-92),"east branches use independent bounds");
+var outCellar=LoboAdventureMapRules.NextPassage(34,-48,ranchPin,false);
+var outRanch=LoboAdventureMapRules.NextPassage(33,-92,ikarPin,false);
+Check(outCellar.Z==-49.8f&&outCellar.X>27&&outRanch.Z==-92&&outRanch.X<19,"route across eastern branches exits the correct gate first");
+Check(LoboAdventureMapRules.NextPassage(12,-54,ikarPin,false).X<19&&LoboAdventureMapRules.NextPassage(17,-49.8f,ikarPin,false).X>19,"align with the narrow stairwell before entering");
+Check(LoboAdventureMapRules.NextPassage(20,-49.8f,parkPin,false).X<19,"stairwell exit leads back outside");
+Check(LoboAdventureMapRules.ObjectiveDistrict(atlasSave,false,false,true)=="ikara15"&&LoboAdventureMapRules.ObjectiveDistrict(new LoboAdventureProgress{tideEnding=2},false,false,true)=="ikar","completed basement objective leads outside");
+var task15=new LoboAdventureProgress();
+Check(LoboAdventureMapRules.BasementTask(task15).Contains("tatę"),"basement task starts at Marek");
+task15.metMarek15=true;
+Check(LoboAdventureMapRules.BasementTask(task15).Contains("znalezisko"),"Marek directs the player to the relic");
+task15.cellarRelic=true;task15.tideInscription=true;task15.tideValves=2;
+Check(LoboAdventureMapRules.BasementTask(task15).Contains("2/3"),"valve HUD restores partial progress");
+task15.tideValves=3;
+Check(LoboAdventureMapRules.BasementTask(task15).Contains("Marka"),"completed valves lead back to Marek");
+Check(LoboAdventureUiRules.HeaderTitle(300)==""&&LoboAdventureUiRules.HeaderTitle(370)=="LOBO"&&LoboAdventureUiRules.HeaderTitle(540)=="LOBO / 3D","HUD reserves enough room for primary controls before showing long branding");
 var ranchStep=LoboAdventureMapRules.NextPassage(12,-85,ranchPin,false);
 var ranchInterior=LoboAdventureMapRules.NextPassage(27,-92,ranchPin,false);
 Check(ranchInterior.Via==""&&ranchInterior.X==ranchPin.X&&ranchInterior.Z==ranchPin.Z,"inside ranch navigation leads to destination rather than back to gate");

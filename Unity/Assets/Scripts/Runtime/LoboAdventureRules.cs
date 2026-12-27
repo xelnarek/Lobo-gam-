@@ -1193,11 +1193,16 @@ namespace Lobo.UnityRuntime
                 !progress.radioTuned && !progress.completed;
         }
 
+        public static bool SignalLocked(float frequency)
+            =>!float.IsNaN(frequency)&&!float.IsInfinity(frequency)&&Math.Abs(frequency-RequiredFrequency)<=FrequencyTolerance;
+
+        // Pure visual confirmation. Never delay the actual puzzle for an effect.
+        public static int TunerLamps(float frequency,float elapsed,bool reduced)
+            =>!SignalLocked(frequency)?0:reduced||elapsed>=.46f?3:elapsed>=.23f?2:1;
+
         public static bool TuneRadio(LoboAdventureProgress progress, float frequency)
         {
-            if (!CanTuneRadio(progress) || float.IsNaN(frequency) || float.IsInfinity(frequency))
-                return false;
-            if (Math.Abs(frequency - RequiredFrequency) > FrequencyTolerance) return false;
+            if (!CanTuneRadio(progress) || !SignalLocked(frequency)) return false;
             progress.radioTuned = true;
             return true;
         }

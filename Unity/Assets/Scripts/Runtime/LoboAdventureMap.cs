@@ -34,7 +34,7 @@ namespace Lobo.UnityRuntime
             _atlasSelection=_waypointHint=null;_atlasObjectiveButton=_atlasCloseButton=_atlasClearButton=null;_atlasWaypoint=null;_atlasTrackObjective=false;_nextMapHint=0;
         }
         private string CurrentAtlasDestination()
-            => _atlasTrackObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish):_atlasWaypoint;
+            => _atlasTrackObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement):_atlasWaypoint;
 
         private void OpenAdventureMap()
         {
@@ -108,7 +108,7 @@ namespace Lobo.UnityRuntime
                 _atlasSelection.text=(_atlasTrackObjective?"Okolica celu: ":"Wybrano: ")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
             }else _atlasSelection.text="Dotknij miejsca, aby włączyć wskazanie kierunku.";
             SetCoverButtonFace(_atlasObjectiveButton,_atlasTrackObjective&&has);
-            _atlasObjectiveButton.SetEnabled(LoboAdventureMapRules.Selectable(p,LoboAdventureMapRules.ObjectiveDistrict(p,AtRanch(),_inParish)));
+            _atlasObjectiveButton.SetEnabled(LoboAdventureMapRules.Selectable(p,LoboAdventureMapRules.ObjectiveDistrict(p,AtRanch(),_inParish,_inBasement)));
             Vector2 offset=_atlasPlaces.scrollOffset;
             _atlasPlaces.Clear();int index=0;
             foreach(var place in LoboAdventureMapRules.Places(p.finaleStarted)){
@@ -152,6 +152,8 @@ namespace Lobo.UnityRuntime
                 if(!LoboAdventureMapRules.Selectable(_adventureProgress,"station"))Rect(0,-19.8f,19,.9f,CoverBrick);
                 Rect(-9,-122,10,8,AtlasBuilding);Rect(8,-138,11,14,AtlasBuilding);Rect(-9,-156,12,16,AtlasBuilding);
                 Rect(5.75f,-23,4,4,AtlasBuilding);Rect(46.43f,-92,4.78f,5.4f,AtlasBuilding);
+                Rect(31.7f,-49.8f,8.6f,7.6f,AtlasGround);
+                Rect(23.2f,-49.8f,8.6f,2.8f,AtlasRoad);
                 // Major permanent geometry only; no quest items, passwords or hidden routes.
                 Rect(-17,-54,2,32,AtlasBuilding);Rect(19,-60.6f,2,18.8f,AtlasBuilding);Rect(19,-43.2f,2,10.4f,AtlasBuilding);
             }
@@ -202,7 +204,7 @@ namespace Lobo.UnityRuntime
             // Close to a gate, continue indicating its direction rather than
             // falsely declaring arrival in a still-distant district.
             if(bearing=="na miejscu"&&step.Via!="")bearing="przejdź przez";
-            _waypointHint.text="MAPA  •  "+destination.Name+"  |  "+(d<4?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via));
+            _waypointHint.text="MAPA  •  "+destination.Name+"  |  "+(d<4&&step.Via==""?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via));
             _waypointHint.style.display=DisplayStyle.Flex;
         }
     }

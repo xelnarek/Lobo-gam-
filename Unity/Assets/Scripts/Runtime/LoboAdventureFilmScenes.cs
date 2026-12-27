@@ -38,6 +38,7 @@ namespace Lobo.UnityRuntime
         private Quaternion _filmCameraFromRotation,_filmCameraLastRotation;
         private float _filmCameraFromLens,_filmCameraLastLens,_filmCameraBlendStart;
         private int _filmCameraBeat=-2;
+        private float _filmSafeShift,_filmSafeZoom;
         private readonly RaycastHit[] _filmCameraHits=new RaycastHit[12];
         private VisualElement _filmLetterboxTop,_filmLetterboxBottom,_filmColorGrade;
         private static readonly string[] GarageFilmLines={
@@ -292,8 +293,6 @@ namespace Lobo.UnityRuntime
             if(_office==null)return;
             int beat=Mathf.Max(0,_spoken);
             // Inserts can start in the middle of a line.
-            if(_shot==Interlude.Witness||_shot==Interlude.BombelBriefing)
-                beat=beat*3+(_filmTime<1.6f?0:_filmTime>FilmLength()-2.4f?2:1);
             if(_shot==Interlude.GarageFlashback)
                 beat=beat*2+((beat==0&&_filmTime>3.1f||beat==1&&_filmTime>7.45f||beat==7&&_filmTime>38.7f)?1:0);
             Vector3 targetPosition=_office.transform.position;
@@ -304,11 +303,17 @@ namespace Lobo.UnityRuntime
                 Rect frame=_wash.worldBound;
                 if(frame.height>1&&frame.height<=NH){
                     float shift=Mathf.Clamp(.5f-frame.center.y/NH,-.18f,.18f);
-                    float half=Mathf.Tan(targetLens*.5f*Mathf.Deg2Rad)*Mathf.Clamp(.78f*NH/frame.height,1,1.35f);
-                    targetLens=Mathf.Min(89,2*Mathf.Atan(half)*Mathf.Rad2Deg);
-                    targetRotation*=Quaternion.Euler(Mathf.Atan(2*shift*half)*Mathf.Rad2Deg,0,0);
+                    // UI Toolkit can reflow the captions one frame after a cut.
+                    // Ramp compensation instead of snapping when a second line appears.
+                    float k=_filmCameraBeat<0||_motionReduced?1f:1-Mathf.Exp(-11*Mathf.Min(.08f,Time.unscaledDeltaTime));
+                    _filmSafeShift=Mathf.Lerp(_filmSafeShift,shift,k);
+                    _filmSafeZoom=Mathf.Lerp(_filmCameraBeat<0?1:Mathf.Max(1,_filmSafeZoom),Mathf.Clamp(.78f*NH/frame.height,1,1.35f),k);
+                    float half=Mathf.Min(Mathf.Tan(44.5f*Mathf.Deg2Rad),Mathf.Tan(targetLens*.5f*Mathf.Deg2Rad)*_filmSafeZoom);
+                    targetLens=2*Mathf.Atan(half)*Mathf.Rad2Deg;
+                    targetRotation*=Quaternion.Euler(Mathf.Atan(2*_filmSafeShift*half)*Mathf.Rad2Deg,0,0);
                 }
             }
+            else if(_filmCameraBeat<0){_filmSafeShift=0;_filmSafeZoom=1;}
             float duration=_motionReduced ? .22f : (IsCompactDevice ? .43f : .68f);
             if(beat!=_filmCameraBeat){
                 // First shot may be in an entirely separate film set. Cut to the authored
@@ -319,7 +324,7 @@ namespace Lobo.UnityRuntime
                 _filmCameraFromLens=_filmCameraLastLens;
                 _filmCameraBlendStart=Time.unscaledTime-(firstShot?duration:0f);
                 if(!firstShot&&_shot!=Interlude.HomeMemory&&
-                   (Vector3.Distance(targetPosition,_filmCameraFromPosition)>2.7f||
+                   (_motionReduced||Vector3.Distance(targetPosition,_filmCameraFromPosition)>2.7f||
                     Quaternion.Angle(targetRotation,_filmCameraFromRotation)>66f))
                     _filmCameraBlendStart-=duration;
                 _filmCameraBeat=beat;

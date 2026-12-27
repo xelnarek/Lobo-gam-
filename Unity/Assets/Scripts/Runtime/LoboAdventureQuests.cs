@@ -12,11 +12,12 @@ namespace Lobo.UnityRuntime
     {
         private sealed class PigeonUnit
         {
-            public Transform root;
+            public Transform root,wingL,wingR;
             public Vector3 home;
             public float phase;
             public float scatterUntil;
-            public Vector3 scatterDir;
+            public Vector3 scatterDir,takeoff;
+            public bool startled;
         }
         private readonly List<PigeonUnit> _pigeons = new List<PigeonUnit>();
         private GameObject _grazynaCoinObj;
@@ -155,23 +156,64 @@ namespace Lobo.UnityRuntime
                     tag.Id = "estate-pigeon-boss";
                     tag.Prompt = "Porozmawiaj z Inspektorem Gołębiem.";
                 }
-                _pigeons.Add(new PigeonUnit { root = p.transform, home = homes[i], phase = i * 1.37f });
+                Transform Wing(int side){
+                    var joint=new GameObject("Skrzydło").transform;
+                    joint.SetParent(p.transform,false);joint.localPosition=new Vector3(.052f*side,.152f,0);
+                    FxPart(joint,"Lotki",PrimitiveType.Sphere,new Vector3(.10f*side,0,-.015f),
+                        new Vector3(.23f,.034f,.138f),wingMat);
+                    joint.localRotation=Quaternion.Euler(0,0,-67*side);
+                    return joint;
+                }
+                _pigeons.Add(new PigeonUnit { root=p.transform, home=homes[i], phase=i*1.37f,wingL=Wing(-1),wingR=Wing(1) });
             }
+        }
+
+        private UnityEngine.UIElements.Button _petControl;
+        private float _petUntil;
+        private bool CanPetNow(){
+            if(_adventureKluska==null||_adventurePlayer==null||_adventureProgress.dogCarrying||_adventureInCombat)return false;
+            var delta=_adventureKluska.transform.position-_adventurePlayer.transform.position;
+            if(Mathf.Abs(delta.y)>.48f||delta.sqrMagnitude>1.65f*1.65f)return false;
+            return !Physics.Linecast(_adventurePlayer.transform.position+Vector3.up*.62f,
+                _adventureKluska.transform.position+Vector3.up*.39f,~0,QueryTriggerInteraction.Ignore);
+        }
+        private bool CanCallNearbyDog(){
+            return _adventureKluska!=null&&_adventurePlayer!=null&&!_adventureInCombat&&
+                !_adventureProgress.dogCarrying&&LoboAdventureRules.ActiveScent(_adventureProgress)==""&&
+                CanHear(_adventurePlayer.transform,_adventureKluska.transform,4.2f);
+        }
+        private void RefreshPetAction(){
+            if(_petControl==null)return;
+            bool near=CanPetNow();
+            var show=near||CanCallNearbyDog()?UnityEngine.UIElements.DisplayStyle.Flex:UnityEngine.UIElements.DisplayStyle.None;
+            string verb=near?"POGŁASZCZ":"DO NOGI";
+            if(_petControl.text!=verb)_petControl.text=verb;
+            if(_petControl.style.display.value!=show)_petControl.style.display=show;
+        }
+        private void EndPetPose(){
+            _petUntil=0;_joannaMotion?.StopPetting();
         }
 
         private void PetKluska()
         {
             if (!_adventureActive || _adventureKluska == null || _adventureRadioOpen || _adventureEnding) return;
-            if (_adventurePlayer != null && !CanHear(_adventurePlayer.transform,_adventureKluska.transform,4.2f))
+            if (!CanPetNow())
             {
-                SetAdventureStatus("Podejdź bliżej Kluski, żeby ją pogłaskać!");
+                if(CanCallNearbyDog()){
+                    LoboAdventureRules.RecallDog(_adventureProgress);
+                    _dogRecallUntil=Time.unscaledTime+8;
+                    SetAdventureStatus("Kluska wraca do nogi.");
+                    UpdateAdventureHud();SaveAdventureProgress();
+                }else SetAdventureStatus(_adventureProgress.dogCarrying?"Najpierw odbierz znalezisko od Kluski.":"Podejdź bliżej Kluski.");
+
                 return;
             }
             if(Time.unscaledTime<_adventureNextPetAt)return;
             _adventureNextPetAt=Time.unscaledTime+1.6f;
             LoboAdventureRules.RecordKluskaPet(_adventureProgress);
             _kluskaMotion?.OneShot("wag-tail", 1.8f);
-            _joannaMotion?.OneShot("wave", 0.7f);
+            _petUntil=Time.unscaledTime+1.35f;
+            _joannaMotion?.PetCompanion(_adventureKluska.transform,_petUntil);
             _audio?.PlayAdventurePet();
             if(_adventureProgress.kluskaPets%3==0)TryPlayKluskaBark(.26f);
             SpawnKluskaHeartPuff();
@@ -212,34 +254,44 @@ namespace Lobo.UnityRuntime
         {
             float t = Time.unscaledTime;
             if (_adventurePlayer == null) return;
-            Vector3 ppos = _adventurePlayer.transform.position;
+            Vector3 player=_adventurePlayer.transform.localPosition;
+            Vector3 dog=_adventureKluska!=null?_adventureKluska.transform.localPosition:player;
             bool scatterSound=false;
-            foreach (var p in _pigeons)
-            {
-                if (p.root == null) continue;
-                Vector3 wp = p.root.position;
-                float d = Vector3.Distance(new Vector3(wp.x, 0, wp.z), new Vector3(ppos.x, 0, ppos.z));
-                if (d < 2.2f && t >= p.scatterUntil && p != _pigeons[0])
-                {
-                    p.scatterUntil = t + 2.6f;
-                    p.scatterDir = (wp - ppos); p.scatterDir.y = 0;
-                    if (p.scatterDir.sqrMagnitude < 0.01f) p.scatterDir = Vector3.right;
-                    p.scatterDir = p.scatterDir.normalized;
+            foreach(var p in _pigeons){
+                if(p.root==null)continue;
+                Vector3 origin=p.root.localPosition;
+                Vector3 threat=(dog-origin).sqrMagnitude<(player-origin).sqrMagnitude?dog:player;
+                float gap=(threat-p.home).sqrMagnitude;
+                if(gap>12f)p.startled=false;
+                if(t>=p.scatterUntil&&gap>625f)continue;
+                if(!p.startled&&gap<4.84f&&t>=p.scatterUntil&&p!=_pigeons[0]){
+                    p.startled=true;p.takeoff=origin;
+                    p.scatterUntil=t+2.6f;
+                    var away=origin-threat;away.y=0;
+                    p.scatterDir=away.sqrMagnitude>.01f?away.normalized:Vector3.right;
                     LoboAdventureRules.RecordPigeonScare(_adventureProgress);scatterSound=true;
                 }
-                if (t < p.scatterUntil)
-                {
-                    float age = 2.6f - (p.scatterUntil - t);
-                    float arc = Mathf.Sin(Mathf.Clamp01(age / 2.6f) * Mathf.PI) * 3.8f;
-                    p.root.localPosition = p.home + p.scatterDir * (age * 2.2f) + Vector3.up * arc;
-                    p.root.localRotation = Quaternion.LookRotation(p.scatterDir);
+                float flap=-67f;
+                if(t<p.scatterUntil){
+                    float f=Mathf.Clamp01(1-(p.scatterUntil-t)/2.6f);
+                    float arc=Mathf.Sin(f*Mathf.PI);
+                    Vector3 side=Vector3.Cross(Vector3.up,p.scatterDir);
+                    Vector3 turn=Quaternion.AngleAxis(f*360,Vector3.up)*p.scatterDir;
+                    // A circuit returns to the departure point while airborne.
+                    p.root.localPosition=Vector3.Lerp(p.takeoff,p.home,f)+
+                        (p.scatterDir*Mathf.Sin(2*Mathf.PI*f)+side*(1-Mathf.Cos(2*Mathf.PI*f)))*.86f+
+                        Vector3.up*(arc*(_motionReduced?1.2f:2.45f));
+                    p.root.localRotation=Quaternion.LookRotation(turn);
+                    float beat=_motionReduced?0:Mathf.Sin(f*20*Mathf.PI+p.phase)*48;
+                    flap=Mathf.Lerp(-67,beat,Mathf.Clamp01(arc*4));
+                }else{
+                    float hop=_motionReduced?0:Mathf.Abs(Mathf.Sin(t*2.4f+p.phase))*.035f;
+                    p.root.localPosition=p.home+Vector3.up*hop;
+                    var face=Quaternion.Euler(0,Mathf.Sin(t*.9f+p.phase)*35f,0);
+                    p.root.localRotation=Quaternion.Slerp(p.root.localRotation,face,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
                 }
-                else
-                {
-                    float hop = _motionReduced ? 0 : Mathf.Abs(Mathf.Sin(t * 2.4f + p.phase)) * 0.035f;
-                    p.root.localPosition = Vector3.Lerp(p.root.localPosition, p.home + Vector3.up * hop, Mathf.Clamp01(Time.unscaledDeltaTime * 4f));
-                    p.root.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 0.9f + p.phase) * 35f, 0);
-                }
+                p.wingL.localRotation=Quaternion.Euler(0,0,-flap);
+                p.wingR.localRotation=Quaternion.Euler(0,0,flap);
             }
             if(scatterSound)_audio?.PlayAdventurePigeonFlutter();
         }

@@ -11,7 +11,7 @@ namespace Lobo.UnityRuntime
             public readonly Transform[] legs=new Transform[4];
             public Vector3 home;
             public int pen;
-            public float phase,attention;
+            public float phase,attention,stridePhase,strideWeight;
         }
 
         private readonly List<RanchAnimal> _herd=new List<RanchAnimal>();
@@ -141,16 +141,25 @@ namespace Lobo.UnityRuntime
                 float hop=a.pen==3?.115f*Mathf.Max(0,step):0;
                 var walk=a.home+new Vector3(wave*.84f,hop,.55f*Mathf.Cos(t));
                 var goal=alert?new Vector3(a.home.x,0,-92+side*4.68f):walk;
-                a.root.localPosition=Vector3.MoveTowards(a.root.localPosition,goal,1.8f*dt);
+                Vector3 prior=a.root.localPosition;
+                a.root.localPosition=Vector3.MoveTowards(prior,goal,1.8f*dt);
+                Vector3 travel=a.root.localPosition-prior;travel.y=0;
+                float metres=travel.magnitude;
+                float stride=a.pen==1?1.35f:a.pen==2?.91f:.65f;
+                a.stridePhase=Mathf.Repeat(a.stridePhase+metres*(2*Mathf.PI/stride),2*Mathf.PI);
+                a.strideWeight=Mathf.MoveTowards(a.strideWeight,Mathf.Clamp01(metres/Mathf.Max(.001f,dt*.35f)),dt*6);
+                if(a.pen!=3)step=Mathf.Sin(a.stridePhase)*a.strideWeight;
                 Vector3 heading=new Vector3(.84f*Mathf.Cos(t),0,-.55f*wave);
-                if(alert){
-                    heading=new Vector3(0,0,-side);
-                    if((goal-a.root.localPosition).sqrMagnitude<.01f)step=0;
-                }
+                // Face the real path while walking to/from the fence, then face Asia.
+                if(metres>.001f)heading=travel.normalized;
+                else if(alert){heading=new Vector3(0,0,-side);step=0;}
                 a.root.localRotation=Quaternion.Slerp(a.root.localRotation,Quaternion.LookRotation(heading),1-Mathf.Exp(-6*dt));
                 if(a.head!=null)a.head.localRotation=Quaternion.Euler(alert?-12:8+13*Mathf.Sin(t*3),9*wave,0);
                 if(a.tail!=null)a.tail.localRotation=Quaternion.Euler(0,18*Mathf.Sin(t*7),0);
-                for(int i=0;i<4;i++)if(a.legs[i]!=null)a.legs[i].localRotation=Quaternion.Euler((i==0||i==3?1:-1)*step*13,0,0);
+                for(int i=0;i<4;i++)if(a.legs[i]!=null){
+                    float direction=a.pen==3?(i<2?1:-1):(i==0||i==3?1:-1);
+                    a.legs[i].localRotation=Quaternion.Euler(direction*step*13,0,0);
+                }
             }
         }
 

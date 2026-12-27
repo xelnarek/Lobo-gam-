@@ -239,6 +239,7 @@ namespace Lobo.UnityRuntime
         }
 
         // A compact game-cover menu, with the 3D street still visible around it.
+        private bool _coverSplit;
         private Button FieldMenuButton(VisualElement parent,string text,System.Action callback,bool primary=false,string icon=null)
         {
             var button=new Button(()=>{_audio?.UnlockOnUserGesture();callback?.Invoke();});
@@ -389,11 +390,12 @@ namespace Lobo.UnityRuntime
                 CoverLabel(details,"Krasnale "+LoboAdventureRules.TotalDwarvesFound(saved)+"/4 · Sekrety "+LoboAdventureRules.TotalDiscoveries(saved)+"/"+LoboAdventureRules.DiscoveryCount,12,FieldMint);
                 CoverLabel(details,LoboAdventureRules.Objective(saved),12,FieldText);
             }else CoverLabel(details,"Piotr wyszedł po pieczywo. Joanna rozpoczyna dochodzenie z Kluską. Eksploruj, rozmawiaj i odkrywaj sekrety.",13,FieldText);
+            _coverSplit=LoboAdventureUiRules.WideCover(NW,NH);
             float lastCoverW=0,lastCoverH=0;
             void RefreshCoverLayout(){
                 float w=layout.resolvedStyle.width;if(float.IsNaN(w)||w<10||Mathf.Abs(lastCoverW-w)<.5f&&Mathf.Abs(lastCoverH-NH)<.5f)return;
                 lastCoverW=w;lastCoverH=NH;
-                bool wide=LoboAdventureUiRules.WideCover(w,NH);
+                bool wide=LoboAdventureUiRules.WideCover(w,NH);_coverSplit=wide;
                 layout.style.flexDirection=wide?FlexDirection.Row:FlexDirection.Column;
                 cover.style.width=Length.Percent(wide?57:100);dock.style.width=Length.Percent(wide?43:100);
                 cover.style.height=LoboAdventureUiRules.CoverHeight(NH,wide);
@@ -1205,8 +1207,9 @@ namespace Lobo.UnityRuntime
             actions.style.width=Length.Percent(100);actions.style.maxWidth=360;
             promptPanel.Add(actions);
             _adventureInteractControl=AdventureAction(actions,"ZBADAJ",TryAdventureInteract,true);
-            AdventureAction(actions,"POGŁASZCZ",PetKluska);
+            _petControl=AdventureAction(actions,"POGŁASZCZ",PetKluska);
             _adventureTorchControl=AdventureAction(actions,"LATARKA",ToggleAdventureFlashlight);
+            _adventureTorchControl.style.color=_adventureFlashlightOn?FieldBrass:FieldText;
             _adventureInteractControl.style.display=DisplayStyle.None;
 
             var statusPanel=_adventureStatusPanel=new VisualElement{pickingMode=PickingMode.Ignore};
@@ -1243,7 +1246,7 @@ namespace Lobo.UnityRuntime
             bool narrow=NW<540;
             _adventureHeader.style.flexWrap=Wrap.NoWrap;
             _adventureHeader.style.paddingLeft=_adventureHeader.style.paddingRight=5;
-            _adventureHeaderTitle.text=NW<325?"LOBO":narrow?"LOBO / 3D":"LOBO / DWIE GODZINY PO BUŁKACH";
+            _adventureHeaderTitle.text=LoboAdventureUiRules.HeaderTitle(NW);
             _adventureHeaderTitle.style.minWidth=0;_adventureHeaderTitle.style.flexBasis=0;
             _adventureHeaderTitle.style.fontSize=LoboAdventureUiRules.HeaderTitleSize(NW);
             foreach(var button in new[]{_adventureMapControl,_adventureJournalControl,_adventureOptionsControl,_adventureExitControl}){
@@ -1376,7 +1379,12 @@ namespace Lobo.UnityRuntime
             UpdateAdventureHud();SaveAdventureProgress();
         }
 
-        private bool _inParish,_inRanch;
+        private bool _inParish,_inRanch,_inBasement;
+        private bool AtBasement(){
+            if(_adventurePlayer==null||_adventureProgress.finaleStarted)return false;
+            var at=_adventurePlayer.transform.localPosition;
+            return LoboAdventureRules.InIkar15(at.x,at.z);
+        }
         private bool AtRanch(){
             if(_adventurePlayer==null||_adventureProgress.finaleStarted)return false;
             var at=_adventurePlayer.transform.localPosition;
@@ -1392,6 +1400,13 @@ namespace Lobo.UnityRuntime
             }
             _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
             _inRanch=AtRanch();
+            _inBasement=AtBasement();
+            if(_inBasement){
+                if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
+                if(_adventureObjective!=null)_adventureObjective.text=LoboAdventureMapRules.BasementTask(_adventureProgress);
+                if(_adventureClues!=null)_adventureClues.text="IKARA 15 • PIWNICE";
+                return;
+            }
             if(_inRanch){
                 if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
                 if(_adventureObjective!=null)_adventureObjective.text=LoboAdventureRules.RanchGoal(_adventureProgress);
@@ -1466,7 +1481,8 @@ namespace Lobo.UnityRuntime
             TickTideVision();
             if(_shot!=Interlude.None){TickInterlude();return;}
             MoveShutter();UpdateEstateBudget();
-            if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil)_adventureStatusPanel.style.display=DisplayStyle.None;
+            if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil&&
+               _adventureStatusPanel.style.display.value!=DisplayStyle.None)_adventureStatusPanel.style.display=DisplayStyle.None;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if(_adventureAtlas!=null){CloseAdventureMap();return;}
@@ -1484,7 +1500,12 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if(Input.GetKeyDown(KeyCode.M)){if(_adventureAtlas!=null)CloseAdventureMap();else OpenAdventureMap();return;}
-            if(!_adventureOptionsOpen&&Input.GetKeyDown(KeyCode.I)) OpenAdventureJournal();
+            if(Input.GetKeyDown(KeyCode.I)){
+                if(_adventureModal!=null&&_adventureModal.ClassListContains("field-journal")){
+                    CloseFieldJournal();
+                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal();
+                return;
+            }
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();
             if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if(_shot!=Interlude.None)return;
@@ -1495,6 +1516,7 @@ namespace Lobo.UnityRuntime
             if(_adventureMobileControls!=null)_adventureMobileControls.style.display=!modal&&_adventureTouchMode?DisplayStyle.Flex:DisplayStyle.None;
             if(!_sfxEnabled||_settings.sfxVolume<=0)_kluskaBarkSource?.Stop();
             if(modal){
+                Cursor.visible=true;
                 _adventureFootDistance=0;
                 if(_adventureStatusPanel!=null)_adventureStatusPanel.style.display=DisplayStyle.None;
                 // One-shot gestures must settle into idle while the dialogue is open.
@@ -1535,19 +1557,29 @@ namespace Lobo.UnityRuntime
             var displacement=_adventurePlayer.transform.position-beforeMove;displacement.y=0;
             _joannaMotion?.MoveAt(displacement.magnitude/Mathf.Max(.001f,step),false);
 
+            if(Time.unscaledTime<_petUntil){
+                if(_adventureKluska==null||move.sqrMagnitude>.001f)EndPetPose();
+                else{
+                    var dogOffset=_adventureKluska.transform.position-_adventureJoanna.transform.position;
+                    dogOffset.y=0;
+                    if(dogOffset.sqrMagnitude>.01f)_adventureJoanna.transform.rotation=Quaternion.Slerp(
+                        _adventureJoanna.transform.rotation,Quaternion.LookRotation(dogOffset),1-Mathf.Exp(-12*step));
+                }
+            }
             if(move.sqrMagnitude>.001f){
                 var localHeading=Quaternion.LookRotation(new Vector3(move.x,0,move.y));
                 _adventureJoanna.transform.localRotation=Quaternion.Slerp(_adventureJoanna.transform.localRotation,localHeading,1-Mathf.Exp(-13*step));
             }
             UpdateAdventureFootsteps(displacement.magnitude,step,_adventureController.isGrounded);
             RecoverAdventureGroundIfNeeded();
-            if(_inRanch!=AtRanch()||_inParish!=(_adventurePlayer.transform.localPosition.z< -112.35f))UpdateAdventureHud();
+            if(_inBasement!=AtBasement()||_inRanch!=AtRanch()||_inParish!=(_adventurePlayer.transform.localPosition.z< -112.35f))UpdateAdventureHud();
             TickWhistler();TickLetters();
             UpdateKluskaFollow();
             UpdateAdventureContactShadows();
             UpdateKluskaSense();
             if(Time.unscaledTime>=_nextFocusProbe){
                 _nextFocusProbe=Time.unscaledTime+.045f;
+                RefreshPetAction();
                 UpdateAdventureFocus();
             }
             UpdateEstate();UpdateAdventureWaypoint();
@@ -1668,6 +1700,12 @@ namespace Lobo.UnityRuntime
             if (_adventureKluska == null || _adventurePlayer == null) return;
             var dog=_adventureKluska.transform;var owner=_adventurePlayer.transform;
             var from=dog.position;
+            if(Time.unscaledTime<_petUntil){
+                var toward=owner.position-from;toward.y=0;
+                if(toward.sqrMagnitude>.01f)dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(toward),1-Mathf.Exp(-10*Time.deltaTime));
+                _kluskaMotion?.DogPose(false,false);
+                return;
+            }
             string command=LoboAdventureRules.ActiveScent(_adventureProgress);
             _kluskaMotion?.DogPose(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted,command!="");
             if(_adventureProgress.dogStay&&!_adventureProgress.finaleStarted){
@@ -1908,6 +1946,7 @@ namespace Lobo.UnityRuntime
         private void StartInterlude(Interlude kind,Transform subject)
         {
             if(_shot!=Interlude.None||subject==null)return;
+            EndPetPose();
             _shot=kind;_subject=subject;_spoken=-1;_filmTime=0;
             _filmVoiceWaitBeat=-1;_filmVoiceWaitUntil=0;SetFilmSpeaker(null,0);
             BeginCinematicPresentation(kind);
@@ -2176,6 +2215,7 @@ namespace Lobo.UnityRuntime
                 if(blocked)continue;
                 bestScore=score;best=target;
             }
+            if(best==null&&_adventureFocus==null&&_adventurePrompt.style.display.value==DisplayStyle.None)return;
             if(best==_adventureFocus&&best!=null&&_adventurePrompt.style.display.value==DisplayStyle.Flex)return;
             _adventureFocus=best;
             bool talk=best!=null&&_estateActors.ContainsKey(best.Id);
@@ -2266,75 +2306,91 @@ namespace Lobo.UnityRuntime
                 return;
             }
             _adventureRadioOpen = true;
+            ResetAdventureTouch();
             _adventureFrequency = 94.0f;
             BuildRadioModal();
         }
 
         private void BuildRadioModal()
         {
-            if (_adventureModal != null) _adventureModal.RemoveFromHierarchy();
-            _adventureModal = new VisualElement();
-            _adventureModal.style.position = Position.Absolute;
-            _adventureModal.style.left = Length.Percent(10);
-            _adventureModal.style.right = Length.Percent(10);
-            _adventureModal.style.top = Length.Percent(24);
-            _adventureModal.style.paddingLeft = 18; _adventureModal.style.paddingRight = 18;
-            _adventureModal.style.paddingTop = 18; _adventureModal.style.paddingBottom = 18;
-            _adventureModal.style.backgroundColor = new Color(.018f, .032f, .042f, .98f);
-            _adventureModal.style.borderTopWidth = 2; _adventureModal.style.borderTopColor = Gold;
-            _adventureHud.Add(_adventureModal);
-
-            Text(_adventureModal, "STROJENIE NADAJNIKA", 18, true, Gold);
-            Text(_adventureModal,
-                "Dziennik podaje 98,4 MHz. Ustaw częstotliwość i zsynchronizuj trzy impulsy z kasety.",
-                13, false, _paper);
-            _adventureFrequencyLabel = Text(_adventureModal,
-                _adventureFrequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " MHz",
-                22, true, Ice);
-            var slider = new Slider(90, 108);
-            slider.value = _adventureFrequency;
-            slider.showInputField = true;
-            slider.style.marginTop = 12;
-            slider.style.marginBottom = 12;
-            slider.RegisterValueChangedCallback(evt =>
-            {
-                _adventureFrequency = Mathf.Round(evt.newValue * 10f) / 10f;
-                if (_adventureFrequencyLabel != null)
-                    _adventureFrequencyLabel.text = _adventureFrequency.ToString("0.0",
-                        System.Globalization.CultureInfo.InvariantCulture) + " MHz";
-            });
-            _adventureModal.Add(slider);
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.flexWrap = Wrap.Wrap;
-            _adventureModal.Add(row);
-            Action(row, "− 0,1", () => SetAdventureFrequency(slider, -.1f));
-            Action(row, "+ 0,1", () => SetAdventureFrequency(slider, .1f));
-            Action(_adventureModal, "ZAPISZ CZĘSTOTLIWOŚĆ", () =>
-            {
-                if (LoboAdventureRules.TuneRadio(_adventureProgress, _adventureFrequency))
-                {
-                    _adventureRadioOpen = false;
-                    _adventureModal.RemoveFromHierarchy();
-                    _adventureModal = null;
-                    OpenAdventureArchive();
-                    SetAdventureStatus(LoboAdventureRules.CombatCleared(_adventureProgress) ? "Sygnał zsynchronizowany. Blokada archiwum została zwolniona." : "Sygnał poprawny. Najpierw odeprzyj Cienie, które blokują archiwum.");
-                    UpdateAdventureHud();
-                    SaveAdventureProgress();
+            _adventureModal?.RemoveFromHierarchy();
+            var panel=_adventureModal=new VisualElement();
+            panel.AddToClassList("field-dialogue");
+            panel.style.position=Position.Absolute;panel.style.bottom=8;
+            panel.style.paddingLeft=panel.style.paddingRight=12;
+            panel.style.paddingTop=panel.style.paddingBottom=9;
+            StyleAdventurePanel(panel,FieldNight,FieldBrass);
+            _adventureHud.Add(panel);LayoutAdventureDialogue();
+            var content=new ScrollView(ScrollViewMode.Vertical);
+            content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
+            AdventureLabel(content,"NADAJNIK  /  PASMO FM",13,FieldBrass,true);
+            _adventureFrequencyLabel=AdventureLabel(content,"",23,Ice,true);
+            var track=new VisualElement();
+            track.style.height=24;track.style.marginTop=4;track.style.marginBottom=4;
+            track.style.backgroundColor=FieldCard;content.Add(track);
+            for(int i=1;i<36;i++){
+                var mark=new VisualElement{pickingMode=PickingMode.Ignore};
+                mark.style.position=Position.Absolute;mark.style.left=Length.Percent(i*100f/36);
+                mark.style.bottom=1;mark.style.height=i%4==0?17:i%2==0?11:5;
+                mark.style.width=1;mark.style.backgroundColor=FieldMint;track.Add(mark);
+            }
+            var needle=new VisualElement{pickingMode=PickingMode.Ignore};
+            needle.style.position=Position.Absolute;needle.style.width=3;needle.style.top=0;needle.style.bottom=0;
+            needle.style.backgroundColor=FieldBrass;track.Add(needle);
+            var lamps=new VisualElement[3];var signals=new VisualElement();
+            signals.style.flexDirection=FlexDirection.Row;signals.style.marginBottom=4;content.Add(signals);
+            for(int i=0;i<lamps.Length;i++){
+                var lamp=lamps[i]=new VisualElement();lamp.style.flexGrow=1;
+                lamp.style.height=5;lamp.style.marginRight=3;signals.Add(lamp);
+            }
+            var status=AdventureLabel(content,"",13+_captionBoost,FieldText);
+            int lastLit=-1;
+            float lockStart=0;
+            void UpdateSignal(){
+                int lit=LoboAdventureRules.TunerLamps(_adventureFrequency,Time.unscaledTime-lockStart,_motionReduced);
+                if(lastLit==lit)return;
+                for(int i=0;i<3;i++)lamps[i].style.backgroundColor=i<lit?FieldMint:FieldCard;
+                lastLit=lit;
+            }
+            void Tune(float value){
+                _adventureFrequency=Mathf.Round(value*10f)/10f;
+                _adventureFrequencyLabel.text=_adventureFrequency.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture).Replace('.',',')+" MHz";
+                needle.style.left=Length.Percent((_adventureFrequency-90)*100/18);
+                status.text=LoboAdventureRules.SignalLocked(_adventureFrequency)
+                    ?"Sygnał kasety rozpoznany. Zapisz częstotliwość."
+                    :"Dziennik konserwatora • 98,4 MHz. Dostrój sygnał do trzech impulsów.";
+                lockStart=Time.unscaledTime;UpdateSignal();
+            }
+            var slider=new Slider(90,108);
+            slider.style.height=36;slider.showInputField=false;
+            slider.SetValueWithoutNotify(_adventureFrequency);
+            slider.RegisterValueChangedCallback(evt=>Tune(evt.newValue));
+            content.Add(slider);Tune(_adventureFrequency);
+            signals.schedule.Execute(UpdateSignal).Every(100);
+            var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;content.Add(row);
+            foreach(float delta in new[]{-.1f,.1f}){
+                var fine=AdventureAction(row,delta<0?"− 0,1":"+ 0,1",()=>SetAdventureFrequency(slider,delta));
+                fine.style.flexGrow=1;fine.style.flexBasis=0;
+            }
+            AdventureAction(content,"ZAPISZ CZĘSTOTLIWOŚĆ",()=>{
+                if(!LoboAdventureRules.TuneRadio(_adventureProgress,_adventureFrequency)){
+                    status.text=_adventureFrequency<LoboAdventureRules.RequiredFrequency?
+                        "Za nisko. Przesuń wskazówkę w prawo.":"Za wysoko. Przesuń wskazówkę w lewo.";
+                    return;
                 }
-                else SetAdventureStatus("Sygnał nie pasuje. Spróbuj ustawić 98,4 MHz.");
-            }, true);
-            Action(_adventureModal, "WRÓĆ DO STACJI", () =>
-            {
-                _adventureRadioOpen = false;
-                _adventureModal.RemoveFromHierarchy();
-                _adventureModal = null;
-            });
+                _adventureRadioOpen=false;panel.RemoveFromHierarchy();_adventureModal=null;
+                OpenAdventureArchive();
+                SetAdventureStatus(LoboAdventureRules.CombatCleared(_adventureProgress) ? "Sygnał zsynchronizowany. Blokada archiwum została zwolniona." : "Sygnał poprawny. Najpierw odeprzyj Cienie, które blokują archiwum.");
+                UpdateAdventureHud();SaveAdventureProgress();
+            },true);
+            AdventureAction(panel,"WRÓĆ DO STACJI",()=>{
+                _adventureRadioOpen=false;panel.RemoveFromHierarchy();_adventureModal=null;
+            }).style.flexShrink=0;
         }
 
         private void SetAdventureFrequency(Slider slider, float amount)
         {
-            slider.value = Mathf.Clamp(Mathf.Round((slider.value + amount) * 10f) / 10f, 90f, 108f);
+            slider.value = Mathf.Clamp(Mathf.Round((_adventureFrequency + amount) * 10f) / 10f, 90f, 108f);
         }
 
         private void OpenAdventureArchive()
@@ -2390,6 +2446,7 @@ namespace Lobo.UnityRuntime
         {
             _adventureFlashlightOn = !_adventureFlashlightOn;
             if (_adventureFlashlight != null) _adventureFlashlight.enabled = _adventureFlashlightOn;
+            if(_adventureTorchControl!=null)_adventureTorchControl.style.color=_adventureFlashlightOn?FieldBrass:FieldText;
             SetAdventureStatus(_adventureFlashlightOn ? "Latarka włączona." : "Latarka wyłączona.");
         }
 

@@ -279,31 +279,37 @@ namespace Lobo.UnityRuntime
             if(!_adventureProgress.homeFinaleSeen&&StartHomeScene(true))return;
             _adventureModal?.RemoveFromHierarchy();_adventureRadioOpen=false;_adventureEnding=true;
             _adventureModal=new VisualElement();
-            _adventureModal.style.position=Position.Absolute;_adventureModal.style.left=Length.Percent(7);_adventureModal.style.right=Length.Percent(7);
-            _adventureModal.style.bottom=15;_adventureModal.style.paddingLeft=_adventureModal.style.paddingRight=13;
-            _adventureModal.style.paddingTop=_adventureModal.style.paddingBottom=12;_adventureModal.style.backgroundColor=new Color(.022f,.041f,.055f,.98f);
-            _adventureHud.Add(_adventureModal);
-            Text(_adventureModal,"PIOTR ODNALEZIONY",22,true,Gold);
+            _adventureModal.AddToClassList("field-dialogue");
+            _adventureModal.style.position=Position.Absolute;_adventureModal.style.bottom=8;
+            _adventureModal.style.paddingLeft=_adventureModal.style.paddingRight=13;
+            _adventureModal.style.paddingTop=_adventureModal.style.paddingBottom=10;
+            StyleAdventurePanel(_adventureModal,FieldNight,FieldBrass);
+            _adventureHud.Add(_adventureModal);LayoutAdventureDialogue();
+            var reportBody=new ScrollView(ScrollViewMode.Vertical);
+            reportBody.style.flexShrink=1;reportBody.style.minHeight=0;_adventureModal.Add(reportBody);
+            AdventureLabel(reportBody,"PIOTR ODNALEZIONY",20,FieldBrass,true);
+            AdventureLabel(reportBody,"Zadania poboczne  "+LoboAdventureRules.TotalSideQuestsDone(_adventureProgress)+"/"+LoboAdventureRules.SideQuestCount+
+                "    •    Sekrety  "+LoboAdventureRules.TotalDiscoveries(_adventureProgress)+"/"+LoboAdventureRules.DiscoveryCount,12,FieldMint,true);
             if(_adventureProgress.finaleEnding==3){
-                Text(_adventureModal,"FINAŁ / GODZINA DLA BLOKU",15,true,Ice);
-                Text(_adventureModal,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła zaparzyć herbatę, zanim wystygła. Bombel ogłosił, że po raz pierwszy ma godzinę z własnego budżetu.",14,false,Color.white);
-                Text(_adventureModal,"Urząd przestał istnieć o 19.10. O 19.11 przyszedł list z prośbą o zaświadczenie, że go nie ma.",14,false,Ice);
+                Text(reportBody,"FINAŁ / GODZINA DLA BLOKU",15,true,Ice);
+                Text(reportBody,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła zaparzyć herbatę, zanim wystygła. Bombel ogłosił, że po raz pierwszy ma godzinę z własnego budżetu.",14+_captionBoost,false,Color.white);
+                Text(reportBody,"Urząd przestał istnieć o 19.10. O 19.11 przyszedł list z prośbą o zaświadczenie, że go nie ma.",14+_captionBoost,false,Ice);
                 NightVoice("Cały blok odzyskał godzinę. Piotr wrócił do domu.");
-                SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true);return;
+                SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true).style.flexShrink=0;return;
             }
             bool report=_adventureProgress.finaleEnding==1;
-            Text(_adventureModal,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14,false,Color.white);
+            Text(reportBody,report?"Osiedle dostało kopię raportu. Bombel zorganizował komisję spraw czasu wolnego. Urząd ogłosił, że rozpatrzy sprawę niezwłocznie, czyli w przyszłym kwartale.":"Asia zachowała akta w rodzinnym archiwum. Piotr wrócił z bułkami, Kluska dostała smakołyk. Teściowa uznała, że od początku wiedziała, gdzie był.",14+_captionBoost,false,Color.white);
             if(_adventureProgress.parishDecision!=0)
-                Text(_adventureModal,_adventureProgress.parishDecision==1?"Irena zdjęła klepsydrę Piotra. Na odwrocie napisała „Chleb na jutro już opłacony”.":report?"Podpis Piotra uruchomił wypłatę zaległych minut dla nocnej zmiany.":"Protokół został w szufladzie. Dozorca nadal przychodzi siedemnaście minut wcześniej.",14,false,Ice);
+                Text(reportBody,_adventureProgress.parishDecision==1?"Irena zdjęła klepsydrę Piotra. Na odwrocie napisała „Chleb na jutro już opłacony”.":report?"Podpis Piotra uruchomił wypłatę zaległych minut dla nocnej zmiany.":"Protokół został w szufladzie. Dozorca nadal przychodzi siedemnaście minut wcześniej.",14+_captionBoost,false,Ice);
             if((_adventureProgress.releasedMask&3)==3)
-                Text(_adventureModal,report?"Na zebranie przyszły też dwa Cienie. Zamiast dowodów osobistych pokazały paski płac. Po raz pierwszy sala wstała dla nocnej zmiany.":"Na klatce ktoś zgasił światło. Dwa Cienie dostały wolne i poszły na ryby.",14,false,Ice);
+                Text(reportBody,report?"Na zebranie przyszły też dwa Cienie. Zamiast dowodów osobistych pokazały paski płac. Po raz pierwszy sala wstała dla nocnej zmiany.":"Na klatce ktoś zgasił światło. Dwa Cienie dostały wolne i poszły na ryby.",14+_captionBoost,false,Ice);
             else if((_adventureProgress.releasedMask&2)!=0)
-                Text(_adventureModal,"Strażnik odzyskał nadgodziny. Bez kalki reszta bloku wciąż czeka na wyrównanie.",14,false,Ice);
-            else if(_adventureProgress.garageProof)Text(_adventureModal,report?
-                "Kalka z garażu rozstrzyga spór. Cała klatka odzyskuje potrącone godziny. Halina swoją oddaje wnukowi.":"W domu Piotr chowa kalkę pod obrusem. Rano na wycieraczce leży kolejny rachunek za czas.",14,false,Ice);
-            Text(_adventureModal,report?"FINAŁ: CZAS DLA WSZYSTKICH":"FINAŁ: WRACAMY DO DOMU",12,true,Ice);
+                Text(reportBody,"Strażnik odzyskał nadgodziny. Bez kalki reszta bloku wciąż czeka na wyrównanie.",14+_captionBoost,false,Ice);
+            else if(_adventureProgress.garageProof)Text(reportBody,report?
+                "Kalka z garażu rozstrzyga spór. Cała klatka odzyskuje potrącone godziny. Halina swoją oddaje wnukowi.":"W domu Piotr chowa kalkę pod obrusem. Rano na wycieraczce leży kolejny rachunek za czas.",14+_captionBoost,false,Ice);
+            Text(reportBody,report?"FINAŁ: CZAS DLA WSZYSTKICH":"FINAŁ: WRACAMY DO DOMU",12,true,Ice);
             NightVoice(report?"Piotr odnaleziony. Raport trafił do mieszkańców.":"Piotr odnaleziony. Asia i Kluska wracają do domu.");
-            SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true);
+            SaveAdventureProgress();AdventureAction(_adventureModal,"WRÓĆ DO MENU",ExitAdventure,true).style.flexShrink=0;
         }
     }
 }

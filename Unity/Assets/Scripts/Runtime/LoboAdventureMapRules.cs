@@ -24,7 +24,8 @@ namespace Lobo.UnityRuntime
             new Place("church","Kościół","Aleja przed wejściem",3,-132),
             new Place("cemetery","Cmentarz","Aleja przy murze",-10,-131),
             new Place("cellar","Klatka 7C","Plac przed budynkiem",-9,-146.5f),
-            new Place("cinema","Kino pod blokiem","Widownia",8,-154)
+            new Place("cinema","Kino pod blokiem","Widownia",8,-154),
+            new Place("ikara15","Ikara 15","Piwnice • zejście z podestu",30,-49.8f)
         };
         private static readonly Place[] Office={
             new Place("office","Urząd","Sala obsługi",0,33),
@@ -46,10 +47,20 @@ namespace Lobo.UnityRuntime
                 if(place.Id==id&&Selectable(p,id)){result=place;return true;}
             result=default;return false;
         }
-        public static string ObjectiveDistrict(LoboAdventureProgress p,bool inRanch,bool inParish)
+        public static string BasementTask(LoboAdventureProgress p)
+        {
+            if(p.tideEnding==2)return "Zadzwoń domofonem na podeście lub wróć na podwórze.";
+            if(p.tideEnding==1)return "Pieczęć trzyma. Wyjdź po schodach na Bulwar Ikara.";
+            if(!p.metMarek15)return "Znajdź tatę wśród komórek i zapytaj, czego szuka.";
+            if(!p.cellarRelic)return "Obejrzyj znalezisko obok kamienia do kiszenia kapusty.";
+            if(!p.tideInscription)return "Sprawdź spód kamienia do kapusty.";
+            return p.tideValves<3?"Odczytaj numery i ustaw zawory • "+p.tideValves+"/3":"Wróć do Marka i zdecyduj o losie reliktu.";
+        }
+        public static string ObjectiveDistrict(LoboAdventureProgress p,bool inRanch,bool inParish,bool inBasement=false)
         {
             if(p==null)return null;
             if(p.finaleStarted)return LoboAdventureRules.CampaignFinished(p)?null:p.finaleGateOpened?"waiting":"office";
+            if(inBasement)return p.tideEnding==0?"ikara15":"ikar";
             if(inRanch)return p.ranchVerdict!=0?"park":"ranch";
             if(inParish&&p.parishDecision==0){
                 if(p.parishOpen)return "cellar";
@@ -71,14 +82,19 @@ namespace Lobo.UnityRuntime
                 if((z<39)!=(tz<39))return (0,Math.Abs(x)>1?(z<39?37.6f:40.4f):(z<39?40.4f:37.6f),"bramkę urzędu");
                 return (tx,tz,"");
             }
-            // Ranch is the only eastern branch of the park. Reach its gate before
-            // heading to/from any other district.
-            if(x>=19&&tx<19)return (Math.Abs(z+92)>1.3f?20.5f:17.5f,-92,"bramę rancza");
-            if(tx>19&&x<19&&z< -71&&z> -112.35f)return (Math.Abs(z+92)>1.3f?17.5f:20.5f,-92,"bramę rancza");
+            // The two eastern branches overlap in X but have no connecting path.
+            bool basement=LoboAdventureRules.InIkar15(x,z),ranch=LoboAdventureRules.InRanch(x,z);
+            bool toBasement=destination.Id=="ikara15",toRanch=destination.Id=="ranch";
+            if(basement&&!toBasement)
+                return (Math.Abs(z+49.8f)>.75f?28.6f:17.3f,-49.8f,"schody Ikara 15");
+            if(ranch&&!toRanch)
+                return (Math.Abs(z+92)>1.3f?20.5f:17.5f,-92,"bramę rancza");
             if(z< -112.35f&&tz>= -112.35f)return (6,Math.Abs(x-6)>1.3f?-114:-110.7f,"furtkę za parkiem");
             if((z< -37.4f)!=(tz< -37.4f))return (0,Math.Abs(x)>1?(z< -37.4f?-39:-35.8f):(z< -37.4f?-35.8f:-39),"przejście za klatką");
             if((z< -112.35f)!=(tz< -112.35f))return (6,Math.Abs(x-6)>1.3f?(z< -112.35f?-114:-110.7f):(z< -112.35f?-110.7f:-114),"furtkę za parkiem");
-            if(tx>19&&x<19)return (17.5f,-92,"bramę rancza");
+            if(toBasement&&!basement)
+                return (Math.Abs(z+49.8f)>.78f?17.2f:21,-49.8f,"wejście Ikara 15");
+            if(toRanch&&!ranch)return (Math.Abs(z+92)>1.3f?17.5f:20.5f,-92,"bramę rancza");
             return (tx,tz,"");
         }
         public static float Distance(float x,float z,float tx,float tz)

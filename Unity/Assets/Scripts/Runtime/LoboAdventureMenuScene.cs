@@ -297,7 +297,7 @@ namespace Lobo.UnityRuntime
             float t=_motionReduced?0:Time.unscaledTime;
             // Character-led cover shot. On desktop keep the heroes on the
             // left, on phones keep them above the compact bottom dock.
-            float aspect=Mathf.Max(.45f,NW/Mathf.Max(1f,NH));bool wide=aspect>1.15f;
+            float aspect=Mathf.Max(.45f,NW/Mathf.Max(1f,NH));bool wide=_coverSplit;
             float drift=_motionReduced?0:Mathf.Sin(t*.32f)*.18f;
             Vector3 origin=_adventureMenuScene.transform.position;
             Vector3 eye=origin+new Vector3(-3.1f+drift,2.16f,-6.10f);

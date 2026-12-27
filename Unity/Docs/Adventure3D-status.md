@@ -465,3 +465,9 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Duże płaskie chodniki i powierzchnie terenu korzystają z tekstur odniesionych do rozmiaru geometrii (powtarzanie co ~2 m), albedo oraz normal, bez nowych materiałów, renderów i colliderów. Wymaga oględzin i pomiarów WebGL w tej samej rozdzielczości; bez deklarowania poprawy FPS.
 
 - W rzeczywistym WebGL poprzednia poprawa materiału nie usunęła białych ramion Rafała. Oryginalny 512×256 atlas tatuaży istnieje wewnątrz GLB; przypisano dokładnie te same bajty przez zasób Unity do standardowego materiału tylko na slocie Rafal_Ink. Weryfikacja: wczytanie zasobu 512×256 i równość bajtów, następnie nowy kadr WebGL (nie deklarować poprawy atlasu przed obejrzeniem obrazu).
+
+## Przegląd Adventure po #119
+- Wspólny podział kadru i menu, krótszy nagłówek na małych ekranach, wskaźnik latarki, zamykanie torby klawiszem I. Przewijane podsumowania wszystkich zakończeń. W radiu trzy impulsy używają tej samej tolerancji co zatwierdzanie, błędy są widoczne w panelu.
+- Atlas i cel piwnicy Ikara 15 korzystają z granic zapisu. Nawigacja rozróżnia wschodnie odnogi. Kamera rozmowy obraca się ku rozmówcy, kadr filmowy łagodniej reaguje na drugi wiersz napisów.
+- Przycisk Kluski reaguje na dystans i przeszkody. Ukłon i gest ręki z IK, synchronizacja nóg zwierząt na ranczu z przebytą drogą, lot i powrót gołębi. Bez zmiany zapisów, płaszcza, plików głosów ani filmu startowego.
+- Kontrole lokalne: 690 testów domeny, 91 Node i struktura projektu. Pozostaje ocena kontaktu ręki z psem na nierównym terenie i kadru w skrajnych proporcjach na urządzeniu.
