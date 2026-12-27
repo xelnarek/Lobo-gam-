@@ -74,7 +74,9 @@ jobs:
           # Main's WebGL release is built asynchronously by a different workflow.
           # Poll the immutable checksum, never fall back to an older commit.
           ready=false
-          for attempt in $(seq 1 48); do
+          # Packaging can exceed 17 minutes. Leave room for Worker checks in the 35-minute job.
+          deadline=$((SECONDS + 22 * 60))
+          while (( SECONDS < deadline )); do
             if curl -fsSL --max-time 10 "$BASE/LOBO-Unity-WebGL.sha256" -o /tmp/lobo-unity/LOBO-Unity-WebGL.sha256; then
               ready=true; break
             fi

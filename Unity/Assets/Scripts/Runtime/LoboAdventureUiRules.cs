@@ -15,6 +15,39 @@ namespace Lobo.UnityRuntime
         public static float DialogueHeightPercent(float height)=>height<360?92:height<540?80:63;
         public static float JournalScrollHeight(float natural,float height)=>Clamp(natural,64,Math.Max(64,height*.48f));
         public static float MissionWidth(float width,float height)=>width>height*1.16f?Math.Min(310,(width-12)*.41f):Math.Max(1,width-12);
+        // Candidates are already range-checked, visible, unique and in a stable order.
+        public static int ChooseTarget(float[] scores,int count,int previous,bool pinned,bool cycle)
+        {
+            if(count<=0)return -1;
+            bool valid=previous>=0&&previous<count;
+            if(valid&&cycle)return (previous+1)%count;
+            if(valid&&pinned)return previous;
+            int best=0;
+            for(int i=1;i<count;i++)if(scores[i]<scores[best])best=i;
+            return valid&&scores[previous]<=scores[best]+.12f?previous:best;
+        }
+        public static string FieldAction(string id,LoboAdventureProgress p,bool onPad)
+        {
+            switch(id){
+                case "estate-par-pad":
+                    if(p.parishOpen)return "SPRAWDŹ";
+                    return p.dogToPad||(p.dogStay&&onPad)?"ODWOŁAJ":"NA WAGĘ";
+                case "estate-par-grate":
+                    return p.dogFetch||p.dogCarrying||(p.parishEvidence&LoboAdventureRules.BrassKey)!=0?"SPRAWDŹ":"PRZYNIEŚ";
+                case "estate-par-lock":
+                    if(p.parishOpen|| (p.parishEvidence&7)!=7)return "SPRAWDŹ";
+                    return p.dogStay&&onPad?"OTWÓRZ":"ODBLOKUJ";
+                case "estate-garage":
+                    return p.garageUnlocked||(p.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll?"SPRAWDŹ":"WPISZ KOD";
+                case "estate-relic15":return p.metMarek15?"WEŹ":"OBEJRZYJ";
+                case "estate-stone15":return p.cellarRelic?"ODCZYTAJ":"ZBADAJ";
+                case "estate-tenant15":return "ZADZWOŃ";
+                case "estate-tide-1":case "estate-tide-2":case "estate-tide-3":
+                    return !p.tideInscription||LoboAdventureRules.TideValveClosed(p,id[id.Length-1]-'0')?"SPRAWDŹ":"PRZEKRĘĆ";
+                case "estate-cine-show":return p.cinemaShown?"POWTÓRZ":p.cinemaBits==7?"SEANS":"SPRAWDŹ";
+                default:return null;
+            }
+        }
         private static float Clamp(float value,float min,float max)=>Math.Max(min,Math.Min(max,value));
     }
 }

@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Interakcje w tłumie i przy warsztacie
+- Gdy dostępnych jest kilka celów, Zmień na dotyku lub Q na klawiaturze przełącza między nimi w stałej kolejności. Zasięg i przeszkody nadal obowiązują. Drobne zmiany kąta nie przełączają automatycznie celu. Podpisy akcji reagują na zmianę stanu bez odchodzenia od obiektu.
+- Zaznaczenie przylega do powierzchni przedmiotu. Marek szuka przy brzegu stołu, zostawiając widok na kamień i relikt. Lokalnie 716 testów C#, 91 JS i kontrola struktury zaliczone. Osobno sprawdzić w grze na telefonie wybór dwóch sąsiednich obiektów.
+- Cloudflare czeka na zweryfikowaną paczkę tego samego SHA do 22 minut. Poprzedni limit 12 minut nie wystarczył dla #122.
+
 ## Kluska — komendy w terenie i waga w 7C
 - Skrót K lub Torba → Kluska. Można wskazać konkretny odblokowany zapach, w tym zgubę Tomasza i torbę Piotra. Komendy nie przerywają noszenia klucza. Przywołanie anuluje tropienie.
 - Na wadze w 7C Kluska przechodzi do pozycji Zostań po faktycznym dojściu. Lampka i wskazówka reagują na nacisk. Nadal wymagane są dowody i osobna interakcja przy zamku. Stare zapisy nie wymagają migracji.

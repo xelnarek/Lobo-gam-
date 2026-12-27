@@ -550,7 +550,7 @@ namespace Lobo.UnityRuntime
             }else{
                 CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
                 CoverSwitch(panel,"Podpowiedzi Kluski","Ślady łap, kierunek marszu i większy zasięg wykrywania tropów.",_adventureClueHints,on=>{_adventureClueHints=on;if(!on)ClearPawTrail();PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
-                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · I: torba · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
+                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · Q: zmień cel · I: torba · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
                 CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
         }
@@ -1197,7 +1197,15 @@ namespace Lobo.UnityRuntime
 
             var promptPanel=_adventurePromptPanel=new VisualElement{pickingMode=PickingMode.Ignore};
             promptPanel.style.position=Position.Absolute;promptPanel.style.alignItems=Align.Center;_adventureHud.Add(promptPanel);
-            _adventurePrompt=AdventureLabel(promptPanel,"",14+_captionBoost,Color.white,true);
+            var focusRow=new VisualElement{pickingMode=PickingMode.Ignore};
+            focusRow.style.flexDirection=FlexDirection.Row;focusRow.style.alignItems=Align.Center;
+            focusRow.style.maxWidth=Length.Percent(100);promptPanel.Add(focusRow);
+            _adventurePrompt=AdventureLabel(focusRow,"",14+_captionBoost,Color.white,true);
+            _adventurePrompt.style.flexShrink=1;_adventurePrompt.style.minWidth=0;
+            _cycleControl=AdventureAction(focusRow,"ZMIEŃ",CycleAdventureFocus);
+            _cycleControl.style.minHeight=42;_cycleControl.style.flexShrink=0;_cycleControl.style.marginLeft=4;
+            _cycleControl.style.fontSize=11;_cycleControl.style.paddingLeft=_cycleControl.style.paddingRight=6;
+            _cycleControl.style.display=DisplayStyle.None;
             StyleAdventurePanel(_adventurePrompt,FieldNight,FieldMint);
             _adventurePrompt.style.paddingLeft=_adventurePrompt.style.paddingRight=10;
             _adventurePrompt.style.paddingTop=_adventurePrompt.style.paddingBottom=4;
@@ -1207,7 +1215,11 @@ namespace Lobo.UnityRuntime
             actions.style.flexDirection=FlexDirection.Row;actions.style.flexWrap=Wrap.Wrap;actions.style.justifyContent=Justify.Center;
             actions.style.width=Length.Percent(100);actions.style.maxWidth=360;
             promptPanel.Add(actions);
-            _adventureInteractControl=AdventureAction(actions,"ZBADAJ",TryAdventureInteract,true);
+            _adventureInteractControl=AdventureAction(actions,"ZBADAJ",UsePressedTarget,true);
+            _adventureInteractControl.RegisterCallback<PointerDownEvent>(_=>{
+                _pressTarget=_adventureFocus;_pressAction=_adventureInteractControl.text;
+            },TrickleDown.TrickleDown);
+            _adventureInteractControl.RegisterCallback<PointerCancelEvent>(_=>_pressTarget=null);
             _petControl=AdventureAction(actions,"POGŁASZCZ",PetKluska);
             _adventureTorchControl=AdventureAction(actions,"LATARKA",ToggleAdventureFlashlight);
             _adventureTorchControl.style.color=_adventureFlashlightOn?FieldBrass:FieldText;
@@ -1512,7 +1524,8 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();
-            if (Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
+            if(Input.GetKeyDown(KeyCode.Q)&&!_adventureRadioOpen&&!_adventureEnding)CycleAdventureFocus();
+            else if(Input.GetKeyDown(KeyCode.E)) TryAdventureInteract();
             if(_shot!=Interlude.None)return;
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.F)) ToggleAdventureFlashlight();
             bool modal=_adventureEnding||_adventureRadioOpen;
@@ -2260,18 +2273,39 @@ namespace Lobo.UnityRuntime
 
         private readonly Collider[] _adventureNearby = new Collider[48];
 
-        private void UpdateAdventureFocus()
+        private readonly LoboAdventureInteractable[] _visibleTargets=new LoboAdventureInteractable[48];
+        private readonly float[] _visibleScores=new float[48];
+        private readonly Collider[] _targetShapes=new Collider[48];
+        private int _visibleCount,_cycleIndex=-1;
+        private Button _cycleControl;
+        private bool _manualFocus,_promptTouch;
+        private LoboAdventureInteractable _pressTarget;
+        private string _pressAction;
+        private Collider _focusShape;
+
+        private void CycleAdventureFocus()
+        {
+            if(!_adventureActive||_adventureRadioOpen||_adventureEnding||_shot!=Interlude.None)return;
+            UpdateAdventureFocus(true);
+        }
+        private void UsePressedTarget()
+        {
+            bool changed=!ReferenceEquals(_pressTarget,null)&&(_pressTarget!=_adventureFocus||_pressAction!=_adventureInteractControl.text);
+            _pressTarget=null;
+            if(!changed)TryAdventureInteract();
+        }
+        private void UpdateAdventureFocus(bool cycle=false)
         {
             if (_adventurePlayer == null || _adventurePrompt == null) return;
             Vector3 origin=_adventurePlayer.transform.position+Vector3.up*.9f;
             int count=Physics.OverlapSphereNonAlloc(origin,AdventureUseDistance,_adventureNearby,~0,QueryTriggerInteraction.Ignore);
-            LoboAdventureInteractable best=null;float bestScore=float.PositiveInfinity;
+            int visible=0;
             for(int i=0;i<count;i++)
             {
                 var col=_adventureNearby[i];
                 if(col==null)continue;
                 var target=col.GetComponentInParent<LoboAdventureInteractable>();
-                if(target==null || !target.gameObject.activeInHierarchy)continue;
+                if(target==null||string.IsNullOrEmpty(target.Id)||!target.gameObject.activeInHierarchy)continue;
                 Vector3 goal=col.ClosestPoint(origin);
                 Vector3 delta=goal-origin;
                 Vector3 flat=delta;flat.y=0;
@@ -2279,7 +2313,7 @@ namespace Lobo.UnityRuntime
                 if(alignment<-.05f || delta.sqrMagnitude<.0001f)continue;
                 float distance=delta.magnitude;
                 float score=distance+(1f-alignment)*1.5f;
-                if(distance>AdventureUseDistance || score>=bestScore)continue;
+                if(distance>AdventureUseDistance)continue;
                 bool blocked=false;
                 int rayCount=Physics.RaycastNonAlloc(origin,delta/distance,_adventureRayHits,
                     distance,~0,QueryTriggerInteraction.Ignore);
@@ -2294,31 +2328,59 @@ namespace Lobo.UnityRuntime
                 // line of sight; this keeps interaction robust in cluttered rooms.
                 if(rayCount==_adventureRayHits.Length)blocked=true;
                 if(blocked)continue;
-                bestScore=score;best=target;
+                // Physics does not guarantee overlap order. Keep a single slot per target,
+                // using its nearest visible collider and a stable order for manual cycling.
+                int slot=0;
+                while(slot<visible&&string.CompareOrdinal(_visibleTargets[slot].Id,target.Id)<0)slot++;
+                if(slot<visible&&_visibleTargets[slot].Id==target.Id){
+                    if(_visibleScores[slot]<=score)continue;
+                }else{
+                    for(int j=visible;j>slot;j--){
+                        _visibleTargets[j]=_visibleTargets[j-1];_visibleScores[j]=_visibleScores[j-1];_targetShapes[j]=_targetShapes[j-1];
+                    }
+                    visible++;
+                }
+                _visibleTargets[slot]=target;_visibleScores[slot]=score;_targetShapes[slot]=col;
             }
-            if(best==null&&_adventureFocus==null&&_adventurePrompt.style.display.value==DisplayStyle.None)return;
-            if(best==_adventureFocus&&best!=null&&_adventurePrompt.style.display.value==DisplayStyle.Flex)return;
-            _adventureFocus=best;
+            int previous=-1;
+            for(int i=0;i<visible;i++)if(_visibleTargets[i]==_adventureFocus){previous=i;break;}
+            for(int i=visible;i<_visibleCount;i++){_visibleTargets[i]=null;_targetShapes[i]=null;}
+            int selected=LoboAdventureUiRules.ChooseTarget(_visibleScores,visible,previous,_manualFocus,cycle);
+            _manualFocus=previous>=0&&(_manualFocus||(cycle&&visible>1));
+            _focusShape=selected<0?null:_targetShapes[selected];
+            var best=selected<0?null:_visibleTargets[selected];
+            bool touchChanged=_promptTouch!=_adventureTouchMode;
+            _promptTouch=_adventureTouchMode;
+            if(visible!=_visibleCount||selected!=_cycleIndex||touchChanged){
+                _visibleCount=visible;_cycleIndex=selected;
+                _cycleControl.style.display=visible>1?DisplayStyle.Flex:DisplayStyle.None;
+                if(visible>1)_cycleControl.text=(_promptTouch?"ZMIEŃ ":"[Q] ")+(selected+1)+"/"+visible;
+            }
             bool talk=best!=null&&_estateActors.ContainsKey(best.Id);
-            _adventurePrompt.text=best!=null?AdventureCopy(talk?best.Prompt:best.name)+(_adventureTouchMode?"":" [E]"):"";
-            _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
-            if(_adventureInteractControl!=null){
-                _adventureInteractControl.text=talk?"ROZMAWIAJ":best==null?"ZBADAJ":best.Id switch{
-                    "estate-tide-1" or "estate-tide-2" or "estate-tide-3"=>"PRZEKRĘĆ","estate-relic15"=>"WEŹ",
-                    "estate-coven"=>"GŁOSUJ","estate-cine-show"=>"SEANS","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-pad"=>_adventureProgress.dogToPad||(_adventureProgress.dogStay&&DogOnPad())?"ODWOŁAJ":"NA WAGĘ","estate-par-door"=>"OTWÓRZ","estate-par-grate"=>"PRZYNIEŚ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-garage"=>"WPISZ KOD","estate-carbon"=>"PRZESZUKAJ",
+            string action=talk?"ROZMAWIAJ":best==null?"ZBADAJ":
+                LoboAdventureUiRules.FieldAction(best.Id,_adventureProgress,
+                    (best.Id=="estate-par-pad"||best.Id=="estate-par-lock")&&DogOnPad())??(best.Id switch{
+                    "estate-coven"=>"GŁOSUJ","estate-cine-0" or "estate-cine-1" or "estate-cine-2"=>"WEŹ","estate-par-door"=>"OTWÓRZ","estate-par-book"=>"CZYTAJ","estate-whistler"=>"ZJEDZ","estate-letter"=>"OTWÓRZ","estate-board"=>"POŁĄCZ TROPY","estate-ikar-board"=>"ANALIZUJ AKTA","estate-carbon"=>"PRZESZUKAJ",
                     "estate-intercom"=>"ZADZWOŃ","estate-dumpsters"=>"CZYTAJ","estate-bus-stop"=>"ROZKŁAD","estate-manhole"=>"ZBADAJ","estate-grazyna-coin"=>"PODNIEŚ","estate-damian-stamp"=>"PODNIEŚ",
                     "estate-dwarf-paragonek"=>"ODKRYJ","estate-dwarf-wiertarus"=>"ODKRYJ","estate-dwarf-zaginionek"=>"ODKRYJ",
                     "estate-lending"=>"CZYTAJ","estate-letterbox"=>"AWIZO","breaker"=>"WŁĄCZ PRĄD","entry-door"=>"OTWÓRZ","office-terminal"=>"WYPEŁNIJ",
-                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"};
-                _adventureInteractControl.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
+                    "radio"=>"DOSTRÓJ","estate-scent"=>"WĄCHAJ","estate-ikar-scent"=>"WĄCHAJ","estate-bread-bag"=>"SPRAWDŹ Z KLUSKĄ",_=>"ZBADAJ"});
+            if(best!=_adventureFocus||touchChanged||(_adventurePrompt.style.display.value==DisplayStyle.Flex)!=(best!=null)){
+                _adventureFocus=best;
+                _adventurePrompt.text=best!=null?AdventureCopy(talk?best.Prompt:best.name)+(_promptTouch?"":" [E]"):"";
+                _adventurePrompt.style.display=best!=null?DisplayStyle.Flex:DisplayStyle.None;
+                _adventureInteractControl.style.display=_adventurePrompt.style.display;
             }
+            if(_adventureInteractControl.text!=action)_adventureInteractControl.text=action;
         }
 
         private void TryAdventureInteract()
         {
-            if (!_adventureActive || _adventureRadioOpen || _adventureEnding) return;
+            if(!_adventureActive||_adventureRadioOpen||_adventureEnding||_shot!=Interlude.None||_adventureInteractControl==null)return;
+            var shown=_adventureFocus;
+            string action=_adventureInteractControl.text;
             UpdateAdventureFocus();
-            if(_adventureFocus==null)return;
+            if(_adventureFocus==null||shown!=_adventureFocus||action!=_adventureInteractControl.text)return;
             string id = _adventureFocus.Id;
             if(TryFinaleInteraction(id)){UpdateAdventureHud();SaveAdventureProgress();return;}
             int previousEstateClues=_adventureProgress.estateClues;
@@ -2582,7 +2644,9 @@ namespace Lobo.UnityRuntime
             _adventureCameraRig=null;
             _adventureController = null;
             _adventureDogAnimator = null;
-            _adventureFocus = null;
+            _adventureFocus=_pressTarget=null;_focusShape=null;_manualFocus=false;
+            Array.Clear(_visibleTargets,0,_visibleCount);Array.Clear(_targetShapes,0,_visibleCount);
+            _visibleCount=0;_cycleIndex=-1;_cycleControl=null;
             _adventureClueTargets.Clear();
             _adventureDogSniffing = false;
             _adventureLastDogAlert = "";
