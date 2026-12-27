@@ -732,14 +732,23 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private void SpeakMarekTideReply(string line){
+            // A direct investigation response is not a dialog modal. Keep its
+            // existing visible status, cancel unrelated ambient speech, and
+            // resolve only the exact prepared recording (no device voice).
+            CancelAmbientConversation();
+            SetAdventureStatus(line);
+            NightVoice(line,true);
+        }
+
         private void AskMarekAboutTide(){
             var p=_adventureProgress;
             if(p.tideEnding!=0){
-                SetAdventureStatus(p.tideEnding==1?"Marek: Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.":
+                SpeakMarekTideReply(p.tideEnding==1?"Marek: Od wczoraj sucho. Tylko co rano ten kamień jest o piętro wyżej.":
                     "Marek: Dzwonił Cthulhu. Pytał, czy od macki też liczą za śmieci.");return;
             }
             if(p.tideValves!=3){
-                SetAdventureStatus("Marek: "+(p.tideInscription?"Numery są nad zaworami. "+LoboAdventureRules.TideClue:
+                SpeakMarekTideReply("Marek: "+(p.tideInscription?"Numery są nad zaworami. "+LoboAdventureRules.TideClue:
                     "Ta figurka mówi twoim głosem, Asiu. Przeczytaj, co dziadek wydrapał pod kamieniem."));return;
             }
             OpenEstateDialogue("Marek i głos z rur","„Ojcze, wpuść mnie”. Marek blednie. „Asiu, tak mówiłaś, jak nie sięgałaś do domofonu. Skąd ono to wie?”",
