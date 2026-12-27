@@ -571,6 +571,8 @@ namespace Lobo.UnityRuntime
             var heading=AdventureLabel(headingStack,"TORBA JOANNY",19,FieldBrass,true);heading.style.marginBottom=0;
             var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;panel.Add(row);
             var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=0;scroll.style.flexShrink=1;scroll.style.minHeight=64;scroll.style.height=104;scroll.style.marginTop=5;panel.Add(scroll);
+            scroll.horizontalScrollerVisibility=ScrollerVisibility.Hidden;
+            scroll.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;
             void FitJournal(){
                 // Natural card height, limited to a scrollable portion of the phone viewport.
                 scroll.schedule.Execute(()=>{
@@ -630,7 +632,7 @@ namespace Lobo.UnityRuntime
                     var button=FieldMenuButton(scroll,pinned?"ZAKOŃCZ WSKAZYWANIE":"WSKAŻ OKOLICĘ",()=>{
                         Close();SelectGuide(pinned?"":id);
                         UpdateAdventureWaypoint();
-                        SetAdventureStatus(pinned?"Wskazanie wyłączone. Sprawa zostaje w dzienniku.":lead.Hint);
+                        if(pinned)SetAdventureStatus("Wskazanie wyłączone. Sprawa zostaje w dzienniku.");
                     },pinned);
                     button.style.flexShrink=0;
                 }
@@ -878,7 +880,7 @@ namespace Lobo.UnityRuntime
             var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;header.Add(words);
             var eyebrow=AdventureLabel(words,"ROZMOWA / ŚWIADEK",10,FieldMint,true);eyebrow.style.marginBottom=1;
             var person=AdventureLabel(words,speaker,19,FieldBrass,true);person.style.minWidth=0;person.style.flexShrink=1;
-            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;panel.Add(content);
+            var content=new ScrollView(ScrollViewMode.Vertical);content.style.flexShrink=1;content.style.minHeight=0;content.horizontalScrollerVisibility=ScrollerVisibility.Hidden;content.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;panel.Add(content);
             var speech=AdventureLabel(content,line,15+_captionBoost,FieldText);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=0;speech.style.paddingLeft=10;speech.style.paddingTop=speech.style.paddingBottom=6;speech.style.borderLeftWidth=2;speech.style.borderLeftColor=FieldMint;speech.style.backgroundColor=FieldCard;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));

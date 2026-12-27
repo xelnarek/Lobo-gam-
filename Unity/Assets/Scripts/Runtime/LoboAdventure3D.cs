@@ -449,7 +449,7 @@ namespace Lobo.UnityRuntime
             CoverLabel(brand,"LOBO / USTAWIENIA",11,CoverBrick,true);CoverLabel(brand,"Twój sposób gry",21,CoverInk,true);
             var close=CoverButton(header,inGame?"WZNÓW":"WRÓĆ",CloseAdventureSettings,true);close.style.minWidth=78;close.style.flexShrink=0;
             var tabs=new VisualElement();tabs.style.flexDirection=FlexDirection.Row;tabs.style.marginTop=4;tabs.style.marginBottom=5;sheet.Add(tabs);
-            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=ScrollerVisibility.Auto;sheet.Add(scroll);
+            var scroll=new ScrollView(ScrollViewMode.Vertical);scroll.style.flexGrow=1;scroll.style.minHeight=0;scroll.verticalScrollerVisibility=_adventureTouchMode?ScrollerVisibility.Hidden:ScrollerVisibility.Auto;sheet.Add(scroll);
             CoverLabel(sheet,"Zmiany ustawień zapisują się automatycznie.",11,CoverMuted);
             string[] names=new[]{"Obraz","Dźwięk","Kamera","Gra"};var buttons=new Button[names.Length];
             void Select(int tab){for(int i=0;i<buttons.Length;i++)if(buttons[i]!=null)SetCoverButtonFace(buttons[i],i==tab);scroll.Clear();DrawAdventureOptionsPage(scroll,tab);scroll.scrollOffset=Vector2.zero;}
@@ -587,8 +587,10 @@ namespace Lobo.UnityRuntime
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
-            if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide))
-                _adventureProgress.atlasGuide=LoboAdventureMapRules.ValidGuide(_adventureProgress,_adventureProgress.atlasGuide);
+            if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide)&&LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide).District==null){
+                _adventureProgress.atlasGuide="";
+                UpdateAdventureHud();
+            }
             string json=JsonUtility.ToJson(_adventureProgress);
             _adventureSaveAt=Time.unscaledTime;
             if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey)&&PlayerPrefs.HasKey(LoboAdventureRules.BackupSaveKey))return;
@@ -1416,6 +1418,13 @@ namespace Lobo.UnityRuntime
             _inParish=_adventurePlayer!=null&&_adventurePlayer.transform.localPosition.z< -112.35f;
             _inRanch=AtRanch();
             _inBasement=AtBasement();
+            var lead=LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide);
+            if(lead.Title!=null){
+                if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
+                if(_adventureClues!=null)_adventureClues.text=lead.Title;
+                if(_adventureObjective!=null)_adventureObjective.text=lead.Hint;
+                return;
+            }
             if(_inBasement){
                 if(_requiredScentControl!=null)_requiredScentControl.style.display=DisplayStyle.None;
                 if(_adventureObjective!=null)_adventureObjective.text=LoboAdventureMapRules.BasementTask(_adventureProgress);
