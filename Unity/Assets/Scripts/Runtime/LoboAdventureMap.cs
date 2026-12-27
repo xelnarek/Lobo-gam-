@@ -40,7 +40,11 @@ namespace Lobo.UnityRuntime
             _atlasSelection=_waypointHint=null;_atlasObjectiveButton=_atlasCloseButton=_atlasClearButton=null;_nextMapHint=0;
         }
         private string CurrentAtlasDestination()
-            => TrackingObjective?LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement):_adventureProgress?.atlasGuide;
+        {
+            if(TrackingObjective)return LoboAdventureMapRules.ObjectiveDistrict(_adventureProgress,AtRanch(),_inParish,_inBasement);
+            var id=_adventureProgress?.atlasGuide;
+            return LoboAdventureMapRules.IsCase(id)?LoboAdventureMapRules.CaseStep(_adventureProgress,id).District:id;
+        }
 
         private void OpenAdventureMap()
         {
@@ -111,7 +115,8 @@ namespace Lobo.UnityRuntime
             if(has){
                 var local=_adventureRoot.transform.InverseTransformPoint(_adventurePlayer.transform.position);
                 float distance=LoboAdventureMapRules.Distance(local.x,local.z,destination.X,destination.Z);
-                _atlasSelection.text=(TrackingObjective?"Cel: ":"")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
+                var lead=LoboAdventureMapRules.CaseStep(p,p.atlasGuide);
+                _atlasSelection.text=(TrackingObjective?"Cel: ":lead.Title!=null?lead.Title+" • ":"")+destination.Name+" • "+Mathf.RoundToInt(distance)+" m";
                 var step=LoboAdventureMapRules.NextPassage(local.x,local.z,destination,p.finaleStarted);
                 if(step.Via!="")_atlasSelection.text+="  /  Przez "+step.Via;
             }else _atlasSelection.text="Dotknij miejsca, aby włączyć wskazanie kierunku.";
@@ -203,7 +208,9 @@ namespace Lobo.UnityRuntime
             if(_waypointHint==null||_adventureRoot==null||_adventurePlayer==null||Time.unscaledTime<_nextMapHint)return;
             _nextMapHint=Time.unscaledTime+.15f;
             if(!LoboAdventureMapRules.Find(_adventureProgress,CurrentAtlasDestination(),out var destination)){
-                _waypointHint.style.display=DisplayStyle.None;return;
+                if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide))_adventureProgress.atlasGuide="";
+                if(_waypointHint.style.display.value!=DisplayStyle.None)_waypointHint.style.display=DisplayStyle.None;
+                return;
             }
             var local=_adventureRoot.transform.InverseTransformPoint(_adventurePlayer.transform.position);
             float d=LoboAdventureMapRules.Distance(local.x,local.z,destination.X,destination.Z);
@@ -212,7 +219,11 @@ namespace Lobo.UnityRuntime
             // Close to a gate, continue indicating its direction rather than
             // falsely declaring arrival in a still-distant district.
             if(bearing=="na miejscu"&&step.Via!="")bearing="przejdź przez";
-            _waypointHint.text="MAPA  •  "+destination.Name+"  |  "+(d<4&&step.Via==""?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via));
+            var lead=LoboAdventureMapRules.CaseStep(_adventureProgress,_adventureProgress.atlasGuide);
+            bool nearby=step.Via==""&&d<4;
+            string direction=nearby?"na miejscu":Mathf.RoundToInt(d)+" m · "+bearing+(step.Via==""?"":" / "+step.Via);
+            _waypointHint.text=lead.Title==null?"MAPA  •  "+destination.Name+"  |  "+direction:
+                lead.Title+"  •  "+(nearby?lead.Hint:destination.Name+" · "+direction);
             _waypointHint.style.display=DisplayStyle.Flex;
         }
     }

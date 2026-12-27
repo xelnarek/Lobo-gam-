@@ -550,7 +550,7 @@ namespace Lobo.UnityRuntime
             }else{
                 CoverLabel(panel,"ŚLEDZTWO I STEROWANIE",18,CoverInk,true);
                 CoverSwitch(panel,"Podpowiedzi Kluski","Ślady łap, kierunek marszu i większy zasięg wykrywania tropów.",_adventureClueHints,on=>{_adventureClueHints=on;if(!on)ClearPawTrail();PlayerPrefs.SetInt("lobo.adventure.dog_hints",on?1:0);PlayerPrefs.Save();});
-                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · Q: zmień cel · I: torba · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
+                CoverOption(panel,"Sterowanie PC","WASD: ruch · Shift: bieg · prawy przycisk myszy: kamera · E: interakcja · Q: zmień cel · I: torba · J: sprawy w toku · K: Kluska · M: mapa · F: latarka · Esc: ustawienia.");
                 CoverOption(panel,"Sterowanie dotykowe","Lewy drążek: ruch. Prawy drążek: kamera. Przyciski akcji pojawiają się przy dostępnych obiektach.");
             }
         }
@@ -587,6 +587,8 @@ namespace Lobo.UnityRuntime
                 ? Mathf.Clamp(p.z,LoboAdventureRules.FinaleMinZ,LoboAdventureRules.FinaleMaxZ)
                 : Mathf.Clamp(p.z,LoboAdventureRules.EstateWorldMinZ,8.2f);
             _adventureProgress.playerYaw = _adventureYaw;
+            if(LoboAdventureMapRules.IsCase(_adventureProgress.atlasGuide))
+                _adventureProgress.atlasGuide=LoboAdventureMapRules.ValidGuide(_adventureProgress,_adventureProgress.atlasGuide);
             string json=JsonUtility.ToJson(_adventureProgress);
             _adventureSaveAt=Time.unscaledTime;
             if(string.Equals(json,_adventureLastPersistedJson,StringComparison.Ordinal)&&PlayerPrefs.HasKey(AdventureSaveKey)&&PlayerPrefs.HasKey(LoboAdventureRules.BackupSaveKey))return;
@@ -1517,10 +1519,11 @@ namespace Lobo.UnityRuntime
             }
             if(Input.GetKeyDown(KeyCode.M)){if(_adventureAtlas!=null)CloseAdventureMap();else OpenAdventureMap();return;}
             bool dogOrders=Input.GetKeyDown(KeyCode.K)&&!_adventureProgress.finaleStarted;
-            if(dogOrders||Input.GetKeyDown(KeyCode.I)){
+            bool openCases=Input.GetKeyDown(KeyCode.J)&&!_adventureProgress.finaleStarted;
+            if(dogOrders||openCases||Input.GetKeyDown(KeyCode.I)){
                 if(_adventureModal!=null&&_adventureModal.ClassListContains("field-journal")){
                     CloseFieldJournal();
-                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal(dogOrders);
+                }else if(!_adventureRadioOpen&&!_adventureEnding)OpenAdventureJournal(dogOrders,openCases);
                 return;
             }
             if(!_adventureRadioOpen&&Input.GetKeyDown(KeyCode.G)) PetKluska();

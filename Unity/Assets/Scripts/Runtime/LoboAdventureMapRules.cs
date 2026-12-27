@@ -41,15 +41,87 @@ namespace Lobo.UnityRuntime
         }
         public static bool Selectable(LoboAdventureProgress p,string id)
             =>Available(p,id)&&(id!="waiting"||p.finaleGateOpened);
+        // Stable save keys, independent of translated titles or the order of the cards.
+        // Recompute from evidence so a second copy of quest progress never goes stale.
+        private static readonly string[] CaseIds={
+            "case-bread","case-7b","case-letter","case-tide","case-deposit","case-lights",
+            "case-coin","case-anomaly","case-stamp","case-tomasz","case-goblin","case-tram",
+            "case-ranch","case-parish","case-coven","case-cinema","case-jar","case-clock","case-parcel"
+        };
+        public static bool IsCase(string id)=>id!=null&&id.StartsWith("case-",StringComparison.Ordinal);
+        public static System.Collections.Generic.IEnumerable<string> OpenCases(LoboAdventureProgress p)
+        {
+            foreach(var id in CaseIds)if(CaseStep(p,id).District!=null)yield return id;
+        }
+        public static (string Title,string District,string Hint) CaseStep(LoboAdventureProgress p,string id)
+        {
+            if(p==null||p.finaleStarted||!p.estateInitialized)return default;
+            switch(id){
+                case "case-bread" when p.breadLeadStage==1||p.breadLeadStage==2:
+                    return ("Komisja Bułkowa","estate",p.breadLeadStage==1?
+                        "Z Kluską sprawdź torbę pod kioskiem.":"Pokaż Wieśkowi kwit R-60.");
+                case "case-7b" when p.ikarClues!=0&&!p.ikarSolved:
+                    return ("Uchwała 7B","ikar",
+                        (p.ikarClues&LoboAdventureRules.IkarNotice)==0?"Sprawdź protokół na tablicy.":
+                        (p.ikarClues&LoboAdventureRules.IkarWitness)==0?"Zapytaj Tadeusza o kopertę.":
+                        (p.ikarClues&LoboAdventureRules.IkarScent)==0?"Daj Klusce powąchać kopertę. Sprawdź ławkę.":
+                        (p.ikarClues&LoboAdventureRules.IkarRepair)==0?"Zapytaj Michała o naprawę ławki.":"Wróć do protokołu i połącz dowody.");
+                case "case-letter" when p.whistlerEaten&&(p.letterStage==0||p.letterStage==1):
+                    return p.letterStage==0?("List do Haliny","ikar","Z Kluską idź za zapachem atramentu."):
+                        ("List do Haliny","estate","Zanieś kopertę Halinie. Spotkasz ją też na bulwarze.");
+                case "case-tide" when p.tideEnding==0&&(p.metMarek15||p.cellarRelic):
+                    return ("Relikt spod piętnastki","ikara15",BasementTask(p));
+                case "case-deposit" when p.depositQuestStarted&&!p.depositQuestDone:
+                    return ("Butelkomat","ikar",p.depositLabelFound?"Wróć z etykietą do butelkomatu.":
+                        p.depositMachineInspected?"Poproś Kluskę o trop etykiety.":"Sprawdź ekran butelkomatu Romana.");
+                case "case-lights" when p.holidayEventStarted&&!p.holidayLightsFixed:
+                    return ("Choinka","ikar",p.holidayCordFound?"Wróć do skrzynki przy choince.":"Z Kluską poszukaj przewodu przy paletach.");
+                case "case-coin" when p.grazynaStarted&&!p.grazynaDone:
+                    return ("Złotówka Grażyny","ikar",p.grazynaCoinFound?"Odnieś monetę Grażynie.":"Z Kluską sprawdź wózki sklepowe.");
+                case "case-anomaly" when p.zdzislawStarted&&!p.zdzislawDone:
+                    return ("Mapa Zdzisława","ikar",(p.zdzislawAnomalies&LoboAdventureRules.ZdzislawBusAnomaly)==0?
+                        "Sprawdź rozkład na przystanku.":(p.zdzislawAnomalies&LoboAdventureRules.ZdzislawManholeAnomaly)==0?
+                        "Zbadaj parującą studzienkę.":"Wróć do Zdzisława z pomiarami.");
+                case "case-stamp" when p.damianStarted&&!p.damianDone:
+                    return ("Kawa Damiana","park",p.damianStampFound?"Wróć do wózka Damiana.":"Poszukaj pieczątki obok kiosku w parku.");
+                case "case-tomasz" when p.tomaszQuestStarted&&!p.tomaszQuestDone:
+                    return ("Zguba Tomasza","park","Poproś Kluskę o pomoc przy ławce.");
+                case "case-goblin" when p.parkGoblinFootprintsFound&&!p.parkGoblinRevealed:
+                    return ("Trzy palce","park","Przyjrzyj się pasażerowi zjeżdżalni.");
+                case "case-tram" when p.tramBellStage==1||p.tramBellStage==2:
+                    return ("Ostatni kurs","park",p.tramBellStage==1?"Poproś Mirka o nagranie.":"Zapytaj Irenę o dwa dzwonki.");
+                case "case-ranch" when p.ranchMet&&p.ranchVerdict==0:
+                    return ("Pieczęć narodu","ranch",LoboAdventureRules.RanchGoal(p));
+                case "case-parish" when p.parishDecision==0&&(p.parishEvidence!=0||p.parishDoor||p.dogFetch||p.dogCarrying):
+                    return ("Nocny dyżur",p.dogFetch||p.dogCarrying?"cemetery":ObjectiveDistrict(p,false,true),
+                        p.dogFetch||p.dogCarrying?LoboAdventureRules.DogActivity(p):LoboAdventureRules.ParishGoal(p));
+                case "case-coven" when p.covenClues!=0&&p.covenVerdict==0:
+                    return ("Sabat","cemetery",p.covenClues==7?"Porównaj zeznania i zagłosuj przy kotle.":
+                        (p.covenClues&1)==0?"Wysłuchaj Wandy.":(p.covenClues&2)==0?"Wysłuchaj Bronki.":"Wysłuchaj Lidki.");
+                case "case-cinema" when p.cinemaBits!=0&&!p.cinemaShown:
+                    return ("Kino pod blokiem",(p.cinemaBits&1)==0?"shop":(p.cinemaBits&2)==0?"church":
+                        (p.cinemaBits&4)==0?"cellar":"cinema",LoboAdventureRules.CinemaHint(p));
+                case "case-jar" when p.jarStage==1:
+                    return ("Cisza w słoiku","cellar","Oddaj ciszę przy wejściu do klatki 7C.");
+                case "case-clock" when p.foundWinder&&!p.clockRunning:
+                    return ("Zegar potrąceń","estate",p.garageUnlocked?"Nakręć zegar w garażu Michała.":"Otwórz garaż Michała.");
+                case "case-parcel" when p.clockRunning&&p.parcelChoice==0:
+                    return ("Paczka Zenka","ikar","Sprawdź szafkę Zenka przy garażach.");
+                default:return default;
+            }
+        }
         public const string TrackObjective="objective";
         public static string ValidGuide(LoboAdventureProgress p,string id)
-            => p!=null&&(id==TrackObjective||Selectable(p,id))?id:"";
+            => p!=null&&(id==TrackObjective||Selectable(p,id)||(IsCase(id)&&CaseStep(p,id).District!=null))?id:"";
         public static bool Find(LoboAdventureProgress p,string id,out Place result)
         {
             if(p!=null)foreach(var place in p.finaleStarted?Office:Estate)
                 if(place.Id==id&&Selectable(p,id)){result=place;return true;}
             result=default;return false;
         }
+        private static readonly string[] ValveHints={
+            "Odczytaj numery i ustaw zawory • 0/3","Odczytaj numery i ustaw zawory • 1/3","Odczytaj numery i ustaw zawory • 2/3"
+        };
         public static string BasementTask(LoboAdventureProgress p)
         {
             if(p.tideEnding==2)return "Zadzwoń domofonem na podeście lub wróć na podwórze.";
@@ -57,7 +129,7 @@ namespace Lobo.UnityRuntime
             if(!p.metMarek15)return "Znajdź tatę wśród komórek i zapytaj, czego szuka.";
             if(!p.cellarRelic)return "Obejrzyj znalezisko obok kamienia do kiszenia kapusty.";
             if(!p.tideInscription)return "Sprawdź spód kamienia do kapusty.";
-            return p.tideValves<3?"Odczytaj numery i ustaw zawory • "+p.tideValves+"/3":"Wróć do Marka i zdecyduj o losie reliktu.";
+            return p.tideValves<3?ValveHints[Math.Max(0,p.tideValves)]:"Wróć do Marka i zdecyduj o losie reliktu.";
         }
         public static string ObjectiveDistrict(LoboAdventureProgress p,bool inRanch,bool inParish,bool inBasement=false)
         {

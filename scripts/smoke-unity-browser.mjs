@@ -114,6 +114,12 @@ try {
   await page.screenshot({path:'/tmp/lobo-adventure-bag.png',timeout:60000});
   await page.keyboard.press('i');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0',{},{timeout:15000});
+  await page.keyboard.press('j');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
+  await page.screenshot({path:'/tmp/lobo-adventure-open-cases.png',timeout:60000});
+  await page.keyboard.press('j');
+  await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='0'&&document.documentElement.dataset.loboAdventureMapSelection==='estate',{},{timeout:15000});
+  console.log('Actual Adventure 3D: opening and closing J preserves the tracked district.');
   await page.keyboard.press('k');
   await page.waitForFunction(()=>document.documentElement.dataset.loboAdventureModal==='1',{},{timeout:15000});
   await page.screenshot({path:'/tmp/lobo-adventure-commands.png',timeout:60000});
