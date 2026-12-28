@@ -18,7 +18,7 @@ namespace Lobo.UnityRuntime
             public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<(MeshRenderer front,MeshRenderer back)> _estateSigns=new List<(MeshRenderer,MeshRenderer)>();
+        private readonly List<(MeshRenderer front,MeshRenderer back,Vector3 centre)> _estateSigns=new List<(MeshRenderer,MeshRenderer,Vector3)>();
         private float _estateSignRefreshAt;
         private int _estateSignSlice;
         private TextMesh _visibleEstateCaption;
@@ -70,7 +70,7 @@ namespace Lobo.UnityRuntime
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     var faceRenderer=face.GetComponent<MeshRenderer>();BindAdventureWorldText(t);faceRenderer.enabled=false;
-                    if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer));
+                    if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer,board.transform.position));
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
@@ -82,7 +82,7 @@ namespace Lobo.UnityRuntime
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var signRenderer=label.GetComponent<MeshRenderer>();BindAdventureWorldText(text);signRenderer.enabled=false;_estateSigns.Add((signRenderer,null));
+            var signRenderer=label.GetComponent<MeshRenderer>();BindAdventureWorldText(text);signRenderer.enabled=false;_estateSigns.Add((signRenderer,null,label.transform.position));
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -97,7 +97,7 @@ namespace Lobo.UnityRuntime
                 // Subtle body-build differences without moving the rig, changing
                 // height, reducing triangles or introducing new collision proxies.
                 var model=go.transform.GetChild(0);var body=model.localScale;
-                float width=id=="estate-marek15"?1.06f:id=="estate-zdzislaw"?.94f:id=="estate-park-waldek"?1.10f:id=="estate-courier"?.97f:1f;
+                float width=id=="estate-gym-lutek"?1.17f:id=="estate-marek15"?1.06f:id=="estate-zdzislaw"?.94f:id=="estate-park-waldek"?1.10f:id=="estate-courier"?.97f:1f;
                 model.localScale=new Vector3(body.x*width,body.y,body.z*width);
             }
             go.transform.localPosition=pos;
@@ -117,7 +117,7 @@ namespace Lobo.UnityRuntime
 
         // Preserve the textured, rigged 12.5k-triangle civilian model. Only the two
         // actual caretakers keep the construction-worker outfit. No bag/portrait from Piotr.
-        private static bool CivilianWardrobeId(string id)=>id=="estate-marek15"||id=="estate-courier"||
+        private static bool CivilianWardrobeId(string id)=>id=="estate-gym-lutek"||id=="estate-marek15"||id=="estate-courier"||
             id=="estate-park-mirek"||id=="estate-zdzislaw"||id=="estate-park-waldek";
 
         private void ApplyCivilianWardrobe(GameObject actor,string id)
@@ -128,6 +128,7 @@ namespace Lobo.UnityRuntime
             switch(id){
                 case "estate-marek15":shirt=new Color32(93,142,91,255);pants=new Color32(153,116,76,255);greyHair=true;break;
                 case "estate-courier":shirt=new Color32(70,118,182,255);pants=new Color32(64,70,78,255);break;
+                case "estate-gym-lutek":shirt=new Color32(209,112,37,255);pants=new Color32(51,78,101,255);break;
                 case "estate-park-mirek":shirt=new Color32(70,153,154,255);pants=new Color32(90,105,143,255);break;
                 case "estate-zdzislaw":shirt=new Color32(143,80,124,255);pants=new Color32(135,135,125,255);greyHair=true;break;
                 default:shirt=new Color32(164,77,68,255);pants=new Color32(102,110,117,255);break;
@@ -697,6 +698,7 @@ namespace Lobo.UnityRuntime
                     void Errand(string id,string label){
                         if(LoboAdventureRules.CanApproachScent(p,id))Search(label,p.dogErrand==id,()=>LoboAdventureRules.TrackErrand(p,id));
                     }
+                    Errand(LoboAdventureRules.GymTin,"KREATYNA");
                     Errand("estate-tomasz-pistol","ZGUBA TOMASZA");
                     Errand("estate-bread-bag","TORBA PIOTRA");
                     if(p.parishDecision==0&&(_inParish||p.parishEvidence!=0))
@@ -1010,8 +1012,16 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<_estateSigns.Count;i++){
                 var pair=_estateSigns[i];
                 // Near camera text must never stay giant for a sliced refresh window.
-                bool near=pair.front!=null&&(pair.front.transform.position-eye).sqrMagnitude<16f;
-                if(!near&&(!refresh||i%4!=start))continue;
+                // These boards are stationary. Do the coarse pass in managed memory,
+                // before accessing the Transform or casting a visibility ray.
+                var offset=pair.centre-eye;
+                float sq=offset.sqrMagnitude;
+                if(sq>=16f&&(!refresh||i%4!=start))continue;
+                if(sq>3606f||Vector3.Dot(offset,forward)<-.04f){
+                    if(pair.front!=null&&pair.front.enabled)pair.front.enabled=false;
+                    if(pair.back!=null&&pair.back.enabled)pair.back.enabled=false;
+                    continue;
+                }
                 RefreshSignFace(pair.front,eye,forward);RefreshSignFace(pair.back,eye,forward);
             }
         }

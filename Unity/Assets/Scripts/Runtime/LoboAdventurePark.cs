@@ -38,6 +38,7 @@ namespace Lobo.UnityRuntime
             if(renderer!=null)renderer.sharedMaterial=EstateMaterial(color);
             var collider=part.GetComponent<Collider>();
             if(collider!=null)collider.enabled=solid;
+            if(!solid)MarkSmallDecoration(part,scale);
             return part;
         }
 
@@ -196,6 +197,7 @@ namespace Lobo.UnityRuntime
             {
                 float x=(i%2==0?-1f:1f)*(9.4f+(i%3)*1.5f);
                 float z=-76.5f-(i/2)*9.0f;
+                if(i==6)x=-14.1f; // Keep the west bench and the footpath clear.
                 ParkShrub(new Vector3(x,0,z),.75f+(i%3)*.10f);
             }
             ParkBench(new Vector3(8.3f,0,-79.2f),-90f);

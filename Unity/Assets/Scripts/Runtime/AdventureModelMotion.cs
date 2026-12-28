@@ -525,6 +525,13 @@ namespace Lobo.UnityRuntime
         {
             if(_head==null)return;
             // Parts follow the existing head joint. Dimensions are in metres.
+            if(id=="estate-gym-lutek"){
+                var terry=MakeAccessoryMaterial("frotka",new Color(.045f,.395f,.415f));
+                var seam=MakeAccessoryMaterial("lamówka",new Color(.95f,.84f,.57f));
+                AccPart(_head,"Opaska klubowa",PrimitiveType.Cylinder,new Vector3(0,.098f,0),new Vector3(.218f,.021f,.228f),terry);
+                AccPart(_head,"Pasek klubowy",PrimitiveType.Cylinder,new Vector3(0,.098f,0),new Vector3(.221f,.005f,.231f),seam);
+                return;
+            }
             if(id=="estate-park-mirek"||id=="estate-park-ada"){
                 var band=MakeAccessoryMaterial("słuchawki",new Color(.045f,.058f,.082f));
                 var trim=MakeAccessoryMaterial("muszle",id=="estate-park-ada"?new Color(.83f,.34f,.18f):new Color(.09f,.48f,.5f));
@@ -538,6 +545,7 @@ namespace Lobo.UnityRuntime
             }
             Color cloth;
             switch(id){
+                case "estate-gym-roman":cloth=new Color(.18f,.28f,.22f);break;
                 case "estate-courier":cloth=new Color(.12f,.29f,.58f);break;
                 case "estate-park-waldek":cloth=new Color(.5f,.14f,.09f);break;
                 case "estate-marek15":cloth=new Color(.24f,.27f,.15f);break;
@@ -547,7 +555,7 @@ namespace Lobo.UnityRuntime
             }
             var crown=MakeAccessoryMaterial("wełna",cloth);
             var brim=MakeAccessoryMaterial("lamówka",Color.Lerp(cloth,Color.black,.35f));
-            bool flat=id=="estate-zdzislaw"||id=="estate-park-leon";
+            bool flat=id=="estate-gym-roman"||id=="estate-zdzislaw"||id=="estate-park-leon";
             AccPart(_head,"Czapka / otok",PrimitiveType.Cylinder,new Vector3(0,.109f,0),new Vector3(.217f,.014f,.222f),brim);
             AccPart(_head,"Czapka / korona",PrimitiveType.Sphere,new Vector3(flat?.014f:0,.14f,0),
                 flat?new Vector3(.248f,.077f,.237f):new Vector3(.222f,.135f,.23f),crown,new Vector3(0,0,flat?-9:0));

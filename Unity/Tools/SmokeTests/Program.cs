@@ -1104,6 +1104,28 @@ foreach(int pen in new[]{2,1,0,3})Check(LoboAdventureRules.RanchEvidence(lateQue
 var ranchJson=System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
 var otherRanch=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(ranchJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(!LoboAdventureRules.DecideRanch(lateQuests,0)&&LoboAdventureRules.DecideRanch(lateQuests,1)&&!LoboAdventureRules.DecideRanch(lateQuests,2)&&LoboAdventureRules.DecideRanch(otherRanch,2)&&LoboAdventureRules.JournalEntries(otherRanch).Any(x=>x.Contains("prezeską")),"distinct one-time verdicts after save");
+int parkSlow=0,parkFast=0;
+int ParkBudget(float fps)=>LoboAdventureRules.EstateBudgetChange(fps,true,ref parkSlow,ref parkFast);
+Check(ParkBudget(.8f)==0&&ParkBudget(29)==0&&ParkBudget(22)==0,"One isolated hitch never lowers street quality");
+Check(ParkBudget(.75f)==-1&&parkSlow==0,"Consecutive slow windows including over-one-second frames step down");
+Check(ParkBudget(30)==0&&ParkBudget(30)==0&&ParkBudget(30)==1,"Only three stable mobile windows restore one step");
+Check(ParkBudget(30)==0&&ParkBudget(25)==0&&ParkBudget(30)==0&&parkFast==1,"Unstable frame times cannot cause an upgrade");
+var gymOld=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>("{\"estateInitialized\":true,\"estateClues\":3}",optsBag)!;
+Check(gymOld.gymStage==0&&!LoboAdventureMapRules.OpenCases(gymOld).Contains("case-gym")&&!LoboAdventureRules.HearGymWitness(gymOld),"Old saves start without a gym task");
+Check(!LoboAdventureRules.TrackErrand(gymOld,LoboAdventureRules.GymTin)&&!LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,true)&&!LoboAdventureRules.CloseGym(gymOld,3),"No early gym pickup or reward");
+Check(LoboAdventureRules.BeginGym(gymOld)&&!LoboAdventureRules.BeginGym(gymOld)&&LoboAdventureMapRules.OpenCases(gymOld).Contains("case-gym"),"Accept once and see the new park case on the map");
+Check(!LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,true)&&!LoboAdventureRules.TakeGymTin(gymOld,"estate-gym-one",true),"Guessing and passive proximity are insufficient");
+Check(LoboAdventureRules.TrackErrand(gymOld,LoboAdventureRules.GymTin)&&!LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,false),"Kluska must reach the tin");
+var gymDog=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(gymOld,optsBag),optsBag)!;
+Check(LoboAdventureRules.ActiveScent(gymDog)==LoboAdventureRules.GymTin&&LoboAdventureRules.TakeGymTin(gymDog,LoboAdventureRules.GymTin,true)&&LoboAdventureRules.ActiveScent(gymDog)=="","Reloaded scent works and ends on pickup");
+Check(!LoboAdventureRules.TakeGymTin(gymDog,LoboAdventureRules.GymTin,true)&&LoboAdventureMapRules.CaseStep(gymDog,"case-gym").Hint.Contains("Lutkowi"),"Claim the sealed tin only once and return to Lutek");
+Check(!LoboAdventureRules.CloseGym(gymDog,99)&&LoboAdventureRules.CloseGym(gymDog,LoboAdventureRules.GymHelp)&&!LoboAdventureRules.CloseGym(gymDog,LoboAdventureRules.GymMedal),"Only one valid gym ending");
+Check(!LoboAdventureMapRules.OpenCases(gymDog).Contains("case-gym")&&LoboAdventureRules.JournalEntries(gymDog).Any(x=>x.Contains("fortepian"))&&gymDog.estateClues==3,"The gym errand leaves the main case intact");
+LoboAdventureRules.RecallDog(gymOld);
+Check(LoboAdventureRules.HearGymWitness(gymOld)&&!LoboAdventureRules.HearGymWitness(gymOld)&&LoboAdventureMapRules.CaseStep(gymOld,"case-gym").Hint.Contains("paskami"),"Roman identifies the marked jar without taking over dog commands");
+Check(!LoboAdventureRules.TakeGymTin(gymOld,"estate-gym-two",false)&&LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,false)&&LoboAdventureRules.CloseGym(gymOld,LoboAdventureRules.GymMedal)&&LoboAdventureRules.GymNote(gymOld).Contains("medal"),"Witness and medal route");
+Check(LoboAdventureRules.RecordBlindWatch(gymOld)&&!LoboAdventureRules.RecordBlindWatch(gymOld)&&LoboAdventureRules.TotalDiscoveries(gymOld)==1,"The blind watch secret is independent and unique");
+Check(LoboAdventureRules.BeginGym(lateQuests)&&LoboAdventureRules.HearGymWitness(lateQuests)&&LoboAdventureRules.TakeGymTin(lateQuests,LoboAdventureRules.GymTin,false)&&LoboAdventureRules.CloseGym(lateQuests,LoboAdventureRules.GymHelp)&&LoboAdventureRules.RecordBlindWatch(lateQuests),"Park quest and new secret count alongside older cases");
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
 for(int reel=0;reel<4;reel++)

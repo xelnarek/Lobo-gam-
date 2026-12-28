@@ -29,6 +29,8 @@ namespace Lobo.UnityRuntime
         public static string FieldAction(string id,LoboAdventureProgress p,bool onPad)
         {
             switch(id){
+                case "estate-gym-one":case "estate-gym-two":case LoboAdventureRules.GymTin:return "OBEJRZYJ";
+                case "estate-gym-bar":return "ODCZYTAJ";
                 case "estate-par-pad":
                     if(p.parishOpen)return "SPRAWDŹ";
                     return p.dogToPad||(p.dogStay&&onPad)?"ODWOŁAJ":"NA WAGĘ";

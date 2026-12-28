@@ -143,11 +143,12 @@ namespace Lobo.UnityEditor
             // abort a bad glTF import rather than silently ship primitive fallback props.
             var yard=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/IkaraYard.glb");
             foreach(string part in new[]{"YardClock","YardStand","GarageTrim","RollingLeaf","LockBox","ToolRack",
-                                         "PigeonBody","PigeonHead","InspectorScarf","PigeonL","PigeonR"}){
+                                         "PigeonBody","PigeonHead","InspectorScarf","PigeonL","PigeonR",
+                                         "GymTin1","GymTin2","GymTin3","GymBar"}){
                 var node=yard==null?null:yard.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==part);
                 var filter=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
                 var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
-                bool indexed=part=="RollingLeaf"||part.StartsWith("Pigeon",System.StringComparison.Ordinal);
+                bool indexed=part=="RollingLeaf"||part.StartsWith("Gym",System.StringComparison.Ordinal)||part.StartsWith("Pigeon",System.StringComparison.Ordinal);
                 if(filter==null||filter.sharedMesh==null||filter.sharedMesh.vertexCount<20||renderer==null||
                     renderer.sharedMaterials.Length==0||renderer.sharedMaterials.Any(m=>m==null)||
                     !filter.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)||

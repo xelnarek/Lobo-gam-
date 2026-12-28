@@ -120,9 +120,136 @@ namespace Lobo.UnityRuntime
             });return true;
         }
 
+        private const string GymLifter="estate-gym-lutek",GymWatch="estate-gym-roman";
+        private const string GymRice="estate-gym-one",GymPlaster="estate-gym-two";
+
+        private void BuildParkGym()
+        {
+            EstateActorAt("Dozorca",GymLifter,"Lutek „Lewarek”",new Vector3(-5.3f,0,-78.8f),1.89f);
+            EstateActorAt("Sasiad",GymWatch,"Roman „Wizjer”",new Vector3(-6.3f,0,-93.55f),1.73f);
+            if(_estateActors.TryGetValue(GymLifter,out var lifter))lifter.root.transform.localRotation=Quaternion.Euler(0,55,0);
+            if(_estateActors.TryGetValue(GymWatch,out var watch))watch.root.transform.localRotation=Quaternion.Euler(0,40,0);
+            var bar=YardProp("GymBar",_adventureRoot.transform,new Vector3(-6.45f,0,-79.82f),-15);
+            if(bar!=null){
+                var hit=bar.gameObject.AddComponent<BoxCollider>();
+                hit.center=Vector3.up*.226f;hit.size=new Vector3(1.62f,.452f,.43f);
+                var tag=bar.gameObject.AddComponent<LoboAdventureInteractable>();
+                tag.Id="estate-gym-bar";tag.Prompt="Sztanga • tabliczka znamionowa";
+                bar.name="Sztanga KS Dźwig";
+            }
+            if(_adventureProgress.gymStage!=0)BuildGymTins();
+        }
+
+        // Built once, either when Lutek hands over the case or when reloading the park.
+        private void BuildGymTins()
+        {
+            void Tin(int bands,string id,float z){
+                var tin=YardProp("GymTin"+bands,_adventureRoot.transform,new Vector3(-8.04f,0,z));
+                if(tin==null)return;
+                var hit=tin.gameObject.AddComponent<BoxCollider>();
+                hit.center=Vector3.up*.2f;hit.size=new Vector3(.3f,.4f,.3f);
+                var tag=tin.gameObject.AddComponent<LoboAdventureInteractable>();
+                tag.Id=id;tag.Prompt=bands==1?"Puszka • jeden pasek":bands==2?"Puszka • dwa paski":"Puszka • trzy paski";
+                tin.name=tag.Prompt;
+                if(id==LoboAdventureRules.GymTin)_adventureClueTargets.Add(tag);
+            }
+            Tin(1,GymRice,-102.9f);
+            if(_adventureProgress.gymStage==LoboAdventureRules.GymSearch)Tin(3,LoboAdventureRules.GymTin,-104.2f);
+            Tin(2,GymPlaster,-105.5f);
+        }
+
+        private bool TryParkGym(string id)
+        {
+            var p=_adventureProgress;
+            if(id=="estate-gym-bar"){
+                SetAdventureStatus(p.gymStage==LoboAdventureRules.GymHelp?
+                    "Dyżury Lutka • poniedziałek, środa, piątek. Fortepiany wyłącznie w duecie.":
+                    p.gymStage==LoboAdventureRules.GymMedal?"Rekord klubu • złoto w kategorii do czterech pięter. Winda poza konkursem.":
+                    "KS Dźwig • 80 kg. Po legalizacji w warzywniaku 79,98 kg. Reszta będzie w koperku.");
+                return true;
+            }
+            if(id==GymWatch){
+                bool clue=p.gymStage==LoboAdventureRules.GymSearch;
+                OpenEstateDialogue("Roman „Wizjer”",p.blindWatch?
+                    "Asia, ścisz psa. Rozpracowuję człowieka, który co rano wychodzi w dwóch różnych skarpetach.":
+                    "Trzydzieści lat w dochodzeniówce. Teraz siedzę w oknie i wreszcie mam wgląd w całość.",
+                    new[]{clue?"Widział pan puszkę Lutka?":"Kogo pan dziś obserwuje?","A kto obserwuje pana?","Po co panu ta lornetka?"},choice=>{
+                        if(choice==1){
+                            bool first=LoboAdventureRules.RecordBlindWatch(p);
+                            if(first)_audio?.PlayStamp();
+                            SetAdventureStatus(first?"Roman: Matka. Mieszka naprzeciwko. Wczoraj zażądała, żebym się cieplej ubrał. Morsem. Roletą.":
+                                "Roman: Dwa krótkie, długa, dwa krótkie. Znowu nie założyłem czapki.");
+                            return false;
+                        }
+                        if(choice==2){
+                            SetAdventureStatus("Roman: Odwracam ją, jak przychodzi rachunek za ogrzewanie. Wtedy da się na niego patrzeć.");
+                            return false;
+                        }
+                        if(!clue){
+                            SetAdventureStatus("Roman: Teścia z jamnikiem. Od kwadransa udają, że to drugi chce jeszcze pospacerować.");
+                            return false;
+                        }
+                        LoboAdventureRules.HearGymWitness(p);
+                        SetAdventureStatus("Roman: Zachodnia ławka przed wyjściem na cmentarz. Trzy złote paski, jak na dresie jego świadka ze ślubu.");
+                        return true;
+                    });
+                return true;
+            }
+            if(id==GymRice||id==GymPlaster){
+                SetAdventureStatus(id==GymRice?"Ryż. Na odwrocie „W razie zalania wsypać telefon”.":
+                    "Gładź szpachlowa. Jedyna masa na osiedlu, którą da się zrobić w weekend.");
+                return true;
+            }
+            if(id==LoboAdventureRules.GymTin){
+                var tin=_adventureFocus.gameObject;
+                bool dogHere=_adventureKluska!=null&&(_adventureKluska.transform.position-tin.transform.position).sqrMagnitude<2.25f;
+                if(!LoboAdventureRules.TakeGymTin(p,id,dogHere)){
+                    SetAdventureStatus("Brak etykiety. Roman widział puszkę. Możesz też wydać Klusce komendę „Szukaj • Kreatyna” i zaczekać przy ławce.");
+                    return true;
+                }
+                tin.SetActive(false);
+                if(dogHere)_kluskaMotion?.OneShot("wag-tail",1.3f);
+                _audio?.PlayStamp();
+                SetAdventureStatus("Pod spodem wydrapane „Lutek, III piętro, bez windy”. Zanieś puszkę pod sztangę przy wejściu do parku.");
+                return true;
+            }
+            if(id!=GymLifter)return false;
+            if(p.gymStage==LoboAdventureRules.GymReturn){
+                OpenEstateDialogue("Lutek „Lewarek”","Moja! Jak ci się odwdzięczyć? Mam wolne ręce, a każda po kursie BHP.",
+                    new[]{"Pomóż sąsiadom wnosić zakupy.","Zróbmy ci medal z nakrętki."},i=>{
+                        if(!LoboAdventureRules.CloseGym(p,i==0?LoboAdventureRules.GymHelp:LoboAdventureRules.GymMedal))return false;
+                        _audio?.PlayStamp();_joannaMotion?.OneShot("wave",1);
+                        SetAdventureStatus(LoboAdventureRules.GymNote(p));return true;
+                    });
+            }else if(p.gymStage==0||p.gymStage==LoboAdventureRules.GymSearch){
+                OpenEstateDialogue("Lutek „Lewarek”",p.gymStage==0?
+                    "Wniosłem wersalkę na ósme. Wracam, a po kreatynie ani śladu. Po człowieku, co miał trzymać drzwi, też.":
+                    "Wiesz, co jest cięższe od wersalki? Druga połowa wersalki. Sąsiad sobie przypomniał, że to narożnik.",
+                    new[]{"Sprawdzę, co widział Roman.","Daj Klusce powąchać torbę.","Ile bierzesz na klatę?"},i=>{
+                        if(i==2){SetAdventureStatus("Lutek: Na klatę dwie stówy. Na klatkę trzy, bo schody kręcone.");return false;}
+                        if(LoboAdventureRules.BeginGym(p))BuildGymTins();
+                        if(i==1&&LoboAdventureRules.TrackErrand(p,LoboAdventureRules.GymTin)){
+                            _kluskaMotion?.OneShot("eat",1);
+                            SetAdventureStatus("Kluska łapie zapach. Pójdź za nią do ławki po zachodniej stronie parku.");
+                        }else SetAdventureStatus(LoboAdventureRules.GymNote(p));
+                        return true;
+                    });
+            }else{
+                OpenEstateDialogue("Lutek „Lewarek”",LoboAdventureRules.GymNote(p),
+                    new[]{"Co teraz trenujesz?"},i=>{
+                        SetAdventureStatus(p.gymStage==LoboAdventureRules.GymHelp?
+                            "Lutek: Znoszenie. Najpierw zakupów, potem uwag pani Ireny.":
+                            "Lutek: Podnoszenie na duchu. Dzisiaj dwie serie po dziesięciu lokatorów.");
+                        return true;
+                    });
+            }
+            return true;
+        }
+
         private void BuildParkComedy()
         {
             BuildCoven();
+            BuildParkGym();
             // Individual musicians with a fictional, voluntary five-zloty busking tip.
             EstateActorAt("Bombel","estate-park-leon","Leon / akordeonista",BuskerHome,1.77f);
             EstateActorAt("Sasiad","estate-park-marek","Marek / drugi głos",BuskerHome+new Vector3(1.25f,0,.4f),1.74f);
@@ -198,7 +325,7 @@ namespace Lobo.UnityRuntime
         }
         private bool TryParkComedyInteraction(string id)
         {
-            if(CovenInteraction(id))return true;
+            if(TryParkGym(id)||CovenInteraction(id))return true;
             if(id=="estate-park-leon"||id=="estate-park-marek"){
                 OpenEstateDialogue("Leon i Marek","Dobry wieczór, piękna pani! Pięć złotych za koncert. Dla psa pierwszy refren gratis.",
                     new[]{"Pięć złotych, zagrajcie coś wesołego!","Ja zatańczę, Kluska oceni wykonanie.","Szukam męża, nie zespołu weselnego."},choice=>{

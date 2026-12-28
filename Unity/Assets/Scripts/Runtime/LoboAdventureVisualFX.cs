@@ -18,6 +18,17 @@ namespace Lobo.UnityRuntime
         private ShadowQuality _depthOldShadowQuality;
         private AnisotropicFiltering _depthOldAnisotropic;
         private bool _depthOldCameraAA;
+        private int _oldPixelLights;
+        private const int DecorationLayer=30;
+        private float[] _oldDetailDistances;
+
+        // Only nonphysical, metre-scale dressing. Never re-layer triggers,
+        // NPCs, clue meshes, the ground or large pieces of architecture.
+        private void MarkSmallDecoration(GameObject prop,Vector3 size)
+        {
+            if(_oldDetailDistances==null||prop.layer!=0||size.sqrMagnitude>.36f)return;
+            if(prop.transform.lossyScale.sqrMagnitude<=.36f)prop.layer=DecorationLayer;
+        }
         private Material _depthContactMaterial;
         private Texture2D _depthContactTexture;
         private float _depthNextContact;
@@ -47,7 +58,13 @@ namespace Lobo.UnityRuntime
             _depthOldCascades=QualitySettings.shadowCascades;
             _depthOldAA=QualitySettings.antiAliasing;_depthOldShadowQuality=QualitySettings.shadows;
             _depthOldAnisotropic=QualitySettings.anisotropicFiltering;
-            if(_office!=null)_depthOldCameraAA=_office.allowMSAA;
+            _oldPixelLights=QualitySettings.pixelLightCount;
+            if(_office!=null){
+                _depthOldCameraAA=_office.allowMSAA;
+                if(string.IsNullOrEmpty(LayerMask.LayerToName(DecorationLayer))&&
+                   (_office.cullingMask&(1<<DecorationLayer))!=0)
+                    _oldDetailDistances=_office.layerCullDistances;
+            }
             // Low, cool moonlight gives silhouette definition. Warm street pools are separate.
             _keyLight.color=new Color(.70f,.77f,.93f);_keyLight.intensity=1.04f;
             _keyLight.transform.rotation=Quaternion.Euler(43f,-38f,0f);
@@ -61,7 +78,15 @@ namespace Lobo.UnityRuntime
             QualitySettings.antiAliasing=rank==0?0:rank>=2&&!compact?4:2;
             QualitySettings.shadows=rank==0?ShadowQuality.Disable:rank>=2?ShadowQuality.All:ShadowQuality.HardOnly;
             QualitySettings.anisotropicFiltering=rank==0?AnisotropicFiltering.Disable:AnisotropicFiltering.Enable;
-            if(_office!=null)_office.allowMSAA=rank>0;
+            QualitySettings.pixelLightCount=rank==0?Mathf.Min(1,_oldPixelLights):_oldPixelLights;
+            if(_office!=null){
+                _office.allowMSAA=rank>0;
+                if(_oldDetailDistances!=null){
+                    var distances=(float[])_oldDetailDistances.Clone();
+                    distances[DecorationLayer]=rank==0?20f:compact?30f:rank==1?38f:rank==2?54f:0f;
+                    _office.layerCullDistances=distances;
+                }
+            }
             _keyLight.shadows=rank==0?LightShadows.None:rank>=2?LightShadows.Soft:LightShadows.Hard;
             _keyLight.shadowStrength=rank>=2?.68f:.54f;
             QualitySettings.shadowDistance=rank==0?12f:compact?22f:rank>=2?38f:24f;
@@ -178,7 +203,12 @@ namespace Lobo.UnityRuntime
             QualitySettings.shadowCascades=_depthOldCascades;
             QualitySettings.antiAliasing=_depthOldAA;QualitySettings.shadows=_depthOldShadowQuality;
             QualitySettings.anisotropicFiltering=_depthOldAnisotropic;
-            if(_office!=null)_office.allowMSAA=_depthOldCameraAA;
+            QualitySettings.pixelLightCount=_oldPixelLights;
+            if(_office!=null){
+                _office.allowMSAA=_depthOldCameraAA;
+                if(_oldDetailDistances!=null)_office.layerCullDistances=_oldDetailDistances;
+            }
+            _oldDetailDistances=null;
         }
     }
 }

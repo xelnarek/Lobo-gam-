@@ -37,6 +37,26 @@ namespace Lobo.UnityRuntime
         private float _parkWaterNext;
 
         private Light _nearLampA,_nearLampB,_nearLampC;
+        // Only selected lights and their fading predecessors need per-frame work.
+        private readonly List<Light> _litStreet=new List<Light>(6);
+        private readonly List<EstateLampHalo> _litHalos=new List<EstateLampHalo>(3);
+        private bool SelectedStreetLight(Light light)=>light==_nearLampA||light==_nearLampB||light==_nearLampC;
+
+        private void SelectStreetLights(Light a,Light b,Light c)
+        {
+            if(a==_nearLampA&&b==_nearLampB&&c==_nearLampC)return;
+            _nearLampA=a;_nearLampB=b;_nearLampC=c;
+            Add(a);Add(b);Add(c);
+            foreach(var halo in _litHalos)if(halo.renderer!=null)halo.renderer.enabled=false;
+            _litHalos.Clear();
+            foreach(var halo in _estateLampHalos)
+                if(halo.light!=null&&SelectedStreetLight(halo.light))_litHalos.Add(halo);
+
+            void Add(Light light){
+                if(light!=null&&!_litStreet.Contains(light))_litStreet.Add(light);
+            }
+        }
+
         private readonly List<Transform> _washing=new List<Transform>(3);
         private readonly List<Transform> _fans=new List<Transform>(4);
 
@@ -79,7 +99,8 @@ namespace Lobo.UnityRuntime
         {
             if(_motionReduced||now<_windNext)return;
             _windNext=now+(IsCompactDevice?.05f:.033f);
-            if((player-new Vector3(-6,1,-29)).sqrMagnitude>625)return;
+            // Player and rotors use world space. The laundry anchor is estate-local.
+            if((_adventureRoot.transform.TransformPoint(new Vector3(-6,1,-29))-player).sqrMagnitude>625)return;
             float gust=5f+3.4f*Mathf.Sin(now*.73f);
             for(int i=0;i<_washing.Count;i++){
                 float phase=now*1.95f-i*.52f;
@@ -115,6 +136,7 @@ namespace Lobo.UnityRuntime
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
+            if(!solid)MarkSmallDecoration(go,scale);
             if (rot.HasValue) go.transform.localRotation = rot.Value;
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;
@@ -382,11 +404,10 @@ namespace Lobo.UnityRuntime
         private void UpdateStreetAmbientVisuals(float now,Vector3 worldPlayer)
         {
             if(_streetHaloProps==null&&_estateLampHalos.Count>0)_streetHaloProps=new MaterialPropertyBlock();
-            foreach(var halo in _estateLampHalos){
+            foreach(var halo in _litHalos){
                 if(halo.light==null||halo.renderer==null||halo.billboard==null)continue;
-                bool visible=halo.light.enabled&&_office!=null&&
-                    (halo.light==_nearLampA||halo.light==_nearLampB||halo.light==_nearLampC);
-                halo.renderer.enabled=visible;
+                bool visible=halo.light.enabled&&_office!=null;
+                if(halo.renderer.enabled!=visible)halo.renderer.enabled=visible;
                 if(!visible)continue;
                 halo.billboard.rotation=_office.transform.rotation;
                 _streetHaloProps.SetColor("_Color",new Color(1f,1f,1f,Mathf.Clamp01(halo.light.intensity/.85f)));
@@ -1177,20 +1198,28 @@ namespace Lobo.UnityRuntime
                     else if(d<d2){third=second;d3=d2;second=lamp;d2=d;}else if(d<d3){third=lamp;d3=d;}
                 }
                 bool extra=!IsCompactDevice&&ResolutionRank(_estateResolution)>=2;
-                _nearLampA=first;_nearLampB=second;_nearLampC=extra?third:null;
+                SelectStreetLights(first,second,extra?third:null);
             }
             if(_adventurePlayer!=null){
                 var pos=_adventurePlayer.transform.position;
                 TickCourtyardWind(t,pos);
-                foreach(var lamp in _estatePoolLights){
-                    if(lamp==null)continue;
-                    bool near=lamp==_nearLampA||lamp==_nearLampB||lamp==_nearLampC;
-                    if(lamp==_covenLight){lamp.enabled=near;continue;}
-                    if(!near&&!lamp.enabled)continue;
+                for(int i=_litStreet.Count-1;i>=0;i--){
+                    var lamp=_litStreet[i];
+                    if(lamp==null){_litStreet.RemoveAt(i);continue;}
+                    bool near=SelectedStreetLight(lamp);
+                    if(lamp==_covenLight){
+                        if(lamp.enabled!=near)lamp.enabled=near;
+                        if(!near)_litStreet.RemoveAt(i);
+                        continue;
+                    }
                     float dist=(lamp.transform.position-pos).sqrMagnitude;
                     float target=near?(lamp.type==LightType.Spot?1.86f:1.52f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(72,265,dist))):0;
-                    lamp.intensity=Mathf.MoveTowards(lamp.intensity,target,Time.unscaledDeltaTime*4.5f);
-                    lamp.enabled=lamp.intensity>.001f;
+                    float current=lamp.intensity;
+                    float next=Mathf.MoveTowards(current,target,Time.unscaledDeltaTime*4.5f);
+                    if(next!=current)lamp.intensity=next;
+                    bool lit=next>.001f;
+                    if(lamp.enabled!=lit)lamp.enabled=lit;
+                    if(!lit&&!near)_litStreet.RemoveAt(i);
                 }
                 UpdateStreetAmbientVisuals(t,pos);
             }
@@ -1204,7 +1233,9 @@ namespace Lobo.UnityRuntime
                 }
             }
             // Gently glide pond ducks in ellipses
-            for (int i = 0; i < _pondDucks.Count; i++)
+            int duckCount=_adventurePlayer!=null&&(_adventurePlayer.transform.localPosition-
+                new Vector3(12.6f,0,-99.1f)).sqrMagnitude<1600f?_pondDucks.Count:0;
+            for (int i = 0; i < duckCount; i++)
             {
                 var d = _pondDucks[i];
                 if (d == null) continue;
@@ -1262,7 +1293,7 @@ namespace Lobo.UnityRuntime
             foreach (var dome in _skyDomes) if (dome != null) Destroy(dome);
             _skyDomes.Clear();
             _pondDucks.Clear();
-            _estatePoolLights.Clear();_estatePoolRefreshAt=0;
+            _estatePoolLights.Clear();_litStreet.Clear();_litHalos.Clear();_estatePoolRefreshAt=0;
             _rotorMesh=null;_moteFalloff=null;
             _estateLampHalos.Clear();_streetHaloMaterial=null;_streetHaloProps=null;
             _parkWaterMaterial=null;_parkWaterNext=0;

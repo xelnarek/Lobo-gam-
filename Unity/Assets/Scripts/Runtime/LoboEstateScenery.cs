@@ -1339,7 +1339,7 @@ namespace Lobo.UnityRuntime
             prop.localPosition=position;
             prop.localRotation=Quaternion.Euler(0,yaw,0);
             var mesh=prop.GetComponentInChildren<MeshRenderer>(true);
-            if(part=="RollingLeaf"||part.StartsWith("Pigeon",System.StringComparison.Ordinal)){
+            if(part=="RollingLeaf"||part.StartsWith("Gym",System.StringComparison.Ordinal)||part.StartsWith("Pigeon",System.StringComparison.Ordinal)){
                 mesh.sharedMaterial=YardPalette();
                 return prop;
             }
