@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-2c4a33287117.json",
+  "pack": "adventure-voice-pack-26ab222c003d.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -2149,13 +2149,108 @@
       "duration": 5.568027,
       "sha256": "70ccf7e6ce3640c4382e063dbd4a5fbc76089631b0123aaa4eaf5542b3715d5c",
       "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Wiata",
+      "line": "Kluska słyszy silnik. Na jezdni ani śladu opon.",
+      "voice": "crisp",
+      "duration": 3.072,
+      "sha256": "a32aab2095ee97d00ab6da0271bbb0a8f9be2b32bbf03f112d078a7dbc768d23",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f9ee189a109641f19112487e086d03c5"
+    },
+    {
+      "speaker": "Dyspozytornia",
+      "line": "Tu kurs zerowy. Przepraszamy za przyjazd trzydzieści lat za wcześnie.",
+      "voice": "deep",
+      "duration": 4.296,
+      "sha256": "2d14a66870abef12cdfe44d726fdfb72fbcd46540af21cd49447c1327efcd00b",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5065e2bacf9a4675baa33b435b4058d1"
+    },
+    {
+      "speaker": "Asia",
+      "line": "Mieliście być w 2015! Kto wam podpisał ten rozkład?",
+      "voice": "clear",
+      "duration": 4.848,
+      "sha256": "37229f68092d2e58cb54c1092c72fc786c0c8a81f870a5e75f775852b2e99235",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4d8fee1d55734fab982c6a77216528ad",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Mieliście być w dwa tysiące piętnastym! Kto wam podpisał ten rozkład?",
+          "source": "https://www.aidocmaker.com/g0/audio?name=4d8fee1d55734fab982c6a77216528ad"
+        }
+      ]
+    },
+    {
+      "speaker": "Kasownik",
+      "line": "Zastępca. Kierownik jeszcze się nie urodził.",
+      "voice": "normal",
+      "duration": 2.976,
+      "sha256": "293ea75686dcfe013c1e79a9ecb8d33514f2edc7cd1bfbbaea75a460b84dcd26",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e4c2d3dd20e94db19e9d8c02d43b6c6f"
+    },
+    {
+      "speaker": "Kasownik",
+      "line": "Hau!  •  Bilet na okaziciela. Pies jedzie na słowo.",
+      "voice": "normal",
+      "duration": 2.688,
+      "sha256": "e8bff2999c2398604732550edf7bbb9e960b880152cf6187e8f969793865f81e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f195d4856f524cbeb7f637bd6d7c6712",
+      "segments": [
+        {
+          "voice": "normal",
+          "text": "Bilet na okaziciela. Pies jedzie na słowo.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=f195d4856f524cbeb7f637bd6d7c6712"
+        }
+      ]
+    },
+    {
+      "speaker": "Zdzisław",
+      "line": "Ten krzywy ząbek na bilecie… Mój. W osiemdziesiątym piątym byłem tu kontrolerem.",
+      "voice": "deep",
+      "duration": 5.376,
+      "sha256": "0490c4a73e24ffad00e82725444e67fbf125fc5f0e1372c54aa287ff76e0735e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7432ce667f214b18821177283b76135d"
+    },
+    {
+      "speaker": "Zdzisław",
+      "line": "Wpisali „pilne” zamiast „planowane”. Kierowca ruszył. Naczelnik do dziś czeka na zgodę, żeby go zatrzymać.",
+      "voice": "deep",
+      "duration": 6.912,
+      "sha256": "396f7f17f01b2c179718cb292cb11fd933a7050edb62a21a250ca89a127ba7a9",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=420bdd7967824c5d81e44d086d31bfa3"
+    },
+    {
+      "speaker": "Zdzisław",
+      "line": "Pani Genia. Pochowaliśmy ją w maju, ale w kadrach urlop ma dopiero od lipca.",
+      "voice": "deep",
+      "duration": 4.896,
+      "sha256": "d689a3e55acd5e3defa96115731c5e7b6deeddfcb3781645be519629bcdabcff",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3d7e48f334ba4afa878639f7b96e3897"
+    },
+    {
+      "speaker": "Zdzisław",
+      "line": "Sprawdź parującą studzienkę. Odjazdy nadają górą, a przyjazdy kanalizacją.",
+      "voice": "deep",
+      "duration": 5.208,
+      "sha256": "3834f856b1a98b026e7433869c2699831bddd0c453affe2991aef4d8808c5fd3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=78409b17dd2b483d9f9961039873441d"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-2c4a33287117.json",
+    "adventure-voice-pack-26ab222c003d.json",
     "adventure-voice-pack-47dc146b8899.json",
     "adventure-voice-pack-8b71c3078742.json"
   ]
