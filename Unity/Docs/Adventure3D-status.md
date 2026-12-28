@@ -3,8 +3,13 @@
 ## Przygoda 3D • Ruch i renderowanie osiedla
 - Roślinność, słupki i girlandy korzystają z sektorów 22 m. Zmiana jakości i odległość sterują geometrią z marginesem 4 m. W czasie ruchu powstają najwyżej dwie partie na klatkę. Kolizje, cele, trasy i obiekty interakcji pozostają w świecie. LOD obejmuje też sylwetki mieszkańców i dekoracje parku.
 - Ruch w grze uwzględnia drogę po kolizjach, fazę kroków podczas zmiany tempa i krótszy krok przed skrętem. Asia ma ograniczoną korektę podparcia stopy. Kamera oblicza kadr niezależnie od poprzedniego skrócenia przy ścianie. Tablice przeniesiono poza oś alei.
-- Kontrole przed kompilacją obejmują 760 zaliczonych testów C#, 123 testy Node oraz strukturę Unity. Bazą jest a144124, park (0,6 m, −75,5 m), obrót 180°, emulacja Androida 390 × 844 na SwiftShader. Na postoju zmierzono 539 wywołań rysowania i 291 595 trójkątów na klatkę. To test obciążenia renderera, nie pomiar sprzętu gracza. Wynik porównawczy WebGL należy dołączyć do PR. Pozostają testy na fizycznym telefonie i GPU komputera.
+- Kontrole przed kompilacją obejmują 760 zaliczonych testów C#, 123 testy Node oraz strukturę Unity. Bazą jest a144124, park (0,6 m, −75,5 m), obrót 180°, emulacja Androida 390 × 844 na SwiftShader. Na postoju zmierzono 539 wywołań rysowania i 291 595 trójkątów na klatkę. To test obciążenia renderera, nie pomiar sprzętu gracza. Kompilacja Unity i testy Chrome przeszły. Na tej samej trasie wersja 2965658 na postoju wymagała 485 wywołań i 271 370 trójkątów na klatkę. Przy renderowaniu programowym FPS spadły z 1,28 do 0,75. W ruchu też odnotowano spadek FPS, więc pomiar nie potwierdza lepszej płynności. Pozostają testy na fizycznym telefonie i GPU komputera.
 - Bez zmian w danych zapisu, głosach i filmie nowej gry.
+
+## Nagrania • Masa spadkowa
+- 13 nowych nagrań AI Voice Generator: Roman „Wizjer” (7, Crisp) i Lutek „Lewarek” (6, Deep), 396 łącznie. Wszystkie istniejące nagrania i oba filmy zachowane. Klucze tekstowe odpowiadają dokładnie dialogom, a w nagraniach pominięto same etykiety mówców. Nie nagrywano komunikatów interfejsu ani opisów przedmiotów.
+- Trzeci niezależnie ładowany, przypięty skrótem pakiet mieści się w limicie 4 MiB. Dwa wcześniejsze pliki pozostają identyczne bajtowo; archiwum nadal mieści się w limicie 200 wpisów. Testy obejmują trzy pakiety, ich niezależne ładowanie, odrzucenie czwartego, duplikaty oraz brak głosu systemowego.
+- Weryfikacja WebGL i publikacja wymagane przed uznaniem aktualizacji za publiczną.
 
 ## Park nocą • Masa spadkowa
 - Od strony bloków przy wejściu do parku Lutek „Lewarek” szuka puszki kreatyny. Roman „Wizjer” przy poprzecznej alejce rozpozna oznaczenie, a alternatywnie Kluska może doprowadzić do puszki po zapachu. Właściwa ławka leży po zachodniej stronie przed wyjściem na cmentarz. Powrót do Lutka kończy zadanie na jeden z dwóch sposobów. Żart o osiedlowym wywiadzie i tabliczka na sztandze są niezależne od głównej sprawy.
