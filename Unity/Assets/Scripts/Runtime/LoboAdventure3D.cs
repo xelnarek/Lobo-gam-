@@ -1823,13 +1823,19 @@ namespace Lobo.UnityRuntime
             }
             LoboAdventureInteractable found=null;
             float radius=_adventureProgress.dogCarrying&&!_adventureProgress.finaleStarted?0:command!=""?float.PositiveInfinity:Time.unscaledTime<_dogRecallUntil?0f:3.0f;
-            foreach(var clue in _adventureClueTargets){
-                if(clue==null||!clue.gameObject.activeInHierarchy||(command!=""&&clue.Id!=command))continue;
-                if(!LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id))continue;
-                float d=Vector3.Distance(clue.transform.position,owner.position);
-                if(d>=radius)continue;
-                if(command==""&&!DogClear(from,clue.transform.position))continue;
-                found=clue;radius=d;
+            if(radius>0){
+                Vector3 ownerPosition=owner.position;
+                float bestSq=radius*radius;
+                foreach(var clue in _adventureClueTargets){
+                    if(clue==null||(command!=""&&clue.Id!=command)||
+                       !LoboAdventureRules.CanApproachScent(_adventureProgress,clue.Id)||
+                       !clue.gameObject.activeInHierarchy)continue;
+                    var point=clue.transform.position;
+                    float sq=(point-ownerPosition).sqrMagnitude;
+                    if(sq>=bestSq||(command==""&&!DogClear(from,point)))continue;
+                    found=clue;bestSq=sq;
+                }
+                if(found!=null)radius=Mathf.Sqrt(bestSq);
             }
             var goal=found!=null?found.transform.position:owner.position-owner.forward*.68f-owner.right*.85f;
             // Keep the destination outside solid props. Follow the doorway centre if the shoulder slot is in a wall.

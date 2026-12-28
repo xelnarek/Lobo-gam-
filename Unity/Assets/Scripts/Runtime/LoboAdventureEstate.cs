@@ -18,7 +18,7 @@ namespace Lobo.UnityRuntime
             public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<(MeshRenderer front,MeshRenderer back)> _estateSigns=new List<(MeshRenderer,MeshRenderer)>();
+        private readonly List<(MeshRenderer front,MeshRenderer back,Vector3 centre)> _estateSigns=new List<(MeshRenderer,MeshRenderer)>();
         private float _estateSignRefreshAt;
         private int _estateSignSlice;
         private TextMesh _visibleEstateCaption;
@@ -70,7 +70,7 @@ namespace Lobo.UnityRuntime
                     var t=face.AddComponent<TextMesh>();
                     t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     var faceRenderer=face.GetComponent<MeshRenderer>();BindAdventureWorldText(t);faceRenderer.enabled=false;
-                    if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer));
+                    if(side<0)firstFace=faceRenderer;else _estateSigns.Add((firstFace,faceRenderer,board.transform.position));
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
@@ -82,7 +82,7 @@ namespace Lobo.UnityRuntime
             label.transform.localPosition=position;label.transform.localRotation=Quaternion.Euler(0,facing,0);
             var text=label.AddComponent<TextMesh>();
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var signRenderer=label.GetComponent<MeshRenderer>();BindAdventureWorldText(text);signRenderer.enabled=false;_estateSigns.Add((signRenderer,null));
+            var signRenderer=label.GetComponent<MeshRenderer>();BindAdventureWorldText(text);signRenderer.enabled=false;_estateSigns.Add((signRenderer,null,label.transform.position));
             text.text=title;text.characterSize=size*.50f;text.fontSize=44;text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.color=new Color(.94f,.91f,.75f);
         }
@@ -1010,8 +1010,16 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<_estateSigns.Count;i++){
                 var pair=_estateSigns[i];
                 // Near camera text must never stay giant for a sliced refresh window.
-                bool near=pair.front!=null&&(pair.front.transform.position-eye).sqrMagnitude<16f;
-                if(!near&&(!refresh||i%4!=start))continue;
+                // These boards are stationary. Do the coarse pass in managed memory,
+                // before accessing the Transform or casting a visibility ray.
+                var offset=pair.centre-eye;
+                float sq=offset.sqrMagnitude;
+                if(sq>=16f&&(!refresh||i%4!=start))continue;
+                if(sq>3606f||Vector3.Dot(offset,forward)<-.04f){
+                    if(pair.front!=null&&pair.front.enabled)pair.front.enabled=false;
+                    if(pair.back!=null&&pair.back.enabled)pair.back.enabled=false;
+                    continue;
+                }
                 RefreshSignFace(pair.front,eye,forward);RefreshSignFace(pair.back,eye,forward);
             }
         }
