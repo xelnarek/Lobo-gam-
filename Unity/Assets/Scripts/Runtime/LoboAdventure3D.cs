@@ -1937,9 +1937,9 @@ namespace Lobo.UnityRuntime
                     else {_trail.Reset();_trailRetry=Time.unscaledTime+.15f;}
                 }
             }else if(TryDogGround(from,out var grounded))dog.position=grounded;
+            Vector3 travel=dog.position-from;travel.y=0;
             if(direction.sqrMagnitude>.0001f&&(!_adventureDogSniffing||travel.sqrMagnitude>.000001f))
                 dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-10f*dt));
-            Vector3 travel=dog.position-from;travel.y=0;
             _dogTravelSpeed=travel.magnitude/Mathf.Max(.001f,dt);
             _kluskaMotion?.MoveAt(_dogTravelSpeed,true,dt);
             if(!_adventureClueHints||!guiding){ClearPawTrail();return;}
