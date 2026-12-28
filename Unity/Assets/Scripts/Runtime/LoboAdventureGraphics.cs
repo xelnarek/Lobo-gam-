@@ -560,6 +560,94 @@ namespace Lobo.UnityRuntime
             tag.Prompt = "Przeczytaj instrukcję segregacji odpadów.";
         }
 
+        private GameObject _busNormal,_busAnomaly;
+        private float _busSignalUntil;
+
+        private void DressNightStop(Transform stop,Mesh cube,Material steel,Material amber)
+        {
+            var batch=new Dictionary<Material,List<CombineInstance>>();
+            var trim=EstateMaterial(new Color(.065f,.093f,.108f),1);
+            var paint=EstateMaterial(new Color(.61f,.155f,.086f),1);
+            var wood=EstateMaterial(new Color(.54f,.325f,.169f),2);
+            var paper=EstateMaterial(new Color(.82f,.81f,.691f),0);
+            var lamp=GraphicsEmissive("Wiata / jarzeniówka",new Color(.75f,.89f,1f),1.25f);
+            void Bar(Material m,float x,float y,float z,float w,float h,float depth)
+                =>QueueEstatePart(batch,cube,m,new Vector3(x,y,z),new Vector3(w,h,depth),Quaternion.identity);
+            // Galvanised roof ribs, drainage channel, enamel waist rails.
+            for(int i=-8;i<=8;i++)Bar(steel,i*.225f,2.447f,0,.044f,.042f,1.53f);
+            Bar(paint,0,2.37f,-.771f,3.83f,.154f,.054f);
+            Bar(trim,0,2.315f,.747f,3.89f,.093f,.12f);
+            Bar(trim,0,2.285f,.06f,2.3f,.095f,.27f);
+            Bar(lamp,0,2.227f,.06f,2.17f,.036f,.16f);
+            Bar(steel,0,.156f,.68f,3.64f,.10f,.09f);
+            Bar(paint,0,1.013f,.68f,3.64f,.055f,.08f);
+            for(int side=-1;side<=1;side+=2){
+                Bar(steel,side*1.82f,1.177f,-.65f,.091f,2.36f,.09f);
+                Bar(steel,side*1.82f,.156f,0,.094f,.10f,1.38f);
+                Bar(paint,side*1.82f,1.013f,0,.085f,.055f,1.38f);
+                Bar(steel,side*.865f,.222f,.36f,.087f,.444f,.29f);
+                Bar(trim,side*.865f,.031f,.36f,.18f,.06f,.40f);
+                Bar(steel,side*.865f,.686f,.564f,.066f,.52f,.066f);
+                Bar(steel,side*1.73f,1.157f,.678f,.045f,2.06f,.09f);
+            }
+            for(int i=0;i<4;i++)Bar(wood,0,.482f,.194f+i*.11f,2.4f,.078f,.098f);
+            for(int i=0;i<3;i++)Bar(wood,0,.664f+i*.108f,.504f,2.4f,.089f,.058f);
+            // Framed timetable and a schematic of the line with transfer stops.
+            Bar(trim,-.90f,1.576f,.604f,.826f,.976f,.068f);
+            Bar(paper,-.90f,1.576f,.563f,.748f,.894f,.024f);
+            Bar(paint,-.90f,1.948f,.544f,.698f,.088f,.012f);
+            for(int i=0;i<8;i++){
+                float y=1.829f-i*.088f;
+                Bar(steel,-1.194f,y,.542f,.084f,.041f,.012f);
+                for(int k=0;k<6;k++)if((i*3+k)%7!=0)
+                    Bar(trim,-1.08f+k*.089f,y,.542f,.054f,.022f,.012f);
+            }
+            Bar(trim,.75f,1.565f,.607f,1.66f,.652f,.056f);
+            Bar(paint,.75f,1.565f,.57f,1.49f,.035f,.023f);
+            for(int k=0;k<7;k++){
+                float x=.05f+.233f*k;
+                Bar(k==3?amber:paper,x,1.565f,.549f,.061f,.081f,.024f);
+                Bar(paper,x,1.565f+(k%2==0?.102f:-.102f),.55f,.128f,.016f,.019f);
+            }
+            Bar(trim,2.35f,2.214f,-.45f,.774f,.429f,.129f);
+            Bar(paint,2.35f,2.448f,-.45f,.79f,.042f,.148f);
+            AssembleEstateParts(stop,"Linia 000 / wiata",batch);
+
+            GameObject Display(string digits,bool radio){
+                batch.Clear();
+                var display=new GameObject("Linia / "+digits);display.transform.SetParent(stop,false);
+                for(int side=-1;side<=1;side+=2){
+                    float z=-.45f+.071f*side;
+                    for(int i=0;i<3;i++){
+                        float x=2.35f-side*(i-1)*.201f;
+                        int mask=digits[i]=='9'?111:digits[i]=='8'?127:digits[i]=='4'?102:63;
+                        for(int k=0;k<7;k++){
+                            if((mask&(1<<k))==0)continue;
+                            bool flat=k==0||k==3||k==6;
+                            float dx=flat?0:side*(k==1||k==2?-.067f:.067f);
+                            float dy=k==0?.127f:k==3?-.127f:k==6?0:k==1||k==5?.0635f:-.0635f;
+                            Bar(amber,x+dx,2.214f+dy,z,flat?.13f:.025f,flat?.025f:.116f,.012f);
+                        }
+                    }
+                    if(radio)Bar(amber,2.35f-side*.098f,2.092f,z,.027f,.036f,.012f);
+                }
+                AssembleEstateParts(display.transform,"Linia / segmenty",batch);
+                display.SetActive(!radio);return display;
+            }
+            _busNormal=Display("000",false);
+            _busAnomaly=Display("984",true);
+        }
+
+        private Material NightStopGlass()
+        {
+            var shader=Shader.Find("Sprites/Default");
+            if(shader==null||!shader.isSupported)return EstateMaterial(new Color(.16f,.27f,.32f),1);
+            var texture=CreateAdventureTexture(LoboTextures.CreateStopGlass());
+            var glass=new Material(shader){name="Linia 000 / mokre szkło",mainTexture=texture,color=Color.white};
+            _adventureMaterials[new Color(.14f,.28f,.42f,.926f)]=glass;
+            return glass;
+        }
+
         private void AddBusStopShelter(Transform parent, Vector3 pos, float yaw)
         {
             var stop = new GameObject("Przystanek Linia 000");
@@ -569,21 +657,19 @@ namespace Lobo.UnityRuntime
             var steel = EstateMaterial(new Color(0.14f, 0.22f, 0.27f));
             steel.SetFloat("_Metallic", 0.65f);
             steel.SetFloat("_Glossiness", 0.45f);
-            var glass = EstateMaterial(new Color(0.18f, 0.32f, 0.38f));
-            glass.SetFloat("_Metallic", 0.35f);
-            glass.SetFloat("_Glossiness", 0.78f);
+            var glass=NightStopGlass();
             var amber = GraphicsEmissive("bus-sign", new Color(0.98f, 0.72f, 0.22f), 1.4f);
 
-            FxPart(stop.transform, "Wiata / dach", PrimitiveType.Cube, new Vector3(0, 2.38f, 0), new Vector3(3.8f, 0.10f, 1.55f), steel);
+            var roof=FxPart(stop.transform, "Wiata / dach", PrimitiveType.Cube, new Vector3(0, 2.38f, 0), new Vector3(3.8f, 0.10f, 1.55f), steel);
             FxPart(stop.transform, "Wiata / tylna ściana", PrimitiveType.Cube, new Vector3(0, 1.22f, 0.68f), new Vector3(3.6f, 2.22f, 0.06f), glass,solid:true);
             for (int side = -1; side <= 1; side += 2)
             {
                 FxPart(stop.transform, "Wiata / słup", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0.65f), new Vector3(0.09f, 2.36f, 0.09f), steel);
                 FxPart(stop.transform, "Wiata / bok", PrimitiveType.Cube, new Vector3(side * 1.82f, 1.18f, 0), new Vector3(0.06f, 2.1f, 1.32f), glass,solid:true);
             }
-            FxPart(stop.transform, "Wiata / ławka", PrimitiveType.Cube, new Vector3(0, 0.48f, 0.36f), new Vector3(2.4f, 0.08f, 0.42f), EstateMaterial(new Color(0.45f, 0.30f, 0.15f)),solid:true);
-            FxPart(stop.transform, "Wiata / rozkład", PrimitiveType.Cube, new Vector3(-0.9f, 1.40f, 0.61f), new Vector3(0.75f, 0.92f, 0.04f), EstateMaterial(new Color(0.88f, 0.84f, 0.70f)));
-            FxPart(stop.transform, "Słupek / tablica", PrimitiveType.Cube, new Vector3(2.35f, 2.22f, -0.45f), new Vector3(0.68f, 0.38f, 0.08f), amber);
+            var seat=FxPart(stop.transform, "Wiata / ławka", PrimitiveType.Cube, new Vector3(0, 0.48f, 0.36f), new Vector3(2.4f, 0.08f, 0.42f), EstateMaterial(new Color(0.45f, 0.30f, 0.15f)),solid:true);
+            seat.GetComponent<Renderer>().enabled=false;
+            DressNightStop(stop.transform,roof.GetComponent<MeshFilter>().sharedMesh,steel,amber);
             EstatePipe(stop.transform, "Słupek przystanku", new Vector3(2.35f, 0, -0.45f), new Vector3(2.35f, 2.4f, -0.45f), 0.045f, new Color(0.18f, 0.22f, 0.25f),solid:true);
             var tag = stop.AddComponent<LoboAdventureInteractable>();
             tag.Id = "estate-bus-stop";
@@ -1073,6 +1159,10 @@ namespace Lobo.UnityRuntime
         private void UpdateAdventureGraphics()
         {
             float t = Time.unscaledTime;
+            if(_busNormal!=null&&_busAnomaly!=null&&_busAnomaly.activeSelf!=(t<_busSignalUntil)){
+                _busAnomaly.SetActive(t<_busSignalUntil);
+                _busNormal.SetActive(t>=_busSignalUntil);
+            }
             if(_adventurePlayer!=null&&t>=_estatePoolRefreshAt){
                 _estatePoolRefreshAt=t+.35f;var pos=_adventurePlayer.transform.position;
                 Light first=null,second=null,third=null;float d1=400f,d2=400f,d3=400f;
@@ -1171,7 +1261,7 @@ namespace Lobo.UnityRuntime
             _estateLampHalos.Clear();_streetHaloMaterial=null;_streetHaloProps=null;
             _parkWaterMaterial=null;_parkWaterNext=0;
             if(_retailGlassMaterial!=null)Destroy(_retailGlassMaterial);
-            _retailGlassMaterial=null;
+            _retailGlassMaterial=null;_busNormal=_busAnomaly=null;_busSignalUntil=0;
             _washing.Clear();_fans.Clear();_windNext=0;
             _nearLampA=_nearLampB=_nearLampC=null;
             _stationBlinkLights.Clear();

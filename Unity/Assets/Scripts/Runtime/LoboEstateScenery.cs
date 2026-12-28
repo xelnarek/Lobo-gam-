@@ -805,7 +805,7 @@ namespace Lobo.UnityRuntime
         private Material _pressureCold,_pressureHot,_pressureSafe;
 
         // Profile pairs are radius and height. Duplicate the seam for continuous UVs.
-        private static Mesh RevolveEstateProfile(int sides,params Vector2[] profile)
+        internal static Mesh RevolveEstateProfile(int sides,params Vector2[] profile)
         {
             int stride=profile.Length;
             var vertices=new Vector3[(sides+1)*stride];
@@ -826,7 +826,7 @@ namespace Lobo.UnityRuntime
                     if(profile[j+1].x>0){tris.Add(k+1);tris.Add(k+stride+1);tris.Add(k+stride);}
                 }
             }
-            var mesh=new Mesh{name="Ikara / profil",vertices=vertices,normals=normals,uv=uv};
+            var mesh=new Mesh{name="LOBO / profil",vertices=vertices,normals=normals,uv=uv};
             mesh.SetTriangles(tris,0);mesh.RecalculateTangents();return mesh;
         }
 

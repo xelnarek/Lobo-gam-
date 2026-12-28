@@ -624,6 +624,26 @@ namespace Lobo.UnityRuntime
             return tex;
         }
 
+        // A single mipmapped sheet shared by the three bus shelter panes.
+        public static Texture2D CreateStopGlass()
+        {
+            const int size=128;
+            var tex=NewTex("LOBO / szkło przystanku",size,size,TextureWrapMode.Clamp,true);
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                float edge=Mathf.Min(Mathf.Min(u,1-u),Mathf.Min(v,1-v));
+                float seal=Mathf.Clamp01(1-23*edge);
+                float streak=Hash2(x,17)*Mathf.Clamp01((v-.43f)*2f);
+                float mist=Mathf.Clamp01(1-4*v);
+                float reflection=Mathf.Max(0,1-7*Mathf.Abs(u-v*.42f-.29f));
+                float bead=Hash2(x,y)>.99f?.18f:0;
+                float alpha=.067f+.13f*seal+.035f*streak+.1f*mist+.059f*reflection+bead;
+                pixels[y*size+x]=new Color32(87,151,179,ToByte(alpha));
+            }
+            tex.SetPixels32(pixels);tex.Apply(true,true);return tex;
+        }
+
         // Subtle, tileable micro-surface maps for the Adventure estate.
         // The map stays close to white so the existing material tint remains authoritative.
         // 0 concrete/plaster, 1 painted metal, 2 timber, 3 fabric, 4 foliage.
@@ -653,7 +673,8 @@ namespace Lobo.UnityRuntime
                         {
                             float stain = Mathf.Sin(tau * (v * 2f + Mathf.Sin(u * tau * 3f) * .04f));
                             float pits = grain > .493f ? -.12f : grain < -.493f ? .055f : 0f;
-                            value += broad * .035f + cross * .018f + stain * .012f + grain * .10f + pits;
+                            float aggregate = Hash2(x / 4, y / 4) - .5f;
+                            value += broad * .041f + cross * .022f + stain * .016f + grain * .115f + pits + .047f*aggregate;
                             break;
                         }
                         case 1: // Painted metal: directional brushing and sparse fine scratches.
@@ -668,13 +689,16 @@ namespace Lobo.UnityRuntime
                         {
                             float flow = Mathf.Sin(tau * (v * 23f + Mathf.Sin(u * tau * 4f) * .12f));
                             float knot = Mathf.Sin(tau * (u * 2f + v * 2f));
+                            float fibre = Mathf.Sin(tau * (v * 47f + .27f*flow + .08f*knot));
+                            value += .025f*fibre;
                             value += flow * .052f + knot * .018f + broad * .025f + grain * .035f;
                             if (Mathf.Abs(knot) > .985f && Hash2(x / 7, y / 7) > .62f) value -= .075f;
                             break;
                         }
                         case 3: // Fabric: fine woven structure, deliberately low contrast.
                         {
-                            float weave = ((x & 3) == 0 ? -.018f : .012f) + ((y & 3) == 0 ? -.016f : .010f);
+                            float weave = ((x & 3) == 0 ? -.026f : .012f) + ((y & 3) == 0 ? -.022f : .010f);
+                            weave += .021f*Hash2(x/3,y/2)-.012f;
                             value += weave + fine * .012f + broad * .012f + grain * .018f;
                             break;
                         }
@@ -729,9 +753,9 @@ namespace Lobo.UnityRuntime
                     case 0: // Aggregate pores in plaster / concrete.
                         return a * .025f + b * .014f + Mathf.Sin(tau * (u * 7f + v * 4f)) * .008f;
                     case 1: // Fine directional brushed-metal grooves.
-                        return Mathf.Sin(tau * (v * 42f + Mathf.Sin(tau * u * 2f) * .06f)) * .018f + a * .006f;
+                        return Mathf.Sin(tau * (v * 54f + Mathf.Sin(tau * u * 2f) * .06f)) * .018f + a * .006f;
                     case 2: // Timber grain and soft knots.
-                        return Mathf.Sin(tau * (v * 21f + Mathf.Sin(tau * u * 4f) * .12f)) * .031f + c * .012f + a * .008f;
+                        return Mathf.Sin(tau * (v * 23f + Mathf.Sin(tau * u * 4f) * .12f)) * .031f + c * .012f + a * .008f;
                     case 3: // Woven cloth, intentionally restrained.
                         return (Mathf.Sin(tau * u * 64f) * Mathf.Sin(tau * v * 64f)) * .009f + a * .004f;
                     default: // Organic leaf clusters.
@@ -739,16 +763,20 @@ namespace Lobo.UnityRuntime
                 }
             }
 
+            // Sample each height once, carrying only three wrapped scan lines.
+            // Keep normal and albedo texel centres aligned across mip levels.
+            void Row(float[] row,int y){
+                for(int x=0;x<size;x++)row[x]=Height((x+.5f)*step,(y+.5f)*step);
+            }
+            var prev=new float[size];var centre=new float[size];var next=new float[size];
+            Row(prev,size-1);Row(centre,0);
             for (int y = 0; y < size; y++)
             {
-                float v = y / (float)size;
+                Row(next,(y+1)%size);
                 for (int x = 0; x < size; x++)
                 {
-                    float u = x / (float)size;
-                    float left = Height(u - step, v);
-                    float right = Height(u + step, v);
-                    float down = Height(u, v - step);
-                    float up = Height(u, v + step);
+                    float left=centre[x==0?size-1:x-1],right=centre[x+1==size?0:x+1];
+                    float down=prev[x],up=next[x];
                     float dx = (right - left) * size * .5f;
                     float dy = (up - down) * size * .5f;
                     Vector3 n = new Vector3(-dx * strength, -dy * strength, 1f).normalized;
@@ -757,6 +785,7 @@ namespace Lobo.UnityRuntime
                         ToByte(n.y * .5f + .5f),
                         ToByte(n.z * .5f + .5f), 255);
                 }
+                var spare=prev;prev=centre;centre=next;next=spare;
             }
             tex.SetPixels32(pixels);
             tex.Apply(true, true);
