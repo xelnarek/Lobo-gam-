@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-47dc146b8899.json",
+  "pack": "adventure-voice-pack-2c4a33287117.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -2069,14 +2069,94 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=01e37701aa47401caa0b564eb04db407"
         }
       ]
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Nie jestem dzieckiem, tylko konsultantem do spraw dziecięcych. Mam siedem lat... w dokumentach. Proszę nie patrzeć na uszy.",
+      "voice": "normal",
+      "duration": 7.824036,
+      "sha256": "e584cc4cd9368bf441be340235c8ee9f7d240eb781455f66a8263bf61d0f0393",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: rodzice są w pracy. Oboje od 300 lat.",
+      "voice": "normal",
+      "duration": 3.144036,
+      "sha256": "9fb20a49551a1805fc26ad0db6fe9350e5b6c376861cdbb2c39c08fed1f1cd0f",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: to czapka. Czapka ma uszy. Proszę nie dotykać.",
+      "voice": "normal",
+      "duration": 3.384036,
+      "sha256": "913d939a5824b3a103c891ecdcec4a3519e70e56c554ec9612476a45a30a46c1",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Mały pasażer zjeżdżalni",
+      "line": "Mały: odbiór był w 1998 roku. Protokół podpisała osoba, której nie ma w rejestrze.",
+      "voice": "normal",
+      "duration": 6.191973,
+      "sha256": "2e29bab3dfa92ef1ab8f06bd6247192418195be52b4561fb9d3ae5598c7815c5",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Dobra, dobra. Ślady były moje. Nie jestem dzieckiem — jestem goblinem. Pilnuję piaskownicy, bo w regulaminie jest punkt o istotach podziemnych. Nikt go nie czytał.",
+      "voice": "normal",
+      "duration": 10.224036,
+      "sha256": "0cbe19b046bc801356942780a553c69181d5111754a2409fa23b94a8ded1c57e",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Goblin: odpowiedź niezgodna z rzeczywistością. Proszę wrócić po przeczytaniu śladów.",
+      "voice": "normal",
+      "duration": 5.808027,
+      "sha256": "65729305484f767d3110d1f4d37354091c19eb63c35993c40e81d83a2f1e26a2",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Mam dyżur do zmierzchu. Po godzinach zbieram kapsle, drobne i niezatwierdzone wnioski.",
+      "voice": "normal",
+      "duration": 5.448027,
+      "sha256": "8cc6ca53a9e5dcb0762d449bf10bba11dd20106b9045d344f4e58b024eff7f0d",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Goblin: pod ławką przy stawie mieszka krasnal. Nie lubi, gdy mówi się na niego dekoracja.",
+      "voice": "normal",
+      "duration": 5.736009,
+      "sha256": "75579f3c74079d3fcb77f10050f87597ad50942dd3d0d66bd29775898a3b424b",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Goblin z placu zabaw",
+      "line": "Goblin: można, ale trzeba wypełnić formularz odpoczynku.",
+      "voice": "normal",
+      "duration": 3.671973,
+      "sha256": "ec176a396f1d2541ea8dcbf8c20444290e2d6c8f7ad4e31ba14d1b68aab3db9b",
+      "generator": "AI Voice Generator"
+    },
+    {
+      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
+      "line": "Goblin przyznaje się do prawdziwej postaci. W nagrodę pokazuje skrót przez plac zabaw.",
+      "voice": "normal",
+      "duration": 5.568027,
+      "sha256": "70ccf7e6ce3640c4382e063dbd4a5fbc76089631b0123aaa4eaf5542b3715d5c",
+      "generator": "AI Voice Generator"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
+    "adventure-voice-pack-2c4a33287117.json",
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json",
-    "adventure-voice-pack-fc7c72aabd49.json"
+    "adventure-voice-pack-8b71c3078742.json"
   ]
 }

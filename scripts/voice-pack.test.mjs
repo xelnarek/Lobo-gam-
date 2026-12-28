@@ -572,3 +572,18 @@ test('Zdzisław three radio mystery replies have original Deep AI recordings and
  }
  assert.equal(new Set(lines.map(line=>credits.find(c=>c.line===line).sha256)).size,lines.length);
 });
+
+test('all ten original Goblin lines are preloaded byte-identically instead of individual network requests',()=>{
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ const original={"Mam dyżur do zmierzchu. Po godzinach zbieram kapsle, drobne i niezatwierdzone wnioski.": "8cc6ca53a9e5dcb0762d449bf10bba11dd20106b9045d344f4e58b024eff7f0d", "Nie jestem dzieckiem, tylko konsultantem do spraw dziecięcych. Mam siedem lat... w dokumentach. Proszę nie patrzeć na uszy.": "e584cc4cd9368bf441be340235c8ee9f7d240eb781455f66a8263bf61d0f0393", "Dobra, dobra. Ślady były moje. Nie jestem dzieckiem — jestem goblinem. Pilnuję piaskownicy, bo w regulaminie jest punkt o istotach podziemnych. Nikt go nie czytał.": "0cbe19b046bc801356942780a553c69181d5111754a2409fa23b94a8ded1c57e", "Goblin: pod ławką przy stawie mieszka krasnal. Nie lubi, gdy mówi się na niego dekoracja.": "75579f3c74079d3fcb77f10050f87597ad50942dd3d0d66bd29775898a3b424b", "Goblin: można, ale trzeba wypełnić formularz odpoczynku.": "ec176a396f1d2541ea8dcbf8c20444290e2d6c8f7ad4e31ba14d1b68aab3db9b", "Mały: odbiór był w 1998 roku. Protokół podpisała osoba, której nie ma w rejestrze.": "2e29bab3dfa92ef1ab8f06bd6247192418195be52b4561fb9d3ae5598c7815c5", "Mały: rodzice są w pracy. Oboje od 300 lat.": "9fb20a49551a1805fc26ad0db6fe9350e5b6c376861cdbb2c39c08fed1f1cd0f", "Mały: to czapka. Czapka ma uszy. Proszę nie dotykać.": "913d939a5824b3a103c891ecdcec4a3519e70e56c554ec9612476a45a30a46c1", "Goblin: odpowiedź niezgodna z rzeczywistością. Proszę wrócić po przeczytaniu śladów.": "65729305484f767d3110d1f4d37354091c19eb63c35993c40e81d83a2f1e26a2", "Goblin przyznaje się do prawdziwej postaci. W nagrodę pokazuje skrót przez plac zabaw.": "70ccf7e6ce3640c4382e063dbd4a5fbc76089631b0123aaa4eaf5542b3715d5c"};
+ for(const [line,sha] of Object.entries(original)){
+  assert.ok(Object.hasOwn(pack,line),'Missing Goblin: '+line);
+  assert.ok(!Object.hasOwn(index,line),'No independent audio fetch: '+line);
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.voice,'normal');assert.equal(c?.generator,'AI Voice Generator');
+  assert.equal(createHash('sha256').update(Buffer.from(pack[line],'base64')).digest('hex'),sha);
+  assert.equal(c.sha256,sha);
+ }
+ assert.equal(Object.keys(original).length,10);
+});
