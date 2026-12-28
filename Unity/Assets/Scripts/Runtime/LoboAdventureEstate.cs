@@ -1097,7 +1097,8 @@ namespace Lobo.UnityRuntime
             if((rig.position-followTarget).sqrMagnitude>25f){
                 rig.position=followTarget;_adventureCameraRigVelocity=Vector3.zero;
                 rig.rotation=Quaternion.Euler(0,_adventureYaw,0);
-                _streetBoom=0;_streetGait=0;_adventureCameraHasPlayerSample=false;
+                _streetBoom=_streetBoomHold=_streetGait=0;_adventureCameraHasPlayerSample=false;
+                _adventureCameraPitchVelocity=0;_streetOffset=_adventureCameraOffset;
             }
             rig.position=Vector3.SmoothDamp(rig.position,followTarget,
                 ref _adventureCameraRigVelocity,followTime,Mathf.Infinity,dt);
@@ -1169,7 +1170,7 @@ namespace Lobo.UnityRuntime
                 distance=Mathf.Min(distance,Mathf.Max(.08f,_adventureRayHits[i].distance-.045f));
             }
             if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
-            _streetBoom=LoboAdventureRules.CameraBoom(_streetBoom,distance,dt);
+            _streetBoom=LoboAdventureRules.FollowBoom(_streetBoom,distance,dt,ref _streetBoomHold);
             _office.transform.position=head+dir*_streetBoom;
             float targetPitch=_adventurePitch;
             float targetYaw=0;
