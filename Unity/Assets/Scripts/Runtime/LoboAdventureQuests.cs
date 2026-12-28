@@ -387,7 +387,7 @@ namespace Lobo.UnityRuntime
                 case "estate-zdzislaw":
                     if (p.zdzislawDone)
                     {
-                        SetAdventureStatus("Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”");
+                        SpeakQuestResidentReply("Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”");
                         return true;
                     }
                     if (!p.zdzislawStarted)
@@ -405,12 +405,12 @@ namespace Lobo.UnityRuntime
                     }
                     if ((p.zdzislawAnomalies & LoboAdventureRules.ZdzislawAllAnomalies) != LoboAdventureRules.ZdzislawAllAnomalies)
                     {
-                        SetAdventureStatus("Zdzisław: „Sprawdź przystanek i parującą studzienkę — brakuje jeszcze danych do mapy!”");
+                        SpeakQuestResidentReply("Zdzisław: „Sprawdź przystanek i parującą studzienkę — brakuje jeszcze danych do mapy!”");
                         return true;
                     }
                     LoboAdventureRules.CompleteZdzislawQuest(p);
                     _audio?.PlayStamp();
-                    SetAdventureStatus("Zdzisław wręcza mapę żył wodnych: „O 19:16 ze studzienki szedł sygnał 98,4 MHz. To Martwa Antena przyciągnęła Piotra!”");
+                    SpeakQuestResidentReply("Zdzisław wręcza mapę żył wodnych: „O 19:16 ze studzienki szedł sygnał 98,4 MHz. To Martwa Antena przyciągnęła Piotra!”");
                     return true;
 
                 case "estate-bus-stop":
