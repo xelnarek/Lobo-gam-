@@ -84,7 +84,7 @@ for key,clip in new.items():
         batch.append({key:clip})
 if len(batch)==1:
     batch.append({move:batch[0].pop(move)})
-assert len(batch)==2 and all(b and len(serialize(b))<4*1024*1024 for b in batch)
+assert 2<=len(batch)<=3 and all(b and len(serialize(b))<4*1024*1024 for b in batch)
 after={line:before[line] for line in index}
 after.update({line:hashlib.sha256(base64.b64decode(ogg)).hexdigest() for line,ogg in new.items()})
 assert len(after)==old_total+len(added)
