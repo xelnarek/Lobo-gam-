@@ -106,12 +106,122 @@ namespace Lobo.UnityRuntime
             return material;
         }
 
+        // Visual cells only. Collision, paths and investigation targets keep their lifetime
+        // and identity. Coarse plant meshes are shared across cells, including the ranch.
+        private sealed class EstateCell
+        {
+            public Bounds bounds;
+            public Material material;
+            public readonly List<CombineInstance> full=new List<CombineInstance>();
+            public readonly List<CombineInstance> coarse=new List<CombineInstance>();
+            public MeshFilter filter;
+            public CombineInstance[] fullBatch,coarseBatch;
+            public int level;
+            public void Seal()
+            {
+                fullBatch=full.ToArray();coarseBatch=coarse.ToArray();
+                full.Clear();full.TrimExcess();coarse.Clear();coarse.TrimExcess();
+            }
+        }
+        private readonly Dictionary<(int x,int z,Material material,bool lod),EstateCell> _cellIndex=
+            new Dictionary<(int,int,Material,bool),EstateCell>();
+        private readonly List<EstateCell> _cells=new List<EstateCell>();
+        private float _nextCellTick;
+        private Vector3 _cellEye;
+        private bool _refreshCells;
+
+        private void EstateDetail(Material material,Matrix4x4 matrix,Mesh full,Mesh coarse=null)
+        {
+            Vector3 point=matrix.MultiplyPoint3x4(Vector3.zero);
+            var key=(Mathf.FloorToInt(point.x/22),Mathf.FloorToInt(point.z/22),material,coarse!=null);
+            if(!_cellIndex.TryGetValue(key,out var cell)){
+                cell=new EstateCell{bounds=new Bounds(point,Vector3.zero),material=material};
+                _cells.Add(cell);_cellIndex.Add(key,cell);
+            }
+            cell.bounds.Encapsulate(point);
+            cell.full.Add(new CombineInstance{mesh=full,transform=matrix});
+            if(coarse!=null)cell.coarse.Add(new CombineInstance{mesh=coarse,transform=matrix});
+        }
+
+        private void SetCellLevel(EstateCell cell,int level)
+        {
+            if(level==cell.level)return;
+            if(cell.filter==null){
+                var go=new GameObject("Osiedle / sektor detali");
+                go.transform.SetParent(_adventureRoot.transform,false);
+                cell.filter=go.AddComponent<MeshFilter>();
+                var renderer=go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=cell.material;
+                if(cell.fullBatch[0].mesh==_stringWire||cell.fullBatch[0].mesh==_stringBulb)
+                    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var old=cell.filter.sharedMesh;
+            Mesh next=null;
+            if(level!=0){
+                var pieces=level==2?cell.fullBatch:cell.coarseBatch;
+                next=new Mesh{name="Ikara / detal "+level};
+                next.CombineMeshes(pieces,true,true);
+                next.UploadMeshData(true);
+            }
+            cell.filter.sharedMesh=next;
+            cell.filter.gameObject.SetActive(level!=0);
+            cell.level=level;
+            if(old!=null)Destroy(old);
+        }
+
+        private void StreamEstateDetails(bool initial=false)
+        {
+            if(_cells.Count==0||_adventurePlayer==null||_adventureProgress.finaleStarted)return;
+            Vector3 eye=_adventurePlayer.transform.localPosition;
+            if(!initial&&!_refreshCells&&(Time.unscaledTime<_nextCellTick||(eye-_cellEye).sqrMagnitude<2.25f))return;
+            _nextCellTick=Time.unscaledTime+.15f;
+            _cellEye=eye;_refreshCells=false;
+            int rank=ResolutionRank(_estateResolution);
+            int budget=initial?int.MaxValue:2;
+            foreach(var cell in _cells){
+                if(cell.fullBatch==null)cell.Seal();
+                int level=LoboAdventureRules.DetailLevel(cell.bounds.SqrDistance(eye),rank,cell.level,cell.coarseBatch.Length!=0);
+                if(level==cell.level)continue;
+                if(level!=0&&budget--<=0){_refreshCells=true;continue;}
+                SetCellLevel(cell,level);
+            }
+        }
+
+        private void ClearDetailCells()
+        {
+            foreach(var cell in _cells)
+                if(cell.filter!=null&&cell.filter.sharedMesh!=null)Destroy(cell.filter.sharedMesh);
+            if(_stringBulb!=null)Destroy(_stringBulb);
+            if(_stringWire!=null)Destroy(_stringWire);
+            _stringBulb=_stringWire=null;
+            _cells.Clear();_cellIndex.Clear();_refreshCells=false;_nextCellTick=0;
+        }
+
+        private void SetupResidentLods()
+        {
+            foreach(var actor in _estateActors.Values){
+                if(actor.root==null||actor.root.GetComponent<LODGroup>()!=null)continue;
+                var all=new List<Renderer>();var body=new List<Renderer>();
+                foreach(var renderer in actor.root.GetComponentsInChildren<Renderer>(true)){
+                    if(!renderer.enabled||renderer is ParticleSystemRenderer||renderer is LineRenderer||
+                       renderer.GetComponent<TextMesh>()!=null)continue;
+                    all.Add(renderer);
+                    // Preserve the skin, silhouette and all substantial props in the middle tier.
+                    if(renderer is SkinnedMeshRenderer||renderer.bounds.size.sqrMagnitude>.16f)body.Add(renderer);
+                }
+                if(body.Count==0)continue;
+                var group=actor.root.AddComponent<LODGroup>();
+                group.localReferencePoint=Vector3.up*.90f;group.size=1.86f;
+                group.SetLODs(new[]{new LOD(.086f,all.ToArray()),new LOD(.020f,body.ToArray())});
+            }
+        }
+
         private void FacadeBatch(string name,Mesh cube,List<Matrix4x4> transforms,Color color,bool emission=false,Material materialOverride=null)
         {
             _estateBatch.Clear();
             foreach(var matrix in transforms)_estateBatch.Add(new CombineInstance{mesh=cube,transform=matrix});
             if(_estateBatch.Count==0)return;
-            var mesh=new Mesh{name=name};mesh.CombineMeshes(_estateBatch.ToArray(),true,true);mesh.RecalculateBounds();
+            var mesh=new Mesh{name=name};mesh.CombineMeshes(_estateBatch.ToArray(),true,true);mesh.UploadMeshData(true);
             _estateMeshes.Add(mesh);
             var go=new GameObject(name);go.transform.SetParent(_adventureRoot.transform,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -244,7 +354,7 @@ namespace Lobo.UnityRuntime
             }
             void WindowBatch(string name,List<CombineInstance> windows,Material mat){
                 if(windows.Count==0)return;
-                var mesh=new Mesh{name=name};mesh.CombineMeshes(windows.ToArray(),true,true);mesh.RecalculateBounds();
+                var mesh=new Mesh{name=name};mesh.CombineMeshes(windows.ToArray(),true,true);mesh.UploadMeshData(true);
                 _estateMeshes.Add(mesh);
                 var go=new GameObject(name);go.transform.SetParent(_adventureRoot.transform,false);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -1793,6 +1903,7 @@ namespace Lobo.UnityRuntime
 
         private void ClearEstateScenery()
         {
+            ClearDetailCells();
             _benchPattern=null;_estateLampSockets.Clear();
             _pressureHand=_cellarDetails=null;_pressureSignal=null;
             _pressureCold=_pressureHot=_pressureSafe=null;

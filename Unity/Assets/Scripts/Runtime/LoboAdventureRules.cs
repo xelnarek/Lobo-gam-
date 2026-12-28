@@ -364,6 +364,31 @@ namespace Lobo.UnityRuntime
             return delta;
         }
 
+        // Match ground speed to the contact portion of the authored gait.
+        // Animation time uses the engine clock, movement caps lost browser frames.
+        public static float GroundRate(float speed,bool dog,bool run,bool joanna,float step,float elapsed)
+        {
+            if(speed<=0f||step<=0f||elapsed<=0f)return 0f;
+            float reference=dog?(run?2.05f:.72f):joanna?(run?4.6f:1.33f):(run?5.1f:2.5f);
+            return Math.Min(speed/reference,1.72f)*Math.Min(1f,step/elapsed);
+        }
+
+        public static float TurnStride(float alignment)
+        {
+            float t=Math.Max(0f,Math.Min(1f,(alignment+.3f)/1.2f));
+            return .12f+.88f*t*t*(3f-2f*t);
+        }
+
+        // A four-metre hysteresis band avoids reallocating at a cell boundary.
+        // 0 = unloaded, 1 = distant silhouette, 2 = original geometry.
+        public static int DetailLevel(float distanceSquared,int rank,int previous,bool vegetation)
+        {
+            float far=(vegetation?62:40)+rank*8+(previous!=0?4:0);
+            if(distanceSquared>far*far)return 0;
+            float close=20+rank*4+(previous==2?4:0);
+            return vegetation&&distanceSquared>close*close?1:2;
+        }
+
         public static float StreetLens(float aspect)
         {
             float t=Math.Max(0f,Math.Min(1f,(aspect-.52f)/.92f));

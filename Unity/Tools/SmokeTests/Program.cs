@@ -1104,6 +1104,28 @@ foreach(int pen in new[]{2,1,0,3})Check(LoboAdventureRules.RanchEvidence(lateQue
 var ranchJson=System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
 var otherRanch=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(ranchJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(!LoboAdventureRules.DecideRanch(lateQuests,0)&&LoboAdventureRules.DecideRanch(lateQuests,1)&&!LoboAdventureRules.DecideRanch(lateQuests,2)&&LoboAdventureRules.DecideRanch(otherRanch,2)&&LoboAdventureRules.JournalEntries(otherRanch).Any(x=>x.Contains("prezeską")),"distinct one-time verdicts after save");
+Check(LoboAdventureRules.DetailLevel(19*19,0,1,true)==2&&LoboAdventureRules.DetailLevel(25*25,0,2,true)==1,
+    "Vegetation uses two mesh tiers at low graphics quality");
+Check(LoboAdventureRules.DetailLevel(23*23,0,2,true)==2&&LoboAdventureRules.DetailLevel(23*23,0,1,true)==1,
+    "The detail band holds its current level instead of reallocating on each crossing");
+Check(LoboAdventureRules.DetailLevel(65*65,0,1,true)==1&&LoboAdventureRules.DetailLevel(67*67,0,1,true)==0&&
+    LoboAdventureRules.DetailLevel(65*65,0,0,true)==0&&LoboAdventureRules.DetailLevel(65*65,2,0,true)==1,
+    "Outer streaming band releases far batches and honours the changed quality rank");
+Check(LoboAdventureRules.DetailLevel(39*39,0,0,false)==2&&LoboAdventureRules.DetailLevel(45*45,0,2,false)==0,
+    "Static decorations never request a missing low resolution mesh");
+Check(LoboAdventureRules.GroundRate(1.33f,false,false,true,.02f,.02f)==1&&
+    LoboAdventureRules.GroundRate(4.6f,false,true,true,.02f,.02f)==1,
+    "Joanna follows measured walk and run ground speeds");
+Check(LoboAdventureRules.GroundRate(.72f,true,false,false,.02f,.02f)==1&&
+    LoboAdventureRules.GroundRate(2.05f,true,true,false,.02f,.02f)==1,
+    "Kluska uses a separate contact speed for each gait");
+Check(LoboAdventureRules.GroundRate(0,false,false,true,.02f,.02f)==0&&
+    LoboAdventureRules.GroundRate(2.5f,false,false,false,.10f,.5f)==.2f&&
+    LoboAdventureRules.GroundRate(2.5f,false,false,false,.06f,.02f)==1,
+    "Wall contact, browser stalls and staggered walker ticks avoid extra strides");
+Check(LoboAdventureRules.TurnStride(-1f)<LoboAdventureRules.TurnStride(0)&&
+    LoboAdventureRules.TurnStride(0)<LoboAdventureRules.TurnStride(.7f)&&LoboAdventureRules.TurnStride(1)==1,
+    "Dog and neighbours shorten strides into corners and recover at alignment");
 int parkSlow=0,parkFast=0;
 int ParkBudget(float fps)=>LoboAdventureRules.EstateBudgetChange(fps,true,ref parkSlow,ref parkFast);
 Check(ParkBudget(.8f)==0&&ParkBudget(29)==0&&ParkBudget(22)==0,"One isolated hitch never lowers street quality");

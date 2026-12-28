@@ -59,14 +59,16 @@ namespace Lobo.UnityRuntime
         }
 
         private Mesh _parkTrunkMesh,_parkCrownMesh,_parkShrubMesh;
+        private Mesh _distantTrunk,_distantCrown,_distantShrub;
         private readonly Color _parkTreeBark=new Color(.27f,.18f,.12f),_parkTreeFoliage=new Color(.13f,.29f,.18f);
         // Shared irregular organic meshes replace the previous visible primitive spheres.
-        private Mesh ParkVegetationMesh(bool wood,bool shrub=false)
+        private Mesh ParkVegetationMesh(bool wood,bool shrub=false,bool distant=false)
         {
             var vertices=new System.Collections.Generic.List<Vector3>();
             var triangles=new System.Collections.Generic.List<int>();
             var uv=new System.Collections.Generic.List<Vector2>();
             void RingShape(Vector3 from,Vector3 to,Vector3 radii,int rings,int segments,float phase,bool tapered){
+                if(distant){rings=tapered?1:3;segments=tapered?4:6;}
                 int first=vertices.Count;
                 var up=(to-from).normalized;var right=Vector3.Cross(up,Vector3.forward).normalized;
                 if(right.sqrMagnitude<.01f)right=Vector3.right;
@@ -98,23 +100,24 @@ namespace Lobo.UnityRuntime
             var mesh=new Mesh{name=wood?"Park / gałęzie":shrub?"Park / krzew nieregularny":"Park / liście nieregularne"};
             mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
-        private void ParkMeshPart(Transform parent,string name,Mesh mesh,Color color){
-            var go=new GameObject(name);go.transform.SetParent(parent,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial=EstateMaterial(color);
-        }
         private void ParkTree(Vector3 position,float scale)
         {
             if(_parkTrunkMesh==null)_parkTrunkMesh=ParkVegetationMesh(true);
             if(_parkCrownMesh==null)_parkCrownMesh=ParkVegetationMesh(false);
             var tree=new GameObject("Park / drzewo liściaste");tree.transform.SetParent(_adventureRoot.transform,false);
             tree.transform.localPosition=position;tree.transform.localScale=Vector3.one*scale;tree.transform.localRotation=Quaternion.Euler(0,position.x*37+position.z*19,0);
-            ParkMeshPart(tree.transform,"Pień i gałęzie",_parkTrunkMesh,_parkTreeBark);ParkMeshPart(tree.transform,"Korona liściasta",_parkCrownMesh,_parkTreeFoliage);
+            if(_distantTrunk==null)_distantTrunk=ParkVegetationMesh(true,false,true);
+            if(_distantCrown==null)_distantCrown=ParkVegetationMesh(false,false,true);
+            var transformMatrix=Matrix4x4.TRS(position,tree.transform.localRotation,tree.transform.localScale);
+            EstateDetail(EstateMaterial(_parkTreeBark),transformMatrix,_parkTrunkMesh,_distantTrunk);
+            EstateDetail(EstateMaterial(_parkTreeFoliage),transformMatrix,_parkCrownMesh,_distantCrown);
             var trunk=tree.AddComponent<CapsuleCollider>();trunk.radius=.18f;trunk.height=1.95f;trunk.center=Vector3.up*.94f;
         }
         private void ParkShrub(Vector3 position,float scale){
             if(_parkShrubMesh==null)_parkShrubMesh=ParkVegetationMesh(false,true);
-            var shrub=new GameObject("Park / żywopłot");shrub.transform.SetParent(_adventureRoot.transform,false);shrub.transform.localPosition=position;shrub.transform.localScale=Vector3.one*scale;shrub.transform.localRotation=Quaternion.Euler(0,position.z*17,0);
-            ParkMeshPart(shrub.transform,"Liście",_parkShrubMesh,_parkTreeFoliage);
+            if(_distantShrub==null)_distantShrub=ParkVegetationMesh(false,true,true);
+            var matrix=Matrix4x4.TRS(position,Quaternion.Euler(0,position.z*17,0),Vector3.one*scale);
+            EstateDetail(EstateMaterial(_parkTreeFoliage),matrix,_parkShrubMesh,_distantShrub);
         }
         private Texture2D ParkGrassTexture(){
             const int size=128;
@@ -128,8 +131,9 @@ namespace Lobo.UnityRuntime
             texture.SetPixels(pixels);texture.Apply(true,true);return CreateAdventureTexture(texture);
         }
         private void ClearParkVegetation(){
-            foreach(var mesh in new[]{_parkTrunkMesh,_parkCrownMesh,_parkShrubMesh})if(mesh!=null)Destroy(mesh);
+            foreach(var mesh in new[]{_parkTrunkMesh,_parkCrownMesh,_parkShrubMesh,_distantTrunk,_distantCrown,_distantShrub})if(mesh!=null)Destroy(mesh);
             _parkTrunkMesh=_parkCrownMesh=_parkShrubMesh=null;
+            _distantTrunk=_distantCrown=_distantShrub=null;
         }
 
         private void ParkBench(Vector3 position,float yaw)
@@ -140,6 +144,18 @@ namespace Lobo.UnityRuntime
             AddModeledObstacle(bench);
         }
 
+        private static void ParkPropLod(GameObject root,float size)
+        {
+            var full=root.GetComponentsInChildren<MeshRenderer>(true);
+            var silhouette=new System.Collections.Generic.List<Renderer>();
+            foreach(var renderer in full)
+                if(renderer.bounds.size.sqrMagnitude>.03f*size*size)silhouette.Add(renderer);
+            if(silhouette.Count==0)return;
+            var lod=root.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{new LOD(.060f,full),new LOD(.016f,silhouette.ToArray())});
+            lod.RecalculateBounds();
+        }
+
         private void BuildParkDistrict()
         {
             // Previous courtyard floor ends at z=-71. The park starts with a small overlap
@@ -148,7 +164,7 @@ namespace Lobo.UnityRuntime
             Color path=new Color(.39f,.42f,.40f);
             Color kerb=new Color(.24f,.27f,.27f);
             Color rubber=new Color(.22f,.39f,.25f);
-            _adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.5f),
+            var parkFloor=_adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.5f),
                 new Vector3(38,.40f,42.5f),grass);
             ApplyAdventureSurface(grass,ParkGrassTexture(),new Vector2(18f,21f),Color.white,.08f,0f);
             ApplyAdventureSurface(_parkTreeBark,CreateAdventureTexture(LoboTextures.CreateTreeBark(128)),new Vector2(2f,4f),new Color(.75f,.62f,.48f),.09f,0f);
@@ -176,14 +192,15 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Park / brama północ",new Vector3(18.65f,1.30f,-103.3f),new Vector3(.35f,2.6f,18.6f),kerb);
             _adventureCreateBlock("Park / brama południe",new Vector3(18.65f,1.30f,-80.2f),new Vector3(.35f,2.6f,19.6f),kerb);
             BuildRanch();
-            for(int i=0;i<15;i++)
-            {
+            var posts=EstateMaterial(new Color(.15f,.19f,.19f));
+            var cube=parkFloor.GetComponent<MeshFilter>().sharedMesh;
+            for(int i=0;i<15;i++){
                 float z=-72.8f-i*2.65f;
-                _adventureCreateBlock("Park / słupek ogrodzenia",new Vector3(-18.4f,.55f,z),
-                    new Vector3(.20f,1.1f,.20f),new Color(.15f,.19f,.19f),false);
-                if(Mathf.Abs(z+92f)<2f)continue;
-                _adventureCreateBlock("Park / słupek ogrodzenia",new Vector3(18.4f,.55f,z),
-                    new Vector3(.20f,1.1f,.20f),new Color(.15f,.19f,.19f),false);
+                for(int side=-1;side<=1;side+=2){
+                    if(side>0&&Mathf.Abs(z+92f)<2f)continue;
+                    EstateDetail(posts,Matrix4x4.TRS(new Vector3(side*18.4f,.55f,z),
+                        Quaternion.identity,new Vector3(.20f,1.1f,.20f)),cube);
+                }
             }
 
             // Grass islands, bushes, trees and seating give the path depth and readable landmarks.
@@ -234,8 +251,12 @@ namespace Lobo.UnityRuntime
             ParkPart(_adventureRoot.transform,"Park / tablica muralu",new Vector3(-17.9f,1.5f,-90.0f),
                 new Vector3(.10f,2.2f,6.0f),new Color(.25f,.31f,.29f));
             EstateSign("MURAL: WOLNOŚĆ  /  PO UZYSKANIU ZGODY",new Vector3(-17.82f,1.65f,-90.0f),.085f,90);
-            EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(0,2.4f,-73.2f),.16f,0f,true);
-            EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(0,1.8f,-74.5f),.09f,0f,true);
+            // Keep the entire camera corridor over the central promenade clear.
+            for(int side=-1;side<=1;side+=2)
+                EstateDetail(posts,Matrix4x4.TRS(new Vector3(-5.65f+side*.69f,1.04f,-74.5f),
+                    Quaternion.identity,new Vector3(.075f,2.08f,.075f)),cube);
+            EstateSign("PARK IM. OSTATNIEGO WNIOSKU",new Vector3(-5.65f,2.16f,-74.5f),.16f,0f,true);
+            EstateSign("REGULAMIN: ODPOCZYNEK PO ZŁOŻENIU WNIOSKU",new Vector3(-5.65f,1.79f,-74.5f),.11f,0f,true);
             // Mount lettering to the inward-facing surface of the south boundary wall.
             EstateSign("ZAKAZ KARMIENIA KACZEK PO GODZINACH URZĘDOWANIA",new Vector3(0,1.45f,-112.14f),.065f,180);
             EstateSign("WROCŁAW  /  SEKTOR ZIELONY  /  ZGODY: 0",new Vector3(0,1.95f,-112.14f),.075f,180);
@@ -343,6 +364,7 @@ namespace Lobo.UnityRuntime
             var tag=root.AddComponent<LoboAdventureInteractable>();
             tag.Id="estate-park-goblin";
             tag.Prompt="Porozmawiaj z małym pasażerem zjeżdżalni.";
+            ParkPropLod(root,.7f);
             _parkGoblin=root;
             _parkGoblinHome=position;
         }
@@ -438,6 +460,7 @@ namespace Lobo.UnityRuntime
                 new[]{new Vector2(.059f,.068f),new Vector2(.11f,.115f),new Vector2(.155f,.145f),new Vector2(.16f,.136f),new Vector2(.122f,.105f),new Vector2(.065f,.071f),new Vector2(.008f,.009f)},coat,(ring,s)=>ring>=4?1:sectorBack(s)?2:0);
             var capsule=root.AddComponent<CapsuleCollider>();capsule.center=new Vector3(0,.36f,0);capsule.height=.84f;capsule.radius=.29f;
             var tag=root.AddComponent<LoboAdventureInteractable>();tag.Id="estate-park-fox";tag.Prompt="Spróbuj złapać lisa. Nie wygląda na zainteresowanego współpracą.";
+            ParkPropLod(root,1f);
             _parkFox=root;_parkFoxWaypoint=1;_parkFoxWait=Time.unscaledTime+1f;_foxStridePhase=0;_parkFoxAlertUntil=0;_parkFoxNextAlertAt=0;
             if(_adventureProgress.parkFoxCaught)_parkFox.SetActive(false);
         }
@@ -517,6 +540,7 @@ namespace Lobo.UnityRuntime
             var tag=root.AddComponent<LoboAdventureInteractable>();
             tag.Id="estate-park-krasnal";
             tag.Prompt="Coś błyszczy pod ławką. Sprawdź małą figurkę.";
+            ParkPropLod(root,1.1f);
             _parkKrasnal=root;
             _parkKrasnal.SetActive(!_adventureProgress.parkKrasnalFound);
             // Hide the figure behind a low planter. The target collider remains reachable from the path.

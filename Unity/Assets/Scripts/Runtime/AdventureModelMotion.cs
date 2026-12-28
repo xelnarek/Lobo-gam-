@@ -25,6 +25,7 @@ namespace Lobo.UnityRuntime
         {
             public SkinnedMeshRenderer renderer;
             public int blink,speech;
+            public float lastBlink,lastSpeech;
             public float blinkFull,speechFull;
         }
         private readonly List<PortraitBinding> _portraits=new List<PortraitBinding>();
@@ -64,14 +65,20 @@ namespace Lobo.UnityRuntime
             float t=now-_nextBlink;
             float blink=t<0?0:Mathf.SmoothStep(0,1,Mathf.Clamp01(t<.065f?t/.065f:1-(t-.065f)/.115f));
             if(t>=.18f)_nextBlink=now+3.9f+1.4f*Mathf.Sin(now+_phase);
-            float phase=now*23+_phase;
+            float phase=now*23+_phase+.65f*Mathf.Sin(now*4.8f);
             float syllable=Mathf.Clamp01(.38f+.37f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*.42f));
             // Subtle lip displacement remains within the authored morph; never extrapolate.
             float speech=Mathf.Clamp01(.72f*_speechWeight*syllable);
             foreach(var binding in _portraits){
-                if(binding.renderer==null||!binding.renderer.isVisible)continue;
-                binding.renderer.SetBlendShapeWeight(binding.blink,binding.blinkFull*blink);
-                binding.renderer.SetBlendShapeWeight(binding.speech,binding.speechFull*speech);
+                if((blink==binding.lastBlink&&speech==binding.lastSpeech)||binding.renderer==null||!binding.renderer.isVisible)continue;
+                if(blink!=binding.lastBlink){
+                    binding.renderer.SetBlendShapeWeight(binding.blink,binding.blinkFull*blink);
+                    binding.lastBlink=blink;
+                }
+                if(speech!=binding.lastSpeech){
+                    binding.renderer.SetBlendShapeWeight(binding.speech,binding.speechFull*speech);
+                    binding.lastSpeech=speech;
+                }
             }
         }
 
@@ -141,7 +148,7 @@ namespace Lobo.UnityRuntime
             _filmLookTargetWeight=0f;
         }
 
-        public void MoveAt(float metresPerSecond,bool dog){
+        public void MoveAt(float metresPerSecond,bool dog,float step=0f){
             if(Time.unscaledTime<_oneShotUntil)return;
             // Damp measured speed and preserve separate enter/exit thresholds so
             // joystick noise cannot alternate idle/walk/run every frame.
@@ -150,7 +157,9 @@ namespace Lobo.UnityRuntime
             float acceleration=(_stride-previousStride)/Mathf.Max(.015f,Time.unscaledDeltaTime);
             float targetLean=dog?0f:Mathf.Clamp(acceleration*.32f,-2.8f,3.8f);
             _leanPitch=Mathf.Lerp(_leanPitch,targetLean,1f-Mathf.Exp(-9f*Time.unscaledDeltaTime));
-            float runAt=dog?2.75f:3.55f;
+            bool gameplay=step>0;
+            bool joanna=gameplay&&_footingAsset=="Joanna";
+            float runAt=gameplay&&dog?1.38f:joanna?2.48f:dog?2.75f:3.55f;
             if(_gaitState=="idle") { if(_stride>.24f)_gaitState=_stride>runAt?"run":"walk"; }
             else if(_stride<.12f)_gaitState="idle";
             else if(_gaitState=="run"&&_stride<runAt-.35f)_gaitState="walk";
@@ -160,9 +169,24 @@ namespace Lobo.UnityRuntime
             if(gait=="idle"||_current==null)return;
             float reference=dog?(gait=="run"?3.6f:1.55f):(gait=="run"?5.1f:2.5f);
             float speed=Mathf.Clamp(_stride/reference,dog ? .48f : .28f,1.48f);
-            if(_graph.IsValid()&&_play.IsValid())_play.SetSpeed(speed);
+            if(gameplay){
+                speed=LoboAdventureRules.GroundRate(metresPerSecond,dog,gait=="run",joanna,step,Time.deltaTime);
+                _lastTravelFrame=Time.frameCount;
+            }
+            if(_graph.IsValid()&&_play.IsValid()){
+                _play.SetSpeed(speed);
+                // Keep both feet in phase during a walk/run crossfade.
+                if(gameplay&&_outgoing.IsValid()&&_outgoingContactLoop&&_current.length>.01f&&
+                   (_outgoingContactClip==Find("walk")||_outgoingContactClip==Find("run"))&&_outgoingContactClip!=null)
+                    _outgoing.SetSpeed(speed*_outgoingContactClip.length/_current.length);
+            }
             else if(_legacy!=null&&_legacy[_current.name]!=null)_legacy[_current.name].speed=speed;
         }
+        private int _lastTravelFrame=-1;
+        private Transform _leftToe,_rightToe,_supportToe;
+        private Vector3 _supportPoint,_soleCorrection;
+        private float _visualFloor;
+        private bool _floorValid;
         private bool _idlePose;
         private float _gestureStart=-10f,_phase;
         private static int _nextPhase;
@@ -272,6 +296,10 @@ namespace Lobo.UnityRuntime
             _footingModel=model.transform;_footingRestPosition=model.transform.localPosition;
             _footingAsset=resource.Substring(resource.LastIndexOf('/')+1);_footingHeight=height;_terrainFooting=terrain;
             _alwaysFooting=_footingAsset=="Joanna"||_footingAsset=="Kluska";
+            if(terrain&&_footingAsset=="Joanna"){
+                _leftToe=FindBone(model.transform,"LeftToeBase");
+                _rightToe=FindBone(model.transform,"RightToeBase");
+            }
             var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             _footingRenderer=skins.Length>0?skins[0]:null;
             // Renderer bounds are conservative; measure the real rest sole once per rig.
@@ -322,9 +350,34 @@ namespace Lobo.UnityRuntime
                 gap=Mathf.Lerp(old,gap,_mixer.GetInputWeight(_activeSlot));
             }
             // Correct only the visual child, not spawn, navigation, collisions or saved coordinates.
-            float shift=(_terrainReady?_terrainOffset:0)-_restGap-gap*_footingHeight;
+            float floor=_terrainReady?_terrainOffset:0;
+            float dt=Mathf.Min(.1f,Time.deltaTime);
+            _visualFloor=_floorValid?Mathf.MoveTowards(_visualFloor,floor,dt*1.7f):floor;
+            _floorValid=true;
+            float shift=_visualFloor-_restGap-gap*_footingHeight;
             var p=_footingRestPosition;p.y+=Mathf.Clamp(shift,-.26f,.26f)/Mathf.Max(.01f,Mathf.Abs(transform.lossyScale.y));
             _footingModel.localPosition=p;
+            if(_leftToe!=null&&_rightToe!=null)StabiliseSole(dt);
+        }
+
+        private void StabiliseSole(float dt)
+        {
+            // The pose starts from the rest offset on each frame. Lock only the
+            // lowest toe during contact, then let go on flight, turns or a stall.
+            var toe=_leftToe.position.y<_rightToe.position.y?_leftToe:_rightToe;
+            var point=toe.position;
+            float height=point.y-transform.position.y-_visualFloor;
+            bool planted=_lastTravelFrame==Time.frameCount&&_stride>.15f&&height<.10f&&height>-.08f&&
+                Mathf.Abs(_turnWeight)<.65f&&Time.deltaTime<.10f;
+            if(!planted)_supportToe=null;
+            else if(_supportToe!=toe){
+                _supportToe=toe;_supportPoint=point+_soleCorrection;
+            }
+            var target=_supportToe==null?Vector3.zero:_supportPoint-point;
+            target.y=0;
+            if(target.sqrMagnitude>.04f){target=Vector3.zero;_supportToe=null;}
+            _soleCorrection=Vector3.MoveTowards(_soleCorrection,Vector3.ClampMagnitude(target,.043f),dt*.68f);
+            _footingModel.position+=_soleCorrection;
         }
 
         // Preserve the imported glTF materials and two-sided rendering: the source
@@ -977,13 +1030,16 @@ namespace Lobo.UnityRuntime
             if(_loop && _graph.IsValid() && _current!=null && _current.length>.01f && _play.GetTime()>=_current.length)
                 _play.SetTime(_play.GetTime()%_current.length);
             if(_graph.IsValid() && _mixer.IsValid() && _outgoing.IsValid()){
+                if(_outgoingContactLoop&&_outgoingContactClip!=null&&_outgoingContactClip.length>.01f&&
+                    _outgoing.GetTime()>=_outgoingContactClip.length)
+                    _outgoing.SetTime(_outgoing.GetTime()%_outgoingContactClip.length);
                 float alpha=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.unscaledTime-_blendStart)/BlendSeconds));
                 _mixer.SetInputWeight(_activeSlot,alpha);
                 _mixer.SetInputWeight(1-_activeSlot,1f-alpha);
                 if(alpha>=1f)ClearOutgoing();
             }
             if(OffscreenResident && _reachTarget==null && _bagHandle==null && !_armOverride && _filmLookWeight<=.002f){
-                _hasYaw=false;_turnWeight=0f;
+                _hasYaw=false;_turnWeight=0f;_floorValid=false;
                 return;
             }
             ApplyFooting();
@@ -1049,10 +1105,11 @@ namespace Lobo.UnityRuntime
                 float settleSide=Mathf.Sin(phase*.89f)*_idleWeight;
                 float reply=Mathf.Clamp01((Time.unscaledTime-_gestureStart)/1.1f);
                 float nod=Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(reply*Mathf.PI*3f);
+                float tilt=Mathf.Sin(reply*Mathf.PI)*Mathf.Sin(_phase+_gestureStart)*_idleWeight;
                 _beforeLook=_head.localRotation;_lookApplied=true;
                 _beforeLean=_chest.localRotation;_leanApplied=true;
                 _head.localRotation=_beforeLook*Quaternion.Euler(_idleWeight*(1.1f*breath+8*nod+2.7f*_speechWeight*Mathf.Sin(phase*6)),
-                    1.3f*settleSide,_idleWeight*_speechWeight*3f-.74f*settleSide);
+                    1.3f*settleSide+4.5f*tilt,_idleWeight*_speechWeight*3f-.74f*settleSide+2*tilt);
                 _chest.localRotation=_beforeLean*Quaternion.Euler(_idleWeight*(.85f*breath+2*nod),0,1.1f*settleSide);
             }
             if(!_idlePose&&_chest!=null&&_stride>.25f&&Time.unscaledTime>=_oneShotUntil){

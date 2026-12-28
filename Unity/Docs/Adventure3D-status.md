@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Przygoda 3D • Ruch i renderowanie osiedla
+- Roślinność, słupki i girlandy korzystają z sektorów 22 m. Zmiana jakości i odległość sterują geometrią z marginesem 4 m. W czasie ruchu powstają najwyżej dwie partie na klatkę. Kolizje, cele, trasy i obiekty interakcji pozostają w świecie. LOD obejmuje też sylwetki mieszkańców i dekoracje parku.
+- Ruch w grze uwzględnia drogę po kolizjach, fazę kroków podczas zmiany tempa i krótszy krok przed skrętem. Asia ma ograniczoną korektę podparcia stopy. Kamera oblicza kadr niezależnie od poprzedniego skrócenia przy ścianie. Tablice przeniesiono poza oś alei.
+- Kontrole przed kompilacją obejmują 760 zaliczonych testów C#, 123 testy Node oraz strukturę Unity. Bazą jest a144124, park (0,6 m, −75,5 m), obrót 180°, emulacja Androida 390 × 844 na SwiftShader. Na postoju zmierzono 539 wywołań rysowania i 291 595 trójkątów na klatkę. To test obciążenia renderera, nie pomiar sprzętu gracza. Wynik porównawczy WebGL należy dołączyć do PR. Pozostają testy na fizycznym telefonie i GPU komputera.
+- Bez zmian w danych zapisu, głosach i filmie nowej gry.
+
 ## Park nocą • Masa spadkowa
 - Od strony bloków przy wejściu do parku Lutek „Lewarek” szuka puszki kreatyny. Roman „Wizjer” przy poprzecznej alejce rozpozna oznaczenie, a alternatywnie Kluska może doprowadzić do puszki po zapachu. Właściwa ławka leży po zachodniej stronie przed wyjściem na cmentarz. Powrót do Lutka kończy zadanie na jeden z dwóch sposobów. Żart o osiedlowym wywiadzie i tabliczka na sztandze są niezależne od głównej sprawy.
 - Nowe postacie są fikcyjne. Wykorzystano własne warianty strojów oraz cztery autorskie modele na wspólnej palecie IkaraYard. Bez zmian głosów i filmu nowej gry. Stan, trop Kluski i sekret zapisują się w dotychczasowym zapisie. W starszych zapisach zadanie jest dostępne od początku.
