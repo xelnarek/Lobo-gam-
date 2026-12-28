@@ -46,7 +46,7 @@ namespace Lobo.UnityRuntime
         private static readonly string[] CaseIds={
             "case-bread","case-7b","case-letter","case-tide","case-deposit","case-lights",
             "case-coin","case-anomaly","case-stamp","case-tomasz","case-goblin","case-tram",
-            "case-ranch","case-parish","case-coven","case-cinema","case-jar","case-clock","case-parcel"
+            "case-ranch","case-parish","case-coven","case-cinema","case-jar","case-clock","case-parcel","case-gym"
         };
         public static bool IsCase(string id)=>id!=null&&id.StartsWith("case-",StringComparison.Ordinal);
         public static System.Collections.Generic.IEnumerable<string> OpenCases(LoboAdventureProgress p)
@@ -84,6 +84,8 @@ namespace Lobo.UnityRuntime
                         "Zbadaj parującą studzienkę.":"Wróć do Zdzisława z pomiarami.");
                 case "case-stamp" when p.damianStarted&&!p.damianDone:
                     return ("Kawa Damiana","park",p.damianStampFound?"Wróć do wózka Damiana.":"Poszukaj pieczątki obok kiosku w parku.");
+                case "case-gym" when p.gymStage==LoboAdventureRules.GymSearch||p.gymStage==LoboAdventureRules.GymReturn:
+                    return ("Masa spadkowa","park",LoboAdventureRules.GymNote(p));
                 case "case-tomasz" when p.tomaszQuestStarted&&!p.tomaszQuestDone:
                     return ("Zguba Tomasza","park","Poproś Kluskę o pomoc przy ławce.");
                 case "case-goblin" when p.parkGoblinFootprintsFound&&!p.parkGoblinRevealed:

@@ -251,6 +251,32 @@ def bird():
         m.finish(name)
 
 
+def park_gym():
+    # The number of brass bands is a clue, readable from either side.
+    for count in (1,2,3):
+        m=Model()
+        def layer(mat, y, top, radius):
+            m.tube(mat,(0,y,0),(0,top,0),radius,14)
+        layer('Ink',0,.024,.135)
+        layer('Enamel',.024,.314,.144)
+        layer('Ink',.314,.346,.12)
+        layer('Rust',.346,.391,.133)
+        layer('Ivory',.385,.397,.106)
+        for i in range(count):
+            y=.155+(i-(count-1)*.5)*.069
+            layer('Brass',y,y+.035,.148)
+        m.finish('GymTin'+str(count))
+    m=Model()
+    m.tube('Steel',(-.81,.229,0),(.81,.229,0),.023,10)
+    for side in (-1,1):
+        for x,end,r,mat in [(.21,.35,.027,'Trim'),(.433,.494,.048,'Brass'),
+                            (.50,.58,.227,'Ink'),(.58,.65,.186,'Enamel'),
+                            (.65,.698,.132,'Rust'),(.698,.757,.059,'Steel')]:
+            m.tube(mat,(x*side,.229,0),(end*side,.229,0),r,14 if r>.1 else 8)
+    m.finish('GymBar')
+
+
+park_gym()
 clock()
 crate()
 garage()
@@ -266,7 +292,7 @@ for obj in bpy.context.scene.objects:
     mesh=obj.data
     # Box projection for brushed hardware and timber, in metres.
     uv=mesh.uv_layers.new(name='Surface')
-    indexed=obj.name.startswith("Pigeon") or obj.name=="RollingLeaf"
+    indexed=obj.name.startswith(("Pigeon","Gym")) or obj.name=="RollingLeaf"
     for poly in mesh.polygons:
         face=max(range(3),key=lambda i: abs(poly.normal[i]))
         u,v=((1,2),(0,2),(0,1))[face]

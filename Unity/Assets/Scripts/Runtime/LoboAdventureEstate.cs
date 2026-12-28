@@ -97,7 +97,7 @@ namespace Lobo.UnityRuntime
                 // Subtle body-build differences without moving the rig, changing
                 // height, reducing triangles or introducing new collision proxies.
                 var model=go.transform.GetChild(0);var body=model.localScale;
-                float width=id=="estate-marek15"?1.06f:id=="estate-zdzislaw"?.94f:id=="estate-park-waldek"?1.10f:id=="estate-courier"?.97f:1f;
+                float width=id=="estate-gym-lutek"?1.17f:id=="estate-marek15"?1.06f:id=="estate-zdzislaw"?.94f:id=="estate-park-waldek"?1.10f:id=="estate-courier"?.97f:1f;
                 model.localScale=new Vector3(body.x*width,body.y,body.z*width);
             }
             go.transform.localPosition=pos;
@@ -117,7 +117,7 @@ namespace Lobo.UnityRuntime
 
         // Preserve the textured, rigged 12.5k-triangle civilian model. Only the two
         // actual caretakers keep the construction-worker outfit. No bag/portrait from Piotr.
-        private static bool CivilianWardrobeId(string id)=>id=="estate-marek15"||id=="estate-courier"||
+        private static bool CivilianWardrobeId(string id)=>id=="estate-gym-lutek"||id=="estate-marek15"||id=="estate-courier"||
             id=="estate-park-mirek"||id=="estate-zdzislaw"||id=="estate-park-waldek";
 
         private void ApplyCivilianWardrobe(GameObject actor,string id)
@@ -128,6 +128,7 @@ namespace Lobo.UnityRuntime
             switch(id){
                 case "estate-marek15":shirt=new Color32(93,142,91,255);pants=new Color32(153,116,76,255);greyHair=true;break;
                 case "estate-courier":shirt=new Color32(70,118,182,255);pants=new Color32(64,70,78,255);break;
+                case "estate-gym-lutek":shirt=new Color32(209,112,37,255);pants=new Color32(51,78,101,255);break;
                 case "estate-park-mirek":shirt=new Color32(70,153,154,255);pants=new Color32(90,105,143,255);break;
                 case "estate-zdzislaw":shirt=new Color32(143,80,124,255);pants=new Color32(135,135,125,255);greyHair=true;break;
                 default:shirt=new Color32(164,77,68,255);pants=new Color32(102,110,117,255);break;
@@ -697,6 +698,7 @@ namespace Lobo.UnityRuntime
                     void Errand(string id,string label){
                         if(LoboAdventureRules.CanApproachScent(p,id))Search(label,p.dogErrand==id,()=>LoboAdventureRules.TrackErrand(p,id));
                     }
+                    Errand(LoboAdventureRules.GymTin,"KREATYNA");
                     Errand("estate-tomasz-pistol","ZGUBA TOMASZA");
                     Errand("estate-bread-bag","TORBA PIOTRA");
                     if(p.parishDecision==0&&(_inParish||p.parishEvidence!=0))

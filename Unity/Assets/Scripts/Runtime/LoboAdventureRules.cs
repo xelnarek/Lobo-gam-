@@ -58,6 +58,8 @@ namespace Lobo.UnityRuntime
         public bool parkDrainFound;
         public bool parishBypass;
         public int covenClues,covenVerdict;
+        public int gymStage;
+        public bool gymWitness,blindWatch;
         public int cinemaBits;
         public bool cinemaShown;
         public int parishEvidence, parishDecision;
@@ -230,7 +232,7 @@ namespace Lobo.UnityRuntime
             if(p.dogCarrying)return "";
             if(p.dogFetch)return "estate-par-key";
             if(p.dogToPad&&p.parishDoor&&!p.parishOpen)return "estate-par-pad";
-            if((p.dogErrand=="estate-bread-bag"||p.dogErrand=="estate-tomasz-pistol") && CanApproachScent(p,p.dogErrand))return p.dogErrand;
+            if(IsDogErrand(p.dogErrand) && CanApproachScent(p,p.dogErrand))return p.dogErrand;
             if(p.dogSearch){
                 if((p.parishEvidence&Till)==0)return "estate-par-till";
                 if((p.parishEvidence&Register)==0)return "estate-par-book";
@@ -249,9 +251,10 @@ namespace Lobo.UnityRuntime
 
         public static bool CanOrderSearch(LoboAdventureProgress p)
             => p!=null&&!p.finaleStarted&&!p.dogCarrying&&!p.dogFetch;
+        private static bool IsDogErrand(string id)=>id=="estate-bread-bag"||id=="estate-tomasz-pistol"||id==GymTin;
         public static bool TrackErrand(LoboAdventureProgress p,string id)
         {
-            if(!CanOrderSearch(p)||(id!="estate-bread-bag"&&id!="estate-tomasz-pistol")||!CanApproachScent(p,id))return false;
+            if(!CanOrderSearch(p)||!IsDogErrand(id)||!CanApproachScent(p,id))return false;
             RecallDog(p);p.dogErrand=id;return true;
         }
         public static string DogActivity(LoboAdventureProgress p)
@@ -261,6 +264,7 @@ namespace Lobo.UnityRuntime
             return ActiveScent(p) switch {
                 "estate-par-key"=>"Przeciska się po klucz. Zostaw jej drogę powrotną.",
                 "estate-par-pad"=>"Idzie na wagę. Zrób jej miejsce.",
+                GymTin=>"Idzie za zapachem torby Lutka do ławki w parku.",
                 "estate-bread-bag"=>"Szuka papierowej torby Piotra.",
                 "estate-tomasz-pistol"=>"Szuka zguby Tomasza w parku.",
                 "estate-scent"=>"Tropi zapach z listy Piotra.",
@@ -566,6 +570,7 @@ namespace Lobo.UnityRuntime
                 "estate-grazyna-coin" => CanTrackGrazyna(p)&&p.trackingGrazyna,
                 "estate-par-pad" or "estate-par-door" or "estate-par-key" or "estate-par-till" or "estate-par-book" or "estate-par-grate" or "estate-par-file" or "estate-par-lock" => ActiveScent(p)==id,
                 "estate-letter" => ActiveScent(p)==id,
+                GymTin => p.gymStage==GymSearch,
                 "estate-bread-bag" => p.breadLeadStage==1,
                 "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
                 "estate-santa" => !p.santaFound,
@@ -851,6 +856,40 @@ namespace Lobo.UnityRuntime
             return true;
         }
 
+        // A missing field in an older save is the untouched park, with no active errand.
+        public const int GymSearch=1,GymReturn=2,GymMedal=3,GymHelp=4;
+        public const string GymTin="estate-gym-three";
+        public static bool BeginGym(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.gymStage!=0)return false;
+            p.gymStage=GymSearch;return true;
+        }
+        public static bool HearGymWitness(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.gymStage!=GymSearch||p.gymWitness)return false;
+            p.gymWitness=true;return true;
+        }
+        public static bool RecordBlindWatch(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.blindWatch)return false;
+            p.blindWatch=true;return true;
+        }
+        public static bool TakeGymTin(LoboAdventureProgress p,string id,bool dogAtTin){
+            if(p==null||p.finaleStarted||p.gymStage!=GymSearch||id!=GymTin)return false;
+            if(!p.gymWitness&&!(dogAtTin&&ActiveScent(p)==GymTin))return false;
+            if(p.dogErrand==GymTin)RecallDog(p);
+            p.gymStage=GymReturn;return true;
+        }
+        public static bool CloseGym(LoboAdventureProgress p,int outcome){
+            if(p==null||p.finaleStarted||p.gymStage!=GymReturn||(outcome!=GymMedal&&outcome!=GymHelp))return false;
+            p.gymStage=outcome;return true;
+        }
+        public static string GymNote(LoboAdventureProgress p)=>p.gymStage switch {
+            GymSearch when p.gymWitness=>"Przy zachodniej ławce przed wyjściem na cmentarz znajdź puszkę z trzema złotymi paskami.",
+            GymSearch=>"Zapytaj Romana przy alejce na wysokości muralu lub wybierz u Kluski „Szukaj • Kreatyna”.",
+            GymReturn=>"Zanieś zamkniętą puszkę Lutkowi przy sztandze na wejściu do parku od strony bloków.",
+            GymMedal=>"Lutek dostał medal z nakrętki. Na odwrocie drobnym drukiem „po otwarciu przechowywać w chłodnym miejscu”.",
+            GymHelp=>"Lutek wnosi zakupy seniorom. Pani Irena wzięła go na próbę. Kupiła fortepian.",
+            _=>""
+        };
+
         private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
             ("Ranczo • Pieczęć narodu",p=>p.ranchVerdict!=0),("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
             ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
@@ -859,7 +898,8 @@ namespace Lobo.UnityRuntime
             ("Damian",p=>p.damianDone),("Nocny dyżur",p=>p.parishDecision!=0),
             ("List do Haliny",p=>p.letterStage==2||p.letterStage==3),
             ("Cisza w słoiku",p=>p.jarStage==2),("Paczka Zenka",p=>p.parcelChoice==1||p.parcelChoice==2),
-            ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2)
+            ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2),
+            ("Masa spadkowa",p=>p.gymStage==GymMedal||p.gymStage==GymHelp)
         };
         public static int SideQuestCount=>SideCases.Length;
         public static readonly string[] StreetReels={
@@ -872,7 +912,7 @@ namespace Lobo.UnityRuntime
             if(p==null||n<0||n>=StreetReels.Length||(p.streetReels&(1<<n))!=0)return false;
             p.streetReels|=1<<n;return true;
         }
-        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+StreetReels.Length+3; // drain, projection, verdict
+        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+StreetReels.Length+4; // drain, projection, verdict, neighbourhood watch
         public static int TotalSideQuestsDone(LoboAdventureProgress p)
         {
             if(p==null)return 0;
@@ -940,6 +980,7 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
             if(p.cinemaShown)n++;
             if(p.covenVerdict==1)n++;
+            if(p.blindWatch)n++;
             return n;
         }
         public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
@@ -1029,6 +1070,8 @@ namespace Lobo.UnityRuntime
         {
             var entries=new System.Collections.Generic.List<string>();
             if(progress==null)return entries.ToArray();
+            if(progress.gymStage!=0)entries.Add("Masa spadkowa • "+GymNote(progress));
+            if(progress.blindWatch)entries.Add("Wydział Żaluzji • Odznaka 007. Zero włamań, zero świadków, siedem wersji, kto wyniósł paprotkę.");
             if(progress.metMarek15)entries.Add(progress.cellarRelic?
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");

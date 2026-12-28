@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Park nocą • Masa spadkowa
+- Od strony bloków przy wejściu do parku Lutek „Lewarek” szuka puszki kreatyny. Roman „Wizjer” przy poprzecznej alejce rozpozna oznaczenie, a alternatywnie Kluska może doprowadzić do puszki po zapachu. Właściwa ławka leży po zachodniej stronie przed wyjściem na cmentarz. Powrót do Lutka kończy zadanie na jeden z dwóch sposobów. Żart o osiedlowym wywiadzie i tabliczka na sztandze są niezależne od głównej sprawy.
+- Nowe postacie są fikcyjne. Wykorzystano własne warianty strojów oraz cztery autorskie modele na wspólnej palecie IkaraYard. Bez zmian głosów i filmu nowej gry. Stan, trop Kluski i sekret zapisują się w dotychczasowym zapisie. W starszych zapisach zadanie jest dostępne od początku.
+- Płynność na osiedlu. Aktualizacja oświetlenia obejmuje wybrane lampy i wygasające poprzednie światła. Test odległości tablic poprzedza odczyt transformacji. Poprawiono układ współrzędnych wiatru, ograniczono animację kaczek w oddali i uproszczono szukanie tropów.
+- Kontrole przed WebGL obejmują 748 testów C#, 123 testy skryptów i sprawdzenie struktury. W przeglądarce do sprawdzenia rozmowy, położenie puszek i powrót z zadania. Pomiar płynności na telefonie fizycznym pozostaje osobnym krokiem.
+
 ## Podwórko i garaż Michała
 - Oryginalny zestaw IkaraYard z Blendera obejmuje dwustronny zegar 19.10, drewniane stoliki, prowadnice i ruchome segmenty bramy, skrzynkę zamka z kontrolką oraz regały z narzędziami. W warsztacie silnik stoi obok odkurzacza. Numery wiszą przy swoich haczykach, puste miejsce to 03.
 - Gołębie mają ruchome szyje i składane skrzydła. Kończą lądowanie po odejściu gracza. Skrzydła i segmenty bramy korzystają ze wspólnej palety. Zachowano identyfikatory interakcji, zapisy, głosy i film po rozpoczęciu przygody.
