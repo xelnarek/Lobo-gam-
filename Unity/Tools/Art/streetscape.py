@@ -296,9 +296,10 @@ def dumpster():
     m.box('StreetIvory',(0,.70,.351),(.26,.17,.007))
     return m.finish('StreetDumpster')
 
-cars=[car('StreetCar',1.56,3.55,1.42),car('StreetVan',1.72,4.35,1.90,True),bike(),dumpster()]
-out=os.path.abspath('Unity/Assets/Resources/AdventureCC0/Streetscape.glb')
-bpy.ops.export_scene.gltf(filepath=out, export_apply=True, export_animations=False, export_yup=True)
-for obj in cars:
-    mesh=obj.data;mesh.calc_loop_triangles()
-    print(obj.name,len(mesh.vertices),'vertices',len(mesh.loop_triangles),'triangles',len(mesh.materials),'slots')
+if __name__ == "__main__":
+    cars=[car('StreetCar',1.56,3.55,1.42),car('StreetVan',1.72,4.35,1.90,True),bike(),dumpster()]
+    out=os.path.abspath('Unity/Assets/Resources/AdventureCC0/Streetscape.glb')
+    bpy.ops.export_scene.gltf(filepath=out, export_apply=True, export_animations=False, export_yup=True)
+    for obj in cars:
+        mesh=obj.data;mesh.calc_loop_triangles()
+        print(obj.name,len(mesh.vertices),'vertices',len(mesh.loop_triangles),'triangles',len(mesh.materials),'slots')
