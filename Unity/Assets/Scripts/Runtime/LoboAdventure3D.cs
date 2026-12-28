@@ -2401,7 +2401,7 @@ namespace Lobo.UnityRuntime
                 _cycleControl.style.display=visible>1?DisplayStyle.Flex:DisplayStyle.None;
                 if(visible>1)_cycleControl.text=(_promptTouch?"ZMIEŃ ":"[Q] ")+(selected+1)+"/"+visible;
             }
-            bool talk=best!=null&&_estateActors.ContainsKey(best.Id);
+            bool talk=best!=null&&(_estateActors.ContainsKey(best.Id)||best.Id=="estate-park-goblin");
             string action=talk?"ROZMAWIAJ":best==null?"ZBADAJ":
                 LoboAdventureUiRules.FieldAction(best.Id,_adventureProgress,
                     (best.Id=="estate-par-pad"||best.Id=="estate-par-lock")&&DogOnPad())??(best.Id switch{

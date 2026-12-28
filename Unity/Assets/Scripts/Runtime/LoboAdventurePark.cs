@@ -125,7 +125,7 @@ namespace Lobo.UnityRuntime
             var pixels=new Color[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++){
                 float noise=Mathf.PerlinNoise(x*.22f+7,y*.23f+9),detail=Mathf.PerlinNoise(x*.71f+21,y*.87f+5);
-                float n=Mathf.Clamp01(noise*.58f+detail*.42f);
+                float n=Mathf.Clamp01(noise*.82f+detail*.18f);
                 pixels[y*size+x]=Color.Lerp(new Color(.20f,.30f,.14f),new Color(.47f,.54f,.31f),n);
             }
             texture.SetPixels(pixels);texture.Apply(true,true);return CreateAdventureTexture(texture);
@@ -158,20 +158,26 @@ namespace Lobo.UnityRuntime
 
         private void BuildParkDistrict()
         {
-            // Previous courtyard floor ends at z=-71. The park starts with a small overlap
-            // so the walkable strip has no seam, step or invisible wall at the join.
+            // Abut the courtyard at z=-71 and parish at z=-112.5 exactly.
+            // Overlapping coplanar slabs fight in the mobile depth buffer.
             Color grass=new Color(.20f,.30f,.19f);
             Color path=new Color(.39f,.42f,.40f);
             Color kerb=new Color(.24f,.27f,.27f);
             Color rubber=new Color(.22f,.39f,.25f);
-            var parkFloor=_adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.5f),
-                new Vector3(38,.40f,42.5f),grass);
+            var parkFloor=_adventureCreateBlock("Park osiedlowy / podłoże",new Vector3(0,-.20f,-91.75f),
+                new Vector3(38,.40f,41.5f),grass);
             ApplyAdventureSurface(grass,ParkGrassTexture(),new Vector2(18f,21f),Color.white,.08f,0f);
+            // Keep the fine grass detail but attenuate distant specular/normal shimmer.
+            if(_adventureMaterials.TryGetValue(grass,out var grassMaterial)&&grassMaterial.HasProperty("_BumpScale"))
+                grassMaterial.SetFloat("_BumpScale",.06f);
             ApplyAdventureSurface(_parkTreeBark,CreateAdventureTexture(LoboTextures.CreateTreeBark(128)),new Vector2(2f,4f),new Color(.75f,.62f,.48f),.09f,0f);
-            _adventureCreateBlock("Park / aleja z płyt",new Vector3(0,.035f,-91.5f),
-                new Vector3(6.6f,.07f,42.0f),path,false);
-            _adventureCreateBlock("Park / ścieżka poprzeczna",new Vector3(0,.045f,-92.0f),
-                new Vector3(35,.07f,3.8f),path,false);
+            _adventureCreateBlock("Park / aleja z płyt",new Vector3(0,.035f,-91.75f),
+                new Vector3(6.6f,.07f,41.5f),path,false);
+            // The cross path has two wings, not a second surface over the promenade.
+            _adventureCreateBlock("Park / ścieżka poprzeczna zachód",new Vector3(-10.4f,.035f,-92.0f),
+                new Vector3(14.2f,.07f,3.8f),path,false);
+            _adventureCreateBlock("Park / ścieżka poprzeczna wschód",new Vector3(10.4f,.035f,-92.0f),
+                new Vector3(14.2f,.07f,3.8f),path,false);
             _adventureCreateBlock("Park / obrzeże zachodnie",new Vector3(-3.55f,.08f,-91.5f),
                 new Vector3(.14f,.16f,41.8f),kerb,false);
             _adventureCreateBlock("Park / obrzeże wschodnie",new Vector3(3.55f,.08f,-91.5f),
@@ -181,8 +187,10 @@ namespace Lobo.UnityRuntime
             ApplyAdventureSurface(path,pavers,new Vector2(4.5f,24f),new Color(.90f,.92f,.90f),.13f,.035f);
             Texture2D rubberTex=CreateAdventureTexture(LoboTextures.CreatePlaygroundRubber(256));
             ApplyAdventureSurface(rubber,rubberTex,new Vector2(6f,4f),Color.white,.20f,.02f);
-            _adventureCreateBlock("Plac zabaw / mata bezpieczna",new Vector3(-4.4f,.035f,-86.0f),
-                new Vector3(8.4f,.07f,8.0f),rubber,false);
+            // The mat used to overlap the paved lane by 3.1 m at identical height.
+            // Terminate at the lane edge x=-3.3; its collider remains the ground slab.
+            _adventureCreateBlock("Plac zabaw / mata bezpieczna",new Vector3(-5.95f,.035f,-86.0f),
+                new Vector3(5.3f,.07f,8.0f),rubber,false);
             _adventureCreateBlock("Park / placyk pod ławkami",new Vector3(11.0f,.035f,-102.1f),
                 new Vector3(9.0f,.07f,7.3f),path,false);
 
@@ -313,7 +321,7 @@ namespace Lobo.UnityRuntime
             // The footprints are physical marks plus a separate interaction target.
             for(int i=0;i<3;i++)
             {
-                var print=ParkPart(_adventureRoot.transform,"Ślady / goblin",new Vector3(-1.3f+i*.28f,.045f,-89.15f-i*.24f),
+                var print=ParkPart(_adventureRoot.transform,"Ślady / goblin",new Vector3(-1.3f+i*.28f,.079f,-89.15f-i*.24f),
                     new Vector3(.22f,.035f,.34f),new Color(.16f,.19f,.15f),PrimitiveType.Capsule);
                 print.transform.localRotation=Quaternion.Euler(0,12f+i*15f,0);
             }

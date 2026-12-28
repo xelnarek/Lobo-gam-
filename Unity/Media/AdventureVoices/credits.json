@@ -58,13 +58,6 @@
       "sha256": "26c0a34e29c5afea6b9364861a73d0d82b28540303551457a0c4c4c1ce4c8291"
     },
     {
-      "speaker": "Goblin z placu zabaw",
-      "line": "Mam dyżur do zmierzchu. Po godzinach zbieram kapsle, drobne i niezatwierdzone wnioski.",
-      "voice": "normal",
-      "file": "adventure-voice-8cc6ca53a9e5.ogg",
-      "sha256": "8cc6ca53a9e5dcb0762d449bf10bba11dd20106b9045d344f4e58b024eff7f0d"
-    },
-    {
       "speaker": "Fontanna / punkt zgłoszeń",
       "line": "Tabliczka: AWARIA WODY. Zgłoszenie 000/2019. Status: przekazano do właściwego działu. Fontanna działa jako ozdoba.",
       "voice": "crisp",
@@ -93,13 +86,6 @@
       "voice": "delicate",
       "file": "adventure-voice-6a969c015f4e.ogg",
       "sha256": "6a969c015f4ee986fd9eadf57cc8a8ed1058634373230253a2ac17d9bff50e38"
-    },
-    {
-      "speaker": "Mały pasażer zjeżdżalni",
-      "line": "Nie jestem dzieckiem, tylko konsultantem do spraw dziecięcych. Mam siedem lat... w dokumentach. Proszę nie patrzeć na uszy.",
-      "voice": "normal",
-      "file": "adventure-voice-e584cc4cd936.ogg",
-      "sha256": "e584cc4cd9368bf441be340235c8ee9f7d240eb781455f66a8263bf61d0f0393"
     },
     {
       "speaker": "Kurier Zenek",
@@ -214,13 +200,6 @@
       "sha256": "c41706eb51183ce4c899e19603cb42774d46958ce7106c1e2a1f0f93dc4566e9"
     },
     {
-      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
-      "line": "Dobra, dobra. Ślady były moje. Nie jestem dzieckiem — jestem goblinem. Pilnuję piaskownicy, bo w regulaminie jest punkt o istotach podziemnych. Nikt go nie czytał.",
-      "voice": "normal",
-      "file": "adventure-voice-0cbe19b046bc.ogg",
-      "sha256": "0cbe19b046bc801356942780a553c69181d5111754a2409fa23b94a8ded1c57e"
-    },
-    {
       "speaker": "Tablica ogłoszeń",
       "line": "Paragon 19:04. Halina widziała Piotra 19:08. Monitoring pokazuje 19:15, ale zegar spieszy 5 minut. Szal prowadzi do stacji. Jaka jest poprawna kolejność?",
       "voice": "crisp",
@@ -321,20 +300,6 @@
       "sha256": "789ebe35d861cb950a166b872599b0bc19d146d2c96ec06a4636d191b5c8758e"
     },
     {
-      "speaker": "Goblin z placu zabaw",
-      "line": "Goblin: pod ławką przy stawie mieszka krasnal. Nie lubi, gdy mówi się na niego dekoracja.",
-      "voice": "normal",
-      "file": "adventure-voice-75579f3c7407.ogg",
-      "sha256": "75579f3c74079d3fcb77f10050f87597ad50942dd3d0d66bd29775898a3b424b"
-    },
-    {
-      "speaker": "Goblin z placu zabaw",
-      "line": "Goblin: można, ale trzeba wypełnić formularz odpoczynku.",
-      "voice": "normal",
-      "file": "adventure-voice-ec176a396f1d.ogg",
-      "sha256": "ec176a396f1d2541ea8dcbf8c20444290e2d6c8f7ad4e31ba14d1b68aab3db9b"
-    },
-    {
       "speaker": "Fontanna / punkt zgłoszeń",
       "line": "Zgłoszenie przyjęte. Przewidywany termin: po zakończeniu kadencji.",
       "voice": "crisp",
@@ -356,13 +321,6 @@
       "sha256": "d5006535dc63a6c3ff66e23a35001f4d1248fa9754bcc82509fb473ee110601d"
     },
     {
-      "speaker": "Mały pasażer zjeżdżalni",
-      "line": "Mały: odbiór był w 1998 roku. Protokół podpisała osoba, której nie ma w rejestrze.",
-      "voice": "normal",
-      "file": "adventure-voice-2e29bab3dfa9.ogg",
-      "sha256": "2e29bab3dfa92ef1ab8f06bd6247192418195be52b4561fb9d3ae5598c7815c5"
-    },
-    {
       "speaker": "Kurier Zenek",
       "line": "To nie torba. To przenośne biuro reklamacji. Zamek jest na zwolnieniu.",
       "voice": "deep",
@@ -382,20 +340,6 @@
       "voice": "deep",
       "file": "adventure-voice-968b6ff730da.ogg",
       "sha256": "968b6ff730dad5ad17291b5da90b235ad1dc72d6c0b038a4c7837934bf132d0b"
-    },
-    {
-      "speaker": "Mały pasażer zjeżdżalni",
-      "line": "Mały: rodzice są w pracy. Oboje od 300 lat.",
-      "voice": "normal",
-      "file": "adventure-voice-9fb20a49551a.ogg",
-      "sha256": "9fb20a49551a1805fc26ad0db6fe9350e5b6c376861cdbb2c39c08fed1f1cd0f"
-    },
-    {
-      "speaker": "Mały pasażer zjeżdżalni",
-      "line": "Mały: to czapka. Czapka ma uszy. Proszę nie dotykać.",
-      "voice": "normal",
-      "file": "adventure-voice-913d939a5824.ogg",
-      "sha256": "913d939a5824b3a103c891ecdcec4a3519e70e56c554ec9612476a45a30a46c1"
     },
     {
       "speaker": "Michał / złota rączka",
@@ -580,25 +524,11 @@
       "sha256": "fa869e28d02788346b804b5925877e5fdf9dd6f39bff99c70447e78298de2036"
     },
     {
-      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
-      "line": "Goblin: odpowiedź niezgodna z rzeczywistością. Proszę wrócić po przeczytaniu śladów.",
-      "voice": "normal",
-      "file": "adventure-voice-65729305484f.ogg",
-      "sha256": "65729305484f767d3110d1f4d37354091c19eb63c35993c40e81d83a2f1e26a2"
-    },
-    {
       "speaker": "Punkt odbioru / okienko",
       "line": "Pani z okienka: nie. Ale koperty wracają, gdy brakuje im pieczątki.",
       "voice": "clear",
       "file": "adventure-voice-5e95eebc889d.ogg",
       "sha256": "5e95eebc889d5a635c63046fe0825f80f63535086a19b3a4721b0ce9aba298e5"
-    },
-    {
-      "speaker": "Pasażer zjeżdżalni / rozmowa kontrolna",
-      "line": "Goblin przyznaje się do prawdziwej postaci. W nagrodę pokazuje skrót przez plac zabaw.",
-      "voice": "normal",
-      "file": "adventure-voice-70ccf7e6ce36.ogg",
-      "sha256": "70ccf7e6ce3640c4382e063dbd4a5fbc76089631b0123aaa4eaf5542b3715d5c"
     },
     {
       "speaker": "Rada Osiedla / protokół 02-17",
