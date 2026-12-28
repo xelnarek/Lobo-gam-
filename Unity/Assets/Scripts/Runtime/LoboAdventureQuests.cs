@@ -413,6 +413,7 @@ namespace Lobo.UnityRuntime
 
                 case "estate-bus-stop":
                     LoboAdventureRules.RecordBusCheck(p);
+                    if(p.zdzislawStarted||p.zdzislawDone)_busSignalUntil=Time.unscaledTime+6f;
                     string joke = LoboAdventureRules.BusScheduleJokes[(p.busCheckCount - 1) % LoboAdventureRules.BusScheduleJokes.Length];
                     if (p.zdzislawStarted && LoboAdventureRules.RecordZdzislawAnomaly(p, LoboAdventureRules.ZdzislawBusAnomaly))
                     {

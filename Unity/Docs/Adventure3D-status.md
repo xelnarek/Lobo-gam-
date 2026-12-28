@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Krój płaszcza i linia 000
+- Model Joanny ma węższą talię i biodra, dopasowany pasek, klamrę i łagodniejsze przejście od bioder do rozciętego dołu. Piotr ma poprawioną linię koszulki. Kluska ma delikatnie podwinięte uszy i brzuch. Siatki zachowują rig, UV, liczbę trójkątów i animacje. Odtworzenie zmian z oryginalnych GLB z 042687d narzędziem Unity/Tools/tailor_adventure_cast.py.
+- Ruch w spoczynku nakłada się na pozycję z klipu. Nowa torba ma ruchomy zaczep, klapę i zapięcie. Latarka ma profilowaną obudowę. Medalik Kluski reaguje na przyspieszenie.
+- Wiata ma mokre szyby, ławkę z listew, rozkład i wyświetlacz. W wątku Zdzisława po sprawdzeniu rozkładu numer linii na sześć sekund przechodzi w 98,4. Zmieniono faktury drewna, betonu, metalu i tkanin. Mapy normalnych wykorzystują trzy wiersze próbek.
+- Przed budową przeszło 735 testów C#, 123 testy JS, kontrola struktury Unity oraz integralności płaszcza. Pozostaje ocena na fizycznym telefonie i pomiar płynności.
+
 ## Detale Bulwaru i piwnica Marka
 - Osiedle ma kierunkowe światła latarń, korektę skali tekstur na dużych ścianach i cienie kontaktowe dopasowane do nachylenia podłoża. Pomiędzy istniejącymi pomiarami gruntu cień śledzi ruch stóp i łap.
 - Pod sklepem pojawił się druciany wózek na kółkach i cztery donice z pelargoniami. Siatki zgrupowano według materiału, pozostawiając poprzednie bryły kolizji.
