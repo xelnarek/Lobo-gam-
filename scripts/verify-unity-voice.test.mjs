@@ -134,3 +134,29 @@ test('film mouth animation follows actual playback rather than buffered/ended au
  assert.match(s,/_filmSpeakerMotion\.SpeakFor\(playing\?\.15f:0f\)/);
  assert.match(s,/SetFilmSpeaker\(null,0\);_shot=Interlude\.None/);
 });
+
+test('Line 000: spoken beats and ticket responses resolve to exact recorded keys',()=>{
+  const base=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',base),'utf8'));
+  const keys=new Map(credits.clips.map(c=>[c.line,c]));
+  const film=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureLine000.cs',import.meta.url),'utf8');
+  const quest=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureQuests.cs',import.meta.url),'utf8');
+  const phrases=[...film.match(/Line000Lines=\{([\s\S]*?)\};/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+  const times=film.match(/Line000Times=\{([^}]+)\}/)[1].split(',').map(s=>parseFloat(s));
+  assert.equal(phrases.length,5);
+  for(let i=0;i<phrases.length;i++){
+    const clip=keys.get(phrases[i]);
+    assert.ok(clip,'Missing recorded cinematic beat '+phrases[i]);
+    assert.ok(times[i+1]-times[i]>=clip.duration+.25,'Cinematic beat has insufficient time '+phrases[i]);
+  }
+  assert.match(film,/NightVoice\(Line000Lines\[beat\],true\)/);
+  const ticket=quest.slice(quest.indexOf('if(p.line000Ticket&&p.zdzislawStarted'),quest.indexOf('if (p.zdzislawDone)'));
+  const lines=[
+    'Ten krzywy ząbek na bilecie… Mój. W osiemdziesiątym piątym byłem tu kontrolerem.',
+    'Wpisali „pilne” zamiast „planowane”. Kierowca ruszył. Naczelnik do dziś czeka na zgodę, żeby go zatrzymać.',
+    'Pani Genia. Pochowaliśmy ją w maju, ale w kadrach urlop ma dopiero od lipca.',
+    'Sprawdź parującą studzienkę. Odjazdy nadają górą, a przyjazdy kanalizacją.',
+    'Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”'
+  ];
+  for(const line of lines){assert.ok(ticket.includes('"'+line+'"'),'Ticket dialogue key: '+line);assert.ok(keys.has(line),'Missing recorded reply '+line);}
+});

@@ -393,9 +393,9 @@ namespace Lobo.UnityRuntime
                                 SetAdventureStatus(choice==0?
                                     "Wpisali „pilne” zamiast „planowane”. Kierowca ruszył. Naczelnik do dziś czeka na zgodę, żeby go zatrzymać.":
                                     choice==1?"Pani Genia. Pochowaliśmy ją w maju, ale w kadrach urlop ma dopiero od lipca.":
-                                    p.zdzislawDone?"Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!":"Sprawdź parującą studzienkę. Odjazdy nadają górą, a przyjazdy kanalizacją.");
+                                    p.zdzislawDone?"Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”":"Sprawdź parującą studzienkę. Odjazdy nadają górą, a przyjazdy kanalizacją.");
                                 return false;
-                            });
+                            },true);
                         return true;
                     }
                     if (p.zdzislawDone)

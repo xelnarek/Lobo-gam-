@@ -9,8 +9,17 @@ namespace Lobo.UnityRuntime
         private Transform _lineSet,_lineBus,_lineSlip;
         private Transform[] _lineDoors,_lineWheels;
         private Light _lineLantern;
-        private static readonly float[] Line000Times={0,2.1f,5.9f,9.7f,13.4f,16.3f};
-        private static readonly string[] Line000Speakers={"WIATA  /  98,4 MHz","DYSPOZYTORNIA  /  1985","ASIA","KASOWNIK","KLUSKA"};
+        // Give each recorded line sufficient screen time while retaining the original visual choreography.
+        private static readonly float[] Line000Times={0,3.8f,8.7f,14.2f,17.8f,21.6f};
+        private static readonly float[] Line000VisualTimes={0,2.1f,5.9f,9.7f,13.4f,16.3f};
+        private static float Line000VisualTime(float time)
+        {
+            int beat=0;
+            while(beat+1<Line000Times.Length-1 && time>=Line000Times[beat+1])beat++;
+            return Mathf.Lerp(Line000VisualTimes[beat],Line000VisualTimes[beat+1],
+                Mathf.InverseLerp(Line000Times[beat],Line000Times[beat+1],time));
+        }
+        private static readonly string[] Line000Speakers={"WIATA  /  98,4 MHz","DYSPOZYTORNIA  /  1985","ASIA","KASOWNIK","KLUSKA / KASOWNIK"};
         private static readonly string[] Line000Lines={
             "Kluska słyszy silnik. Na jezdni ani śladu opon.",
             "Tu kurs zerowy. Przepraszamy za przyjazd trzydzieści lat za wcześnie.",
@@ -210,12 +219,13 @@ namespace Lobo.UnityRuntime
 
         private void TickLine000Film()
         {
-            float t=_filmTime;
-            if(t>=FilmLength()){EndInterlude();return;}
+            if(_filmTime>=FilmLength()){EndInterlude();return;}
+            float t=Line000VisualTime(_filmTime);
             int beat=0;
-            while(beat+1<Line000Lines.Length&&t>=Line000Times[beat+1])beat++;
+            while(beat+1<Line000Lines.Length&&_filmTime>=Line000Times[beat+1])beat++;
             if(beat!=_spoken){
-                _spoken=beat;_speaker.text=Line000Speakers[beat];_subtitle.text=Line000Lines[beat];
+                _spoken=beat;_speaker.text=Line000Speakers[beat];_subtitle.text=AdventureCopy(Line000Lines[beat]);
+                NightVoice(Line000Lines[beat],true);
                 if(beat==0){
                     _audio?.PlayLine000Noise(false);
                     _kluskaMotion?.OneShot("wag-tail",1.3f);
@@ -255,7 +265,7 @@ namespace Lobo.UnityRuntime
 
         private void FrameLine000Film()
         {
-            float t=_filmTime,portrait=Mathf.InverseLerp(1.34f,.48f,_office.aspect);
+            float t=Line000VisualTime(_filmTime),portrait=Mathf.InverseLerp(1.34f,.48f,_office.aspect);
             float drift=_motionReduced?0:Mathf.Sin(.62f*t)*.22f;
             Vector3 eye,aim;
             float lens=Mathf.Lerp(47,60,portrait);
