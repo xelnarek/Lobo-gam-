@@ -2039,7 +2039,7 @@ namespace Lobo.UnityRuntime
             _sporeLight.intensity=1.35f+.42f*breath;
         }
 
-        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch }
+        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch, NightBus }
         private Interlude _shot;
         private VisualElement _film,_wash,_filmProgress;
         private Label _speaker,_subtitle;
@@ -2143,6 +2143,7 @@ namespace Lobo.UnityRuntime
             Interlude.Cinema=>CinemaFilmTimes,
             Interlude.Witness=>WitnessFilmTimes[_witnessReel],
             Interlude.Ranch=>RanchFilmTimes,
+            Interlude.NightBus=>Line000Times,
             _=>null
         };
         private void TickInterlude()
@@ -2171,6 +2172,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
             if(_shot==Interlude.BombelBriefing){TickBombelFilm();return;}
             if(_shot==Interlude.Witness){TickWitnessFilm();return;}
+            if(_shot==Interlude.NightBus){TickLine000Film();return;}
             if(_shot==Interlude.Ranch){TickRanchFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
@@ -2198,6 +2200,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.BombelBriefing){FrameBombelFilm();return;}
             if(_shot==Interlude.Witness){FrameWitnessFilm();return;}
+            if(_shot==Interlude.NightBus){FrameLine000Film();BlendInterludeCamera();return;}
             if(_shot==Interlude.Ranch){FrameRanchFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Reunion){FrameReunionFilm();BlendInterludeCamera();return;}
@@ -2239,6 +2242,13 @@ namespace Lobo.UnityRuntime
             }
             EndCinematicPresentation();
             _kluskaMotion?.SpeakFor(0);
+            if(ended==Interlude.NightBus){
+                _lineSet.gameObject.SetActive(false);
+                _busSignalUntil=Time.unscaledTime+5f;
+                _audio?.PlayPaperFlip();
+                SetAdventureStatus("Bilet 000 • Otwórz torbę i odwróć bilet. Zdzisław rozpozna kasownik.");
+                UpdateAdventureHud();SaveAdventureProgress();return;
+            }
             if(ended==Interlude.Ranch){
                 if(_ranchChair!=null)_ranchChair.SetActive(false);
                 _adventureProgress.ranchMet=true;_adventureJoanna.transform.localRotation=Quaternion.identity;
@@ -2499,7 +2509,17 @@ namespace Lobo.UnityRuntime
             BuildRadioModal();
         }
 
-        private void BuildRadioModal()
+        private void OpenLine000Radio(bool measured)
+        {
+            CancelAmbientConversation();
+            NightVoice();ResetAdventureTouch();
+            _adventureRadioOpen=true;
+            _adventureFrequency=98f;
+            _audio?.PlayPaperFlip();
+            BuildRadioModal(true,measured);
+        }
+
+        private void BuildRadioModal(bool line=false,bool measured=false)
         {
             _adventureModal?.RemoveFromHierarchy();
             var panel=_adventureModal=new VisualElement();
@@ -2511,7 +2531,14 @@ namespace Lobo.UnityRuntime
             _adventureHud.Add(panel);LayoutAdventureDialogue();
             var content=new ScrollView(ScrollViewMode.Vertical);
             content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
-            AdventureLabel(content,"NADAJNIK  /  PASMO FM",13,FieldBrass,true);
+            AdventureLabel(content,line?(measured?"000  /  POMIAR ZDZISŁAWA ZAPISANY":"LINIA 000  /  ROZKŁAD NOCNY"):"NADAJNIK  /  PASMO FM",13,FieldBrass,true);
+            if(line){
+                var p=_adventureProgress;
+                int index=Mathf.Max(0,p.busCheckCount-1)%LoboAdventureRules.BusScheduleJokes.Length;
+                AdventureLabel(content,LoboAdventureRules.BusScheduleJokes[index],13,FieldText);
+                AdventureLabel(content,"Na szybce „FM 98,?”. Kluska drapie cztery razy.",13,FieldMint,true);
+                _audio?.PlayLine000Noise(false);
+            }
             _adventureFrequencyLabel=AdventureLabel(content,"",23,Ice,true);
             var track=new VisualElement();
             track.style.height=24;track.style.marginTop=4;track.style.marginBottom=4;
@@ -2533,9 +2560,23 @@ namespace Lobo.UnityRuntime
             }
             var status=AdventureLabel(content,"",13+_captionBoost,FieldText);
             int lastLit=-1;
+            bool reacted=false;
             float lockStart=0;
             void UpdateSignal(){
                 int lit=LoboAdventureRules.TunerLamps(_adventureFrequency,Time.unscaledTime-lockStart,_motionReduced);
+                if(line){
+                    if(!_motionReduced){
+                        int phase=(int)(Time.unscaledTime*10f)%7;
+                        needle.style.translate=new Translate(lit==0?(phase%3-1)*2f:0f,0f);
+                        _adventureFrequencyLabel.style.opacity=lit==0&&(phase==1||phase==3)?.69f:1f;
+                    }
+                    if(lit==3&&!reacted){
+                        reacted=true;_busSignalUntil=Time.unscaledTime+8f;
+                        _kluskaMotion?.OneShot("wag-tail",1.3f);
+                        _kluskaMotion?.SpeakFor(.65f);EnsureKluskaBark();TryPlayKluskaBark(.52f);
+                    }
+                    if(lit==3&&lastLit!=3)status.text="98,4 MHz  •  Kluska potwierdza. Datownik cofnął się do 1985.";
+                }
                 if(lastLit==lit)return;
                 for(int i=0;i<3;i++)lamps[i].style.backgroundColor=i<lit?FieldMint:FieldCard;
                 lastLit=lit;
@@ -2544,7 +2585,7 @@ namespace Lobo.UnityRuntime
                 _adventureFrequency=Mathf.Round(value*10f)/10f;
                 _adventureFrequencyLabel.text=_adventureFrequency.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture).Replace('.',',')+" MHz";
                 needle.style.left=Length.Percent((_adventureFrequency-90)*100/18);
-                status.text=LoboAdventureRules.SignalLocked(_adventureFrequency)
+                status.text=line?LoboAdventureRules.Line000Hint(_adventureFrequency):LoboAdventureRules.SignalLocked(_adventureFrequency)
                     ?"Sygnał kasety rozpoznany. Zapisz częstotliwość."
                     :"Dziennik konserwatora • 98,4 MHz. Dostrój sygnał do trzech impulsów.";
                 lockStart=Time.unscaledTime;UpdateSignal();
@@ -2560,7 +2601,16 @@ namespace Lobo.UnityRuntime
                 var fine=AdventureAction(row,delta<0?"− 0,1":"+ 0,1",()=>SetAdventureFrequency(slider,delta));
                 fine.style.flexGrow=1;fine.style.flexBasis=0;
             }
-            AdventureAction(content,"ZAPISZ CZĘSTOTLIWOŚĆ",()=>{
+            var accept=AdventureAction(content,line?"WEZWIJ KURS 000":"ZAPISZ CZĘSTOTLIWOŚĆ",()=>{
+                if(panel!=_adventureModal)return;
+                if(line){
+                    if(!LoboAdventureRules.ReceiveLine000(_adventureProgress,_adventureFrequency,Time.unscaledTime-lockStart,_motionReduced)){
+                        status.text=LoboAdventureRules.Line000Hint(_adventureFrequency);
+                        _audio?.PlayLine000Noise(false);return;
+                    }
+                    _adventureRadioOpen=false;panel.RemoveFromHierarchy();_adventureModal=null;
+                    SaveAdventureProgress();StartLine000Film();return;
+                }
                 if(!LoboAdventureRules.TuneRadio(_adventureProgress,_adventureFrequency)){
                     status.text=_adventureFrequency<LoboAdventureRules.RequiredFrequency?
                         "Za nisko. Przesuń wskazówkę w prawo.":"Za wysoko. Przesuń wskazówkę w lewo.";
@@ -2571,9 +2621,16 @@ namespace Lobo.UnityRuntime
                 SetAdventureStatus(LoboAdventureRules.CombatCleared(_adventureProgress) ? "Sygnał zsynchronizowany. Blokada archiwum została zwolniona." : "Sygnał poprawny. Najpierw odeprzyj Cienie, które blokują archiwum.");
                 UpdateAdventureHud();SaveAdventureProgress();
             },true);
-            AdventureAction(panel,"WRÓĆ DO STACJI",()=>{
+            var back=AdventureAction(panel,line?"WRÓĆ  /  SYGNAŁ W TORBIE":"WRÓĆ DO STACJI",()=>{
                 _adventureRadioOpen=false;panel.RemoveFromHierarchy();_adventureModal=null;
-            }).style.flexShrink=0;
+            });
+            back.style.flexShrink=0;
+            if(line){
+                _adventureDialogChoice=accept;_adventureDialogClose=back;
+                panel.RegisterCallback<DetachFromPanelEvent>(evt=>{
+                    if(evt.target==panel&&_adventureDialogChoice==accept)_adventureDialogChoice=_adventureDialogClose=null;
+                });
+            }
         }
 
         private void SetAdventureFrequency(Slider slider, float amount)

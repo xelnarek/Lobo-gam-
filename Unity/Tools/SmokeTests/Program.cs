@@ -1064,6 +1064,36 @@ Check(!LoboAdventureRules.CompleteZdzislawQuest(exp), "Zdzislaw locked before bo
 Check(LoboAdventureRules.RecordZdzislawAnomaly(exp, LoboAdventureRules.ZdzislawBusAnomaly), "Zdzislaw bus anomaly recorded");
 Check(LoboAdventureRules.RecordZdzislawAnomaly(exp, LoboAdventureRules.ZdzislawManholeAnomaly), "Zdzislaw manhole anomaly recorded");
 Check(LoboAdventureRules.CompleteZdzislawQuest(exp) && exp.zdzislawDone, "Zdzislaw quest completes with both anomalies");
+var nightBus=new LoboAdventureProgress{estateInitialized=true};
+Check(!LoboAdventureRules.ReceiveLine000(nightBus,98.4f,1,false),"Line 000 requires a real stop visit or recovered signal");
+Check(LoboAdventureRules.StartZdzislawQuest(nightBus),"Start the anomaly quest before reading the timetable");
+LoboAdventureRules.RecordBusCheck(nightBus);
+Check(nightBus.zdzislawAnomalies==1&&nightBus.streetReels==1&&nightBus.busCheckCount==1&&
+    LoboAdventureMapRules.CaseStep(nightBus,"case-anomaly").Hint.Contains("studzienkę"),"One stop visit records both the secret and the measurement");
+Check(!LoboAdventureRules.ReceiveLine000(nightBus,98.3f,1,false)&&!LoboAdventureRules.ReceiveLine000(nightBus,98.5f,1,true)&&
+    !LoboAdventureRules.ReceiveLine000(nightBus,98.4f,.22f,false)&&!LoboAdventureRules.ReceiveLine000(nightBus,float.NaN,1,false),"Dial rejects noise, wrong frequency and premature calls");
+Check(LoboAdventureRules.ReceiveLine000(nightBus,98.4f,.47f,false)&&nightBus.line000Ticket&&
+    !nightBus.radioTuned&&!nightBus.archiveOpened&&!nightBus.zdzislawDone,"A stable bus signal yields a ticket without solving the station or the other anomaly");
+LoboAdventureRules.RecordBusCheck(nightBus);
+Check(!LoboAdventureRules.ReceiveLine000(nightBus,98.4f,1,false)&&nightBus.streetReels==1&&
+    LoboAdventureRules.JournalEntries(nightBus).Count(j=>j.StartsWith("Bilet 000"))==1,"Ticket and journal entry are unique on replay");
+Check(LoboAdventureRules.RecordZdzislawAnomaly(nightBus,2)&&LoboAdventureRules.CompleteZdzislawQuest(nightBus),"The normal map reward is still earned after both measurements");
+var priorBus=new LoboAdventureProgress{estateInitialized=true,zdzislawStarted=true,zdzislawAnomalies=1,streetReels=8};
+LoboAdventureRules.InitializeEstate(priorBus,true);
+Check(priorBus.streetReels==9&&!priorBus.line000Ticket&&LoboAdventureRules.ReceiveLine000(priorBus,98.4f,0,true),
+    "Recover a missing street discovery in an existing quest, preserving other bits and reduced motion");
+var earlyBus=new LoboAdventureProgress{estateInitialized=true};
+LoboAdventureRules.RecordBusCheck(earlyBus);
+Check(earlyBus.zdzislawAnomalies==0&&LoboAdventureRules.StartZdzislawQuest(earlyBus)&&earlyBus.zdzislawAnomalies==1,
+    "The timetable can be investigated before meeting the witness");
+var oldMap=new LoboAdventureProgress{estateInitialized=true,zdzislawDone=true,zdzislawAnomalies=3};
+LoboAdventureRules.InitializeEstate(oldMap,true);
+Check(LoboAdventureRules.HasLine000Signal(oldMap)&&!oldMap.line000Ticket,"A completed legacy map unlocks the tuner without inventing a ticket");
+var allBits=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
+var restoredBus=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(nightBus,allBits),allBits)!;
+LoboAdventureRules.InitializeEstate(restoredBus,true);
+Check(restoredBus.line000Ticket&&restoredBus.zdzislawDone&&restoredBus.streetReels==1&&restoredBus.busCheckCount==2,"Line 000 and quest progress survive a JSON round trip");
+
 
 Check(LoboAdventureRules.StartDamianQuest(exp), "Damian quest starts");
 Check(!LoboAdventureRules.CompleteDamianQuest(exp, 0), "Damian locked before stamp found");

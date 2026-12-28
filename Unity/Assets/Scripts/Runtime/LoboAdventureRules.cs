@@ -82,6 +82,7 @@ namespace Lobo.UnityRuntime
         public int extraDwarvesMask;
         public int intercomBuzzMask;
         public int busCheckCount;
+        public bool line000Ticket;
         public int pigeonScares;
         public int kluskaPets;
         public bool dumpsterRead;
@@ -840,7 +841,9 @@ namespace Lobo.UnityRuntime
         public static bool StartZdzislawQuest(LoboAdventureProgress p)
         {
             if(p==null||!p.estateInitialized||p.finaleStarted||p.zdzislawStarted||p.zdzislawDone)return false;
-            p.zdzislawStarted=true;return true;
+            p.zdzislawStarted=true;
+            RestoreLine000(p);
+            return true;
         }
         public static bool RecordZdzislawAnomaly(LoboAdventureProgress p,int bit)
         {
@@ -940,7 +943,7 @@ namespace Lobo.UnityRuntime
         };
         public static int SideQuestCount=>SideCases.Length;
         public static readonly string[] StreetReels={
-            "Powrót na pętlę • Linia 88 przyjeżdża wczoraj. Skasuj bilet, zanim go kupisz.",
+            "Powrót na pętlę • Linia 000. Na rozkładzie rocznik 1985, na kasowniku 2015.",
             "Autostopem przez Gądów • Odpowiedź brzmi 42. Pytanie zaginęło w administracji.",
             "Matriks na gabarytach • Czerwony pilot pokazuje prawdę o czynszu. Niebieski włącza telezakupy.",
             "Sokół podwórkowy • Inspektor Gołąb pokonał trasę do piekarni w dwanaście paragonów."
@@ -1030,7 +1033,37 @@ namespace Lobo.UnityRuntime
         public static void RecordBusCheck(LoboAdventureProgress p)
         {
             if(p==null)return;
-            if(p.busCheckCount<999)p.busCheckCount++;
+            p.busCheckCount=Math.Max(1,Math.Min(998,p.busCheckCount)+1);
+            RecordStreetReel(p,0);
+            RestoreLine000(p);
+        }
+
+        public static bool HasLine000Signal(LoboAdventureProgress p)
+            =>p!=null&&(p.streetReels&1)!=0;
+
+        // Old saves can contain just the anomaly or just the discovery. A mere
+        // read of the timetable outside the quest used to allow declining it.
+        private static void RestoreLine000(LoboAdventureProgress p)
+        {
+            if(p.line000Ticket||p.zdzislawDone||(p.zdzislawAnomalies&ZdzislawBusAnomaly)!=0||
+               (p.zdzislawStarted&&p.busCheckCount>0))RecordStreetReel(p,0);
+            if(HasLine000Signal(p))RecordZdzislawAnomaly(p,ZdzislawBusAnomaly);
+        }
+
+        public static bool ReceiveLine000(LoboAdventureProgress p,float frequency,float held,bool reduced)
+        {
+            if(!HasLine000Signal(p)||p.line000Ticket||p.finaleStarted||TunerLamps(frequency,held,reduced)!=3)return false;
+            p.line000Ticket=true;
+            return true;
+        }
+
+        public static string Line000Hint(float frequency)
+        {
+            if(SignalLocked(frequency))return "Nośna złapana. Poczekaj na trzy kreski i wezwij kurs.";
+            if(Math.Abs(frequency-RequiredFrequency)>.65f)
+                return "Na odwrocie rozkładu ktoś zapisał „98 i cztery kreski po przecinku”.";
+            return frequency<RequiredFrequency?"Trzaski cichną. Dodawaj po 0,1 MHz, aż zobaczysz trzy kreski.":
+                "Minęłaś sygnał. Cofaj po 0,1 MHz, aż zapalą się trzy kreski.";
         }
         public static void RecordPigeonScare(LoboAdventureProgress p)
         {
@@ -1079,7 +1112,9 @@ namespace Lobo.UnityRuntime
 
         public static void InitializeEstate(LoboAdventureProgress progress,bool resumeOld)
         {
-            if(progress==null || progress.estateInitialized)return;
+            if(progress==null)return;
+            RestoreLine000(progress);
+            if(progress.estateInitialized)return;
             progress.estateInitialized=true;
             progress.estateSolved=resumeOld;
             if(resumeOld)progress.estateClues=AllEstateClues;
@@ -1176,7 +1211,9 @@ namespace Lobo.UnityRuntime
             if((progress.extraDwarvesMask&DwarfZaginionek)!=0)entries.Add("Krasnal Zaginionek (przy przystanku): podpowiedział, że Piotr poszedł odebrać niespodziankę na rocznicę.");
             if(progress.grazynaStarted&&!progress.grazynaDone)entries.Add("Grażyna spod Biedronki: zgubiła złotówkę do wózka. Kluska może ją wywęszyć przy wózkach.");
             if(progress.grazynaDone)entries.Add("Paragon VIP od Grażyny: Piotr zostawił na wózku dopisek „Kupuję Asi rocznicową niespodziankę — tylko nie daj się wciągnąć w kolejkę!”.");
-            if(progress.zdzislawStarted&&!progress.zdzislawDone)entries.Add("Dziadek Zdzisław (radiesteta 5G): sprawdź przystanek Linii 000 i parującą studzienkę.");
+            if(progress.zdzislawStarted&&!progress.zdzislawDone)entries.Add("Zdzisław • "+LoboAdventureMapRules.CaseStep(progress,"case-anomaly").Hint);
+            if(progress.line000Ticket)entries.Add("Bilet 000 • 02:17. W torbie znajdziesz na odwrocie archiwum Bulwaru Ikara.");
+            else if(HasLine000Signal(progress)&&!progress.finaleStarted)entries.Add("Linia 000 • W torbie jest zapis sygnału z wiaty. Poszukaj 98,4 MHz.");
             if(progress.zdzislawDone)entries.Add("Mapa żył wodnych i spisków: o 19:16 ze studzienki było słychać pasmo 98,4 MHz — ten sam sygnał wabił Piotra w stronę Martwej Anteny.");
             if(progress.damianStarted&&!progress.damianDone)entries.Add("Barista Damian: Piotr zostawił kartę stałego klienta (9/10 pieczątek). Brakująca pieczątka leży przy kiosku w parku.");
             if(progress.damianDone)entries.Add("Złota Karta Kawowa +100% Ironii: Piotr zamawiał „espresso z nadzieją na punktualność” i pytał, gdzie jest Urząd Rzeczy Zaginionych.");

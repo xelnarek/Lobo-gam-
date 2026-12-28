@@ -717,6 +717,19 @@ namespace Lobo.UnityRuntime
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
+                if(p.line000Ticket){
+                    void Ticket(bool back){
+                        ClearPage();SelectTab(true);
+                        heading.text=back?"ARCHIWUM  /  IKARA":"BILET  /  LINIA 000";
+                        Line000TicketCard(scroll,back);
+                        FieldMenuButton(scroll,back?"OBRÓĆ NA AWERS":"ODWRÓĆ  /  CZYTAJ ARCHIWUM",()=>Ticket(!back),true);
+                        if(!p.finaleStarted)FieldMenuButton(scroll,"POWTÓRZ KURS",()=>{Close();StartLine000Film();});
+                        FieldMenuButton(scroll,"WRÓĆ DO TORBY",Items);
+                        FitJournal();
+                    }
+                    FieldMenuButton(scroll,"BILET 000  /  ARCHIWUM",()=>Ticket(false),true);
+                }else if(LoboAdventureRules.HasLine000Signal(p)&&!p.finaleStarted)
+                    FieldMenuButton(scroll,"000  /  DOSTRÓJ SYGNAŁ",()=>{Close();OpenLine000Radio(false);},true);
                 if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?"Zbierz trzy zeznania i oddaj głos przy kotle.":LoboAdventureRules.CovenResult(p));
                 if(p.cinemaBits!=0)Item("Kino pod blokiem",p.cinemaShown?"Seans zaliczony. Projektor gotowy do powtórki.":LoboAdventureRules.CinemaHint(p));
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
@@ -799,7 +812,7 @@ namespace Lobo.UnityRuntime
                         SaveAdventureProgress();
                     },true);
                 if(p.zdzislawStarted)
-                    Item("Zdzisław / anomalie 5G",p.zdzislawDone?"Mapa żył wodnych zdobyta! Sygnał 98,4 MHz słychać ze studzienki.":"Zbadano anomalii: "+((p.zdzislawAnomalies&1)!=0?1:0)+((p.zdzislawAnomalies&2)!=0?1:0)+" / 2 (przystanek i studzienka).");
+                    Item("Zdzisław / anomalie 5G",p.zdzislawDone?"Mapa żył wodnych zdobyta! Sygnał 98,4 MHz słychać ze studzienki.":"Zbadano "+(((p.zdzislawAnomalies&1)!=0?1:0)+((p.zdzislawAnomalies&2)!=0?1:0))+" / 2. "+LoboAdventureMapRules.CaseStep(p,"case-anomaly").Hint);
                 if(p.damianStarted)
                     Item("Barista Damian / karta 9/10",p.damianDone?"Złota Karta Kawowa +100% Ironii! Piotr pytał o drogę do Urzędu.":"Znajdź brakującą pieczątkę przy kiosku w parku.");
                 if(p.santaFound)Item("Sekret / Święty Mikołaj","Za paletami ukrywał się Mikołaj. Kluska dostała prezent.");

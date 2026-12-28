@@ -116,6 +116,32 @@ namespace Lobo.UnityRuntime
 
         public void PlayTypewriter() => PlayClip(_typeClip, 0.22f);
         public void PlayStamp() => PlayClip(_stampClip, 0.55f);
+        private AudioClip _lineHiss,_lineMotor;
+        public void PlayLine000Noise(bool motor)
+        {
+            if(!AdventureSfxReady)return;
+            var clip=motor?_lineMotor:_lineHiss;
+            if(clip==null){
+                const int hz=16000;
+                int count=motor?hz*2:hz/3;
+                var samples=new float[count];var rng=new System.Random(217);
+                float low=0,phase=0;
+                for(int i=0;i<count;i++){
+                    float u=i/(float)count;
+                    float hiss=(float)rng.NextDouble()*2-1;
+                    low+=.1f*(hiss-low);
+                    phase+=2*Mathf.PI*(88-47*u)/hz;
+                    float body=motor?.34f*Mathf.Sin(phase)+.15f*Mathf.Sin(phase*2f)+low*.62f:
+                        (hiss-low)*(.33f+.19f*Mathf.Sin(53*u));
+                    samples[i]=body*Mathf.Clamp01(u*16)*Mathf.Clamp01((1-u)*3);
+                }
+                clip=AudioClip.Create(motor?"000 / diesel":"000 / szum",count,1,hz,false);
+                clip.SetData(samples,0);
+                if(motor)_lineMotor=clip;else _lineHiss=clip;
+            }
+            PlayClip(clip,motor?.47f:.32f);
+        }
+
         public void PlayPaperFlip() => PlayClip(_paperClip, 0.34f);
         public void PlayPin() => PlayClip(_pinClip, 0.38f);
         public void PlayGavel() => PlayClip(_gavelClip, 0.58f);
