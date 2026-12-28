@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ławki i słupy na Bulwarze
+- W mobilnym ujęciu przy Halinie stare siedziska po przeskalowaniu miały po 3,4 m i przecinały się. Drewniane ławki o długości 1,82 m korzystają ze wspólnych siatek listew i emaliowanego stelaża. Kolizja wynika z ich nowych wymiarów. Zmiana obejmuje osiedle, park i poczekalnię.
+- Przesunięto poświatę i źródło światła do klosza nad wysięgnikiem. Ciemny metal słupa zastępuje biały odczyt pojedynczego piksela atlasu. Kolizja słupa obejmuje też wysokość kamery.
+- Przeszła kontrola struktury i 61 testów hostingu. Kontrola obrazu przy Halinie w pionie i poziomie wymaga odtwarzacza WebGL.
+
 ## Krój płaszcza i linia 000
 - Model Joanny ma węższą talię i biodra, dopasowany pasek, klamrę i łagodniejsze przejście od bioder do rozciętego dołu. Piotr ma poprawioną linię koszulki. Kluska ma delikatnie podwinięte uszy i brzuch. Siatki zachowują rig, UV, liczbę trójkątów i animacje. Odtworzenie zmian z oryginalnych GLB z 042687d narzędziem Unity/Tools/tailor_adventure_cast.py.
 - Ruch w spoczynku nakłada się na pozycję z klipu. Nowa torba ma ruchomy zaczep, klapę i zapięcie. Latarka ma profilowaną obudowę. Medalik Kluski reaguje na przyspieszenie.

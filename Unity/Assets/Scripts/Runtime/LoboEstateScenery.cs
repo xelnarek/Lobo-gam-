@@ -298,12 +298,16 @@ namespace Lobo.UnityRuntime
             EstatePipe(rack.transform,"Trzepak / dolna poprzeczka",new Vector3(-1.1f,1.10f,0),new Vector3(1.1f,1.10f,0),.038f,paint,solid:true);
             void Place(string asset,Vector3 pos,float scale,float yaw)
             {
-                var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
-                var go=SpawnAdventureModel(prefab,_adventureRoot.transform,asset,scale);
+                GameObject go;
+                if(asset=="ParkBench")go=StreetBench("Osiedle / ławka");
+                else{
+                    var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
+                    go=SpawnAdventureModel(prefab,_adventureRoot.transform,asset,scale);
+                }
                 go.transform.localPosition=pos;go.transform.localRotation=Quaternion.Euler(0,yaw,0);AddModeledObstacle(go);
             }
-            Place("ParkBench",new Vector3(5.8f,0,-34.0f),.85f,90);
-            Place("ParkBench",new Vector3(-6.8f,0,-30.5f),.85f,90);
+            Place("ParkBench",new Vector3(5.8f,.08f,-34.0f),.85f,-90);
+            Place("ParkBench",new Vector3(-6.3f,.08f,-30.65f),.85f,90);
             Place("TrashBin",new Vector3(7.2f,0,-24.3f),.85f,0);
             Place("TrashBin",new Vector3(-7.3f,0,-36.0f),.9f,0);
         }
@@ -830,6 +834,66 @@ namespace Lobo.UnityRuntime
             mesh.SetTriangles(tris,0);mesh.RecalculateTangents();return mesh;
         }
 
+        private GameObject _benchPattern;
+
+        // The imported backless bench became 3.4 m long when fitted to .85 m
+        // height. Build one metre-scale slatted seat, then share its two meshes.
+        private GameObject StreetBench(string label)
+        {
+            var root=new GameObject(label);
+            root.transform.SetParent(_adventureRoot.transform,false);
+            if(_benchPattern!=null){
+                Instantiate(_benchPattern,root.transform,false);
+                return root;
+            }
+            _benchPattern=new GameObject("Ławka / siedzisko");
+            _benchPattern.transform.SetParent(root.transform,false);
+            var batch=new Dictionary<Material,List<CombineInstance>>();
+            var oak=EstateMaterial(new Color(.54f,.305f,.14f),2);
+            var enamel=EstateMaterial(new Color(.115f,.192f,.183f),1);
+            // Rounded, longitudinal timber cross section, with the UV seam below.
+            var profile=RevolveEstateProfile(12,new Vector2(0,-.5f),new Vector2(.42f,-.5f),
+                new Vector2(.5f,-.496f),new Vector2(.5f,.496f),new Vector2(.42f,.5f),new Vector2(0,.5f));
+            var points=profile.vertices;
+            var uv=profile.uv;
+            for(int i=0;i<points.Length;i++){
+                var v=points[i];
+                float radius=Mathf.Sqrt(v.x*v.x+v.z*v.z);
+                if(radius>.001f){
+                    float ratio=Mathf.Max(Mathf.Abs(v.x),Mathf.Abs(v.z))/radius;
+                    points[i]=new Vector3(v.x/ratio,v.y,v.z/ratio);
+                }
+                uv[i]=new Vector2(v.y+.5f,uv[i].x*.5f);
+            }
+            profile.vertices=points;profile.uv=uv;
+            profile.RecalculateNormals();profile.RecalculateTangents();profile.RecalculateBounds();
+            var tube=RevolveEstateProfile(8,new Vector2(0,-.5f),new Vector2(.5f,-.5f),
+                new Vector2(.5f,.5f),new Vector2(0,.5f));
+            void Rail(Vector3 a,Vector3 b,float diameter)
+                =>QueueEstatePart(batch,tube,enamel,(a+b)*.5f,new Vector3(diameter,(b-a).magnitude,diameter),
+                    Quaternion.FromToRotation(Vector3.up,b-a));
+            void Plank(float y,float z,float pitch)
+                =>QueueEstatePart(batch,profile,oak,new Vector3(0,y,z),new Vector3(.048f,1.82f,.101f),
+                    Quaternion.Euler(pitch,0,0)*Quaternion.Euler(0,0,-90));
+            for(int i=0;i<4;i++)Plank(.446f-.006f*i,.206f-.116f*i,-3);
+            for(int i=0;i<3;i++)Plank(.57f+i*.119f,-.194f-i*.026f,78);
+            for(int side=-1;side<=1;side+=2){
+                float x=.718f*side;
+                Rail(new Vector3(x,.374f,-.22f),new Vector3(x,.409f,.24f),.055f);
+                Rail(new Vector3(x,0,-.22f),new Vector3(x,.398f,-.106f),.065f);
+                Rail(new Vector3(x,0,.19f),new Vector3(x,.404f,.106f),.065f);
+                Rail(new Vector3(x,.36f,-.212f),new Vector3(x,.84f,-.302f),.055f);
+                Rail(new Vector3(x,.4f,.173f),new Vector3(x,.614f,.152f),.036f);
+                Rail(new Vector3(x,.614f,.152f),new Vector3(x,.614f,-.198f),.036f);
+                for(int j=0;j<3;j++)
+                    Rail(new Vector3(x,.57f+j*.119f,-.275f-j*.026f),new Vector3(x,.57f+j*.119f,-.164f-j*.026f),.019f);
+            }
+            Rail(new Vector3(-.72f,.28f,-.141f),new Vector3(.72f,.28f,-.141f),.045f);
+            AssembleEstateParts(_benchPattern.transform,"Bulwar / ławka",batch);
+            Destroy(profile);Destroy(tube);
+            return root;
+        }
+
         private static void QueueEstatePart(Dictionary<Material,List<CombineInstance>> grouped,
             Mesh shape,Material mat,Vector3 centre,Vector3 scale,Quaternion rot)
         {
@@ -1193,10 +1257,9 @@ namespace Lobo.UnityRuntime
                 }
             }
             EstateSign("BULWAR IKARA",new Vector3(0,2.3f,-38.2f),.16f,0f,true);
-            var bench=LoadAdventureCharacter("ParkBench");
-            if(bench!=null)for(int side=-1;side<=1;side+=2){
-                var go=SpawnAdventureModel(bench,_adventureRoot.transform,"Bulwar Ikara / ławka",.85f);
-                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,side*90,0);AddModeledObstacle(go);
+            for(int side=-1;side<=1;side+=2){
+                var go=StreetBench("Bulwar Ikara / ławka");
+                go.transform.localPosition=new Vector3(side*3.4f,0,-53);go.transform.localRotation=Quaternion.Euler(0,-side*90,0);AddModeledObstacle(go);
             }
             var lamp=LoadAdventureCharacter("Lamp");
             if(lamp!=null)for(int i=0;i<3;i++){
@@ -1643,6 +1706,7 @@ namespace Lobo.UnityRuntime
 
         private void ClearEstateScenery()
         {
+            _benchPattern=null;_estateLampSockets.Clear();
             _pressureHand=_cellarDetails=null;_pressureSignal=null;
             _pressureCold=_pressureHot=_pressureSafe=null;
             _tideVeil?.RemoveFromHierarchy();_tideVeil=null;_tideStone=null;
