@@ -869,6 +869,18 @@ namespace Lobo.UnityRuntime
             }
             _adventureRadioOpen=true;
             var panel=new VisualElement();_adventureModal=panel;
+            if(_adventureFocus!=null&&_adventureFocus.Id=="estate-carbon"&&_office!=null){
+                panel.AddToClassList("workshop-board");
+                // Cut back to the same player camera on both Escape and touch close.
+                var lens=_office.fieldOfView;
+                var pose=_office.transform.localPosition;
+                var facing=_office.transform.localRotation;
+                panel.RegisterCallback<DetachFromPanelEvent>(evt=>{
+                    if(evt.target!=panel||_office==null)return;
+                    _office.transform.SetLocalPositionAndRotation(pose,facing);
+                    _office.fieldOfView=lens;
+                });
+            }
             panel.AddToClassList("field-dialogue");panel.style.position=Position.Absolute;panel.style.bottom=5;
             panel.style.paddingLeft=panel.style.paddingRight=12;panel.style.paddingTop=panel.style.paddingBottom=9;
             StyleAdventurePanel(panel,FieldNight,FieldBrass);_adventureHud.Add(panel);LayoutAdventureDialogue();
@@ -965,7 +977,10 @@ namespace Lobo.UnityRuntime
             }
             if(!_adventureModal.ClassListContains("field-dialogue"))return;
             float width=LoboAdventureUiRules.DialogueWidth(NW,NH);
-            _adventureModal.style.width=width;_adventureModal.style.left=Mathf.Max(4,(NW-12-width)*.5f);
+            bool beside=_adventureModal.ClassListContains("workshop-board")&&NW>=NH;
+            if(beside)width=Mathf.Min(width,NW*.48f);
+            _adventureModal.style.width=width;
+            _adventureModal.style.left=Mathf.Max(4,(NW-12-width)*(beside?1f:.5f));
             _adventureModal.style.maxHeight=Length.Percent(LoboAdventureUiRules.DialogueHeightPercent(NH));
         }
 
@@ -1028,6 +1043,19 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        // A fixed insert framed on the actual hooks, inside the garage lintel.
+        // Leave the bottom (portrait) or right side (landscape) for the answers.
+        private void FrameWorkshopBoard()
+        {
+            bool beside=NW>=NH;
+            float aspect=Mathf.Max(.3f,_office.aspect);
+            float tanHalf=beside?1.25f/aspect:Mathf.Max(.67f,.46f/aspect);
+            float down=5f+(beside?0f:Mathf.Atan(.46f*tanHalf)*Mathf.Rad2Deg);
+            var eye=_adventureRoot.transform.TransformPoint(new Vector3(4.16f,2.12f,-23));
+            _office.fieldOfView=2f*Mathf.Atan(tanHalf)*Mathf.Rad2Deg;
+            _office.transform.SetPositionAndRotation(eye,Quaternion.Euler(down,beside?120f:90f,0));
+        }
+
         private void UpdateAdventureCamera()
         {
             if(_office==null || _adventurePlayer==null)return;
@@ -1048,6 +1076,10 @@ namespace Lobo.UnityRuntime
                 1f-Mathf.Exp(-turnRate*dt));
 
             bool dialogue=_adventureRadioOpen&&_adventureModal!=null&&_adventureModal.ClassListContains("field-dialogue");
+            if(dialogue&&_adventureModal.ClassListContains("workshop-board")){
+                FrameWorkshopBoard();
+                return;
+            }
             bool breadShot=dialogue && _adventureFocus!=null && _adventureFocus.Id=="estate-bread-bag" && !_motionReduced;
             bool talk=dialogue && _adventureFocus!=null && _estateActors.ContainsKey(_adventureFocus.Id);
             float aspect=_office.aspect;
@@ -1061,6 +1093,13 @@ namespace Lobo.UnityRuntime
                 new Vector3(Mathf.Lerp(.68f,.39f,narrow),1.81f,-2.05f):
                 new Vector3(shoulder,2.48f+(_adventureCameraDistance-4.65f)*.10f,-_adventureCameraDistance);
             Vector3 playerPosition=_adventurePlayer.transform.position;
+            if(_workshopLoaded&&!dialogue){
+                // Ease under the header only when looking through the open doorway.
+                Vector3 localPlayer=_adventurePlayer.transform.localPosition;
+                float entry=Mathf.InverseLerp(2.1f,3.8f,localPlayer.x)*Mathf.InverseLerp(8,7,localPlayer.x);
+                float lane=Mathf.InverseLerp(2.1f,1.3f,Mathf.Abs(localPlayer.z+23));
+                desired.y=Mathf.Lerp(desired.y,1.86f,entry*lane*Mathf.SmoothStep(0,1,rig.forward.x));
+            }
             float horizontalSpeed=0f;
             if(_adventureCameraHasPlayerSample && dt>.001f)
             {

@@ -294,8 +294,8 @@ namespace Lobo.UnityRuntime
                 yardClock.GetComponent<Renderer>().enabled=false;
                 _adventureCreateBlock("Zegar / tabliczka",new Vector3(1.8f,.59f,-34.9f),
                     new Vector3(.46f,.165f,.145f),new Color(.06f,.11f,.13f),false);
-                EstateSign("19:10",new Vector3(1.8f,.59f,-34.982f),.107f);
-                EstateSign("19:10",new Vector3(1.8f,.59f,-34.818f),.107f,180);
+                EstateSign("19:10",new Vector3(1.8f,.59f,-34.982f),.079f);
+                EstateSign("19:10",new Vector3(1.8f,.59f,-34.818f),.079f,180);
             }else EstateSign("19:10",new Vector3(1.8f,1.07f,-35.05f),.08f);
             // Familiar Polish clothes-beating frame, now a physical landmark for Kluska's scent clue.
             var rack=new GameObject("Osiedle / trzepak");rack.transform.SetParent(_adventureRoot.transform,false);rack.transform.localPosition=new Vector3(-6.3f,0,-22.5f);
@@ -1570,7 +1570,7 @@ namespace Lobo.UnityRuntime
             _shutterTravel=_adventureProgress.garageUnlocked?2.55f:0;
             PositionShutter();
             if(_adventureProgress.garageUnlocked)BuildWorkshop();
-            EstateSign("GARAŻ MICHAŁA",new Vector3(3.642f,2.438f,-23),.184f,90);
+            EstateSign("GARAŻ MICHAŁA",new Vector3(3.642f,2.425f,-23),.123f,90);
             FxPart(_adventureRoot.transform,"Garaż / świetlówka",PrimitiveType.Cube,new Vector3(3.475f,2.593f,-23),
                 new Vector3(.084f,.043f,1.524f),GraphicsEmissive("garage-lamp",new Color(1,.79f,.51f)));
             var garageTable=_adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
