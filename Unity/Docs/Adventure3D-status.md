@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Nagrania • Masa spadkowa
+- 13 nowych nagrań AI Voice Generator: Roman „Wizjer” (7, Crisp) i Lutek „Lewarek” (6, Deep), 396 łącznie. Wszystkie istniejące nagrania i oba filmy zachowane. Klucze tekstowe odpowiadają dokładnie dialogom, a w nagraniach pominięto same etykiety mówców. Nie nagrywano komunikatów interfejsu ani opisów przedmiotów.
+- Trzeci niezależnie ładowany, przypięty skrótem pakiet mieści się w limicie 4 MiB. Dwa wcześniejsze pliki pozostają identyczne bajtowo; archiwum nadal mieści się w limicie 200 wpisów. Testy obejmują trzy pakiety, ich niezależne ładowanie, odrzucenie czwartego, duplikaty oraz brak głosu systemowego.
+- Weryfikacja WebGL i publikacja wymagane przed uznaniem aktualizacji za publiczną.
+
 ## Park nocą • Masa spadkowa
 - Od strony bloków przy wejściu do parku Lutek „Lewarek” szuka puszki kreatyny. Roman „Wizjer” przy poprzecznej alejce rozpozna oznaczenie, a alternatywnie Kluska może doprowadzić do puszki po zapachu. Właściwa ławka leży po zachodniej stronie przed wyjściem na cmentarz. Powrót do Lutka kończy zadanie na jeden z dwóch sposobów. Żart o osiedlowym wywiadzie i tabliczka na sztandze są niezależne od głównej sprawy.
 - Nowe postacie są fikcyjne. Wykorzystano własne warianty strojów oraz cztery autorskie modele na wspólnej palecie IkaraYard. Bez zmian głosów i filmu nowej gry. Stan, trop Kluski i sekret zapisują się w dotychczasowym zapisie. W starszych zapisach zadanie jest dostępne od początku.

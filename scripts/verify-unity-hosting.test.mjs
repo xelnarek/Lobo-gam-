@@ -639,3 +639,16 @@ test('contact shadows prioritise the closest residents within the existing GPU b
  assert.match(s,/int budget=ResolutionRank\(_estateResolution\)>=2&&!IsCompactDevice\?10:5/);
  assert.match(s,/if\(d\.hero\)UpdateDepthContact\(d\)/);
 });
+
+test('three content-addressed voice batches work; a fourth or duplicate is rejected',()=>fixture((root,run)=>{
+ const bundle=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const {pack}=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const original=JSON.parse(readFileSync(new URL(pack,bundle),'utf8'));
+ const [a,b,c,d]=Object.entries(original).slice(0,4);
+ const make=(key,value)=>{const bytes=Buffer.from(JSON.stringify({[key]:value}));const name='adventure-voice-pack-'+createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.json';writeFileSync(join(root,'Build',name),bytes);return name;};
+ const first=make(...a),second=make(...b),third=make(...c);
+ const html=names=>entry+`<script>window.loboAdventurePackedFile='${names[0]}';window.loboAdventurePackedFiles=${JSON.stringify(names)};window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';</script>`;
+ writeFileSync(join(root,'index.html'),html([first,second,third]));assert.equal(run('--stamp').status,0);assert.equal(run('--check').status,0);
+ const fourth=make(...d);writeFileSync(join(root,'index.html'),html([first,second,third,fourth]));assert.notEqual(run('--stamp').status,0);
+ rmSync(join(root,'Build',fourth));rmSync(join(root,'Build',third));const duplicate=make(a[0],c[1]);writeFileSync(join(root,'index.html'),html([first,second,duplicate]));assert.notEqual(run('--stamp').status,0);
+}));

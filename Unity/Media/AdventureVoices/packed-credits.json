@@ -1848,6 +1848,179 @@
       "segments": [
         "Piotr dostał podwójne espresso i dużo otuchy. Bez mleka krowiego, wiadomo."
       ]
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Asia, ścisz psa. Rozpracowuję człowieka, który co rano wychodzi w dwóch różnych skarpetach.",
+      "voice": "crisp",
+      "duration": 6.048,
+      "sha256": "656f505a09a3c63fb25aae4985a1048af3ac0ae6c6afcecc5e48f3b799c000d8",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d70f62b196a547cca64ff615d4132c3a"
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Trzydzieści lat w dochodzeniówce. Teraz siedzę w oknie i wreszcie mam wgląd w całość.",
+      "voice": "crisp",
+      "duration": 5.76,
+      "sha256": "609086ff58536847d9a1c1c5bb1560637a5f97d434f71ae48442afacc84f12f9",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5698b3b8156e487a9ffb6e555388b404"
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Roman: Matka. Mieszka naprzeciwko. Wczoraj zażądała, żebym się cieplej ubrał. Morsem. Roletą.",
+      "voice": "crisp",
+      "duration": 5.664,
+      "sha256": "6ebad085372fecd03475c423f371ca0bf89fc946bbbacc4504de1f8045fd53c8",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f6a3bd2b5c6e43bb9f83d919c7cfaf23",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Matka. Mieszka naprzeciwko. Wczoraj zażądała, żebym się cieplej ubrał. Morsem. Roletą.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=f6a3bd2b5c6e43bb9f83d919c7cfaf23"
+        }
+      ]
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Roman: Dwa krótkie, długa, dwa krótkie. Znowu nie założyłem czapki.",
+      "voice": "crisp",
+      "duration": 3.552,
+      "sha256": "c64402db409011eb41ed8a1c1799359098183f554000a383fb8151a1e3ec889e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0512af8ef7e64ebbbcdd4d7098c13cf3",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Dwa krótkie, długa, dwa krótkie. Znowu nie założyłem czapki.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=0512af8ef7e64ebbbcdd4d7098c13cf3"
+        }
+      ]
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Roman: Odwracam ją, jak przychodzi rachunek za ogrzewanie. Wtedy da się na niego patrzeć.",
+      "voice": "crisp",
+      "duration": 4.8,
+      "sha256": "5c2d01167a4f2edc3edbda02659436839520c0c1aaea51e447d3c72f009d8273",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=726fc7decd6743ef9c05221b390a7f03",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Odwracam ją, jak przychodzi rachunek za ogrzewanie. Wtedy da się na niego patrzeć.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=726fc7decd6743ef9c05221b390a7f03"
+        }
+      ]
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Roman: Teścia z jamnikiem. Od kwadransa udają, że to drugi chce jeszcze pospacerować.",
+      "voice": "crisp",
+      "duration": 5.16,
+      "sha256": "5a7e07593dfd1119c9417a3935d2fd9e9466e16c3839ae820e5bb724fa639f4e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=bc10d246f57143ed93a18439c6079eef",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Teścia z jamnikiem. Od kwadransa udają, że to drugi chce jeszcze pospacerować.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=bc10d246f57143ed93a18439c6079eef"
+        }
+      ]
+    },
+    {
+      "speaker": "Roman „Wizjer”",
+      "line": "Roman: Zachodnia ławka przed wyjściem na cmentarz. Trzy złote paski, jak na dresie jego świadka ze ślubu.",
+      "voice": "crisp",
+      "duration": 6.552,
+      "sha256": "858e3444a616b4402d83012f6a0bb19b7149f4e7e5bc47cbbce1413d66660b96",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a4461ac4635a449fa1083f122e2c3165",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Zachodnia ławka przed wyjściem na cmentarz. Trzy złote paski, jak na dresie jego świadka ze ślubu.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=a4461ac4635a449fa1083f122e2c3165"
+        }
+      ]
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Moja! Jak ci się odwdzięczyć? Mam wolne ręce, a każda po kursie BHP.",
+      "voice": "deep",
+      "duration": 4.536,
+      "sha256": "457cc3fb86d3c7ce576c5e21a2f048a05564a757ce8a4105d1ebc250b4b0e7ee",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5e169f21bfe74c3dae9b0e590067d207"
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Wniosłem wersalkę na ósme. Wracam, a po kreatynie ani śladu. Po człowieku, co miał trzymać drzwi, też.",
+      "voice": "deep",
+      "duration": 6.576,
+      "sha256": "4dc14751a92ef296c0edce67a7e7262c4ee6cf00086c2e9c4cc20faec33637de",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c0744a031e1b433c8e4d83803c57ae99"
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Wiesz, co jest cięższe od wersalki? Druga połowa wersalki. Sąsiad sobie przypomniał, że to narożnik.",
+      "voice": "deep",
+      "duration": 6.528,
+      "sha256": "6f6bf77bfa09cf91265294483fa2326b0f42bf69a71e3641b413084e49ef53e1",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7e63cae0a8ba4e5fba81c1737de99fc3"
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Lutek: Na klatę dwie stówy. Na klatkę trzy, bo schody kręcone.",
+      "voice": "deep",
+      "duration": 3.672,
+      "sha256": "e6f71b80d5b9a5b7929f553b620ed9d5e33ee23da7fc58279013d78c784a969c",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=084d1ae7ded64fcd85e75efd7ebd0a46",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Na klatę dwie stówy. Na klatkę trzy, bo schody kręcone.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=084d1ae7ded64fcd85e75efd7ebd0a46"
+        }
+      ]
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Lutek: Znoszenie. Najpierw zakupów, potem uwag pani Ireny.",
+      "voice": "deep",
+      "duration": 3.168,
+      "sha256": "15c1df5871a0c4fd8d0a95416dd1c2f4a01977fcd6e3ae797e1fef4cf438b891",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c103e707e9054d1488b828f7d98eaa26",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Znoszenie. Najpierw zakupów, potem uwag pani Ireny.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=c103e707e9054d1488b828f7d98eaa26"
+        }
+      ]
+    },
+    {
+      "speaker": "Lutek „Lewarek”",
+      "line": "Lutek: Podnoszenie na duchu. Dzisiaj dwie serie po dziesięciu lokatorów.",
+      "voice": "deep",
+      "duration": 4.248,
+      "sha256": "277feea9c025af1f1f2b2952e954fe0c0c83e54cdb8ca92575061e13f8a1f4a3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=10b75e1cc42f4479a5a285c923f2acfe",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Podnoszenie na duchu. Dzisiaj dwie serie po dziesięciu lokatorów.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=10b75e1cc42f4479a5a285c923f2acfe"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
@@ -1855,6 +2028,7 @@
   ],
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json"
+    "adventure-voice-pack-8b71c3078742.json",
+    "adventure-voice-pack-e0542d2f2237.json"
   ]
 }

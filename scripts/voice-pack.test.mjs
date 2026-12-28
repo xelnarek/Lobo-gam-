@@ -34,7 +34,7 @@ function readPacked(){
  return result;
 }
 test('new AI voice lines are bundled with content hashes, no extra WebGL data or duplicates',()=>{
- assert.ok(packedFiles.length>=1&&packedFiles.length<=2);
+ assert.ok(packedFiles.length>=1&&packedFiles.length<=3);
  for(const name of packedFiles){const data=readFileSync(new URL(name,bundle));assert.ok(data.length<4*1024*1024);assert.ok(createHash('sha256').update(data).digest('hex').startsWith(name.match(/pack-([a-f0-9]{12})/)[1]));}
  const pack=readPacked(),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
@@ -98,7 +98,7 @@ test('original dialogue is preserved byte for byte while adding a second video',
  const pack=readPacked();
  assert.ok(!Object.hasOwn(index,'Gramy kolejny numer?'));
  assert.equal(createHash('sha256').update(Buffer.from(pack['Gramy kolejny numer?'],'base64')).digest('hex').slice(0,12),'b75bc8d574a2');
- if(packedFiles.length===2){assert.ok(!Object.hasOwn(index,'Bombel, masz minutkę?'));assert.equal(createHash('sha256').update(Buffer.from(pack['Bombel, masz minutkę?'],'base64')).digest('hex'),'77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe');}
+ if(packedFiles.length>=2){assert.ok(!Object.hasOwn(index,'Bombel, masz minutkę?'));assert.equal(createHash('sha256').update(Buffer.from(pack['Bombel, masz minutkę?'],'base64')).digest('hex'),'77b90f83dad5ea89cb7182d7b5169b71533ff22d7fc6c6a9b4f435192b24e9fe');}
  assert.ok(Object.keys(index).length+Object.keys(pack).length>=230);
 });
 
@@ -459,4 +459,99 @@ test('all 15 remaining Mirek, Grażyna and Damian lines are actual distinct AI V
   assert.match(c.source,/^https:\/\/www\.aidocmaker\.com\/g0\/audio\?name=[a-f0-9]{32}$/);
  }
  assert.equal(new Set(lines.map(([,line])=>credits.find(c=>c.line===line).sha256)).size,lines.length);
+});
+
+test('park residents have distinct exact AI recordings in the gameplay lines',()=>{
+ const comedy=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureComedy.cs',import.meta.url),'utf8');
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const expected=[
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Asia, ścisz psa. Rozpracowuję człowieka, który co rano wychodzi w dwóch różnych skarpetach."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Trzydzieści lat w dochodzeniówce. Teraz siedzę w oknie i wreszcie mam wgląd w całość."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Roman: Matka. Mieszka naprzeciwko. Wczoraj zażądała, żebym się cieplej ubrał. Morsem. Roletą."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Roman: Dwa krótkie, długa, dwa krótkie. Znowu nie założyłem czapki."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Roman: Odwracam ją, jak przychodzi rachunek za ogrzewanie. Wtedy da się na niego patrzeć."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Roman: Teścia z jamnikiem. Od kwadransa udają, że to drugi chce jeszcze pospacerować."
+  ],
+  [
+    "Roman „Wizjer”",
+    "crisp",
+    "Roman: Zachodnia ławka przed wyjściem na cmentarz. Trzy złote paski, jak na dresie jego świadka ze ślubu."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Moja! Jak ci się odwdzięczyć? Mam wolne ręce, a każda po kursie BHP."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Wniosłem wersalkę na ósme. Wracam, a po kreatynie ani śladu. Po człowieku, co miał trzymać drzwi, też."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Wiesz, co jest cięższe od wersalki? Druga połowa wersalki. Sąsiad sobie przypomniał, że to narożnik."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Lutek: Na klatę dwie stówy. Na klatkę trzy, bo schody kręcone."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Lutek: Znoszenie. Najpierw zakupów, potem uwag pani Ireny."
+  ],
+  [
+    "Lutek „Lewarek”",
+    "deep",
+    "Lutek: Podnoszenie na duchu. Dzisiaj dwie serie po dziesięciu lokatorów."
+  ]
+];
+ for(const [speaker,voice,line] of expected){
+  assert.ok(comedy.includes(JSON.stringify(line)),line);
+  assert.ok(Object.hasOwn(pack,line),'Missing recorded line: '+line);
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.speaker,speaker);assert.equal(c?.voice,voice);assert.equal(c?.generator,'AI Voice Generator');assert.ok(c?.duration>1&&c.duration<15);
+ }
+ assert.equal(credits.filter(c=>c.speaker==='Roman „Wizjer”').length,7);
+ assert.equal(credits.filter(c=>c.speaker==='Lutek „Lewarek”').length,6);
+});
+
+test('three independent voice packs remain accessible while both older packs are pending, without system fallback',async()=>{
+ const names=['adventure-voice-pack-111111111111.json','adventure-voice-pack-222222222222.json','adventure-voice-pack-333333333333.json'];
+ const real=readPacked(),keys=Object.keys(real).slice(0,3),resolvers=[];
+ const f=fixture({loboAdventurePackedFiles:names,fetch:url=>url.includes(names[2])?Promise.resolve({ok:true,json:async()=>({[keys[2]]:real[keys[2]]})}):new Promise(r=>resolvers.push(r))});
+ f.window.loboSpeakPolish(keys[2],1,1,false,true);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(resolvers.length,2);assert.equal(f.played.length,1);assert.equal(f.spoken.length,0);
+ f.played[0].onended();assert.equal(f.window.loboPolishVoiceStatus(false),6);
+ f.window.loboSpeakPolish(keys[0],1,1,false,true);f.window.loboSpeakPolish('',1,1,false);
+ resolvers.forEach((resolve,i)=>resolve({ok:true,json:async()=>({[keys[i]]:real[keys[i]]})}));
+ await new Promise(r=>setImmediate(r));assert.equal(f.played.length,1);
+ for(const key of keys.slice(0,2))f.window.loboSpeakPolish(key,1,1,false,true);
+ assert.equal(f.played.length,3);assert.equal(f.spoken.length,0);
 });
