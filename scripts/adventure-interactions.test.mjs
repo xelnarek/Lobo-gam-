@@ -39,3 +39,16 @@ test('direct Grażyna and Damian reminders and completed responses speak exact r
  assert.equal((helper.match(/NightVoice\(/g)||[]).length,1);
  assert.doesNotMatch(s,/SpeakQuestResidentReply\("(Szukaj|Otrzymano|Złota Karta)/);
 });
+
+test('Zdzisław incomplete, completed and repeat responses speak once without reading puzzle status labels',()=>{
+ const s=load('LoboAdventureQuests');
+ const begin=s.indexOf('case "estate-zdzislaw":'),end=s.indexOf('case "estate-bus-stop":',begin);
+ assert.ok(begin>=0&&end>begin);
+ const quest=s.slice(begin,end);
+ for(const line of [
+  'Zdzisław: „Sprawdź przystanek i parującą studzienkę — brakuje jeszcze danych do mapy!”',
+  'Zdzisław wręcza mapę żył wodnych: „O 19:16 ze studzienki szedł sygnał 98,4 MHz. To Martwa Antena przyciągnęła Piotra!”',
+  'Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”'
+ ]) assert.equal(quest.split('SpeakQuestResidentReply("'+line+'");').length,2,'Silent or repeated reply: '+line);
+ assert.match(quest,/CompleteZdzislawQuest\(p\);\s*_audio\?\.PlayStamp\(\);\s*SpeakQuestResidentReply\(/);
+});

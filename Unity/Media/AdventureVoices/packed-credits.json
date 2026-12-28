@@ -2021,6 +2021,54 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=10b75e1cc42f4479a5a285c923f2acfe"
         }
       ]
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "line": "Zdzisław: „Sprawdź przystanek i parującą studzienkę — brakuje jeszcze danych do mapy!”",
+      "voice": "deep",
+      "duration": 4.944,
+      "sha256": "f8dda451c6ec8873e3aad2021c5df9a7cb73c50ea1562c2b4abc13ddcee08704",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5b14b4bbe0204c309b0547e8175b970f",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Sprawdź przystanek i parującą studzienkę. Brakuje jeszcze danych do mapy!",
+          "source": "https://www.aidocmaker.com/g0/audio?name=5b14b4bbe0204c309b0547e8175b970f"
+        }
+      ]
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "line": "Zdzisław wręcza mapę żył wodnych: „O 19:16 ze studzienki szedł sygnał 98,4 MHz. To Martwa Antena przyciągnęła Piotra!”",
+      "voice": "deep",
+      "duration": 9.816,
+      "sha256": "8f2439b7ff9d4b48d3e4f9d163ed3d49b6980fb3b7e82308c7058d9a01b03dc5",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=024eb9527c0b432e911bd6a3c9892b15",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "O dziewiętnastej szesnaście ze studzienki szedł sygnał dziewięćdziesiąt osiem przecinek cztery megaherca. To Martwa Antena przyciągnęła Piotra!",
+          "source": "https://www.aidocmaker.com/g0/audio?name=024eb9527c0b432e911bd6a3c9892b15"
+        }
+      ]
+    },
+    {
+      "speaker": "Dziadek Zdzisław",
+      "line": "Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”",
+      "voice": "deep",
+      "duration": 6.312,
+      "sha256": "5054defb988caba298b268ac490ae16cf8fd0ad88489eba3c7721f89ef04ffb5",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=01e37701aa47401caa0b564eb04db407",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Pamiętaj: dziewięćdziesiąt osiem przecinek cztery megaherca! I nie zdejmuj folii na przeciągu!",
+          "source": "https://www.aidocmaker.com/g0/audio?name=01e37701aa47401caa0b564eb04db407"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
@@ -2029,6 +2077,6 @@
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
     "adventure-voice-pack-8b71c3078742.json",
-    "adventure-voice-pack-e0542d2f2237.json"
+    "adventure-voice-pack-fc7c72aabd49.json"
   ]
 }

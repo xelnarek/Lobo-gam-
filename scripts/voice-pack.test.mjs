@@ -555,3 +555,20 @@ test('three independent voice packs remain accessible while both older packs are
  for(const key of keys.slice(0,2))f.window.loboSpeakPolish(key,1,1,false,true);
  assert.equal(f.played.length,3);assert.equal(f.spoken.length,0);
 });
+
+test('Zdzisław three radio mystery replies have original Deep AI recordings and exact keys',()=>{
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const lines=[
+  'Zdzisław: „Sprawdź przystanek i parującą studzienkę — brakuje jeszcze danych do mapy!”',
+  'Zdzisław wręcza mapę żył wodnych: „O 19:16 ze studzienki szedł sygnał 98,4 MHz. To Martwa Antena przyciągnęła Piotra!”',
+  'Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”'
+ ];
+ for(const line of lines){
+  assert.ok(Object.hasOwn(pack,line),'Missing recorded line: '+line);
+  const c=credits.find(c=>c.line===line);
+  assert.equal(c?.speaker,'Dziadek Zdzisław');assert.equal(c?.voice,'deep');assert.equal(c?.generator,'AI Voice Generator');
+  assert.match(c.source,/^https:\/\/www\.aidocmaker\.com\/g0\/audio\?name=[a-f0-9]{32}$/);
+  assert.ok(c.duration>2&&c.duration<15);
+ }
+ assert.equal(new Set(lines.map(line=>credits.find(c=>c.line===line).sha256)).size,lines.length);
+});
