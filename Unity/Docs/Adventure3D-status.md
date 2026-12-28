@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Sterowanie w terenie • Kluska, kamera i stacja
+- Węszenie przy obiekcie działa po zatrzymaniu, bez wymuszania bezruchu w środku kroku. Sprawdzanie widoczności ignoruje Asię i psa, zachowuje przeszkody i różnicę wysokości. Na tropie Ikara można podać kopertę po zebraniu ogłoszenia i zeznania. Skrót szanuje aktywne komendy.
+- Kamera natychmiast ustępuje ścianom, ale odczekuje 90 ms przed wysunięciem po nagłym zbliżeniu. Zmiana lokacji zeruje korektę. Etykiety reagują na stan torby, radia i kursu 000. Skrzynka po włączeniu potwierdza zasilanie.
+- Przed budową WebGL przeszło 786 testów C#, 135 Node i kontrola struktury. Pozostaje ocena płynności na fizycznym telefonie.
+
 ## Linia 000 • Kurs widmo
 - Jedno zbadanie rozkładu zapisuje odkrycie i aktywny pomiar Zdzisława. Pomiar sprzed aktualizacji lub wcześniejsza wizyta pozwala dokończyć sprawę bez ponownego badania wiaty. Pozostałe bity odkryć i główne radio pozostają niezależne.
 - Przystanek i zapis sygnału w torbie otwierają strojenie. Po trzech impulsach na 98,4 MHz można wezwać autobus. Kluska reaguje na sygnał. Tryb ograniczonego ruchu wyłącza efekt zakłóceń i oczekiwanie na impulsy.

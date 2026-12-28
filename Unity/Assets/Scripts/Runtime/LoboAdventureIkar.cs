@@ -236,9 +236,16 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-ikar-scent":
-                    if(!LoboAdventureRules.CanTrackIkar(_adventureProgress) || !_adventureProgress.trackingIkar)
-                    {
-                        SetAdventureStatus("Najpierw zabezpiecz ogłoszenie i zeznanie, a potem daj Klusce powąchać kopertę w torbie.");
+                    if(!LoboAdventureRules.CanTrackIkar(_adventureProgress)){
+                        SetAdventureStatus("Zapach zginął w proszku do prania. Sprawdź ogłoszenie i zbierz zeznanie.");
+                        return true;
+                    }
+                    if(!_adventureProgress.trackingIkar){
+                        if(LoboAdventureRules.CanOfferIkarEnvelope(_adventureProgress)&&
+                            LoboAdventureRules.ToggleScentTracking(_adventureProgress,true)){
+                            _audio?.PlayPaperFlip();
+                            SetAdventureStatus("Kluska łapie zapach z koperty. Podejdź do śladu razem z nią.");
+                        }else SetAdventureStatus("Kluska ma już zadanie. W torbie sprawdź jej komendy i wybierz kopertę.");
                         return true;
                     }
                     if(_adventureKluska==null || _adventureFocus==null ||
