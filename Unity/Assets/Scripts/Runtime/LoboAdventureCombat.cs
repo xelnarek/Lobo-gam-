@@ -154,8 +154,33 @@ namespace Lobo.UnityRuntime
             var part=root.GetComponentInChildren<MeshFilter>(true);
             if(part==null||part.sharedMesh==null)return;
             Vector3 foot=root.transform.InverseTransformPoint(part.transform.TransformPoint(new Vector3(0,part.sharedMesh.bounds.min.y,0)));
+            var mesh=part.sharedMesh;
+            var bounds=mesh.bounds;
+            // The second primitive of Lamp.glb is the lens. Project its lower
+            // face into estate coordinates, including each pole's placement yaw.
+            // Some glTF imports split the lens into another renderer. In
+            // that case use its measured centre relative to the pole bounds.
+            var localLens=new Vector3(0,bounds.min.y+.948f*bounds.size.y,bounds.min.z+.875f*bounds.size.z);
+            if(mesh.subMeshCount>1){
+                var lens=mesh.GetSubMesh(1).bounds;
+                if(lens.size.sqrMagnitude>0f&&lens.center.y>bounds.center.y)
+                    localLens=new Vector3(lens.center.x,lens.min.y,lens.center.z);
+            }
+            var socket=root.transform.parent.InverseTransformPoint(part.transform.TransformPoint(localLens));
+            var basePos=root.transform.localPosition;
+            _estateLampSockets[new Vector2(basePos.x,basePos.z)]=socket-Vector3.up*.016f;
+            // The original shaft uses only one atlas texel, which renders
+            // white on some WebGL imports. Preserve all remaining slots.
+            if(part.TryGetComponent<MeshRenderer>(out var pole)){
+                var slots=pole.sharedMaterials;
+                if(slots.Length>0){
+                    slots[0]=EstateMaterial(new Color(.184f,.245f,.265f),1);
+                    pole.sharedMaterials=slots;
+                }
+            }
+            float height=Mathf.Abs(part.transform.TransformVector(Vector3.up*bounds.size.y).y);
             var hit=root.AddComponent<CapsuleCollider>();hit.direction=1;hit.radius=.13f;
-            hit.height=2.30f;hit.center=foot+Vector3.up*1.15f;
+            hit.height=Mathf.Max(2.30f,height);hit.center=foot+Vector3.up*(hit.height*.5f);
         }
 
         private void DressAdventureWorld()

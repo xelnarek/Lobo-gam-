@@ -217,12 +217,10 @@ namespace Lobo.UnityRuntime
             // The previous transverse bench blocked the natural walk-up to Halina
             // and its backrest occluded the interaction ray. Move a real bench
             // beside, not across, the pedestrian approach.
-            var benchPrefab=LoadAdventureCharacter("ParkBench");
-            if(benchPrefab!=null){
-                var bench=SpawnAdventureModel(benchPrefab,_adventureRoot.transform,"Ławka Haliny",.85f);
-                bench.transform.localPosition=new Vector3(-6.3f,0,-28.3f);bench.transform.localRotation=Quaternion.Euler(0,90,0);
-                AddModeledObstacle(bench);
-            }
+            var halinaSeat=StreetBench("Ławka Haliny");
+            halinaSeat.transform.localPosition=new Vector3(-6.3f,.08f,-28.3f);
+            halinaSeat.transform.localRotation=Quaternion.Euler(0,90,0);
+            AddModeledObstacle(halinaSeat);
             _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
             var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
                 new Vector3(0,.76f,-31.2f),new Vector3(.45f,.045f,.28f),new Color(.87f,.82f,.66f));

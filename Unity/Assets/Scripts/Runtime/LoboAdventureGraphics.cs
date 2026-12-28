@@ -268,8 +268,14 @@ namespace Lobo.UnityRuntime
                 FxPart(sky.transform, "Katedra / wieża", PrimitiveType.Cylinder, cath + new Vector3(s * 4.5f, 30f, 0), new Vector3(2.4f, 16f, 2.4f), silMat);
         }
 
+        private readonly Dictionary<Vector2,Vector3> _estateLampSockets=new Dictionary<Vector2,Vector3>();
         private void AddLampGlowCone(Transform parent, Vector3 topPos, float height, float spread, Color color)
         {
+            // The socket hangs at the end of the arm, not on the shaft.
+            if(_estateLampSockets.TryGetValue(new Vector2(topPos.x,topPos.z),out var socket)){
+                topPos=socket;
+                height=socket.y;
+            }
             var bulbMat = GraphicsEmissive("bulb", color, 1.8f);
             FxPart(parent, "Latarnia / żarówka", PrimitiveType.Sphere, topPos, new Vector3(0.28f, 0.14f, 0.28f), bulbMat);
             // Actual warm light pools, not an opaque cylinder masking the scene.

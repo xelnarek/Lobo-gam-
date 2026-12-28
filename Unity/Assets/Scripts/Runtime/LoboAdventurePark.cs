@@ -133,12 +133,9 @@ namespace Lobo.UnityRuntime
 
         private void ParkBench(Vector3 position,float yaw)
         {
-            var prefab=LoadAdventureCharacter("ParkBench");
-            if(prefab==null)return;
-            var bench=SpawnAdventureModel(prefab,_adventureRoot.transform,"Park / ławka z regulaminem",.88f);
+            var bench=StreetBench("Park / ławka z regulaminem");
             bench.transform.localPosition=position;
             bench.transform.localRotation=Quaternion.Euler(0,yaw,0);
-            foreach(var collider in bench.GetComponentsInChildren<Collider>(true))collider.enabled=false;
             AddModeledObstacle(bench);
         }
 

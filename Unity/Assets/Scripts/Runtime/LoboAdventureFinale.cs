@@ -50,12 +50,11 @@ namespace Lobo.UnityRuntime
                 EstateSign("TERMINAL 01",new Vector3(-1.6f,1.43f,37.025f),.047f);
                 EstateActorAt("Tesciowa","office-clerk","Pani z dziekanatu czasu",new Vector3(-1.7f,0,34.8f),1.69f);
                 EstateActorAt("Piotr","office-piotr","Piotr",new Vector3(0,0,43.3f),1.85f);
-                var benchPrefab=LoadAdventureCharacter("ParkBench");
-                if(benchPrefab!=null)for(int side=-1;side<=1;side+=2)
+                for(int side=-1;side<=1;side+=2)
                 {
-                    var bench=SpawnAdventureModel(benchPrefab,_adventureRoot.transform,"Ławka / poczekalnia",.85f);
+                    var bench=StreetBench("Ławka / poczekalnia");
                     bench.transform.localPosition=new Vector3(side*4.8f,0,42);
-                    bench.transform.localRotation=Quaternion.Euler(0,side*90,0);AddModeledObstacle(bench);
+                    bench.transform.localRotation=Quaternion.Euler(0,-side*90,0);AddModeledObstacle(bench);
                 }
                 _adventureCreateBlock("Urząd / podsufitka",new Vector3(0,3.69f,36.5f),new Vector3(14,.14f,18.5f),wall,false);
                 var whiteTube=GraphicsEmissive("office-tube",new Color(.74f,.91f,1f),.93f);
