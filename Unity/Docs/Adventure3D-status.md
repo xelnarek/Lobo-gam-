@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Podwórko i garaż Michała
+- Oryginalny zestaw IkaraYard z Blendera obejmuje dwustronny zegar 19.10, drewniane stoliki, prowadnice i ruchome segmenty bramy, skrzynkę zamka z kontrolką oraz regały z narzędziami. W warsztacie silnik stoi obok odkurzacza. Numery wiszą przy swoich haczykach, puste miejsce to 03.
+- Gołębie mają ruchome szyje i składane skrzydła. Kończą lądowanie po odejściu gracza. Skrzydła i segmenty bramy korzystają ze wspólnej palety. Zachowano identyfikatory interakcji, zapisy, głosy i film po rozpoczęciu przygody.
+- Przed budową sprawdzono 11 siatek z UV, strukturę Unity, 735 testów C# i 123 testy skryptów. Przy weryfikacji WebGL sprawdzić w szczególności dostęp do zamka i tablicy z kluczami w pionie.
+
 ## Ławki i słupy na Bulwarze
 - W mobilnym ujęciu przy Halinie stare siedziska po przeskalowaniu miały po 3,4 m i przecinały się. Drewniane ławki o długości 1,82 m korzystają ze wspólnych siatek listew i emaliowanego stelaża. Kolizja wynika z ich nowych wymiarów. Zmiana obejmuje osiedle, park i poczekalnię.
 - Przesunięto poświatę i źródło światła do klosza nad wysięgnikiem. Ciemny metal słupa zastępuje biały odczyt pojedynczego piksela atlasu. Kolizja słupa obejmuje też wysokość kamery.

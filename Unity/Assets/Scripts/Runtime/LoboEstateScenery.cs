@@ -288,9 +288,15 @@ namespace Lobo.UnityRuntime
             seat.transform.localPosition=new Vector3(0,-1.85f,0);seat.transform.localScale=new Vector3(.62f,.09f,.34f);seat.GetComponent<Renderer>().sharedMaterial=EstateMaterial(wood,2);
             seat.GetComponent<Collider>().enabled=true;
             // Small readable, physically approachable observation marker beside the playground.
-            AdventureTarget("Zegar przy placu","estate-clock","Zegar przy placu zabaw. Porównaj z zegarem monitoringu.",
-                new Vector3(1.8f,1.07f,-34.9f),new Vector3(.32f,.32f,.14f),new Color(.78f,.69f,.48f));
-            EstateSign("19:10",new Vector3(1.8f,1.07f,-34.99f),.08f);
+            var yardClock=AdventureTarget("Zegar przy placu","estate-clock","Zegar przy placu zabaw. Porównaj z zegarem monitoringu.",
+                new Vector3(1.8f,1.07f,-34.9f),new Vector3(.56f,.56f,.28f),new Color(.78f,.69f,.48f));
+            if(YardProp("YardClock",_adventureRoot.transform,new Vector3(1.8f,0,-34.9f))!=null){
+                yardClock.GetComponent<Renderer>().enabled=false;
+                _adventureCreateBlock("Zegar / tabliczka",new Vector3(1.8f,.59f,-34.9f),
+                    new Vector3(.46f,.165f,.145f),new Color(.06f,.11f,.13f),false);
+                EstateSign("19:10",new Vector3(1.8f,.59f,-34.982f),.107f);
+                EstateSign("19:10",new Vector3(1.8f,.59f,-34.818f),.107f,180);
+            }else EstateSign("19:10",new Vector3(1.8f,1.07f,-35.05f),.08f);
             // Familiar Polish clothes-beating frame, now a physical landmark for Kluska's scent clue.
             var rack=new GameObject("Osiedle / trzepak");rack.transform.SetParent(_adventureRoot.transform,false);rack.transform.localPosition=new Vector3(-6.3f,0,-22.5f);
             for(int side=-1;side<=1;side+=2)EstatePipe(rack.transform,"Trzepak / słup",new Vector3(side*1.1f,0,0),new Vector3(side*1.1f,2.2f,0),.045f,metal,solid:true);
@@ -1304,6 +1310,61 @@ namespace Lobo.UnityRuntime
         private static readonly Vector3[] NeighborRoute={
             new Vector3(-6.5f,0,-40.5f),new Vector3(-7.2f,0,-43.0f),new Vector3(-4.9f,0,-42.5f)
         };
+        private Material _yardPalette;
+        private Renderer _garageIndicator;
+
+        // UVs in ikara_yard.py index this strip. Each wing and door leaf uses one draw.
+        private Material YardPalette()
+        {
+            if(_yardPalette!=null)return _yardPalette;
+            var atlas=CreateAdventureTexture(new Texture2D(10,1,TextureFormat.RGBA32,false));
+            atlas.wrapMode=TextureWrapMode.Clamp;
+            atlas.filterMode=FilterMode.Point;
+            atlas.SetPixels(new[]{
+                new Color(.083f,.115f,.145f),new Color(.105f,.365f,.346f),new Color(.5f,.565f,.58f),
+                new Color(.257f,.321f,.335f),new Color(.41f,.47f,.55f),new Color(.215f,.219f,.343f),
+                new Color(.103f,.346f,.335f),new Color(.74f,.19f,.092f),new Color(.965f,.866f,.66f),
+                new Color(.87f,.57f,.22f)});
+            atlas.Apply(false,true);
+            _yardPalette=new Material(Shader.Find("Standard")){name="Ikara / paleta",mainTexture=atlas};
+            _yardPalette.SetFloat("_Glossiness",.23f);
+            return _yardPalette;
+        }
+
+        private Transform YardProp(string part,Transform parent,Vector3 position,float yaw=0)
+        {
+            var source=AdventureModelMotion.FilmPart("IkaraYard",part);
+            if(source==null)return null;
+            var prop=Instantiate(source,parent,false);
+            prop.localPosition=position;
+            prop.localRotation=Quaternion.Euler(0,yaw,0);
+            var mesh=prop.GetComponentInChildren<MeshRenderer>(true);
+            if(part=="RollingLeaf"||part.StartsWith("Pigeon",System.StringComparison.Ordinal)){
+                mesh.sharedMaterial=YardPalette();
+                return prop;
+            }
+            var slots=mesh.sharedMaterials;
+            for(int i=0;i<slots.Length;i++){
+                string name=slots[i].name;
+                if(name.StartsWith("IkaraOak",System.StringComparison.Ordinal))
+                    slots[i]=EstateMaterial(new Color(.56f,.335f,.176f),2);
+                else if(name.StartsWith("IkaraPine",System.StringComparison.Ordinal))
+                    slots[i]=EstateMaterial(new Color(.73f,.5f,.28f),2);
+                else if(name.StartsWith("IkaraBrick",System.StringComparison.Ordinal))
+                    slots[i]=EstateMaterial(new Color(.505f,.27f,.186f),0);
+            }
+            mesh.sharedMaterials=slots;
+            return prop;
+        }
+
+        private void RefreshGarageLight()
+        {
+            if(_garageIndicator!=null)
+                _garageIndicator.sharedMaterial=_adventureProgress.garageUnlocked
+                    ?GraphicsEmissive("garage-open",new Color(.12f,.93f,.66f))
+                    :GraphicsEmissive("garage-locked",new Color(.97f,.15f,.055f));
+        }
+
         private Transform[] _shutter;
         private float _shutterTravel;
         private bool _workshopLoaded;
@@ -1327,22 +1388,26 @@ namespace Lobo.UnityRuntime
                 }
             }
             // Same canister as in the memory, on the back corner, off the clue hitbox.
-            var vacuum=GarageProp("Vacuum",_adventureRoot.transform,new Vector3(6.96f,.92f,-24.03f));
+            var vacuum=GarageProp("Vacuum",_adventureRoot.transform,new Vector3(6.65f,.92f,-23.87f));
             if(vacuum!=null)vacuum.localRotation=Quaternion.Euler(0,90,0);
+            GarageProp("Motor",_adventureRoot.transform,new Vector3(6.82f,.92f,-23.49f));
             BuildWorkshopClock();
             var board=_adventureCreateBlock("Tablica kluczy",new Vector3(7.43f,1.66f,-23),new Vector3(.08f,.98f,2.7f),oak,false);
             for(int i=0;i<6;i++){
-                float z=-24.08f+i*.41f;
+                float z=-21.96f-i*.41f;
                 _adventureCreateBlock("Zawieszka",new Vector3(7.37f,1.94f,z),new Vector3(.05f,.09f,.12f),enamel,false);
+                EstateSign("0"+(i+1),new Vector3(7.33f,2.06f,z),.10f,90);
                 if(i==2)continue;
                 EstatePipe(board.transform.parent,"Klucz",new Vector3(7.32f,1.87f,z),new Vector3(7.32f,1.59f,z),.023f,steel);
                 _adventureCreateBlock("Ząbek",new Vector3(7.32f,1.61f,z+.035f),new Vector3(.045f,.055f,.09f),steel,false);
             }
-            EstateSign("01       02       03       04       05       06",new Vector3(7.33f,2.06f,-23),.09f,90);
-            var tools=LoadAdventureCharacter("Pipes");
-            if(tools!=null){
-                var pipes=SpawnAdventureModel(tools,_adventureRoot.transform,"Rury warsztatowe",.58f);
-                pipes.transform.localPosition=new Vector3(6.94f,.92f,-24.03f);
+            // Keep the walk and the shutter path clear, including when resuming inside.
+            foreach(int side in new[]{-1,1}){
+                var rack=YardProp("ToolRack",_adventureRoot.transform,new Vector3(5.32f,0,-23+side*1.465f),side>0?0:180);
+                if(rack==null)continue;
+                var hit=rack.gameObject.AddComponent<BoxCollider>();
+                hit.center=new Vector3(0,1.107f,0);
+                hit.size=new Vector3(1.72f,2.214f,.393f);
             }
             if(_adventureMaterials.TryGetValue(steel,out var toolSteel)){
                 toolSteel.SetFloat("_Metallic",.73f);toolSteel.SetFloat("_Glossiness",.44f);
@@ -1352,6 +1417,7 @@ namespace Lobo.UnityRuntime
             }
             if(!_adventureProgress.garageProof){
                 var slip=AdventureTarget("Kalka spod klucza","estate-carbon","Kalka. Sprawdź, którego klucza brakuje.",new Vector3(6.63f,.945f,-22.82f),new Vector3(.29f,.04f,.4f),enamel);
+                DecorateSlip(slip.transform,1);
                 _adventureClueTargets.Add(slip.GetComponent<LoboAdventureInteractable>());
             }
             AddAdventureLight(new Vector3(5.96f,2.22f,-23),new Color(1,.69f,.38f),1.85f,4.4f);
@@ -1491,16 +1557,36 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Garaż / ściana południowa",new Vector3(5.75f,1.3f,-24.8f),new Vector3(3.9f,2.6f,.20f),wall);
             _adventureCreateBlock("Garaż / dach",new Vector3(5.75f,2.7f,-23),new Vector3(4.0f,.20f,4.0f),roof);
             _workshopLoaded=false;
+            YardProp("GarageTrim",_adventureRoot.transform,new Vector3(3.85f,0,-23),90);
             _shutter=new Transform[7];
-            for(int i=0;i<7;i++)
-                _shutter[i]=_adventureCreateBlock("Garaż / segment",Vector3.zero,new Vector3(.1f,.309f,3.2f),steel).transform;
+            for(int i=0;i<7;i++){
+                var segment=_adventureCreateBlock("Garaż / segment",Vector3.zero,new Vector3(.1f,.309f,3.2f),steel);
+                _shutter[i]=segment.transform;
+                if(YardProp("RollingLeaf",segment.transform,Vector3.zero,90)==null)continue;
+                segment.GetComponent<BoxCollider>().size=segment.transform.localScale;
+                segment.transform.localScale=Vector3.one;
+                segment.GetComponent<Renderer>().enabled=false;
+            }
             _shutterTravel=_adventureProgress.garageUnlocked?2.55f:0;
             PositionShutter();
             if(_adventureProgress.garageUnlocked)BuildWorkshop();
-            EstateSign("GARAŻ MICHAŁA",new Vector3(3.73f,2.48f,-23),.15f,90);
-            _adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
-            AdventureTarget("Skrzynka Michała","estate-garage","Zamek szyfrowy: odczytaj cztery cyfry z zeznań.",
+            EstateSign("GARAŻ MICHAŁA",new Vector3(3.642f,2.438f,-23),.184f,90);
+            FxPart(_adventureRoot.transform,"Garaż / świetlówka",PrimitiveType.Cube,new Vector3(3.475f,2.593f,-23),
+                new Vector3(.084f,.043f,1.524f),GraphicsEmissive("garage-lamp",new Color(1,.79f,.51f)));
+            var garageTable=_adventureCreateBlock("Garaż / stolik",new Vector3(3.20f,.43f,-21.6f),new Vector3(.75f,.86f,.55f),wood);
+            var stand=YardProp("YardStand",_adventureRoot.transform,new Vector3(3.2f,0,-21.6f),90);
+            if(stand!=null){
+                stand.localScale=new Vector3(.55f/.75f,.86f/.70f,.75f/.45f);
+                garageTable.GetComponent<Renderer>().enabled=false;
+            }
+            var lockBox=AdventureTarget("Skrzynka Michała","estate-garage","Zamek szyfrowy: odczytaj cztery cyfry z zeznań.",
                 new Vector3(3.20f,.97f,-21.6f),new Vector3(.49f,.22f,.40f),steel);
+            if(YardProp("LockBox",_adventureRoot.transform,lockBox.transform.localPosition,90)!=null){
+                lockBox.GetComponent<Renderer>().enabled=false;
+                _garageIndicator=FxPart(_adventureRoot.transform,"Zamek / kontrolka",PrimitiveType.Cube,
+                    new Vector3(2.932f,1.04f,-21.44f),new Vector3(.026f,.033f,.066f),null).GetComponent<Renderer>();
+                RefreshGarageLight();
+            }
             AddAdventureLight(new Vector3(3.65f,2.6f,-23),new Color(1f,.72f,.42f),.65f,5.5f);
         }
 
@@ -1581,6 +1667,7 @@ namespace Lobo.UnityRuntime
                 new[]{"0517","1705","0521"},choice=>{
                 if(!LoboAdventureRules.UnlockGarage(_adventureProgress,choice)){
                     SetAdventureStatus("Zamek nie puścił. Sprawdź kolejność w notatniku.");return false;}
+                RefreshGarageLight();
                 _audio?.PlayStamp();SetAdventureStatus("Brama ruszyła. Kluska łapie zapach przy stole.");return true;});
             return true;
         }
@@ -1713,6 +1800,8 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<3;i++){_tideWheels[i]=null;_tideNeedles[i]=null;}
             foreach(var mesh in _estateMeshes)if(mesh!=null)Destroy(mesh);
             _scaleNeedle=null;_scaleLamp=null;_scaleGreen=_scaleAmber=null;_parishPad=null;
+            if(_yardPalette!=null)Destroy(_yardPalette);
+            _yardPalette=null;_garageIndicator=null;
             _shutter=null;_workshopLoaded=false;
             ClearPawTrail();_pawMesh=null;_pawSurface=null;_pawVertices=_pawStamp=null;
             _estateMeshes.Clear();_estateBatch.Clear();_estateDetailTextures.Clear();_estateDetailNormalTextures.Clear();_estateSwing=null;

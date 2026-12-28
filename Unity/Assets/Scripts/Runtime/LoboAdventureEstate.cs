@@ -221,9 +221,11 @@ namespace Lobo.UnityRuntime
             halinaSeat.transform.localPosition=new Vector3(-6.3f,.08f,-28.3f);
             halinaSeat.transform.localRotation=Quaternion.Euler(0,90,0);
             AddModeledObstacle(halinaSeat);
-            _adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
+            var listStand=_adventureCreateBlock("Stolik przy klatce",new Vector3(0,.35f,-31.2f),new Vector3(.75f,.70f,.45f),concrete);
+            if(YardProp("YardStand",_adventureRoot.transform,new Vector3(0,0,-31.2f))!=null)
+                listStand.GetComponent<Renderer>().enabled=false;
             var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
-                new Vector3(0,.76f,-31.2f),new Vector3(.45f,.045f,.28f),new Color(.87f,.82f,.66f));
+                new Vector3(0,.715f,-31.2f),new Vector3(.45f,.03f,.28f),new Color(.87f,.82f,.66f));
             DecorateSlip(shoppingList.transform,0);
             BuildLostMinutes();
             var block=LoadAdventureCharacter("Blok");if(block!=null)

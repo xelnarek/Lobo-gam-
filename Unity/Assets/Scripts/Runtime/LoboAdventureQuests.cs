@@ -12,7 +12,7 @@ namespace Lobo.UnityRuntime
     {
         private sealed class PigeonUnit
         {
-            public Transform root,wingL,wingR;
+            public Transform root,head,wingL,wingR;
             public Vector3 home;
             public float phase;
             public float scatterUntil;
@@ -135,21 +135,17 @@ namespace Lobo.UnityRuntime
                 new Vector3(4.9f, 0, -49.0f),
                 new Vector3(3.6f, 0, -50.1f)
             };
-            var bodyMat = EstateMaterial(new Color(0.46f, 0.50f, 0.55f));
-            var wingMat = EstateMaterial(new Color(0.28f, 0.31f, 0.36f));
-            var scarfMat = EstateMaterial(new Color(0.86f, 0.14f, 0.12f));
             for (int i = 0; i < homes.Length; i++)
             {
                 var p = new GameObject(i == 0 ? "Inspektor Gołąb" : "Gołąb osiedlowy");
                 p.transform.SetParent(root, false);
                 p.transform.localPosition = homes[i];
-                FxPart(p.transform, "Ciało", PrimitiveType.Sphere, new Vector3(0, 0.13f, 0), new Vector3(0.16f, 0.15f, 0.26f), bodyMat);
-                FxPart(p.transform, "Głowa", PrimitiveType.Sphere, new Vector3(0, 0.24f, 0.10f), new Vector3(0.11f, 0.11f, 0.11f), wingMat);
-                FxPart(p.transform, "Dziób", PrimitiveType.Cube, new Vector3(0, 0.23f, 0.17f), new Vector3(0.04f, 0.03f, 0.07f), EstateMaterial(new Color(0.92f, 0.62f, 0.18f)));
+                YardProp("PigeonBody",p.transform,Vector3.zero);
+                var head=YardProp("PigeonHead",p.transform,new Vector3(0,.165f,.062f));
                 // First pigeon wears a tiny detective scarf!
                 if (i == 0)
                 {
-                    FxPart(p.transform, "Szalik inspektora", PrimitiveType.Cylinder, new Vector3(0, 0.19f, 0.06f), new Vector3(0.14f, 0.03f, 0.14f), scarfMat);
+                    YardProp("InspectorScarf",head,Vector3.zero);
                     var col = p.AddComponent<SphereCollider>();
                     col.radius = 0.35f; col.center = Vector3.up * 0.16f;
                     var tag = p.AddComponent<LoboAdventureInteractable>();
@@ -157,14 +153,12 @@ namespace Lobo.UnityRuntime
                     tag.Prompt = "Porozmawiaj z Inspektorem Gołębiem.";
                 }
                 Transform Wing(int side){
-                    var joint=new GameObject("Skrzydło").transform;
-                    joint.SetParent(p.transform,false);joint.localPosition=new Vector3(.052f*side,.152f,0);
-                    FxPart(joint,"Lotki",PrimitiveType.Sphere,new Vector3(.10f*side,0,-.015f),
-                        new Vector3(.23f,.034f,.138f),wingMat);
-                    joint.localRotation=Quaternion.Euler(0,0,-67*side);
+                    var joint=YardProp(side<0?"PigeonL":"PigeonR",p.transform,new Vector3(side*.052f,.155f,0));
+                    joint.localRotation=Quaternion.Euler(0,side*72,-side*13);
                     return joint;
                 }
-                _pigeons.Add(new PigeonUnit { root=p.transform, home=homes[i], phase=i*1.37f,wingL=Wing(-1),wingR=Wing(1) });
+                p.transform.localRotation=Quaternion.Euler(0,i*137,0);
+                _pigeons.Add(new PigeonUnit { root=p.transform, head=head, home=homes[i], phase=i*1.37f,wingL=Wing(-1),wingR=Wing(1) });
             }
         }
 
@@ -263,7 +257,8 @@ namespace Lobo.UnityRuntime
                 Vector3 threat=(dog-origin).sqrMagnitude<(player-origin).sqrMagnitude?dog:player;
                 float gap=(threat-p.home).sqrMagnitude;
                 if(gap>12f)p.startled=false;
-                if(t>=p.scatterUntil&&gap>625f)continue;
+                // Finish the landing even if the player leaves this part of the estate.
+                if(p.scatterUntil==0&&gap>625f)continue;
                 if(!p.startled&&gap<4.84f&&t>=p.scatterUntil&&p!=_pigeons[0]){
                     p.startled=true;p.takeoff=origin;
                     p.scatterUntil=t+2.6f;
@@ -271,7 +266,7 @@ namespace Lobo.UnityRuntime
                     p.scatterDir=away.sqrMagnitude>.01f?away.normalized:Vector3.right;
                     LoboAdventureRules.RecordPigeonScare(_adventureProgress);scatterSound=true;
                 }
-                float flap=-67f;
+                float flight=0,flap=0,peck=0,glance=0;
                 if(t<p.scatterUntil){
                     float f=Mathf.Clamp01(1-(p.scatterUntil-t)/2.6f);
                     float arc=Mathf.Sin(f*Mathf.PI);
@@ -281,17 +276,24 @@ namespace Lobo.UnityRuntime
                     p.root.localPosition=Vector3.Lerp(p.takeoff,p.home,f)+
                         (p.scatterDir*Mathf.Sin(2*Mathf.PI*f)+side*(1-Mathf.Cos(2*Mathf.PI*f)))*.86f+
                         Vector3.up*(arc*(_motionReduced?1.2f:2.45f));
-                    p.root.localRotation=Quaternion.LookRotation(turn);
-                    float beat=_motionReduced?0:Mathf.Sin(f*20*Mathf.PI+p.phase)*48;
-                    flap=Mathf.Lerp(-67,beat,Mathf.Clamp01(arc*4));
+                    flight=Mathf.Clamp01(arc*4);
+                    var bank=_motionReduced?Quaternion.identity:Quaternion.Euler(-14*Mathf.Cos(f*Mathf.PI)*flight,0,-8*flight);
+                    p.root.localRotation=Quaternion.LookRotation(turn)*bank;
+                    if(!_motionReduced)flap=Mathf.Sin(f*20*Mathf.PI+p.phase)*48*flight;
                 }else{
-                    float hop=_motionReduced?0:Mathf.Abs(Mathf.Sin(t*2.4f+p.phase))*.035f;
-                    p.root.localPosition=p.home+Vector3.up*hop;
-                    var face=Quaternion.Euler(0,Mathf.Sin(t*.9f+p.phase)*35f,0);
+                    p.scatterUntil=0;
+                    p.root.localPosition=p.home;
+                    if(!_motionReduced){
+                        peck=Mathf.Pow(Mathf.Max(0,Mathf.Sin(t*2.2f+p.phase)),5f);
+                        glance=Mathf.Sin(t*1.73f+p.phase)*27*(1-peck);
+                    }
+                    var face=Quaternion.Euler(0,p.phase*100+glance*.4f,0);
                     p.root.localRotation=Quaternion.Slerp(p.root.localRotation,face,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
                 }
-                p.wingL.localRotation=Quaternion.Euler(0,0,-flap);
-                p.wingR.localRotation=Quaternion.Euler(0,0,flap);
+                p.head.localRotation=Quaternion.Euler(7+peck*64-flight*12,glance,0);
+                float fold=1-flight;
+                p.wingL.localRotation=Quaternion.Euler(0,-fold*72,-flap+fold*13);
+                p.wingR.localRotation=Quaternion.Euler(0,fold*72,flap-fold*13);
             }
             if(scatterSound)_audio?.PlayAdventurePigeonFlutter();
         }

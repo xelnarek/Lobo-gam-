@@ -141,6 +141,19 @@ namespace Lobo.UnityEditor
                 throw new BuildFailedException("Rafał tattoo material slot not found");
             // Runtime uses the authored street dressing at its original metre scale;
             // abort a bad glTF import rather than silently ship primitive fallback props.
+            var yard=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/IkaraYard.glb");
+            foreach(string part in new[]{"YardClock","YardStand","GarageTrim","RollingLeaf","LockBox","ToolRack",
+                                         "PigeonBody","PigeonHead","InspectorScarf","PigeonL","PigeonR"}){
+                var node=yard==null?null:yard.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==part);
+                var filter=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
+                var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
+                bool indexed=part=="RollingLeaf"||part.StartsWith("Pigeon",System.StringComparison.Ordinal);
+                if(filter==null||filter.sharedMesh==null||filter.sharedMesh.vertexCount<20||renderer==null||
+                    renderer.sharedMaterials.Length==0||renderer.sharedMaterials.Any(m=>m==null)||
+                    !filter.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)||
+                    (indexed&&(filter.sharedMesh.subMeshCount!=1||renderer.sharedMaterials.Length!=1)))
+                    throw new BuildFailedException("Incomplete courtyard mesh, UVs or palette: "+part);
+            }
             var streets=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Streetscape.glb");
             foreach(string part in new[]{"StreetCar","StreetVan","StreetBike","StreetDumpster"})
             {
