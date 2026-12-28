@@ -396,6 +396,25 @@ namespace Lobo.UnityRuntime
             return 76f-12f*t*t*(3f-2f*t);
         }
 
+        // One missed sweep at an edge should not make the camera rebound.
+        // Never delay an inward move, even during the recovery interval.
+        public static float FollowBoom(float previous,float clear,float dt,ref float hold)
+        {
+            if(previous<=0f){hold=0;return clear;}
+            if(clear<previous-.025f)hold=.09f;
+            if(clear<=previous)return clear;
+            dt=AdventureFrameStep(dt);
+            float consumed=Math.Min(hold,dt);
+            hold-=consumed;
+            return CameraBoom(previous,clear,dt-consumed);
+        }
+
+        public static bool SniffInReach(float horizontalSq,float height,float speed,bool sniffing)
+        {
+            float reach=sniffing?1.46f:1.30f;
+            return speed<.22f&&horizontalSq<=reach*reach&&Math.Abs(height)<=1.4f;
+        }
+
         public static float CameraBoom(float previous,float clear,float dt)
         {
             if(previous<=0||clear<=previous)return clear;
@@ -665,6 +684,10 @@ namespace Lobo.UnityRuntime
             => p!=null && p.estateInitialized && !p.ikarSolved &&
                (p.ikarClues&(IkarNotice|IkarWitness))==(IkarNotice|IkarWitness) &&
                (p.ikarClues&IkarScent)==0;
+        // This local shortcut must not replace an active errand or a stay order.
+        public static bool CanOfferIkarEnvelope(LoboAdventureProgress p)
+            => CanTrackIkar(p)&&CanOrderSearch(p)&&!p.dogStay&&!p.trackingIkar&&ActiveScent(p)=="";
+
         // The last explicit scent command wins; recall clears both trails.
         public static bool ToggleScentTracking(LoboAdventureProgress p,bool ikar)
         {

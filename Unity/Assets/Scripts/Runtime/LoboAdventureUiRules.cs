@@ -29,6 +29,18 @@ namespace Lobo.UnityRuntime
         public static string FieldAction(string id,LoboAdventureProgress p,bool onPad)
         {
             switch(id){
+                case "estate-ikar-scent":
+                    if(LoboAdventureRules.CanOfferIkarEnvelope(p))return "DAJ KOPERTĘ";
+                    return p.trackingIkar?"WĄCHAJ":"SPRAWDŹ";
+                case "estate-bus-stop":return p.line000Ticket?"POWTÓRZ":LoboAdventureRules.HasLine000Signal(p)?"DOSTRÓJ":"ROZKŁAD";
+                case "estate-manhole":return p.zdzislawStarted&&!p.zdzislawDone&&(p.zdzislawAnomalies&2)==0?"ZMIERZ":"ZBADAJ";
+                case "entry-door":return p.estateInitialized&&!p.estateSolved?"SPRAWDŹ":"OTWÓRZ";
+                case "fuse":case "cassette":return "PODNIEŚ";
+                case "maintenance-log":return "CZYTAJ";
+                case "breaker":return p.powerRestored?"KONTROLA":p.fuseCollected?"WŁÓŻ 25 A":"SPRAWDŹ";
+                case "radio":return LoboAdventureRules.CanTuneRadio(p)?"DOSTRÓJ":"SPRAWDŹ";
+                case "archive-door":return p.radioTuned?"OTWÓRZ":"SPRAWDŹ";
+                case "archive-file":return "CZYTAJ";
                 case "estate-gym-one":case "estate-gym-two":case LoboAdventureRules.GymTin:return "OBEJRZYJ";
                 case "estate-gym-bar":return "ODCZYTAJ";
                 case "estate-par-pad":
@@ -50,6 +62,16 @@ namespace Lobo.UnityRuntime
                 default:return null;
             }
         }
+        public static string RadioRequirement(LoboAdventureProgress p)
+        {
+            if(p.radioTuned)return "Sygnał 98,4 MHz jest zapisany. Przejdź do drzwi archiwum.";
+            if(!p.powerRestored)return p.fuseCollected?"Masz bezpiecznik 25 A. Włóż go do skrzynki zasilania.":
+                "Radio nie ma zasilania. Bezpiecznik 25 A jest w pomieszczeniu ochrony.";
+            if(!p.maintenanceLogCollected)return "Brakuje częstotliwości. Odszukaj dziennik konserwatora.";
+            if(!p.cassetteCollected)return "Znasz już częstotliwość. Znajdź kasetę z trzema impulsami.";
+            return "";
+        }
+
         private static float Clamp(float value,float min,float max)=>Math.Max(min,Math.Min(max,value));
     }
 }
