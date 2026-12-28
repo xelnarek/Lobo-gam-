@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Linia 000 • Kurs widmo
+- Jedno zbadanie rozkładu zapisuje odkrycie i aktywny pomiar Zdzisława. Pomiar sprzed aktualizacji lub wcześniejsza wizyta pozwala dokończyć sprawę bez ponownego badania wiaty. Pozostałe bity odkryć i główne radio pozostają niezależne.
+- Przystanek i zapis sygnału w torbie otwierają strojenie. Po trzech impulsach na 98,4 MHz można wezwać autobus. Kluska reaguje na sygnał. Tryb ograniczonego ruchu wyłącza efekt zakłóceń i oczekiwanie na impulsy.
+- Film Unity odtwarza kurs z 1985 r. na odizolowanej ulicy z ruchomymi drzwiami i biletem. Nagroda zapisuje się przy odbiorze sygnału, również przy pominięciu filmu. Torba pozwala odwrócić bilet, przeczytać historię wiaty i powtórzyć kurs. Zdzisław rozpoznaje kasownik.
+- Kontrole wstępne obejmują 771 testów C#, 135 testów Node oraz strukturę projektu. Pozostaje weryfikacja WebGL na sprzęcie mobilnym. Bez wymiany głosów, filmu nowej gry ani dodatkowych paczek.
+
 ## Przygoda 3D • Ruch i renderowanie osiedla
 - Roślinność, słupki i girlandy korzystają z sektorów 22 m. Zmiana jakości i odległość sterują geometrią z marginesem 4 m. W czasie ruchu powstają najwyżej dwie partie na klatkę. Kolizje, cele, trasy i obiekty interakcji pozostają w świecie. LOD obejmuje też sylwetki mieszkańców i dekoracje parku.
 - Ruch w grze uwzględnia drogę po kolizjach, fazę kroków podczas zmiany tempa i krótszy krok przed skrętem. Asia ma ograniczoną korektę podparcia stopy. Kamera oblicza kadr niezależnie od poprzedniego skrócenia przy ścianie. Tablice przeniesiono poza oś alei.

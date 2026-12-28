@@ -696,6 +696,9 @@ namespace Lobo.UnityRuntime
             }
             _busNormal=Display("000",false);
             _busAnomaly=Display("984",true);
+            for(int side=-1;side<=1;side+=2)
+                Line000Print(_busAnomaly.transform,"MHz",new Vector3(2.35f,2.035f,-.45f+side*.086f),
+                    .19f,new Color(1f,.79f,.36f),side>0?180:0);
         }
 
         private Material NightStopGlass()
@@ -1332,6 +1335,7 @@ namespace Lobo.UnityRuntime
             _parkWaterMaterial=null;_parkWaterNext=0;
             if(_retailGlassMaterial!=null)Destroy(_retailGlassMaterial);
             _retailGlassMaterial=null;_busNormal=_busAnomaly=null;_busSignalUntil=0;
+            _lineSet=_lineBus=_lineSlip=null;_lineDoors=null;_lineWheels=null;_lineLantern=null;
             _washing.Clear();_fans.Clear();_windNext=0;
             _nearLampA=_nearLampB=_nearLampC=null;
             _stationBlinkLights.Clear();

@@ -385,6 +385,19 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-zdzislaw":
+                    if(p.line000Ticket&&p.zdzislawStarted&&(p.zdzislawDone||
+                        (p.zdzislawAnomalies&LoboAdventureRules.ZdzislawAllAnomalies)!=LoboAdventureRules.ZdzislawAllAnomalies)){
+                        OpenEstateDialogue("Zdzisław / dawny kasownik",
+                            "Ten krzywy ząbek na bilecie… Mój. W osiemdziesiątym piątym byłem tu kontrolerem.",
+                            new[]{"Dlaczego kurs przyjechał trzydzieści lat za wcześnie?","Kto skasował mój bilet?","A co z Piotrem?"},choice=>{
+                                SetAdventureStatus(choice==0?
+                                    "Wpisali „pilne” zamiast „planowane”. Kierowca ruszył. Naczelnik do dziś czeka na zgodę, żeby go zatrzymać.":
+                                    choice==1?"Pani Genia. Pochowaliśmy ją w maju, ale w kadrach urlop ma dopiero od lipca.":
+                                    p.zdzislawDone?"Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!":"Sprawdź parującą studzienkę. Odjazdy nadają górą, a przyjazdy kanalizacją.");
+                                return false;
+                            });
+                        return true;
+                    }
                     if (p.zdzislawDone)
                     {
                         SpeakQuestResidentReply("Zdzisław: „Pamiętaj: 98,4 MHz! I nie zdejmuj folii na przeciągu!”");
@@ -398,7 +411,9 @@ namespace Lobo.UnityRuntime
                             {
                                 if (choice == 1) { SetAdventureStatus("Zdzisław: „Tak właśnie mówiła komisja! I co? Zaginął wam Piotr!”"); return false; }
                                 LoboAdventureRules.StartZdzislawQuest(p);
-                                SetAdventureStatus("Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.");
+                                SetAdventureStatus(LoboAdventureRules.HasLine000Signal(p)?
+                                    "Zdzisław dopisał pomiar z rozkładu. Została parująca studzienka.":
+                                    "Zbadaj rozkład na przystanku Linii 000 oraz parującą studzienkę.");
                                 return true;
                             });
                         return true;
@@ -414,23 +429,19 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-bus-stop":
+                    bool measured=(p.zdzislawAnomalies&LoboAdventureRules.ZdzislawBusAnomaly)!=0;
                     LoboAdventureRules.RecordBusCheck(p);
-                    if(p.zdzislawStarted||p.zdzislawDone)_busSignalUntil=Time.unscaledTime+6f;
-                    string joke = LoboAdventureRules.BusScheduleJokes[(p.busCheckCount - 1) % LoboAdventureRules.BusScheduleJokes.Length];
-                    if (p.zdzislawStarted && LoboAdventureRules.RecordZdzislawAnomaly(p, LoboAdventureRules.ZdzislawBusAnomaly))
-                    {
-                        _audio?.PlayPaperFlip();
-                        SetAdventureStatus("ANOMALIA 1/2: " + joke + " (Słupek drży w rytm 98,4 MHz!)");
-                    }
-                    else StreetSecret(0,"Przystanek • rozkład nocny",joke+" Pod szybką miga odjazd sprzed trzydziestu lat.",
-                        "Przestaw datownik na 1985 rok","Kurs zastępczy odjeżdża z drugiej strony ulicy. Przejście zamknięte do odwołania.");
+                    _audio?.PlayPaperFlip();
+                    if(p.line000Ticket)StartLine000Film();
+                    else OpenLine000Radio(!measured&&p.zdzislawStarted);
                     return true;
 
                 case "estate-manhole":
                     if (p.zdzislawStarted && LoboAdventureRules.RecordZdzislawAnomaly(p, LoboAdventureRules.ZdzislawManholeAnomaly))
                     {
                         _audio?.PlayPaperFlip();
-                        SetAdventureStatus("ANOMALIA 2/2: Ze studzienki pachnie ozonem i słychać echo radia: „02:17… numer 217…”");
+                        SetAdventureStatus((LoboAdventureRules.HasLine000Signal(p)?"ANOMALIA 2/2":"ANOMALIA 1/2")+
+                            " • Ze studzienki pachnie ozonem. Radio szepcze: „02:17… 98,4 MHz…”");
                     }
                     else StreetSecret(1,"Głos z kanału","Spod kratki dobiega pytanie o sens życia. Ktoś na dole nerwowo stuka w kalkulator.",
                         "Poproś Kluskę, żeby odpowiedziała","Na obręczy wyryto 98,4 MHz. Zdzisław będzie chciał to sprawdzić.");
