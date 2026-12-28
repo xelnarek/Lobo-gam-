@@ -195,6 +195,7 @@ namespace Lobo.UnityRuntime
             }
             if (!collider)
             {
+                MarkSmallDecoration(part,scale);
                 var hit = part.GetComponent<Collider>();
                 if (hit != null) {hit.enabled=false;Destroy(hit);}
             }
@@ -202,7 +203,8 @@ namespace Lobo.UnityRuntime
         }
 
         private int _estateLevel,_estateResolution,_estateRequestedResolution,_previousResolution,_estateFrames;
-        private float _estateWindow,_estateSlow,_estateFast,_estateLastFps;
+        private int _estateSlow,_estateFast;
+        private float _estateWindow,_estateLastFps;
         private Light _estateSun;
 
         private void SetEstateResolution(int mode)
@@ -224,19 +226,19 @@ namespace Lobo.UnityRuntime
         }
         private void UpdateEstateBudget()
         {
-            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused || Time.unscaledDeltaTime>1f){
+            if(_adventureRadioOpen || _adventureEnding || _shot!=Interlude.None || !Application.isFocused){
                 _estateWindow=0;_estateFrames=0;return;
             }
             _estateWindow+=Time.unscaledDeltaTime;
-            if(++_estateFrames<3 || _estateWindow<4)return;
+            // Do not discard consecutive slow frames. Wait for enough samples
+            // to distinguish sustained pressure from loading a single asset.
+            if(++_estateFrames<6 || _estateWindow<4)return;
             float fps=_estateFrames/_estateWindow;_estateLastFps=fps;
             bool compact=IsCompactDevice || (Application.targetFrameRate>0 && Application.targetFrameRate<=30);
-            _estateSlow=fps<(compact?25:42)?_estateSlow+1:0;
-            _estateFast=fps>(compact?29:54)?_estateFast+1:0;
+            int change=LoboAdventureRules.EstateBudgetChange(fps,compact,ref _estateSlow,ref _estateFast);
             int rank=ResolutionRank(_estateResolution),target=ResolutionRank(_estateRequestedResolution);
-            // Only step up after three stable windows, and never above the user's choice.
-            if(_estateSlow>=2 && rank>0){_estateSlow=_estateFast=0;SetEstateResolution(ResolutionForRank(rank-1));RefreshEstateShadows();}
-            else if(_estateFast>=3&&rank<target){_estateSlow=_estateFast=0;SetEstateResolution(ResolutionForRank(rank+1));RefreshEstateShadows();}
+            int next=Mathf.Clamp(rank+change,0,target);
+            if(next!=rank){SetEstateResolution(ResolutionForRank(next));RefreshEstateShadows();}
             _estateWindow=0;_estateFrames=0;
         }
 
@@ -526,7 +528,7 @@ namespace Lobo.UnityRuntime
             PlayerPrefs.SetInt("lobo.adventure.graphics",quality);PlayerPrefs.Save();
             if(!_adventureActive)return;
             int rank=Mathf.Clamp(quality,0,IsCompactDevice?2:3);_estateRequestedResolution=rank==0?1:rank==1?0:rank;
-            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=_estateLastFps=0;SetEstateResolution(_estateRequestedResolution);RefreshEstateShadows();
+            _estateFrames=0;_estateSlow=_estateFast=0;_estateWindow=_estateLastFps=0;SetEstateResolution(_estateRequestedResolution);RefreshEstateShadows();
         }
         private void DrawAdventureOptionsPage(VisualElement panel,int page)
         {
@@ -667,7 +669,7 @@ namespace Lobo.UnityRuntime
             _adventureCameraPitchVelocity=0f;
             _adventureCameraPreviousPlayerPosition=_adventurePlayer!=null?_adventurePlayer.transform.position:Vector3.zero;
             _adventureCameraHasPlayerSample=_adventurePlayer!=null;_adventureCameraGaitPhase=0f;
-            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=_estateLastFps=0;
+            _estateFrames=0;_estateSlow=_estateFast=0;_estateWindow=_estateLastFps=0;
             #if UNITY_WEBGL && !UNITY_EDITOR
             _previousResolution=LoboWebResolutionMode();
             #endif
@@ -1377,7 +1379,7 @@ namespace Lobo.UnityRuntime
         {
             if(!_adventureActive)return;
             ResetAdventureTouch();Input.ResetInputAxes();
-            _estateFrames=0;_estateWindow=_estateSlow=_estateFast=0;
+            _estateFrames=0;_estateWindow=0;_estateSlow=_estateFast=0;
             SaveAdventureProgress();
         }
         private void OnApplicationFocus(bool focused){if(!focused)SaveAdventureOnInterrupt();}
@@ -1845,6 +1847,9 @@ namespace Lobo.UnityRuntime
                     "estate-par-door"=>1.12f,"estate-par-lock"=>.76f,"estate-par-grate"=>1.05f,_=>0
                 };
                 goal+=Vector3.forward*approach;
+                // The west bench faces east. Approach the sealed tin from the path,
+                // clear of its own solid collider and the adjacent two tins.
+                if(found.Id==LoboAdventureRules.GymTin)goal+=new Vector3(.54f,0,-.26f);
             }else if(!DogClear(owner.position,goal)||!TryDogGround(goal,out _)){
                 goal=owner.position-owner.forward;
                 if(!DogClear(owner.position,goal)||!TryDogGround(goal,out _))goal=owner.position;

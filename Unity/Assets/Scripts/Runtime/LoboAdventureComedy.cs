@@ -135,6 +135,7 @@ namespace Lobo.UnityRuntime
                 hit.center=Vector3.up*.226f;hit.size=new Vector3(1.62f,.452f,.43f);
                 var tag=bar.gameObject.AddComponent<LoboAdventureInteractable>();
                 tag.Id="estate-gym-bar";tag.Prompt="Sztanga • tabliczka znamionowa";
+                bar.name="Sztanga KS Dźwig";
             }
             if(_adventureProgress.gymStage!=0)BuildGymTins();
         }
@@ -149,6 +150,7 @@ namespace Lobo.UnityRuntime
                 hit.center=Vector3.up*.2f;hit.size=new Vector3(.3f,.4f,.3f);
                 var tag=tin.gameObject.AddComponent<LoboAdventureInteractable>();
                 tag.Id=id;tag.Prompt=bands==1?"Puszka • jeden pasek":bands==2?"Puszka • dwa paski":"Puszka • trzy paski";
+                tin.name=tag.Prompt;
                 if(id==LoboAdventureRules.GymTin)_adventureClueTargets.Add(tag);
             }
             Tin(1,GymRice,-102.9f);

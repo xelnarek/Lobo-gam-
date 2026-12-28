@@ -352,6 +352,18 @@ namespace Lobo.UnityRuntime
 
         // A HUD cap independent of renderer pixel density and large menu presets.
         // Vertical FOV is independent of render resolution. Blend through square viewports.
+        // A single loading hitch cannot force a downgrade. Continuous stalls
+        // still count, even when individual frames take over a second.
+        public static int EstateBudgetChange(float fps,bool compact,ref int slow,ref int fast)
+        {
+            slow=fps<(compact?25f:42f)?slow+1:0;
+            fast=fps>(compact?29f:54f)?fast+1:0;
+            if(slow<2&&fast<3)return 0;
+            int delta=slow>=2?-1:1;
+            slow=fast=0;
+            return delta;
+        }
+
         public static float StreetLens(float aspect)
         {
             float t=Math.Max(0f,Math.Min(1f,(aspect-.52f)/.92f));

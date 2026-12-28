@@ -136,6 +136,7 @@ namespace Lobo.UnityRuntime
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
+            if(!solid)MarkSmallDecoration(go,scale);
             if (rot.HasValue) go.transform.localRotation = rot.Value;
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;

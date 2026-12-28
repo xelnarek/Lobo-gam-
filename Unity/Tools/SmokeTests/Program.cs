@@ -1104,6 +1104,12 @@ foreach(int pen in new[]{2,1,0,3})Check(LoboAdventureRules.RanchEvidence(lateQue
 var ranchJson=System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
 var otherRanch=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(ranchJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(!LoboAdventureRules.DecideRanch(lateQuests,0)&&LoboAdventureRules.DecideRanch(lateQuests,1)&&!LoboAdventureRules.DecideRanch(lateQuests,2)&&LoboAdventureRules.DecideRanch(otherRanch,2)&&LoboAdventureRules.JournalEntries(otherRanch).Any(x=>x.Contains("prezeską")),"distinct one-time verdicts after save");
+int parkSlow=0,parkFast=0;
+int ParkBudget(float fps)=>LoboAdventureRules.EstateBudgetChange(fps,true,ref parkSlow,ref parkFast);
+Check(ParkBudget(.8f)==0&&ParkBudget(29)==0&&ParkBudget(22)==0,"One isolated hitch never lowers street quality");
+Check(ParkBudget(.75f)==-1&&parkSlow==0,"Consecutive slow windows including over-one-second frames step down");
+Check(ParkBudget(30)==0&&ParkBudget(30)==0&&ParkBudget(30)==1,"Only three stable mobile windows restore one step");
+Check(ParkBudget(30)==0&&ParkBudget(25)==0&&ParkBudget(30)==0&&parkFast==1,"Unstable frame times cannot cause an upgrade");
 var gymOld=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>("{\"estateInitialized\":true,\"estateClues\":3}",optsBag)!;
 Check(gymOld.gymStage==0&&!LoboAdventureMapRules.OpenCases(gymOld).Contains("case-gym")&&!LoboAdventureRules.HearGymWitness(gymOld),"Old saves start without a gym task");
 Check(!LoboAdventureRules.TrackErrand(gymOld,LoboAdventureRules.GymTin)&&!LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,true)&&!LoboAdventureRules.CloseGym(gymOld,3),"No early gym pickup or reward");
