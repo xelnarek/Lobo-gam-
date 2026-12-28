@@ -480,9 +480,10 @@ namespace Lobo.UnityRuntime
                 }
                 heading=actor.detour=side;actor.detourUntil=Time.unscaledTime+.72f/speed;
             }
+            stride*=LoboAdventureRules.TurnStride(Vector3.Dot(t.localRotation*Vector3.forward,heading));
             t.localPosition=old+heading*stride;
             t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.LookRotation(heading,Vector3.up),1-Mathf.Exp(-7f*dt));
-            actor.motion?.MoveAt(Vector3.Distance(old,t.localPosition)/Mathf.Max(.001f,dt),false);
+            actor.motion?.MoveAt(Vector3.Distance(old,t.localPosition)/Mathf.Max(.001f,dt),false,dt);
         }
     }
 }

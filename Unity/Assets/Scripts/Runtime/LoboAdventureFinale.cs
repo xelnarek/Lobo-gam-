@@ -183,6 +183,7 @@ namespace Lobo.UnityRuntime
             NightVoice();ResetAdventureTouch();
             // The camera rig, Joanna and Kluska are separate children of the world.
             // Retire old geometry, triggers, lights and characters as a group.
+            ClearDetailCells();
             foreach(Transform child in _adventureRoot.transform)
                 if(child.gameObject!=_adventurePlayer && child.gameObject!=_adventureKluska && child.gameObject!=_adventureCameraRig){
                     child.gameObject.SetActive(false);Destroy(child.gameObject);

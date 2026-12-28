@@ -74,6 +74,8 @@ namespace Lobo.UnityRuntime
                     t.text=title;t.characterSize=size*.50f;t.fontSize=44;
                     t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
                     t.color=new Color(.96f,.92f,.76f);
+                    float width=faceRenderer.localBounds.size.x;
+                    if(width>w-.12f)face.transform.localScale=Vector3.one*((w-.12f)/width);
                 }
                 return;
             }
@@ -1079,6 +1081,11 @@ namespace Lobo.UnityRuntime
             float dt=Mathf.Clamp(Time.unscaledDeltaTime,0f,.10f);
             float followTime=_adventureCameraSmooth ? .19f : .075f;
             Vector3 followTarget=_adventurePlayer.transform.position+Vector3.up*.08f;
+            if((rig.position-followTarget).sqrMagnitude>25f){
+                rig.position=followTarget;_adventureCameraRigVelocity=Vector3.zero;
+                rig.rotation=Quaternion.Euler(0,_adventureYaw,0);
+                _streetBoom=0;_streetGait=0;_adventureCameraHasPlayerSample=false;
+            }
             rig.position=Vector3.SmoothDamp(rig.position,followTarget,
                 ref _adventureCameraRigVelocity,followTime,Mathf.Infinity,dt);
             float turnRate=_adventureCameraSmooth?7.8f:15.5f;
@@ -1120,17 +1127,19 @@ namespace Lobo.UnityRuntime
             _adventureCameraPreviousPlayerPosition=playerPosition;
             _adventureCameraHasPlayerSample=true;
             float gait=(!_motionReduced&&!talk&&!breadShot)?Mathf.Clamp01(horizontalSpeed/4.0f):0f;
-            _adventureCameraGaitPhase+=dt*Mathf.Lerp(1.7f,8f,gait);
+            _streetGait=_motionReduced?0:Mathf.Lerp(_streetGait,gait,1f-Mathf.Exp(-12f*dt));
+            gait=_streetGait;
+            _adventureCameraGaitPhase+=dt*Mathf.Min(11f,horizontalSpeed*2.35f);
             // Barely perceptible shoulder motion; most screen shake is removed for comfort.
             desired+=new Vector3(Mathf.Sin(_adventureCameraGaitPhase)*.004f*gait,
                 Mathf.Abs(Mathf.Sin(_adventureCameraGaitPhase*2f))*.007f*gait,0f);
             // Sweep from the real player, not the lagging rig. Ease lateral changes
             // before the sweep so interpolation cannot carry the lens through walls.
             Vector3 head=playerPosition+Vector3.up*1.55f;
-            Vector3 local=_office.transform.localPosition;
-            desired.x=Mathf.Lerp(local.x,desired.x,blend);
-            desired.y=Mathf.Lerp(local.y,desired.y,blend);
-            if(talk||breadShot)desired.z=Mathf.Lerp(local.z,desired.z,blend);
+            // Keep the intended framing independent from the previous collision.
+            // A retracted boom must never pull the next sweep sideways.
+            _streetOffset=Vector3.Lerp(_streetOffset,desired,blend);
+            desired=_streetOffset;
             Vector3 dir=rig.TransformPoint(desired)-head;
             float distance=dir.magnitude;
             if(distance<.01f)return;

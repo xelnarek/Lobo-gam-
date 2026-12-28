@@ -518,9 +518,43 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void AddFairyStringLights(Transform parent, Vector3 a, Vector3 b, int bulbs = 9)
+        private Mesh _stringBulb,_stringWire;
+
+        // Shared unit sphere or open cable with smooth analytic normals. Ends of
+        // neighbouring cable segments overlap, so they do not need caps.
+        private static Mesh StringMesh(bool bulb)
+        {
+            int sides=bulb?10:6,rings=bulb?6:1;
+            var vertices=new Vector3[(rings+1)*sides];
+            var normals=new Vector3[vertices.Length];
+            var indices=new List<int>(6*sides*rings);
+            for(int y=0;y<=rings;y++){
+                float angle=Mathf.PI*(y/(float)rings-.5f);
+                for(int i=0;i<sides;i++){
+                    int k=y*sides+i;
+                    float a=2*Mathf.PI*i/sides;
+                    var radial=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                    normals[k]=bulb?radial*Mathf.Cos(angle)+Vector3.up*Mathf.Sin(angle):radial;
+                    vertices[k]=bulb?normals[k]*.5f:radial*.5f+Vector3.up*(y-.5f);
+                    if(y==rings)continue;
+                    int j=y*sides+(i+1)%sides;
+                    if(!bulb||y!=0){indices.Add(k);indices.Add(k+sides);indices.Add(j);}
+                    if(!bulb||y!=rings-1){indices.Add(j);indices.Add(k+sides);indices.Add(j+sides);}
+                }
+            }
+            return new Mesh{name=bulb?"Żarówka":"Przewód",vertices=vertices,normals=normals,triangles=indices.ToArray()};
+        }
+
+        private void AddFairyStringLights(Vector3 a, Vector3 b, int bulbs = 9)
         {
             var wireMat = EstateMaterial(new Color(0.08f, 0.09f, 0.10f));
+            if(_stringWire==null)_stringWire=StringMesh(false);
+            if(_stringBulb==null)_stringBulb=StringMesh(true);
+            void Wire(Vector3 start,Vector3 end){
+                Vector3 delta=end-start;
+                EstateDetail(wireMat,Matrix4x4.TRS((start+end)*.5f,Quaternion.FromToRotation(Vector3.up,delta),
+                    new Vector3(.024f,delta.magnitude+.008f,.024f)),_stringWire);
+            }
             Color[] colors = {
                 new Color(1f, 0.78f, 0.40f),
                 new Color(1f, 0.62f, 0.28f),
@@ -532,13 +566,12 @@ namespace Lobo.UnityRuntime
                 float t = i / (float)(bulbs + 1);
                 float sag = Mathf.Sin(t * Mathf.PI) * 0.65f;
                 Vector3 p = Vector3.Lerp(a, b, t) - Vector3.up * sag;
-                EstatePipe(parent, "Girlanda / kabel", prev, p, 0.012f, new Color(0.08f, 0.09f, 0.10f));
-                FxPart(parent, "Girlanda / żarówka", PrimitiveType.Sphere, p - Vector3.up * 0.08f, Vector3.one * 0.13f,
-                    GraphicsEmissive("fairy-" + (i % 3), colors[i % colors.Length], 1.9f));
+                Wire(prev,p);
+                var light=GraphicsEmissive("fairy-" + (i % 3),colors[i % colors.Length],1.9f);
+                EstateDetail(light,Matrix4x4.TRS(p-Vector3.up*.067f,Quaternion.identity,Vector3.one*.13f),_stringBulb);
                 prev = p;
             }
-            EstatePipe(parent, "Girlanda / kabel", prev, b, 0.012f, new Color(0.08f, 0.09f, 0.10f));
-            _ = wireMat;
+            Wire(prev,b);
         }
 
         private void AddBicycle(Transform parent, Vector3 pos, float yaw, Color frameColor)
@@ -808,8 +841,8 @@ namespace Lobo.UnityRuntime
             AddBicycle(root, new Vector3(-7.5f, 0, -33.8f), 96f, new Color(0.20f, 0.44f, 0.56f));
 
             // Warm overhead catenary string lights across Courtyard 1!
-            AddFairyStringLights(root, new Vector3(-8.8f, 4.9f, -25.0f), new Vector3(8.8f, 4.9f, -25.0f), 10);
-            AddFairyStringLights(root, new Vector3(-8.8f, 5.1f, -33.5f), new Vector3(8.8f, 5.1f, -33.5f), 10);
+            AddFairyStringLights(new Vector3(-8.8f, 4.9f, -25.0f), new Vector3(8.8f, 4.9f, -25.0f), 10);
+            AddFairyStringLights(new Vector3(-8.8f, 5.1f, -33.5f), new Vector3(8.8f, 5.1f, -33.5f), 10);
 
             // Wet puddles reflecting lamplight
             AddPuddle(root, new Vector3(-1.4f, 0.01f, -28.0f), 2.4f, 1.5f);
@@ -897,8 +930,8 @@ namespace Lobo.UnityRuntime
             AddDetailedCar(root, new Vector3(13.8f, 0, -61.8f), -90f, new Color(0.84f, 0.82f, 0.74f), true);
 
             // Glowing overhead string lights across Bulwar Ikara
-            AddFairyStringLights(root, new Vector3(-18.2f, 5.2f, -45.5f), new Vector3(18.2f, 5.2f, -45.5f), 14);
-            AddFairyStringLights(root, new Vector3(-18.2f, 5.2f, -60.5f), new Vector3(18.2f, 5.2f, -60.5f), 14);
+            AddFairyStringLights(new Vector3(-18.2f, 5.2f, -45.5f), new Vector3(18.2f, 5.2f, -45.5f), 14);
+            AddFairyStringLights(new Vector3(-18.2f, 5.2f, -60.5f), new Vector3(18.2f, 5.2f, -60.5f), 14);
 
             // Lamp glow cones along Bulwar Ikara
             for (int i = 0; i < 3; i++)
@@ -1061,8 +1094,8 @@ namespace Lobo.UnityRuntime
                 foreach (float dz in new[] { -1.9f, 1.9f })
                     EstatePipe(root, "Altana / słup", gz + new Vector3(dx, 0, dz), gz + new Vector3(dx, 2.85f, dz), 0.09f, wood,solid:true);
             FxPart(root, "Altana / dach", PrimitiveType.Cube, gz + Vector3.up * 2.95f, new Vector3(4.3f, 0.14f, 4.3f), EstateMaterial(wood));
-            AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, -1.9f), gz + new Vector3(1.9f, 2.8f, 1.9f), 7);
-            AddFairyStringLights(root, gz + new Vector3(-1.9f, 2.8f, 1.9f), gz + new Vector3(1.9f, 2.8f, -1.9f), 7);
+            AddFairyStringLights(gz + new Vector3(-1.9f, 2.8f, -1.9f), gz + new Vector3(1.9f, 2.8f, 1.9f), 7);
+            AddFairyStringLights(gz + new Vector3(-1.9f, 2.8f, 1.9f), gz + new Vector3(1.9f, 2.8f, -1.9f), 7);
 
             // Two cute ducks gently gliding on the pond!
             var duckMat = EstateMaterial(new Color(0.92f, 0.90f, 0.84f));

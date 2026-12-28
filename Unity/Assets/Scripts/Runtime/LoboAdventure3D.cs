@@ -108,7 +108,8 @@ namespace Lobo.UnityRuntime
         private float _streetBoom;
         private float _adventureCameraPitchVelocity;
         private Vector3 _adventureCameraPreviousPlayerPosition;
-        private float _adventureCameraGaitPhase;
+        private float _adventureCameraGaitPhase,_streetGait;
+        private Vector3 _streetOffset;
         private bool _adventureCameraHasPlayerSample;
         private float _adventureCameraSensitivity=1f,_adventureCameraDistance=4.65f;
         private bool _adventureCameraSmooth=true,_adventureInvertLookY,_adventureClueHints=true;
@@ -209,7 +210,7 @@ namespace Lobo.UnityRuntime
 
         private void SetEstateResolution(int mode)
         {
-            _estateResolution=mode;
+            _estateResolution=mode;_refreshCells=true;
             #if UNITY_WEBGL && !UNITY_EDITOR
             LoboResizeSurface(mode);
             #endif
@@ -712,6 +713,10 @@ namespace Lobo.UnityRuntime
             ApplyAdventureProgressToWorld();
             BuildAdventurePlayer(joannaPrefab, kluskaPrefab);
             InitializeAdventureGround();
+            if(!_adventureProgress.finaleStarted){
+                SetupResidentLods();
+                StreamEstateDetails(true);
+            }
             BuildAdventureContactShadows();
             BuildAdventureHud();
             ResetAdventureCombat();
@@ -1055,6 +1060,7 @@ namespace Lobo.UnityRuntime
                 _adventureCameraRig.transform.rotation=Quaternion.Euler(0,_adventureYaw,0);
                 _adventureCameraPreviousPlayerPosition=_adventurePlayer.transform.position;
                 _adventureCameraHasPlayerSample=true;_adventureCameraGaitPhase=0f;
+                _streetOffset=_adventureCameraOffset;_streetGait=0;
                 _office.transform.SetParent(_adventureCameraRig.transform, false);
                 _office.transform.localPosition = _adventureCameraOffset;
                 _office.transform.localRotation = Quaternion.Euler(_adventurePitch, 0, 0);
@@ -1515,7 +1521,7 @@ namespace Lobo.UnityRuntime
             RefreshAdventureViewport();
             TickTideVision();
             if(_shot!=Interlude.None){TickInterlude();return;}
-            MoveShutter();UpdateEstateBudget();
+            MoveShutter();UpdateEstateBudget();StreamEstateDetails();
             if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil&&
                _adventureStatusPanel.style.display.value!=DisplayStyle.None)_adventureStatusPanel.style.display=DisplayStyle.None;
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -1581,7 +1587,10 @@ namespace Lobo.UnityRuntime
             float invertMobileY=_adventureInvertLookY?-1f:1f;
             _adventureYaw += _adventureMobileLook.x * 110f * step * _adventureCameraSensitivity;
             _adventurePitch=Mathf.Clamp(_adventurePitch-_adventureMobileLook.y*50f*step*_adventureCameraSensitivity*invertMobileY,4f,34f);
+            // The camera can orbit a stationary Joanna without turning her on the spot.
+            Quaternion facing=_adventureJoanna.transform.rotation;
             _adventurePlayer.transform.localRotation = Quaternion.Euler(0f, _adventureYaw, 0f);
+            _adventureJoanna.transform.rotation=facing;
             if (_adventureController.isGrounded) _adventureVerticalVelocity = -1.5f;
             else _adventureVerticalVelocity = Mathf.Max(-18f, _adventureVerticalVelocity - 9.81f * step);
 
@@ -1593,7 +1602,7 @@ namespace Lobo.UnityRuntime
             _joannaMovementVelocity=Vector3.MoveTowards(_joannaMovementVelocity,desired,(desired.sqrMagnitude>.001f?18f:28f)*step);
             _adventureController.Move((_joannaMovementVelocity+Vector3.up*_adventureVerticalVelocity)*step);
             var displacement=_adventurePlayer.transform.position-beforeMove;displacement.y=0;
-            _joannaMotion?.MoveAt(displacement.magnitude/Mathf.Max(.001f,step),false);
+            _joannaMotion?.MoveAt(displacement.magnitude/Mathf.Max(.001f,step),false,step);
 
             if(Time.unscaledTime<_petUntil){
                 if(_adventureKluska==null||move.sqrMagnitude>.001f)EndPetPose();
@@ -1604,9 +1613,10 @@ namespace Lobo.UnityRuntime
                         _adventureJoanna.transform.rotation,Quaternion.LookRotation(dogOffset),1-Mathf.Exp(-12*step));
                 }
             }
-            if(move.sqrMagnitude>.001f){
-                var localHeading=Quaternion.LookRotation(new Vector3(move.x,0,move.y));
-                _adventureJoanna.transform.localRotation=Quaternion.Slerp(_adventureJoanna.transform.localRotation,localHeading,1-Mathf.Exp(-13*step));
+            if(move.sqrMagnitude>.001f&&displacement.sqrMagnitude>.000001f){
+                var heading=Quaternion.LookRotation(displacement);
+                _adventureJoanna.transform.rotation=Quaternion.RotateTowards(facing,
+                    Quaternion.Slerp(facing,heading,1-Mathf.Exp(-16*step)),625f*step);
             }
             UpdateAdventureFootsteps(displacement.magnitude,step,_adventureController.isGrounded);
             RecoverAdventureGroundIfNeeded();
@@ -1901,6 +1911,9 @@ namespace Lobo.UnityRuntime
                     else speed=0;
                 }
                 if(speed>0){
+                    float alignment=Vector3.Dot(dog.forward,dir);
+                    float braking=Mathf.Lerp(.48f,1f,Mathf.InverseLerp(.48f,1.50f,(goal-from).magnitude));
+                    speed*=LoboAdventureRules.TurnStride(alignment)*braking;
                     var proposed=from+dir*Mathf.Min(distance,speed*dt);
                     if(DogClear(from,proposed)&&TryDogGround(proposed,out var supported))dog.position=supported;
                     else {_trail.Reset();_trailRetry=Time.unscaledTime+.15f;}
@@ -1908,7 +1921,8 @@ namespace Lobo.UnityRuntime
             }else if(TryDogGround(from,out var grounded))dog.position=grounded;
             if(direction.sqrMagnitude>.0001f)
                 dog.rotation=Quaternion.Slerp(dog.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-10f*dt));
-            _kluskaMotion?.MoveAt(Vector3.Distance(dog.position,from)/Mathf.Max(.001f,dt),true);
+            Vector3 travel=dog.position-from;travel.y=0;
+            _kluskaMotion?.MoveAt(travel.magnitude/Mathf.Max(.001f,dt),true,dt);
             if(!_adventureClueHints||!guiding){ClearPawTrail();return;}
             if(!stair)MarkPawTrail(local,root.InverseTransformPoint(dog.position));
             else if(_pawStarted)ClearPawTrail();
