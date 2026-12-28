@@ -18,7 +18,7 @@ namespace Lobo.UnityRuntime
             public Vector3 detour;
         }
         private readonly Dictionary<string,EstateActor> _estateActors=new Dictionary<string,EstateActor>();
-        private readonly List<(MeshRenderer front,MeshRenderer back,Vector3 centre)> _estateSigns=new List<(MeshRenderer,MeshRenderer)>();
+        private readonly List<(MeshRenderer front,MeshRenderer back,Vector3 centre)> _estateSigns=new List<(MeshRenderer,MeshRenderer,Vector3)>();
         private float _estateSignRefreshAt;
         private int _estateSignSlice;
         private TextMesh _visibleEstateCaption;
