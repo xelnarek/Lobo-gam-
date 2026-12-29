@@ -653,3 +653,18 @@ test('Krypta 13 uses seven complete clips, including the closing punchline',()=>
    assert.ok(times[i+1]-times[i]>=clip.duration+.25,line);
  }
 });
+
+test('Expanded Krypta 13 has all fourteen distinct AI recordings and room for every cinematic beat',()=>{
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureKrypta.cs',import.meta.url),'utf8');
+ const lines=(group)=>[...source.match(new RegExp(group+'=\\{([^}]+)\\}'))[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ const groups=['KryptaIntroLines','KryptaExchangeLines','KryptaWitnessLines','KryptaChoices','KryptaEndLines'];
+ const all=[...groups.flatMap(lines),source.match(/KryptaCouncilLine="([^"]+)"/)[1]];
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ assert.equal(new Set(all).size,14);
+ for(const line of all){const c=credits.clips.find(x=>x.line===line);assert.ok(pack[line]&&c?.duration>0,line);assert.equal(c.generator,'AI Voice Generator');}
+ for(const name of ['Intro','Exchange']){
+  const beats=lines('Krypta'+name+'Lines'),times=source.match(new RegExp('Krypta'+name+'Times=\\{([^}]+)\\}'))[1].split(',').map(parseFloat);
+  assert.equal(times.length,beats.length+1);
+  beats.forEach((line,i)=>assert.ok(times[i+1]-times[i]>=credits.clips.find(c=>c.line===line).duration+.25,line));
+ }
+});

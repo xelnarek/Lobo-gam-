@@ -574,3 +574,8 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Atlas i cel piwnicy Ikara 15 korzystają z granic zapisu. Nawigacja rozróżnia wschodnie odnogi. Kamera rozmowy obraca się ku rozmówcy, kadr filmowy łagodniej reaguje na drugi wiersz napisów.
 - Przycisk Kluski reaguje na dystans i przeszkody. Ukłon i gest ręki z IK, synchronizacja nóg zwierząt na ranczu z przebytą drogą, lot i powrót gołębi. Bez zmiany zapisów, płaszcza, plików głosów ani filmu startowego.
 - Kontrole lokalne: 690 testów domeny, 91 Node i struktura projektu. Pozostaje ocena kontaktu ręki z psem na nierównym terenie i kadru w skrajnych proporcjach na urządzeniu.
+
+### Krypta 13 — Tajne posiedzenie pod Gądowem
+- Oddzielna przygoda z wezwaniem przy wiacie 000, trzema świadkami rozłożonymi na Ikara, park i plac przed kościołem, domofonem przy wschodnim murze za kinem, trzema nawami schronu i zagadką centrali. Dawne puszki z piwnicy to jedynie podsłuch, a stare odkrycie mandatu pozostaje w zapisach.
+- Dwa nowe animowane przerywniki, zachowany finał posiedzenia, 14 nowych autentycznych nagrań AI Voice Generator (474 nagrania łącznie). Dwa rozłączne rozstrzygnięcia i fizyczne pamiątki; księga, obwody, zeznania oraz stan torby z jednej logiki. Brak zmian w filmie Nowej Gry i zwiastunie.
+- Nowe pola zapisu są addytywne; 24 zadania poboczne, 28 sekretów i 11 głównych tropów. Cthulhu pozostaje niezależną misją na Ikara 15.

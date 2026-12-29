@@ -55,8 +55,12 @@ namespace Lobo.UnityRuntime
                     return p.garageUnlocked||(p.neighborhoodClues&LoboAdventureRules.NeighborhoodAll)!=LoboAdventureRules.NeighborhoodAll?"SPRAWDŹ":"WPISZ KOD";
                 case "estate-relic15":return p.metMarek15?"WEŹ":"OBEJRZYJ";
                 case "estate-stone15":return p.cellarRelic?"ODCZYTAJ":"ZBADAJ";
-                case "estate-tin13-1":case "estate-tin13-2":return "STUKNIJ";
-                case "estate-tin13-3":return p.shelter13==2?"POWTÓRZ":"STUKNIJ";
+                case "estate-tin13-1":case "estate-tin13-2":case "estate-tin13-3":return "PODSŁUCH";
+                case "estate-krypta-invite":return "WEZWANIE";
+                case "estate-krypta-door":return p.kryptaOpen?"SPRAWDŹ":"DOMOFON";
+                case "estate-krypta-archive":return "CZYTAJ";
+                case "estate-krypta-relay1":case "estate-krypta-relay2":case "estate-krypta-relay3":return "POŁĄCZ";
+                case "estate-krypta-council":return p.kryptaEnding!=0?"POWTÓRZ":"POSIEDZENIE";
                 case "estate-tenant15":return "ZADZWOŃ";
                 case "estate-tide-1":case "estate-tide-2":case "estate-tide-3":
                     return !p.tideInscription||LoboAdventureRules.TideValveClosed(p,id[id.Length-1]-'0')?"SPRAWDŹ":"PRZEKRĘĆ";

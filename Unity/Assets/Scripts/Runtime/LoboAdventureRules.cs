@@ -115,6 +115,10 @@ namespace Lobo.UnityRuntime
         public int jarStage;
         public bool metMarek15,cellarRelic;
         public int shelter13;
+        // The distant investigation is distinct from the original pantry secret.
+        public bool kryptaStarted,kryptaOpen,kryptaArchive;
+        public bool kryptaCouncilSeen;
+        public int kryptaWitnesses,kryptaRelay,kryptaEnding;
         // A legacy save with the figurine already collected begins at the stone.
         public bool tideInscription;
         public int tideValves,tideEnding;
@@ -513,6 +517,48 @@ namespace Lobo.UnityRuntime
             if(can==3&&p.shelter13==1){p.shelter13=2;return true;}
             p.shelter13=can==1?1:0;
             return false;
+        }
+        public const string KryptaShelfHint="Podsłuch techniczny. Właściwy schron jest po drugiej stronie Gądowa. Sprawdź wezwanie przy wiacie linii 000.";
+        public static bool InKrypta(float x,float z)=>x>=18f&&x<=36.8f&&z>=-164.7f&&z<=-153.3f&&(x>=20f||Math.Abs(z+159f)<1.55f);
+        public static bool StartKrypta(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.kryptaStarted)return false;
+            p.kryptaStarted=true;return true;
+        }
+        public static bool KryptaWitness(LoboAdventureProgress p,int n){
+            if(p==null||p.finaleStarted||!p.kryptaStarted||n<0||n>2||(p.kryptaWitnesses&(1<<n))!=0)return false;
+            p.kryptaWitnesses|=1<<n;return true;
+        }
+        public static bool KryptaDoor(LoboAdventureProgress p,int choice){
+            if(p==null||p.finaleStarted||!p.kryptaStarted||p.kryptaOpen||p.kryptaWitnesses!=7||choice!=1)return false;
+            p.kryptaOpen=true;return true;
+        }
+        public static bool KryptaArchive(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||!p.kryptaOpen||p.kryptaArchive)return false;
+            p.kryptaArchive=true;return true;
+        }
+        public static bool KryptaRelay(LoboAdventureProgress p,int channel){
+            if(p==null||p.finaleStarted||!p.kryptaArchive||p.kryptaRelay>=3||channel<1||channel>3)return false;
+            int[] order={2,1,3};
+            if(p.kryptaRelay<0||channel!=order[p.kryptaRelay]){p.kryptaRelay=0;return false;}
+            p.kryptaRelay++;return true;
+        }
+        public static bool KryptaDecide(LoboAdventureProgress p,int ending){
+            if(p==null||p.finaleStarted||!p.kryptaOpen||!p.kryptaArchive||!p.kryptaCouncilSeen||p.kryptaRelay!=3||p.kryptaEnding!=0||(ending!=1&&ending!=2))return false;
+            p.kryptaEnding=ending;p.shelter13=2;return true;
+        }
+        public static string KryptaResult(LoboAdventureProgress p)=>p.kryptaEnding==1?
+            "Protokół 30 cm • opublikowany. Ławkę przesunięto o 30 centymetrów. Kluska została rzeczniczką prasową.":
+            "Klucz pokoju • ugoda. Ławkę przesunięto po cichu. Kluska otrzymała honorowy mandat i prawo do drzemki.";
+        public static string KryptaGoal(LoboAdventureProgress p){
+            if(p.kryptaEnding!=0)return KryptaResult(p);
+            if(!p.kryptaStarted)return "Odczytaj wezwanie przy wiacie linii 000.";
+            if((p.kryptaWitnesses&1)==0)return "Zdobądź fragment protokołu od Leokadii przy starym przystanku.";
+            if((p.kryptaWitnesses&2)==0)return "Zapytaj Witka przy południowej alejce parku.";
+            if((p.kryptaWitnesses&4)==0)return "Zapytaj Edmunda na placu przed kościołem.";
+            if(!p.kryptaOpen)return "Połącz trzy zeznania. Wejście techniczne jest za kinem, przy wschodnim murze.";
+            if(!p.kryptaArchive)return "Wejdź do schronu i przeczytaj księgę spraw w archiwum.";
+            if(p.kryptaRelay!=3)return "Połącz obwody centrali zgodnie z kartą archiwalną: "+p.kryptaRelay+"/3.";
+            return "Idź do sali posiedzeń. Wybierz, co zrobić z protokołem.";
         }
         public static string TideEntry(LoboAdventureProgress p){
             if(p==null||!p.cellarRelic)return "";
@@ -1021,6 +1067,7 @@ namespace Lobo.UnityRuntime
             ("case-line000","Linia 000",p=>HasLine000Signal(p),p=>p.line000Ticket),
             ("case-letter","List do Haliny",p=>p.whistlerEaten||p.letterStage!=0,p=>p.letterStage==2||p.letterStage==3),
             ("case-tide","Relikt spod piętnastki",p=>p.metMarek15||p.cellarRelic,p=>p.tideEnding==1||p.tideEnding==2),
+            ("case-krypta","Krypta 13 • Tajne posiedzenie",p=>p.kryptaStarted,p=>p.kryptaEnding!=0),
             ("case-goblin","Trzy palce",p=>p.parkGoblinFootprintsFound,p=>p.parkGoblinRevealed),
             ("case-tomasz","Zguba Tomasza",p=>p.tomaszQuestStarted,p=>p.tomaszQuestDone),
             ("case-stamp","Kawa Damiana",p=>p.damianStarted,p=>p.damianDone),
@@ -1065,6 +1112,7 @@ namespace Lobo.UnityRuntime
             "case-parcel"=>p.parcelChoice==1?"Wybrano wspólny zwrot minut.":"Wybrano prywatną drzemkę.",
             "case-letter"=>p.letterStage==2?"Halina przeczytała list.":"Halina przechowała list.",
             "case-tide"=>TideEntry(p),
+            "case-krypta"=>KryptaResult(p),
             "case-ranch"=>(p.ranchVerdict==1?"Rafał odzyskał pieczęć. ":"Kapibara została prezeską. ")+
                 (p.ranchPrint==3?"Odzyskano kwit 217.":"W stajni czeka dodatkowa zagadka."),
             _=>"Sprawa zakończona. Zebrane fakty pozostały w notatkach."
@@ -1130,7 +1178,7 @@ namespace Lobo.UnityRuntime
             Secret("intercom","Domofon klatki 4","Sprawdzono wszystkie pięć mieszkań.","Osiedle",(p.intercomBuzzMask&31)==31,"Sprawdzono "+CountBits(p.intercomBuzzMask&31)+"/5 sygnałów.");
             Secret("dumpster","Segregacja osiedlowa","Odczytano regulamin pojemników na obietnice.","Osiedle",p.dumpsterRead);
             Secret("fountain","Zgłoszenie 000","Fontanna zgłoszona do naprawy.","Park",p.parkFountainReported);
-            Secret("shelter13","Krypta 13",Shelter13Reward,"Ikara 15",p.shelter13==2,p.shelter13==1?"Coś stuka na regale.":"Nieodkryty.");
+            Secret("shelter13","Krypta 13",Shelter13Reward,"Gądów • schron",p.shelter13==2,p.kryptaStarted?"Sprawa w toku.":"Nieodkryty.");
             return rows.ToArray();
         }
         public static JournalRow[] DwarfRows(LoboAdventureProgress p){
@@ -1341,7 +1389,8 @@ namespace Lobo.UnityRuntime
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
             if(progress.cellarRelic)entries.Add(TideEntry(progress));
-            if(progress.shelter13==1)entries.Add("Ikara 15 • "+Shelter13Hint);
+            if(progress.shelter13==1)entries.Add("Ikara 15 • "+KryptaShelfHint);
+            if(progress.kryptaStarted)entries.Add("Krypta 13 • "+KryptaGoal(progress));
             if(progress.shelter13==2)entries.Add(Shelter13Reward);
             if(progress.ranchMet){
                 entries.Add("Pieczęć narodu • Ranczo na wschód od parku. "+(progress.ranchVerdict==1?"Rafał odzyskał pieczęć. Piotr zostawił kopię kwitu u Michała.":progress.ranchVerdict==2?"Kapibara została prezeską. Piotr zostawił kopię kwitu u Michała.":RanchGoal(progress)));

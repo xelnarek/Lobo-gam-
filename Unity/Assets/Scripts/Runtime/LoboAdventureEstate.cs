@@ -447,6 +447,7 @@ namespace Lobo.UnityRuntime
             if(!id.StartsWith("estate-"))return false;
             if(id=="estate-letterbox")return CheckLetterbox();
             if(id=="estate-lending")return OpenParkBook();
+            if(TryKrypta(id))return true;
             if(TryRanch(id))return true;
             if(TryCellar15(id))return true;
             if(TryLostMinutes(id))return true;
@@ -762,7 +763,15 @@ namespace Lobo.UnityRuntime
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
                 AddEvidenceViewerButton(scroll);
-                if(p.shelter13==2)Item("Krypta 13 • mandat radnej","Pełnomocnictwo po jamniku z siódemki. Powtórz film przy trzeciej puszce w piwnicy.");
+                if(p.shelter13==2)Item("Krypta 13 • mandat radnej","Pełnomocnictwo po jamniku z siódemki. Sala posiedzeń za kinem na Gądowie.");
+                if(p.kryptaStarted){
+                    Item("Krypta 13 • wezwanie z 1985",LoboAdventureRules.KryptaGoal(p));
+                    if((p.kryptaWitnesses&1)!=0)Item("Protokół • 1/3","Leokadia: numer sprawy 30.");
+                    if((p.kryptaWitnesses&2)!=0)Item("Protokół • 2/3","Witek: jednostka miary, centymetr.");
+                    if((p.kryptaWitnesses&4)!=0)Item("Protokół • 3/3","Edmund: teren techniczny za kinem, hasło trzydzieści centymetrów.");
+                    if(p.kryptaArchive)Item("Karta centrali 13","Obwód 2 → 1 → 3.");
+                }
+                if(p.kryptaEnding!=0)Item(p.kryptaEnding==1?"Protokół 30 cm":"Klucz pokoju",LoboAdventureRules.KryptaResult(p));
                 if(p.ranchMet){
                     if(p.ranchPrint==3)Item("Ministerstwo Siana • kwit 217","Piotr • nadgodziny za zakupy. Kluska • dwie raty po pół parówki.");
                     else Item("Ranczo Rafała",LoboAdventureRules.RanchGoal(p));
