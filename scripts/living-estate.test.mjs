@@ -33,3 +33,12 @@ test('five new resident conversations are fully recorded in the existing catalog
  for(let i=0;i<clips.length;i++){const c=clips[i];assert.equal(c.voice,styles[i]);assert.equal(c.generator,'AI Voice Generator');assert.equal(packs.filter(p=>p[c.line]).length,1);assert.ok(social.includes(c.line));}
  for(let i=0;i<clips.length;i+=2)assert.ok(social.includes('"'+clips[i].line+'","'+clips[i+1].line+'"'));
 });
+test('park scuffle residents stand clear of the solid fountain basin and each other',()=>{
+ const park=read('LoboAdventurePark.cs'),comedy=read('LoboAdventureComedy.cs');
+ const basin=park.match(/"Fontanna \/ misa",new Vector3\(([-.0-9]+)f,[-.0-9]+f,([-.0-9]+)f\),\s*new Vector3\(([-.0-9]+)f/);
+ assert.ok(basin);const [cx,cz,r]=[+basin[1],+basin[2],+basin[3]/2];
+ const point=id=>{const m=comedy.match(new RegExp(id+'=new Vector3\\(([-.0-9]+)f,0,([-.0-9]+)f\\)'));assert.ok(m,id);return [+m[1],+m[2]];};
+ const a=point('FightAHome'),b=point('FightBHome');
+ for(const [x,z] of [a,b])assert.ok(Math.hypot(x-cx,z-cz)>=r+.70,'resident overlaps basin or animation clearance');
+ assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=1.2);
+});

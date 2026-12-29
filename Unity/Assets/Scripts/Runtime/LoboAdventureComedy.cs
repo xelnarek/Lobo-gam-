@@ -13,8 +13,10 @@ namespace Lobo.UnityRuntime
         private bool _parkFightActive;
         private Vector3 _parkFightAHome,_parkFightBHome;
         private static readonly Vector3 BuskerHome=new Vector3(12.1f,0,-89.1f);
-        private static readonly Vector3 FightAHome=new Vector3(-11.9f,0,-88.2f);
-        private static readonly Vector3 FightBHome=new Vector3(-10.55f,0,-88.2f);
+        // Keep both actors outside the fountain's solid 1.2m radius, including
+        // their approach animation and recoil. They still share the same park encounter.
+        private static readonly Vector3 FightAHome=new Vector3(-11.9f,0,-89.6f);
+        private static readonly Vector3 FightBHome=new Vector3(-10.55f,0,-89.6f);
 
         private GameObject AccordionPart(Transform parent,string title,Vector3 position,Vector3 size,Color tone,PrimitiveType shape=PrimitiveType.Cube)
         {
