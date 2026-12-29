@@ -1,4 +1,4 @@
-name: Ember Abyss 1.3 • offline players
+name: Ember Abyss 1.3.1 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: e46e94b8032f5dc4a153eec7c8a7a328f3845dda
+  EMBER_REV: 41e2f158e8f0f7641c6dffeef1ec1a447f4cce5c
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -21,6 +21,11 @@ jobs:
             image: windows-mono
             method: Windows
             package: dist/Builds/EmberAbyss-Windows-portable.zip
+          - label: Android
+            target: Android
+            image: android
+            method: Android
+            package: Builds/Android/EmberAbyss.apk
     steps:
       - name: Fetch only Ember Abyss at the approved revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -46,7 +51,7 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.3.0
+          version: 1.3.1
       - name: Validate Windows player and package
         if: matrix.label == 'Windows'
         run: |
@@ -57,6 +62,17 @@ jobs:
           cd dist
           python3 ../scripts/package-windows.py ../Builds/Windows
           unzip -tq Builds/EmberAbyss-Windows-portable.zip
+      - name: Verify native Android package and signature
+        if: matrix.label == 'Android'
+        run: |
+          apk=Builds/Android/EmberAbyss.apk
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
+          for entry in AndroidManifest.xml classes.dex lib/arm64-v8a/libunity.so lib/arm64-v8a/libil2cpp.so; do
+            grep -Fxq "$entry" "$RUNNER_TEMP/entries"
+          done
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify "$apk"
       - name: Record verified package
         run: |
           test -s "${{ matrix.package }}"
@@ -64,19 +80,20 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.3.0-${{ matrix.label }}
+          name: EmberAbyss-1.3.1-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
 
   smoke:
     needs: native
+    if: always() && !cancelled()
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: EmberAbyss-1.3.0-Windows
+          name: EmberAbyss-1.3.1-Windows
       - name: Run game with software Direct3D and inspect results
         shell: pwsh
         run: |
@@ -93,6 +110,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: EmberAbyss-1.3.0-QA
+          name: EmberAbyss-1.3.1-QA
           path: smoke/*.png
           if-no-files-found: warn
