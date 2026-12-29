@@ -1,5 +1,8 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ranczo Rafała • głosy w terenie
+- Dziesięć osobnych nagrań AI Voice Generator: cztery obserwacje Joanny, cztery żarty po werdykcie oraz dwie reakcje Rafała. Odtwarzają się tylko po interakcji. Oba filmy i dotychczasowe nagrania pozostają bez zmian. Brak nagrania nie uruchamia głosu systemowego.
+
 ## Ranczo Rafała • Lista płac
 - Przy królikach polecenie WĘSZ wysyła Kluskę do nory. ODBIERZ wymaga obecności psa. Ten sam trop można wybrać w torbie. Wybiegi mają ślady, oświetlenie i reakcje zwierząt. Stare zebrane tropy pozostają ważne.
 - Po wyborze gospodarza można otworzyć kasę trzema prasami w stajni. Kolejność zależy od werdyktu. Pomyłka kasuje wyłącznie formularz, postęp zapisuje się po każdej prasie. Kwit 217 trafia do torby i dziennika. Film „Lista płac” ma dwa otwarcia, sześć nagrań, pomijanie i powtórkę przy prasie. Bez zmian w intro i wcześniejszych nagraniach.

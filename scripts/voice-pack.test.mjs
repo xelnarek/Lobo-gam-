@@ -617,3 +617,26 @@ test('Lista płac fits both presidents and four shared shots',()=>{
    assert.ok(times[beat+1]-times[beat]>=clip.duration+.25,line);
  }
 });
+
+test('Ranch field observations, gossip and both verdict reactions use exact recorded voices',()=>{
+ const ranch=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanch.cs',import.meta.url),'utf8');
+ const office=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanchOffice.cs',import.meta.url),'utf8');
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ const getLines=(s,name)=>[...s.match(new RegExp(name+'\\s*=\\s*\\{([^}]+)\\}'))[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ const observations=getLines(rules,'RanchFindings'),gossip=getLines(office,'RanchGossip');
+ const reactions=['Rafał: Znów tu rządzę. Króliki odwołały się do Strasburga.','Rafał: Pani prezes zjadła protokół. Pierwsze zebranie bez poprawek.'];
+ assert.equal(observations.length,4);assert.equal(gossip.length,4);
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const expected=[...observations,...gossip,...reactions];
+ for(const [i,line] of expected.entries()){
+  const clip=credits.find(c=>c.line===line);
+  assert.ok(pack[line]&&clip?.duration>0,line);
+  assert.equal(clip.generator,'AI Voice Generator');
+  assert.equal(clip.voice,i<8?'clear':'deep');
+  assert.equal(clip.speaker,i<8?'Joanna':'Rafał');
+ }
+ assert.match(ranch,/RanchSpokenStatus\(p\.ranchVerdict!=0\?RanchGossip\[pen\]:LoboAdventureRules\.RanchFindings\[pen\]\)/);
+ assert.match(ranch,/RanchSpokenStatus\(LoboAdventureRules\.RanchFindings\[pen\]\)/);
+ assert.match(ranch,/RanchSpokenStatus\(p\.ranchVerdict==1\?"Rafał: Znów/);
+ assert.match(ranch,/NightVoice\(line,true\)/);
+});
