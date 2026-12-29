@@ -3087,6 +3087,141 @@
       "sha256": "ba34c5af5e7facce534f383440a776ce3f09910009e59e29e4abded05910fe2f",
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=5ad73dd7d7b34135a1bf896f9d5a8015"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Siemano, Soprano! Ktoś ukradł ciszę na Ikarze. Najpierw zniknęła, potem przyszło rozliczenie za trzy megawaty spokoju.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=223ded92a9c44842a84d744f717d696c",
+      "duration": 7.584,
+      "sha256": "c0104927b909c4f4368604894e5079a29614648b1a54835686d4988fb868a73b"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Raz kupiłem tak stare bułki, że włożone do tostera odtworzyły hejnał z osiemdziesiątego siódmego. Na fakturze wpisano instrument dęty.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=410d080cfd70402bb57fce5462cfab96",
+      "duration": 8.904,
+      "sha256": "8f5c168f956e7fee0623f84ba0ce4741cde01b994cce0ad281c15d0c250ead34"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Mam trzy czujniki. A przy rurach, B przy wejściu do parku, C przy zachodniej alejce. Kluska znajdzie wskaźnik na ostatnim. Zapisz kolejność znaków i wróć do mojego rejestratora.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1855bd97eb45400ab643013ec1ced02f",
+      "duration": 11.4,
+      "sha256": "ea32a3d0e853894371af22d1704228c6ca30e42b4361de85bfc59528fb69bf9d"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Moje słuchawki są białe, bo od dwóch lat nie zapłaciłem za kolor. Pokaż, który odgłos udało się złapać.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=fddba03785ee4cc5aa8c1be4c15ca9d7",
+      "duration": 7.32,
+      "sha256": "b9b16930bdeea832589dba4e7aff466b22801cbb80cf5a357e6d2eef2538da4a"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Wyszło szyfrowanie ciszy. Ktoś skopiował ten sam odgłos do trzech głośników, żeby naliczyć trzy opłaty. Kluska wywęszyła prowizję.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f23f69fe1f3d4c938ff18a4f0c2b61eb",
+      "duration": 9.12,
+      "sha256": "efd46b0bda67bdada85a68ea552e896addf94b8d306e485301b2476969070ec7"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Cisza odzyskana. Teraz sąsiedzi kłócą się, komu przypadnie. Za ścianą!",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=259235285928477fb7c8fb2b4b12ca44",
+      "duration": 4.632,
+      "sha256": "f46b93dbde079880ddc2cc07907e26a424d18e05ba28d756aa0c0585220c5f44"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Certyfikat ciszy • wydano w trzech egzemplarzach, żadnego nie wolno czytać na głos.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=659c2e1357124d0ea494c12bf58ec115",
+      "duration": 5.448,
+      "sha256": "a307fe1f199bec4f69df324f520c3ad40984cea498d35cdf8ff249bd8630038b"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Szukałem Piotra od paru dni, żeby oddać mu miernik. Po czym usłyszałem jego głos. Był u Michała w garażu. Trzeba kapucyna.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=99039aec4b2641aca91f218c9c565c3b",
+      "duration": 8.256,
+      "sha256": "601e998180a025be9d8f6b2d6502713f03e377f64cf34512967c9eb7224e3e46"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Mam tylko wspomnienie sprzed dzisiejszego zniknięcia. Najpierw popytaj świadków, żebyśmy nie pogubili chronologii.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d6b3c0f2cc5c4a299b74484feb9e1e47",
+      "duration": 7.488,
+      "sha256": "4372718fd973a55fa3943ca3c84159f3f0bc508b6b2ad965aeb7bfa42f44bc00"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Zbadaj punkt A przy zachodniej alejce Bulwaru, na wysokości tabliczki ECHO RUR.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d42291e0f2ff421097b457ef47f4d6d2",
+      "duration": 4.992,
+      "sha256": "8224b15bb3238bad15a63e4a393c18b7b41315855dd84ee6a37874cf651853a3"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Zbadaj punkt B przy wschodnim wejściu do parku, na boku alei.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1097d10cd36f4bc1b849fbd1f97a6d90",
+      "duration": 3.912,
+      "sha256": "f8d781b4ad9f4724cd9d69bc90117223ff4220b2f05a4edcccdbd72df5f879ab"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Podejdź z Kluską do punktu C przy zachodniej ścieżce poprzecznej parku.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b4ccac63f67f4c1fbc0ca949943ed90f",
+      "duration": 4.824,
+      "sha256": "0f90c5759c131fc6b776759da7113a0604bfe3e2a426a7762e3a4cdaa78731e2"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Wróć do rejestratora obok Jarka. Z notatek ułóż kolejność trzech symboli. 0/3.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b185c8cf17ea464e972cde55b39c53bc",
+      "duration": 5.664,
+      "sha256": "8f1dee06e06312be4e60f59e8bdce7e04773b87dc9fd3edaf56d7a1e3eda6a61"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Wróć do rejestratora obok Jarka. Z notatek ułóż kolejność trzech symboli. 1/3.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=123ab9c2c5a648a7a583829803fb6b9b",
+      "duration": 5.52,
+      "sha256": "1285c6f530656f5dfd8f3752e276a3c3f9563deea1285a160f42ca45b1197c04"
+    },
+    {
+      "speaker": "Jarek / Dekoder",
+      "line": "Wróć do rejestratora obok Jarka. Z notatek ułóż kolejność trzech symboli. 2/3.",
+      "voice": "normal",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=eeb68154d8af4a74ad9fe66e8aaffde5",
+      "duration": 5.664,
+      "sha256": "79f1449e368ebcd9912d65a88db859d3a37b0effa6531ea46019dbfd0c023b63"
     }
   ],
   "additionalGenerators": [
@@ -3094,6 +3229,7 @@
   ],
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
+    "adventure-voice-pack-a0f50baa47e2.json",
     "adventure-voice-pack-abd7bf158dbb.json",
     "adventure-voice-pack-b0a9e63ff3e8.json"
   ]

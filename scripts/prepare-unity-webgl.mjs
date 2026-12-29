@@ -23,7 +23,7 @@ function inspect(directory) {
   if(videoNames.some(n=>n.startsWith('adventure-trailer-'))&&!videoNames.some(n=>n.startsWith('adventure-intro-')))throw Error('Missing adventure prologue for trailer release');
   const voices=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-[a-f0-9]{12}\.ogg$/.test(n));
   const voicePacks=readdirSync(join(directory,'Build')).filter(n=>/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(n));
-  if(voicePacks.length>3)throw Error('Too many packed voice batches');
+  if(voicePacks.length>4)throw Error('Too many packed voice batches');
   const packedKeys=new Set();
   const packedFiles=voicePacks.map(n=>'Build/'+n);
   const media=videoNames.map(n=>'Build/'+n);

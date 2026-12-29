@@ -640,11 +640,11 @@ test('contact shadows prioritise the closest residents within the existing GPU b
  assert.match(s,/if\(d\.hero\)UpdateDepthContact\(d\)/);
 });
 
-test('three content-addressed voice batches work; a fourth or duplicate is rejected',()=>fixture((root,run)=>{
+test('four content-addressed voice batches work; a fifth or duplicate is rejected',()=>fixture((root,run)=>{
  const bundle=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
  const {pack}=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
  const original=JSON.parse(readFileSync(new URL(pack,bundle),'utf8'));
- const [a,b,c,d]=Object.entries(original).slice(0,4);
+ const [a,b,c,d,e]=Object.entries(original).slice(0,5);
  const make=(key,value)=>{const bytes=Buffer.from(JSON.stringify({[key]:value}));const name='adventure-voice-pack-'+createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.json';writeFileSync(join(root,'Build',name),bytes);return name;};
  const first=make(...a),second=make(...b),third=make(...c);
  const html=names=>entry+`<script>window.loboAdventurePackedFile='${names[0]}';window.loboAdventurePackedFiles=${JSON.stringify(names)};window.loboAdventureVoiceCommit='__LOBO_VOICE_COMMIT__';</script>`;
