@@ -1175,6 +1175,131 @@
       "voice": "normal",
       "file": "adventure-voice-271242a07114.ogg",
       "sha256": "271242a0711470e136762bb3461566a195d7ab70103c2135fa9beb2142d54b52"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Piotr zostawił telefon w domu. Z czego dzwonił?",
+      "voice": "clear",
+      "duration": 3.12,
+      "sha256": "b5f7179a1d5ca126ab14fbea02daf2ef38b1543919b511038bc6d7abc17e137a",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=df47a8a320e24620afc7f78f8778b932",
+      "file": "adventure-voice-b5f7179a1d5c.ogg"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Powiększ pan kadr. Jaki numer wybrał Piotr?",
+      "voice": "clear",
+      "duration": 2.856,
+      "sha256": "7932c7d8b53cbc7845db32e335c6144a9092bd2788b22202dd4e65b03abd152a",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1106b021aef6442eaaf1914cb0aa207a",
+      "file": "adventure-voice-7932c7d8b53c.ogg"
+    },
+    {
+      "speaker": "Agent 007",
+      "line": "Tu agent z siódmego. Piotr prosił o dyskrecję. Nadaję z balkonu, bo w kuchni nie ma zasięgu.",
+      "voice": "crisp",
+      "duration": 6.0,
+      "sha256": "98c2526722cf443c81fbe0af318d6fa92455d85848aaecf46f1b0720bcb22a3f",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e27c8637da6c4112b9ee6102e7cb141f",
+      "file": "adventure-voice-98c2526722cf.ogg"
+    },
+    {
+      "speaker": "Dyspozytornia",
+      "line": "Dyspozytornia linii 000. Piotr zostawił u nas parasol. Autobus jeszcze nie przyjechał, ale parasol już dwa razy.",
+      "voice": "deep",
+      "duration": 7.92,
+      "sha256": "84a0ff05ea8dc262e1b164256508db5f34d2b6bd31766efb1766675093cf3d0f",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=be7500b8a6ac4d67940f6fe7ba16b307",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Dyspozytornia linii zero zero zero. Piotr zostawił u nas parasol. Autobus jeszcze nie przyjechał, ale parasol już dwa razy.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=be7500b8a6ac4d67940f6fe7ba16b307"
+        }
+      ],
+      "file": "adventure-voice-84a0ff05ea8d.ogg"
+    },
+    {
+      "speaker": "Schron trzynasty",
+      "line": "Schron trzynasty. Konserwy na Ikarze to tylko podsłuch. Wezwania zostawiamy przy wiacie 000.",
+      "voice": "deep",
+      "duration": 6.552,
+      "sha256": "3e76e8cbaa30db41cac673a22c7eec439df13c7357dadeab567a56773e643fa3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5c697e10008e460d9b4eb5b36f1d471a",
+      "segments": [
+        {
+          "voice": "deep",
+          "text": "Schron trzynasty. Konserwy na Ikarze to tylko podsłuch. Wezwania zostawiamy przy wiacie zero zero zero.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=5c697e10008e460d9b4eb5b36f1d471a"
+        }
+      ],
+      "file": "adventure-voice-3e76e8cbaa30.ogg"
+    },
+    {
+      "speaker": "Kolejka 217",
+      "line": "Kolejka 217. Pan Piotr jest pierwszy. Przed nim jeszcze tylko pan, który tu stał.",
+      "voice": "normal",
+      "duration": 6.312,
+      "sha256": "f1e8e6da122ec8576de2c829d3d0005e3110bacf5b4c1dd9c97b166ff687e93c",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=fcb66e690fd94d7a9eba2c821afc021b",
+      "segments": [
+        {
+          "voice": "normal",
+          "text": "Kolejka dwieście siedemnaście. Pan Piotr jest pierwszy. Przed nim jeszcze tylko pan, który tu stał.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=fcb66e690fd94d7a9eba2c821afc021b"
+        }
+      ],
+      "file": "adventure-voice-f1e8e6da122e.ogg"
+    },
+    {
+      "speaker": "Centrala 404",
+      "line": "Nie znaleziono lokatora. Mieszkanie po podziale na mikrokawalerki ma teraz numery od 404a do 404ż.",
+      "voice": "crisp",
+      "duration": 7.944,
+      "sha256": "a31d523b345e759d2432432326915b90d7d1f183b6bd7d0c2bb0c2bd0637a4fa",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=71db813824954883ba8d3afe1a78d10e",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Nie znaleziono lokatora. Mieszkanie po podziale na mikrokawalerki ma teraz numery od czterysta cztery a do czterysta cztery żet.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=71db813824954883ba8d3afe1a78d10e"
+        }
+      ],
+      "file": "adventure-voice-a31d523b345e.ogg"
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Halina przez radiowęzeł: „Odwołuję romans. Piotr ma drugą, owszem. Zmianę. Ratuje panią z zegarynki”.",
+      "voice": "delicate",
+      "duration": 4.848,
+      "sha256": "4cbbde4a922f348455bc7b5698da275bc731279b20fea482de4ad9c90384fa34",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0821c7fe01de4dfb96e18e70daa80578",
+      "segments": [
+        {
+          "voice": "delicate",
+          "text": "Odwołuję romans. Piotr ma drugą, owszem. Zmianę. Ratuje panią z zegarynki.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=0821c7fe01de4dfb96e18e70daa80578"
+        }
+      ],
+      "file": "adventure-voice-4cbbde4a922f.ogg"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kopia dla Piotra. Na klatce cisza. Halina dla niepoznaki podsłuchuje przez wizjer sąsiadki.",
+      "voice": "clear",
+      "duration": 5.808,
+      "sha256": "fc339dc80baa33753074949b1eb791bd5cb621bc16ddaa343ca53b45cf6031ee",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=7e13ac3a46334986a4c2d767948e5d38",
+      "file": "adventure-voice-fc339dc80baa.ogg"
     }
   ],
   "pending": [

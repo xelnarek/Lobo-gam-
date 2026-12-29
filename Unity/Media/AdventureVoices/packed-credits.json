@@ -3019,6 +3019,47 @@
       "sha256": "6c150b70e96afa63c60b6549d8c7fc9f41aa110232d7f6274e004d7b27078c2d",
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=91e6ff688e4d4e8899e29df901a97128"
+    },
+    {
+      "speaker": "Pani Bułeczka",
+      "line": "Z mojego. Najpierw 9, na końcu 6. Mąka na klawiszach. Środkowy wylizał jamnik. Od roku pracuje u nas w kontroli jakości.",
+      "voice": "clear",
+      "duration": 8.544,
+      "sha256": "510fb0d938841bf10bb5743347a7254651ea421c553a98bc851076755300d22a",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=667996b4282d48b392aaba0bcf1de91a",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Z mojego. Najpierw dziewięć, na końcu sześć. Mąka na klawiszach. Środkowy wylizał jamnik. Od roku pracuje u nas w kontroli jakości.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=667996b4282d48b392aaba0bcf1de91a"
+        }
+      ]
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Trzy cyfry. W środku dwójka. Domofon czwórki nagrywa całą centralę. Miał nagrywać tylko włamywaczy, ale trzeba by ich najpierw zameldować.",
+      "voice": "deep",
+      "duration": 9.048,
+      "sha256": "3eba268cc43e87a9840f544e575b9639732305920b5e761cf7193aed04fc647d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6db95ae57b43409b8c951ed6af44bdf6"
+    },
+    {
+      "speaker": "Zegarynka",
+      "line": "19:08. Zegarynka mówi „dziewiętnasta osiem”. Minutę później znowu to samo. Potem szept: „Panie Piotrze, do stacji. Oni mi każą tę samą minutę czytać od marca”.",
+      "voice": "delicate",
+      "duration": 7.44,
+      "sha256": "29e23e3910ab0673ffaa62e990a0f47e0e668340b3522f0916d1e98f23e987a9",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=413c81c2fdd640528d13da1e358148cb",
+      "segments": [
+        {
+          "voice": "delicate",
+          "text": "Dziewiętnasta osiem. Dziewiętnasta osiem. Panie Piotrze, do stacji. Oni mi każą tę samą minutę czytać od marca.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=413c81c2fdd640528d13da1e358148cb"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
@@ -3027,6 +3068,6 @@
   "packs": [
     "adventure-voice-pack-141a89ced547.json",
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-c73d40fbc8a3.json"
+    "adventure-voice-pack-b0a9e63ff3e8.json"
   ]
 }

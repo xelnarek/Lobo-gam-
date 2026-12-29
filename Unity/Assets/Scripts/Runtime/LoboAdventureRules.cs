@@ -1392,7 +1392,7 @@ namespace Lobo.UnityRuntime
         private static readonly string[] ExchangeLines={
             "Tu agent z siódmego. Piotr prosił o dyskrecję. Nadaję z balkonu, bo w kuchni nie ma zasięgu.",
             "Dyspozytornia linii 000. Piotr zostawił u nas parasol. Autobus jeszcze nie przyjechał, ale parasol już dwa razy.",
-            "Schron trzynasty. Proszę pukać w konserwy. Ktoś nam wyjadł baterie z dzwonka.",
+            "Schron trzynasty. Konserwy na Ikarze to tylko podsłuch. Wezwania zostawiamy przy wiacie 000.",
             "Kolejka 217. Pan Piotr jest pierwszy. Przed nim jeszcze tylko pan, który tu stał.",
             "Nie znaleziono lokatora. Mieszkanie po podziale na mikrokawalerki ma teraz numery od 404a do 404ż."
         };

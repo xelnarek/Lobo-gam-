@@ -34,7 +34,7 @@ test('direct Grażyna and Damian reminders and completed responses speak exact r
   assert.ok(s.includes('SpeakQuestResidentReply("'+line+'");'),'Silent direct response: '+line);
   assert.equal(s.split('SpeakQuestResidentReply("'+line+'");').length,2);
  }
- const helper=s.slice(s.indexOf('private void SpeakQuestResidentReply('),s.indexOf('private bool TryNewWroclawInteraction('));
+ const helper=s.slice(s.indexOf('private void SpeakQuestResidentReply('),s.indexOf('private void OpenFlats('));
  assert.match(helper,/CancelAmbientConversation\(\);[\s\S]*?SetAdventureStatus\(line\);[\s\S]*?NightVoice\(line,true\);/);
  assert.equal((helper.match(/NightVoice\(/g)||[]).length,1);
  assert.doesNotMatch(s,/SpeakQuestResidentReply\("(Szukaj|Otrzymano|Złota Karta)/);

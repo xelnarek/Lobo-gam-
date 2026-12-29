@@ -1,5 +1,9 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Centrala klatki 4 • głosy
+- 12 nowych nagrań AI Voice Generator: dwa zeznania, dwie kwestie Joanny, pięć ukrytych numerów centrali, zegarynka i dwa wyniki. 496 unikalnych nagrań, istniejące 484 zachowane bajt w bajt. Najważniejsze zeznania i zegarynka w paczce, pozostałe bezpośrednio w WebGL.
+- Pytania Joanny odtwarzają się przed odpowiedziami świadków. Centrala odtwarza nagranie wynikowe bez prefiksu UI, umożliwia powtórzenie po wznowieniu i nie powtarza automatycznie całej transkrypcji podczas decyzji. Bez systemowego TTS. Numer 013 spójny z osobnym schronem i podsłuchem w piwnicy.
+
 ## Piotr ma drugą • centrala klatki 4
 - Odwrócenie listy w torbie odsłania dopisek Piotra i ślad Kluski. Druk korzysta z wolnego miejsca w arkuszu 2048 × 1024, bez nowej tekstury, dodatkowej kamery czy trójkątów.
 - Bułeczka i Wiesiek podają fragmenty numeru w dowolnej kolejności. Domofon pozwala sprawdzić archiwum, znaleźć pięć żartów i zdecydować, kto pozna treść rozmowy. Zachowany dostęp do pięciu mieszkań. Stan zapamiętują trzy nowe pola w zapisie v1.

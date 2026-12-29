@@ -352,6 +352,7 @@ namespace Lobo.UnityRuntime
         private void OpenExchange()
         {
             CancelAmbientConversation();
+            NightVoice();
             ResetAdventureTouch();
             _adventureRadioOpen=true;
             _adventureDialogChoice=_adventureDialogUndo=null;
@@ -389,8 +390,11 @@ namespace Lobo.UnityRuntime
                     new[]{"Nadaj sprostowanie przez radiowęzeł.","Zachowaj nagranie dla Piotra."},n=>{
                         if(!LoboAdventureRules.BroadcastCalls(p,n+1))return false;
                         _audio?.PlayStamp();SetAdventureStatus(LoboAdventureRules.CallsOutcome(p));return true;
-                    });
+                    },recordedOnly:true,voiceGreeting:false);
             }
+            var listen=FieldMenuButton(content,"ODTWÓRZ NAGRANIE",()=>NightVoice(LoboAdventureRules.CallRecording,true));
+            listen.style.flexShrink=0;
+            listen.style.display=playback?DisplayStyle.Flex:DisplayStyle.None;
             var replay=FieldMenuButton(content,"CO ZROBIĆ Z NAGRANIEM?",Decide,true);
             replay.style.flexShrink=0;
             replay.style.display=playback&&p.piotrBroadcast==0?DisplayStyle.Flex:DisplayStyle.None;
@@ -410,12 +414,16 @@ namespace Lobo.UnityRuntime
             Key(controls,"SPRAWDŹ",()=>{
                 if(digits.Length<3){line.text="Wpisz trzy cyfry. Na obudowie ktoś wydrapał 007 i 404.";return;}
                 int before=p.switchboardExtras,clues=p.piotrCalls;
-                line.text=LoboAdventureRules.DialExchange(p,digits);
+                string response=LoboAdventureRules.DialExchange(p,digits);
+                line.text=response;
+                NightVoice(response,true);
                 if(digits=="926"&&(p.piotrCalls&LoboAdventureRules.CallPlayback)!=0)line.text="TRANSKRYPCJA  •  "+line.text;
                 if(before!=p.switchboardExtras||clues!=p.piotrCalls){_audio?.PlayStamp();SaveAdventureProgress();}
                 else _audio?.PlayPin();
-                if((p.piotrCalls&LoboAdventureRules.CallPlayback)!=0&&p.piotrBroadcast==0)
-                    replay.style.display=DisplayStyle.Flex;
+                if((p.piotrCalls&LoboAdventureRules.CallPlayback)!=0){
+                    listen.style.display=DisplayStyle.Flex;
+                    if(p.piotrBroadcast==0)replay.style.display=DisplayStyle.Flex;
+                }
                 content.scrollOffset=Vector2.zero;
             },true);
             AdventureLabel(content,"Wydrapane na panelu: 007, 404. Na nalepce autobus, puszka i numer kolejki Piotra.",12,FieldMint);
