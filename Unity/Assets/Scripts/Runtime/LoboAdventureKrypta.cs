@@ -56,7 +56,7 @@ namespace Lobo.UnityRuntime
             var invite=AdventureTarget("Wezwanie z 1985","estate-krypta-invite","Odczytaj wezwanie",new Vector3(-10.55f,.89f,-45.9f),new Vector3(.43f,.045f,.32f),paper);
             ParkPart(invite.transform,"Pieczęć wezwania",new Vector3(.3f,.6f,.24f),new Vector3(.25f,.10f,.26f),rust,PrimitiveType.Cylinder);
             for(int i=0;i<4;i++)ParkPart(invite.transform,"Druk",new Vector3(-.12f,.58f,-.35f+i*.17f),new Vector3(.54f,.07f,.035f),iron);
-            EstateActorAt("Tesciowa","estate-krypta-witness0",KryptaWitnessNames[0],new Vector3(-9.8f,0,-48.7f),1.63f);
+            EstateActorAt("Tesciowa","estate-krypta-witness0",KryptaWitnessNames[0],new Vector3(-13.1f,0,-51.8f),1.63f);
             EstateActorAt("Michal","estate-krypta-witness1",KryptaWitnessNames[1],new Vector3(12.7f,0,-105.2f),1.74f);
             EstateActorAt("Sasiad","estate-krypta-witness2",KryptaWitnessNames[2],new Vector3(2f,0,-127.6f),1.72f);
 
@@ -94,7 +94,7 @@ namespace Lobo.UnityRuntime
             EstateSign("30 CM  /  STREFA OBRAD",new Vector3(17.2f,1.52f,-155.2f),.085f,90);
             Box("nadproże wejścia",19.1f,2.86f,-159,.32f,.5f,3.22f,iron);
             Part(rust,18.88f,2.7f,-159,.075f,.33f,3.25f);
-            EstateSign("OBIEKT 13  •  WEJŚCIE TECHNICZNE",new Vector3(18.86f,2.69f,-159),.105f,90);
+            EstateSign("OBIEKT 13",new Vector3(18.72f,2.69f,-159),.16f,90);
             _kryptaDoor=Box("grodź stalowa",19.1f,1.28f,-159,.22f,2.56f,3.14f,iron);
             for(int i=0;i<5;i++)ParkPart(_kryptaDoor.transform,"Żebro",new Vector3(-.57f,-.4f+i*.19f,0),new Vector3(.12f,.043f,.95f),slate);
             _kryptaDoor.SetActive(!_adventureProgress.kryptaOpen);
@@ -112,9 +112,9 @@ namespace Lobo.UnityRuntime
                 }
                 Box("portal",x,2.78f,-159,.34f,.55f,3.2f,iron);
             }
-            EstateSign("01  ARCHIWUM",new Vector3(20.3f,2.45f,-154.05f),.12f,180);
-            EstateSign("02  CENTRALA",new Vector3(25.1f,2.45f,-154.05f),.12f,180);
-            EstateSign("03  SALA POSIEDZEŃ",new Vector3(31.3f,2.45f,-154.05f),.12f,180);
+            EstateSign("01  ARCHIWUM",new Vector3(21.3f,2.45f,-154.1f),.12f,0);
+            EstateSign("02  CENTRALA",new Vector3(27.1f,2.45f,-154.1f),.12f,0);
+            EstateSign("03  SALA POSIEDZEŃ",new Vector3(33.1f,2.45f,-154.1f),.12f,0);
             for(int rack=0;rack<3;rack++){
                 float x=21.1f+rack*.91f;
                 Box("regał akt",x,1.1f,-154.05f,.85f,2.2f,.85f,iron);
@@ -143,18 +143,30 @@ namespace Lobo.UnityRuntime
                 var switcher=AdventureTarget("Obwód "+(n+1),"estate-krypta-relay"+(n+1),"Połącz obwód",new Vector3(x,1.17f,-154.87f),new Vector3(.58f,.47f,.24f),rust);
                 ParkPart(switcher.transform,"Przełącznik",Vector3.zero,new Vector3(.3f,.65f,1.45f),brass);
                 _kryptaRelayLights[n]=FxPart(root,"Kontrolka "+(n+1),PrimitiveType.Sphere,new Vector3(x,1.68f,-154.89f),Vector3.one*.13f,lamp);
-                EstateSign((n+1).ToString(),new Vector3(x,1.91f,-154.84f),.14f,180);
+                EstateSign((n+1).ToString(),new Vector3(x,1.91f,-154.84f),.14f,0);
                 for(int i=0;i<6;i++)Part(wood,x-.36f+i*.145f,.58f,-154.73f,.07f,.24f,.09f);
             }
             Part(brass,27.2f,2.02f,-154.75f,3.92f,.055f,.1f);
-            Box("stół posiedzeń",33.15f,.67f,-161.6f,3.4f,1.34f,1.65f,wood);
-            Part(paper,33.15f,1.348f,-161.6f,2.85f,.016f,1.24f);
+            var tableProxy=Box("kolizja stołu",33.15f,.41f,-161.6f,3.4f,.82f,1.65f,wood);
+            tableProxy.GetComponent<Renderer>().enabled=false;
+            Part(wood,33.15f,.78f,-161.6f,3.4f,.09f,1.65f);
+            foreach(float side in new[]{-1f,1f})foreach(float depth in new[]{-1f,1f})
+                Part(iron,33.15f+side*1.48f,.36f,-161.6f+depth*.64f,.095f,.72f,.095f);
+            Part(paper,33.15f,.835f,-161.6f,2.85f,.016f,1.24f);
+            // Residents have their own stationary space behind the table, clear of the approach.
+            foreach(var resident in new[]{("Halina","estate-krypta-jadzia","Jadzia • lokatorka",32.0f,1.62f),("Sasiad","estate-krypta-stefan","Stefan • protokolant",34.3f,1.71f)}){
+                EstateActorAt(resident.Item1,resident.Item2,resident.Item3,new Vector3(resident.Item4,0,-163.35f),resident.Item5,false);
+                if(_estateActors.TryGetValue(resident.Item2,out var cast)&&cast.root!=null){
+                    cast.root.transform.localRotation=Quaternion.Euler(0,0,0);
+                    var shape=cast.root.AddComponent<CapsuleCollider>();shape.height=1.6f;shape.radius=.33f;shape.center=Vector3.up*.83f;
+                }
+            }
             for(int i=0;i<6;i++){
                 float x=31.86f+i*.52f;
-                Part(iron,x,1.371f,-161.85f,.37f,.018f,.31f);
-                Part(brass,x,1.44f,-162.04f,.043f,.18f,.043f);
+                Part(iron,x,.858f,-161.85f,.37f,.018f,.31f);
+                Part(brass,x,.927f,-162.04f,.043f,.18f,.043f);
             }
-            var council=AdventureTarget("Sala posiedzeń • protokół","estate-krypta-council","Zwołaj głosowanie",new Vector3(33.15f,1.39f,-160.9f),new Vector3(.72f,.073f,.51f),paper);
+            var council=AdventureTarget("Sala posiedzeń • protokół","estate-krypta-council","Zwołaj głosowanie",new Vector3(33.15f,.895f,-160.9f),new Vector3(.72f,.073f,.51f),paper);
             for(int i=0;i<5;i++)ParkPart(council.transform,"Wiersz protokołu",new Vector3(-.03f,.54f,-.38f+i*.15f),new Vector3(.76f,.04f,.026f),iron);
             ParkPart(council.transform,"Stempel",new Vector3(.35f,.54f,.32f),new Vector3(.19f,.065f,.22f),rust,PrimitiveType.Cylinder);
             // Two alternate, visible souvenirs. No extra collection credit on replay.
@@ -251,13 +263,23 @@ namespace Lobo.UnityRuntime
             void Part(string n,float x,float y,float z,float w,float h,float d,Material m)=>FxPart(set,n,PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(w,h,d),m);
             Part("Posadzka",0,-.08f,0,8,.16f,8,asphalt);
             Part("Ściana",0,1.6f,2.8f,7,3.2f,.23f,kind==0?iron:teal);
+            Part("Lamperia",0,.48f,2.66f,7,.96f,.055f,kind==0?teal:iron);
+            Part("Oprawa",0,2.7f,1.28f,2.4f,.11f,.30f,iron);
+            Part("Świetlówka",0,2.62f,1.28f,2.25f,.055f,.19f,light);
+            for(int j=0;j<5;j++)Part("Podział posadzki",-2.8f+j*1.4f,.002f,0,.026f,.004f,7.6f,iron);
             if(kind==0){
                 Part("Wiata / daszek",0,2.67f,1.52f,5,.12f,2.6f,iron);
                 foreach(int side in new[]{-1,1})Part("Słupek wiaty",side*2.35f,1.32f,1.82f,.12f,2.64f,.14f,iron);
                 Part("Rozkład",-1.27f,1.82f,2.48f,1.4f,.72f,.08f,warm);
                 Line000Print(set,"LINIA 000",new Vector3(-1.27f,1.99f,2.41f),1.22f,Color.black);
                 Line000Print(set,"1985  /  WEZWANIE",new Vector3(-1.27f,1.69f,2.41f),1.18f,Color.black);
+                Part("Interkom",.42f,1.82f,2.49f,.92f,.66f,.18f,teal);
+                Part("Płyta interkomu",.42f,1.82f,2.38f,.80f,.58f,.065f,iron);
+                for(int j=0;j<6;j++)Part("Kratka głośnika",.42f,1.68f+j*.059f,2.33f,.57f,.017f,.028f,warm);
+                Part("Kontrolka 13",.73f,2.01f,2.32f,.11f,.072f,.045f,light);
+                Line000Print(set,"13",new Vector3(.42f,2.075f,2.32f),.16f,Color.white);
                 Part("Koperta",-.92f,.94f,.7f,.49f,.05f,.34f,warm);
+                Part("Pieczęć",-.78f,.971f,.79f,.09f,.012f,.08f,red);
                 Part("Stojak",-.92f,.46f,.7f,.45f,.92f,.42f,red);
             }else{
                 Part("Centrala",0,1.55f,2.35f,4.7f,3.1f,.6f,teal);
@@ -265,9 +287,16 @@ namespace Lobo.UnityRuntime
                     float x=-1.38f+i*1.38f;
                     Part("Panel",x,1.45f,1.99f,1.2f,1.74f,.085f,iron);
                     Part("Kontrolka",x,2.05f,1.91f,.42f,.078f,.09f,light);
+                    Part("Rama panelu",x,2.31f,1.90f,1.19f,.065f,.09f,warm);
+                    Part("Rama panelu",x,.60f,1.90f,1.19f,.065f,.09f,warm);
                     Line000Print(set,(i+1).ToString(),new Vector3(x,1.73f,1.91f),.37f,Color.white);
                     for(int j=0;j<5;j++)Part("Gniazdo",x-.39f+j*.19f,1.13f,1.90f,.1f,.095f,.095f,red);
                 }
+                for(int j=0;j<3;j++){
+                    Part("Korytko",0,2.53f-j*.13f,1.94f,4.52f,.046f,.10f,j==1?red:iron);
+                    Part("Pion kablowy",-2.2f+j*.08f,1.59f,1.94f,.037f,1.90f,.1f,iron);
+                }
+                Line000Print(set,"CENTRALA 13",new Vector3(0,2.77f,1.99f),1.25f,Color.white);
                 Part("Księga",-.92f,.96f,.7f,.68f,.09f,.48f,warm);
                 Part("Pulpit",-.92f,.46f,.7f,.85f,.92f,.6f,iron);
             }
@@ -278,11 +307,11 @@ namespace Lobo.UnityRuntime
                 go.transform.localPosition=position;go.transform.localRotation=Quaternion.Euler(0,yaw,0);
                 var motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,h,residentAccessories:false);motion.Locomotion("idle");return motion;
             }
-            _kryptaFilmAsia=Actor("Joanna","Asia",1.68f,new Vector3(.54f,0,-.44f),-40);
-            _kryptaFilmDog=Actor("Kluska","Kluska",.53f,new Vector3(-.6f,0,-1.03f),10);
+            _kryptaFilmAsia=Actor("Joanna","Asia",1.68f,new Vector3(.54f,0,-.44f),145);
+            _kryptaFilmDog=Actor("Kluska","Kluska",.53f,new Vector3(-.72f,0,-.94f),155);
             foreach(int side in new[]{-1,1}){
-                var key=CinemaNode(set,"Światło",new Vector3(side*1.35f,2.25f,-.75f)).gameObject.AddComponent<Light>();
-                key.type=LightType.Point;key.range=5.5f;key.intensity=side<0?1.38f:.94f;
+                var key=CinemaNode(set,"Światło",new Vector3(side*1.35f,2.22f,-1.9f)).gameObject.AddComponent<Light>();
+                key.type=LightType.Point;key.range=5.5f;key.intensity=side<0?1.15f:1.48f;
                 key.color=side<0?new Color(1,.79f,.54f):new Color(.44f,.83f,.88f);
             }
             StartInterlude(Interlude.KryptaScene,set);
@@ -302,10 +331,15 @@ namespace Lobo.UnityRuntime
         }
         private void FrameKryptaScene(){
             int n=Mathf.Max(0,_spoken);
-            Vector3 eye=n==1?new Vector3(.14f,1.65f,.15f):n==2?new Vector3(-1.1f,.81f,-2.14f):new Vector3(1.62f,1.53f,-2.48f);
-            Vector3 aim=n==1?new Vector3(0,1.8f,2.24f):n==2?new Vector3(-.3f,.77f,-.42f):new Vector3(.3f,1.19f,-.25f);
+            Vector3 eye,aim;
+            if(n==1){
+                // Switchboard and call station are genuinely different shots, never a crop of an empty wall.
+                eye=_kryptaFilmKind==0?new Vector3(-.48f,1.91f,-.55f):new Vector3(0,2.13f,-1.7f);
+                aim=_kryptaFilmKind==0?new Vector3(-.48f,1.82f,2.42f):new Vector3(0,1.77f,2.01f);
+            }else if(n==2){eye=new Vector3(-.55f,1.16f,-3.04f);aim=new Vector3(-.1f,.82f,-.39f);}
+            else{eye=new Vector3(1.62f,1.53f,-2.95f);aim=new Vector3(.34f,1.15f,-.25f);}
             if(!_motionReduced)eye=Vector3.Lerp(eye,aim,.06f*Mathf.InverseLerp(KryptaSceneTimes[n],KryptaSceneTimes[n+1],_filmTime));
-            _office.fieldOfView=FilmLens(n==1?48:42,n==2?48:39);
+            _office.fieldOfView=FilmLens(n==1?51:45,n==1?65:n==2?55:48);
             _office.transform.SetPositionAndRotation(_kryptaFilmSet.TransformPoint(eye),Quaternion.LookRotation(aim-eye));
         }
         private void FinishKryptaScene(){

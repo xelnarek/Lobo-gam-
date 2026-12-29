@@ -9,3 +9,10 @@ test('Krypta has its own persistent investigation and cannot use the shelf as a 
  assert.match(read('LoboAdventureMapRules.cs'),/new Place\("krypta"/);
  assert.match(read('LoboAdventureShelter.cs'),/KryptaShelfHint/);
 });
+test('Krypta witnesses have room apart from fixed residents; device labels face the player',()=>{
+ const bunker=read('LoboAdventureKrypta.cs'),old=read('LoboEstateScenery.cs');
+ const v=(source,id)=>{let r=source.match(new RegExp('"'+id+'"[^;]*new Vector3\\(([-.0-9]+)f?,0,([-.0-9]+)f?\\)'));assert.ok(r,id);return [Number(r[1]),Number(r[2])];};
+ const a=v(bunker,'estate-krypta-witness0'),b=v(old,'estate-bombel');
+ assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=2.6,'Leokadia and Bombel overlap');
+ assert.match(bunker,/EstateSign\(\(n\+1\)\.ToString\(\),new Vector3\(x,1\.91f,-154\.84f\),\.14f,0\)/);
+});
