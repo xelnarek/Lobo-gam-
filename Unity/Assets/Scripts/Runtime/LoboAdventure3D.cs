@@ -456,6 +456,9 @@ namespace Lobo.UnityRuntime
                 layout.style.flexDirection=wide?FlexDirection.Row:FlexDirection.Column;
                 cover.style.width=Length.Percent(wide?57:100);dock.style.width=Length.Percent(wide?43:100);
                 cover.style.height=LoboAdventureUiRules.CoverHeight(NH,wide);
+                // Spend spare height on the actors, without hiding actions on short phones.
+                layout.style.minHeight=wide?0:Mathf.Max(0,NH-90);
+                cover.style.flexGrow=wide?0:1;
                 dock.style.justifyContent=wide?Justify.Center:Justify.FlexStart;
                 // Portrait already has LOBO in its navbar. Repeating the wordmark
                 // costs an entire line and covered Joanna’s face in the actual capture.
@@ -500,18 +503,32 @@ namespace Lobo.UnityRuntime
             _root.Add(overlay);HideBehindDrawer(overlay);
             if(inGame)_adventureModal=overlay;
             var sheet=new VisualElement();sheet.style.minHeight=0;sheet.style.flexShrink=0;
-            sheet.style.backgroundColor=FieldNight;sheet.style.paddingLeft=sheet.style.paddingRight=14;
+            sheet.style.backgroundColor=new Color(FieldNight.r,FieldNight.g,FieldNight.b);
+            sheet.style.paddingLeft=sheet.style.paddingRight=14;
             sheet.style.paddingTop=sheet.style.paddingBottom=10;
             sheet.style.borderTopColor=FieldMint;sheet.style.borderLeftColor=CoverBorder;
-            sheet.style.borderTopLeftRadius=sheet.style.borderTopRightRadius=14;
             overlay.Add(sheet);
+            // Give the existing world camera exactly the visible part of the panel.
+            // Framing and scene culling now match the preview, also in reduced motion.
+            var preview=_office;
+            var original=preview!=null?preview.rect:new Rect(0,0,1,1);
+            overlay.RegisterCallback<DetachFromPanelEvent>(evt=>{
+                if(evt.target==overlay&&preview!=null)preview.rect=original;
+            });
             void SizeDrawer(float w,float h){
+                if(w<1||h<1)return;
                 bool side=w>h*1.12f&&w>=550;
                 overlay.style.alignItems=side?Align.FlexEnd:Align.Center;
                 overlay.style.justifyContent=side?Justify.Center:Justify.FlexEnd;
-                sheet.style.width=side?Mathf.Clamp(w*.47f,338,512):Mathf.Min(w,590);
-                sheet.style.height=side?h:Mathf.Min(h,Mathf.Clamp(h*.68f,375,630));
+                float panelWidth=side?Mathf.Clamp(w*.47f,338,512):w;
+                float panelHeight=side?h:Mathf.Min(h*.76f,Mathf.Clamp(h*.66f,365,670));
+                sheet.style.width=panelWidth;sheet.style.height=panelHeight;
                 sheet.style.borderTopWidth=side?0:2;sheet.style.borderLeftWidth=side?2:0;
+                if(preview==null)return;
+                // Keep a small overlap below the opaque edge for rounding and safe areas.
+                float share=side?Mathf.Clamp01((w-panelWidth+3)/w):Mathf.Clamp01((h-panelHeight+3)/h);
+                preview.rect=side?new Rect(original.x,original.y,original.width*share,original.height)
+                    :new Rect(original.x,original.yMax-original.height*share,original.width,original.height*share);
             }
             SizeDrawer(NW,NH);
             overlay.RegisterCallback<GeometryChangedEvent>(evt=>SizeDrawer(evt.newRect.width,evt.newRect.height));
@@ -583,7 +600,7 @@ namespace Lobo.UnityRuntime
             string ActiveSample(){
                 int actual=Mathf.Clamp(ResolutionRank(_estateResolution),0,labels.Length-1);
                 return "Rzeczywista jakość: "+labels[actual]+(actual<selected?" · adaptacja":"")+"\nBufor obrazu Unity: "+Screen.width+" × "+Screen.height+" px\n"+
-                    (_estateLastFps>0?"Pomiar z ostatniego okna rozgrywki: "+Mathf.RoundToInt(_estateLastFps)+" kl./s":"Pomiar rozpocznie się w trakcie rozgrywki.");
+                    (_estateLastFps>0?"Pomiar z ostatniego okna rozgrywki: "+(_estateLastFps<1?"poniżej 1":Mathf.RoundToInt(_estateLastFps).ToString())+" kl./s":"Pomiar rozpocznie się w trakcie rozgrywki.");
             }
             for(int i=0;i<labels.Length;i++){
                 int index=i;buttons[i]=CoverButton(profiles,labels[i],()=>{selected=index;for(int j=0;j<buttons.Length;j++)if(buttons[j]!=null)SetCoverButtonFace(buttons[j],j==selected);note.text=desc[selected];ApplyFieldGraphics(index);if(applied!=null)applied.text=ActiveSample();},i==selected);buttons[i].style.width=Length.Percent(labels.Length==3?(i==1?38:27):47);buttons[i].style.flexGrow=1;buttons[i].style.marginRight=2;buttons[i].style.marginLeft=2;buttons[i].style.paddingLeft=buttons[i].style.paddingRight=3;buttons[i].style.fontSize=12;

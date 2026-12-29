@@ -1278,14 +1278,8 @@ namespace Lobo.UnityRuntime
             if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
             _streetBoom=LoboAdventureRules.FollowBoom(_streetBoom,distance,dt,ref _streetBoomHold);
             _office.transform.position=head+dir*_streetBoom;
-            float targetPitch=_adventurePitch;
+            float targetPitch=_adventureOptionsOpen?19f:_adventurePitch;
             float targetYaw=0;
-            if(_adventureOptionsOpen&&!_motionReduced){
-                // Compose in the uncovered part without moving the collision-tested boom.
-                bool side=NW>NH*1.12f&&NW>=550;
-                targetPitch=side?15:Mathf.Min(46f,17f+lens*.32f);
-                targetYaw=side?Mathf.Min(29,12f*aspect):0;
-            }
             if(talk||breadShot){
                 var aim=_adventureFocus.transform.position+Vector3.up*(talk?1.54f:.12f)-_office.transform.position;
                 // Centre the actual partner, even when the player opens dialogue at

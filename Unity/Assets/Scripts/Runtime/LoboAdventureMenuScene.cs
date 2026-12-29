@@ -344,8 +344,12 @@ namespace Lobo.UnityRuntime
             float drift=_motionReduced?0:Mathf.Sin(t*.32f)*.18f;
             Vector3 origin=_adventureMenuScene.transform.position;
             Vector3 eye=origin+new Vector3(-3.1f+drift,2.16f,-6.10f);
-            Vector3 focus=origin+new Vector3(wide?-1.35f:-3.05f,wide?.83f:-.15f,-1.30f);
-            if(_fieldSettingsOverlay!=null&&!wide&&!_motionReduced)focus.y-=1.1f;
+            float portraitFocus=Mathf.Lerp(-.15f,.63f,Mathf.InverseLerp(650,840,NH));
+            Vector3 focus=origin+new Vector3(wide?-1.35f:-3.05f,wide?.83f:portraitFocus,-1.30f);
+            if(_fieldSettingsOverlay!=null){
+                aspect=Mathf.Max(.45f,_office.aspect);wide=false;
+                focus=origin+new Vector3(-3.05f,.85f,-1.30f);
+            }
             _office.fieldOfView=wide?49f:Mathf.Clamp(2f*Mathf.Atan(Mathf.Tan(18*Mathf.Deg2Rad)/aspect)*Mathf.Rad2Deg,52,84);
             _office.transform.position=eye;
             _office.transform.rotation=Quaternion.LookRotation(focus-eye,Vector3.up);

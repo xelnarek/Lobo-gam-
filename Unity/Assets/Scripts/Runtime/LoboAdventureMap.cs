@@ -62,9 +62,18 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;
             var overlay=_adventureAtlas=new VisualElement();_adventureModal=overlay;
             overlay.style.position=Position.Absolute;overlay.style.left=overlay.style.right=overlay.style.top=overlay.style.bottom=0;
-            overlay.style.backgroundColor=new Color(.006f,.018f,.035f,.77f);overlay.style.alignItems=Align.Center;overlay.style.justifyContent=Justify.Center;
+            overlay.style.backgroundColor=new Color(.006f,.018f,.035f,1f);overlay.style.alignItems=Align.Center;overlay.style.justifyContent=Justify.Center;
             _root.Add(overlay);HideBehindDrawer(overlay);
-            overlay.RegisterCallback<DetachFromPanelEvent>(evt=>{if(evt.target==overlay)ReleaseAtlasTile();});
+            // The atlas fully covers the scene. Suppress only the world draw;
+            // panel, atlas camera, player progress and the original mask survive.
+            var sceneCamera=_office;
+            int mask=sceneCamera!=null?sceneCamera.cullingMask:0;
+            if(sceneCamera!=null)sceneCamera.cullingMask=0;
+            overlay.RegisterCallback<DetachFromPanelEvent>(evt=>{
+                if(evt.target!=overlay)return;
+                if(sceneCamera!=null)sceneCamera.cullingMask=mask;
+                ReleaseAtlasTile();
+            });
             var sheet=new VisualElement();sheet.style.width=Length.Percent(96);sheet.style.height=Length.Percent(96);sheet.style.maxWidth=920;sheet.style.maxHeight=800;
             sheet.style.backgroundColor=FieldNight;sheet.style.paddingLeft=sheet.style.paddingRight=10;sheet.style.paddingTop=sheet.style.paddingBottom=6;
             sheet.style.borderTopWidth=2;sheet.style.borderTopColor=FieldMint;sheet.style.borderTopLeftRadius=sheet.style.borderTopRightRadius=sheet.style.borderBottomLeftRadius=sheet.style.borderBottomRightRadius=8;overlay.Add(sheet);
@@ -170,12 +179,14 @@ namespace Lobo.UnityRuntime
             // when the longest dimension has room, including a margin for the pins.
             float angle=office?0:Mathf.Clamp(((rotate?h/w:w/h)-.44f)*.85f,0,.39f);
             float cos=Mathf.Cos(angle),sin=Mathf.Sin(angle);
+            float roofRoom=Mathf.Min(28,h*.10f);
+            float planHeight=h-roofRoom;
             Vector2 Point(float x,float z){
-                var p=LoboAdventureMapRules.Project(x,z,w,h,office,rotate);
-                float dx=p.X-w*.5f,dy=p.Y-h*.5f;
-                return new Vector2(w*.5f+dx*cos-dy*sin,h*.5f+dy*cos+dx*sin);
+                var p=LoboAdventureMapRules.Project(x,z,w,planHeight,office,rotate);
+                float dx=p.X-w*.5f,dy=p.Y-planHeight*.5f;
+                return new Vector2(w*.5f+dx*cos-dy*sin,roofRoom+planHeight*.5f+dy*cos+dx*sin);
             }
-            float scale=LoboAdventureMapRules.Project(0,0,w,h,office,rotate).Scale;
+            float scale=LoboAdventureMapRules.Project(0,0,w,planHeight,office,rotate).Scale;
             if(_atlasTile==null||(_atlasSize-new Vector2(w,h)).sqrMagnitude>.25f){
                 ReleaseAtlasTile();_atlasSize=new Vector2(w,h);
                 var model=new EstateRelief(w,h);
