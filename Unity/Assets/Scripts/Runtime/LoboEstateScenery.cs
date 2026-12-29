@@ -268,7 +268,7 @@ namespace Lobo.UnityRuntime
 
             // Two recessed storm-water grates sit in the asphalt gutter, not in the
             // walkable centerline. Their bars are batched separately for clear reading.
-            foreach(var drain in new[]{new Vector3(-5.30f,.014f,-34.2f),new Vector3(5.30f,.014f,-27.8f)})
+            foreach(var drain in new[]{new Vector3(-4.64f,.014f,-34.2f),new Vector3(4.64f,.014f,-27.8f)})
             {
                 drainBeds.Add(Matrix4x4.TRS(drain,Quaternion.identity,new Vector3(.34f,.025f,.72f)));
                 for(int i=0;i<7;i++)
@@ -321,6 +321,11 @@ namespace Lobo.UnityRuntime
                         int variant=(row*11+bay*5+(side+1))&3;
                         var window=new CombineInstance{mesh=windowMeshes[variant],transform=m};
                         if((row*7+bay*3+side)%5==0)litWindows.Add(window);else darkWindows.Add(window);
+                        if(bay==0||bay==5){
+                            float drainZ=z+(bay==0?-1.24f:1.24f);
+                            frames.Add(Matrix4x4.TRS(new Vector3(side*8.70f,floorY+1.4f,drainZ),Quaternion.identity,new Vector3(.13f,2.8f,.13f)));
+                            frames.Add(Matrix4x4.TRS(new Vector3(side*8.70f,floorY+.52f,drainZ),Quaternion.identity,new Vector3(.18f,.062f,.18f)));
+                        }
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.78f,y,z),Quaternion.identity,new Vector3(.10f,1.44f,.055f)));
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.72f,y+.72f,z),Quaternion.identity,new Vector3(.12f,.09f,1.88f)));
                         frames.Add(Matrix4x4.TRS(new Vector3(side*8.72f,y-.72f,z),Quaternion.identity,new Vector3(.12f,.09f,1.88f)));
@@ -333,9 +338,14 @@ namespace Lobo.UnityRuntime
                                 planters.Add(Matrix4x4.TRS(new Vector3(side*7.73f,floorY+1.39f,z-.48f),Quaternion.identity,new Vector3(.24f,.21f,.54f)));
                                 leaves.Add(Matrix4x4.TRS(new Vector3(side*7.73f,floorY+1.57f,z-.48f),Quaternion.Euler(0,15,0),new Vector3(.30f,.22f,.54f)));
                             }
-                            if(row<5&&(row*2+bay+side)%4==0){
-                                var mLaundry=Matrix4x4.TRS(new Vector3(side*7.80f,floorY+1.19f,z+.47f),Quaternion.Euler(0,0,(bay%2)*4f),new Vector3(.032f,.53f,.43f));
-                                if(row%2==0)laundryLight.Add(mLaundry);else laundryColor.Add(mLaundry);
+                            // Even bays and an odd side previously made this condition unreachable.
+                            if(row<6&&(row*3+bay/2+(side>0?1:0))%4==0){
+                                var mLaundry=Matrix4x4.TRS(new Vector3(side*7.54f,floorY+1.03f,z+.44f),Quaternion.Euler((bay-2)*1.5f,0,side*3f),new Vector3(.034f,.64f,.59f));
+                                // Fold the cloth over the top of the rail, with a shorter inside flap.
+                                var cloth=row%2==0?laundryLight:laundryColor;
+                                cloth.Add(Matrix4x4.TRS(new Vector3(side*7.62f,floorY+1.365f,z+.44f),Quaternion.identity,new Vector3(.17f,.035f,.59f)));
+                                cloth.Add(Matrix4x4.TRS(new Vector3(side*7.69f,floorY+1.23f,z+.44f),Quaternion.identity,new Vector3(.032f,.26f,.59f)));
+                                cloth.Add(mLaundry);
                             }
                         }
                     }
@@ -358,7 +368,9 @@ namespace Lobo.UnityRuntime
                 _estateMeshes.Add(mesh);
                 var go=new GameObject(name);go.transform.SetParent(_adventureRoot.transform,false);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial=mat;
+                var glassRenderer=go.AddComponent<MeshRenderer>();
+                glassRenderer.sharedMaterial=mat;
+                glassRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             WindowBatch("Osiedle / grupowane zimne okna",darkWindows,WinMaterial(false));
             WindowBatch("Osiedle / światło mieszkań",litWindows,WinMaterial(true));
@@ -1910,7 +1922,9 @@ namespace Lobo.UnityRuntime
         {
             if(_width!=Screen.width || _height!=Screen.height || Mathf.Abs(WebViewportScale()-_lastRenderScale)>.015f)
             {
-                ResetAdventureTouch();ScalePanel();LayoutAdventureViewport();
+                if(!LoboAdventureRules.SameLogicalViewport(_width,_height,_lastRenderScale,Screen.width,Screen.height,WebViewportScale()))
+                    ResetAdventureTouch();
+                ScalePanel();LayoutAdventureViewport();
             }
         }
 

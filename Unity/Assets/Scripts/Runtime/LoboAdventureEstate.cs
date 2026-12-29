@@ -1278,7 +1278,7 @@ namespace Lobo.UnityRuntime
             if(hitCount==_adventureRayHits.Length)distance=Mathf.Min(distance,.65f);
             _streetBoom=LoboAdventureRules.FollowBoom(_streetBoom,distance,dt,ref _streetBoomHold);
             _office.transform.position=head+dir*_streetBoom;
-            float targetPitch=_adventurePitch;
+            float targetPitch=_adventureOptionsOpen?19f:_adventurePitch;
             float targetYaw=0;
             if(talk||breadShot){
                 var aim=_adventureFocus.transform.position+Vector3.up*(talk?1.54f:.12f)-_office.transform.position;

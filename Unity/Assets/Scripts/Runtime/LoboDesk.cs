@@ -80,9 +80,18 @@ namespace Lobo.UnityRuntime
         #endif
 
         private float _lastRenderScale=1f;
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        private int _viewportSampleFrame=-1;
+        private float _viewportSample;
+        #endif
         private float WebViewportScale(){
             #if UNITY_WEBGL && !UNITY_EDITOR
-            return Mathf.Max(.1f,LoboWebRenderScale());
+            if(!_adventureActive)return Mathf.Max(.1f,LoboWebRenderScale());
+            if(_viewportSampleFrame!=Time.frameCount){
+                _viewportSampleFrame=Time.frameCount;
+                _viewportSample=Mathf.Max(.1f,LoboWebRenderScale());
+            }
+            return _viewportSample;
             #else
             return 1f;
             #endif

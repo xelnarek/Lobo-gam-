@@ -365,6 +365,14 @@ namespace Lobo.UnityRuntime
 
         // A HUD cap independent of renderer pixel density and large menu presets.
         // Vertical FOV is independent of render resolution. Blend through square viewports.
+        // A sustained run below 20 fps can leave a mobile player waiting
+        // eight seconds for relief. Isolated asset uploads must not trigger it.
+        public static bool HeavyMobileWindow(bool compact,int rank,int frames,int heavy,float seconds)
+            =>compact&&rank>0&&seconds>=1.6f&&frames>=12&&heavy*3>=frames*2&&frames<20f*seconds;
+
+        public static bool SameLogicalViewport(int oldW,int oldH,float oldScale,int w,int h,float scale)
+            =>oldScale>0&&scale>0&&Math.Abs(oldW/oldScale-w/scale)<=2&&Math.Abs(oldH/oldScale-h/scale)<=2;
+
         // A single loading hitch cannot force a downgrade. Continuous stalls
         // still count, even when individual frames take over a second.
         public static int EstateBudgetChange(float fps,bool compact,ref int slow,ref int fast)

@@ -173,7 +173,7 @@ namespace Lobo.UnityRuntime
             get {
                 if(Application.isMobilePlatform)return true;
                 #if UNITY_WEBGL && !UNITY_EDITOR
-                return Mathf.Min(Screen.width,Screen.height)/Mathf.Max(.1f,LoboWebRenderScale())<720f;
+                return Mathf.Min(Screen.width,Screen.height)/WebViewportScale()<720f;
                 #else
                 return false;
                 #endif

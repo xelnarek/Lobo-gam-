@@ -652,19 +652,20 @@ namespace Lobo.UnityRuntime
             kind = Mathf.Clamp(kind, 0, 4);
             size = Mathf.Clamp(size, 64, 1024);
             var tex = NewTex("LOBO Estate Surface " + kind, size, size, TextureWrapMode.Repeat, true);
-            var pixels = new Color32[size * size];
+            var pixels = tex.GetPixelData<Color32>(0);
             const float tau = 6.28318530718f;
 
             for (int y = 0; y < size; y++)
             {
                 float v = (y + .5f) / size;
+                float drift = Mathf.Sin(v * tau * 3f) * .035f;
                 for (int x = 0; x < size; x++)
                 {
                     float u = (x + .5f) / size;
                     float grain = (Hash2(x, y) - .5f);
-                    float broad = Mathf.Sin(tau * (u * 3f + Mathf.Sin(v * tau * 3f) * .035f));
-                    float cross = Mathf.Sin(tau * (v * 5f + Mathf.Sin(u * tau * 2f) * .025f));
-                    float fine = Mathf.Sin(tau * (u * 37f + v * 19f));
+                    float broad = Mathf.Sin(tau * (u * 3f + drift));
+                    float cross = kind==0||kind==4 ? Mathf.Sin(tau * (v * 5f + Mathf.Sin(u * tau * 2f) * .025f)) : 0f;
+                    float fine = kind==1||kind==3 ? Mathf.Sin(tau * (u * 37f + v * 19f)) : 0f;
                     float value = .94f;
 
                     switch (kind)
@@ -719,7 +720,6 @@ namespace Lobo.UnityRuntime
                 }
             }
 
-            tex.SetPixels32(pixels);
             tex.filterMode = FilterMode.Trilinear;
             tex.anisoLevel = 8;
             tex.Apply(true, true);
@@ -739,15 +739,15 @@ namespace Lobo.UnityRuntime
             tex.wrapMode = TextureWrapMode.Repeat;
             tex.filterMode = FilterMode.Trilinear;
             tex.anisoLevel = 8;
-            var pixels = new Color32[size * size];
+            var pixels = tex.GetPixelData<Color32>(0);
             const float tau = 6.28318530718f;
             float step = 1f / size;
 
             float Height(float u, float v)
             {
                 float a = Mathf.Sin(tau * (u * 3f + Mathf.Sin(tau * v * 3f) * .035f));
-                float b = Mathf.Sin(tau * (v * 5f + Mathf.Sin(tau * u * 2f) * .025f));
-                float c = Mathf.Sin(tau * (u * 2f + v * 2f));
+                float b = kind==0||kind==4 ? Mathf.Sin(tau * (v * 5f + Mathf.Sin(tau * u * 2f) * .025f)) : 0f;
+                float c = kind==2 ? Mathf.Sin(tau * (u * 2f + v * 2f)) : 0f;
                 switch (kind)
                 {
                     case 0: // Aggregate pores in plaster / concrete.
@@ -787,7 +787,6 @@ namespace Lobo.UnityRuntime
                 }
                 var spare=prev;prev=centre;centre=next;next=spare;
             }
-            tex.SetPixels32(pixels);
             tex.Apply(true, true);
             return tex;
         }
