@@ -138,7 +138,7 @@ namespace Lobo.UnityEditor
                 if(costume==null||!costume.GetComponentsInChildren<Transform>(true).Any(t=>t.name==part&&t.GetComponentInChildren<Renderer>(true)!=null))
                     throw new BuildFailedException("Missing costume geometry: "+part);
             var portraits=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Portraits.glb");
-            foreach(string role in new[]{"Michal","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
+            foreach(string role in new[]{"Michal","MichalGarage","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
                 var face=portraits==null?null:portraits.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==role);
                 var skin=face==null?null:face.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if(skin==null||skin.sharedMesh==null||skin.sharedMesh.blendShapeCount!=2)
@@ -241,7 +241,7 @@ namespace Lobo.UnityEditor
                     throw new BuildFailedException("Invalid 3D evidence: "+id);
             }
             ValidateFieldAssets();
-            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
+            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","MichalGarage","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
                 if(new[]{"Joanna","Kluska","Halina","Sprzedawczyni","Dozorca","Tesciowa","Piotr"}.Contains(model) &&
@@ -265,7 +265,7 @@ namespace Lobo.UnityEditor
                             throw new BuildFailedException("Incomplete Ranch mesh import: "+model+"/"+partName);
                     }
                 }
-                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
+                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="MichalGarage" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))

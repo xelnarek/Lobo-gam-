@@ -41,9 +41,10 @@ export function verifyMichalGarage() {
   for(const j of [2,3,4])assert.deepEqual(q[j],p[j],'Unaffected body primitives must remain exact');
   const hair=model.g.accessors[q[5].attributes.POSITION],h0=base.g.accessors[p[5].attributes.POSITION];
   assert.ok(Math.abs(hair.max[2]-h0.max[2])<1e-8,'Head height must remain exact');
-  for(const image of model.g.images.slice(-3)){
+  for(const [index,image] of model.g.images.slice(-3).entries()){
     const png=model.view(image.bufferView);assert.equal(png.readUInt32BE(0),0x89504e47);
-    assert.equal(png.readUInt32BE(16),256);assert.equal(png.readUInt32BE(20),256);
+    const size=index===0?256:128;
+    assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
   }
   const face=glb(root+'Portraits.glb');
   assert.equal(hash(face.bin.subarray(0,444232)),'18d98241edfa5a282d3829267a00a87376fec18e223ce167750310237d3dd22b');

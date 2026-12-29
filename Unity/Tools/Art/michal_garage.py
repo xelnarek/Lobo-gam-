@@ -37,8 +37,10 @@ class GLB:
         d={"bufferView":self.view(a.tobytes(),target),"componentType":component,"count":len(a),"type":kind}
         if minmax:d.update(min=a.min(0).tolist(),max=a.max(0).tolist())
         self.doc["accessors"].append(d);return len(self.doc["accessors"])-1
-    def texture(self,img,name):
-        b=io.BytesIO();Image.fromarray(np.uint8(np.clip(img+.5,0,255))).save(b,format="PNG",optimize=True)
+    def texture(self,img,name,size=256):
+        bitmap=Image.fromarray(np.uint8(np.clip(img+.5,0,255)))
+        if size!=bitmap.width:bitmap=bitmap.resize((size,size),Image.Resampling.LANCZOS)
+        b=io.BytesIO();bitmap.save(b,format="PNG",optimize=True)
         s=self.doc.setdefault("samplers",[])
         # Clamp edge prevents face seam bleed; cloth UVs stay on the page.
         s.append({"magFilter":9729,"minFilter":9987,"wrapS":33071,"wrapT":33071})
@@ -79,7 +81,7 @@ def images(m):
     fade=smooth(.0441,.04645,zz)
     shade=palette_mix([177,138,117],[103,53,31],fade)
     shade+=noise[:,:,None]*np.array([3.8,2.4,1.6])+(np.sin(X*1.83)*np.sin(Y*4.4))[:,:,None]*2
-    hair_tex=m.texture(shade,"Original short auburn hair fade")
+    hair_tex=m.texture(shade,"Original short auburn hair fade",128)
     # Fleece is dark navy. Fine loop-pile and a restrained zipper + piping.
     fleck=rng.normal(0,1.6,(n,n)); weave=(np.sin(X*.92)*np.sin(Y*1.38))*1.6
     cloth=np.broadcast_to(np.array([44.,63.,86.]),(n,n,3)).copy()+(fleck+weave)[:,:,None]
@@ -94,7 +96,7 @@ def images(m):
     # Subtle side seam, non-mirrored front only.
     seam=(np.abs(edge-.11)<.003)&(v>.40)&(v<.92)
     cloth[seam]=cloth[seam]*.78
-    cloth_tex=m.texture(cloth,"Original navy fleece with front zipper")
+    cloth_tex=m.texture(cloth,"Original navy fleece with front zipper",128)
     return skin_tex,hair_tex,cloth_tex
 
 def build_model():
