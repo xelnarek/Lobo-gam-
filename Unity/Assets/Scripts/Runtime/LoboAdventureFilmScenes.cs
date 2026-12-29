@@ -94,7 +94,11 @@ namespace Lobo.UnityRuntime
         };
         private static readonly float[][] WitnessFilmTimes={new[]{0f,4.5f,5.85f,10.2f},new[]{0f,4.15f,6.55f,10.85f},new[]{0f,4f,5.9f,10.15f}};
         private static readonly float[] BombelFilmTimes={0f,5.5f,11.15f,13.45f,19f,22.05f,29.05f};
-        private static readonly float[] CinemaFilmTimes={0f,4.95f,10.45f,21.5f};
+        private static readonly string[] CinemaEndingLines={
+            "Piotr chciał odzyskać dwie godziny. Kasjerka spytała, czy ma drobniej.",
+            "Kluska zjadła wezwanie. Pierwsze odwołanie ustne, które urząd przyjął bez koperty."
+        };
+        private static readonly float[] CinemaFilmTimes={0f,4.95f,10.45f,15.2f,21.5f};
         private static readonly float[] GarageFilmTimes={0f,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
         private string FilmTitle(Interlude kind)
@@ -122,7 +126,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.BombelBriefing:return BombelFilmTimes[BombelFilmTimes.Length-1];
                 case Interlude.NightBus:return Line000Times[Line000Times.Length-1];
                 case Interlude.Ranch:return RanchFilmTimes[RanchFilmTimes.Length-1];
-                case Interlude.Cinema:return CinemaFilmTimes[3];
+                case Interlude.Cinema:return CinemaFilmTimes[CinemaFilmTimes.Length-1];
                 case Interlude.Whistler:return WhistlerFilmTimes[WhistlerFilmTimes.Length-1];
                 case Interlude.Reunion:return ReunionFilmTimes[ReunionFilmTimes.Length-1];
                 case Interlude.HomeMemory:
@@ -808,13 +812,14 @@ namespace Lobo.UnityRuntime
         {
             if(_filmTime>=FilmLength()){EndInterlude();return;}
             AnimateProjection(_filmTime);
-            int beat=_filmTime<CinemaFilmTimes[1]?0:_filmTime<CinemaFilmTimes[2]?1:2;
+            int beat=_filmTime<CinemaFilmTimes[1]?0:_filmTime<CinemaFilmTimes[2]?1:_filmTime<CinemaFilmTimes[3]?2:3;
             if(beat!=_spoken){
-                _spoken=beat;_speaker.text=beat==0?"FELEK / PROJEKCJA":"ZAPOWIEDŹ TRAMWAJOWA";
-                _subtitle.text=AdventureCopy(CinemaFilmLines[beat]);NightVoice(CinemaFilmLines[beat],true);
+                _spoken=beat;_speaker.text=beat==0?"FELEK / PROJEKCJA":beat==3?"DOPISEK NA TAŚMIE / 7C":"ZAPOWIEDŹ TRAMWAJOWA";
+                string line=beat==3?CinemaEndingLines[_cinemaCut==2?1:0]:CinemaFilmLines[beat];
+                _subtitle.text=AdventureCopy(line);NightVoice(line,true);
                 if(beat==0)_audio?.PlayLine000Noise(true);
                 else if(beat==1)_audio?.PlayPin();
-                else _audio?.PlayPaperFlip();
+                else if(beat==2)_audio?.PlayPaperFlip();
             }
             ApplyFilmFade(FilmLength());
         }

@@ -34,7 +34,11 @@ def update(name,ticks):
     assert n==1
     print(name,ticks)
 update('BombelFilmTimes',fit(lines('BombelFilmLines')))
-update('CinemaFilmTimes',fit(lines('CinemaFilmLines')))
+cinema=times('CinemaFilmTimes')
+assert len(cinema)==5
+for i,line in enumerate(lines('CinemaFilmLines')):assert cinema[i+1]-cinema[i]>=duration(line)+.25,line
+cinema[-1]=max(cinema[-1],math.ceil((cinema[-2]+max(duration(line) for line in lines('CinemaEndingLines'))+.54)*20)/20)
+update('CinemaFilmTimes',cinema)
 witness=lines('WitnessReels')
 assert len(witness)==9
 blocks=[fit(witness[i:i+3]) for i in range(0,9,3)]
