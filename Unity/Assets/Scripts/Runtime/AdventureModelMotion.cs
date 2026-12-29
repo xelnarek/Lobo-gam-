@@ -242,7 +242,7 @@ namespace Lobo.UnityRuntime
             motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
-            motion.ConfigureFooting(model,resource,targetHeight,terrainContact);
+            motion.ConfigureFooting(model,resource=="AdventureCC0/MichalGarage"?"AdventureCC0/Michal":resource,targetHeight,terrainContact);
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
             motion._animator.applyRootMotion=false;
             // NPCs outside the camera do not need to evaluate every bone transform.

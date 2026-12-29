@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { verifyJoannaCoat } from "./verify-joanna-coat.mjs";
+import { verifyMichalGarage } from "./verify-michal-garage.mjs";
 
 const read = (path) => readFileSync(path, "utf8");
 const projectVersion = read("Unity/ProjectSettings/ProjectVersion.txt").trim();
@@ -282,6 +283,7 @@ const motionArt=read('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs');
 const estateArt=read('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs');
 assert.ok(motionArt.includes("fitted coat is part of Joanna's original skinned GLB") && !motionArt.includes("AddDetectiveTrenchCoat"), "Joanna must use the fitted garment directly in her skinned model, never a runtime coat shell");
 verifyJoannaCoat();
+verifyMichalGarage();
 assert.ok(motionArt.includes('AnimationMixerPlayable.Create') && motionArt.includes('SetInputWeight'), 'Adventure animation blending required');
 assert.ok(estateArt.includes('AdventureMaterials/asphalt') && motionArt.includes('AdventureMaterials/Joanna-albedo'), 'Actual materials must be bound to the estate and character');
 for(const asset of ['asphalt.jpg','asphalt-normal.png']) {
