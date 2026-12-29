@@ -32,15 +32,18 @@ namespace Lobo.UnityRuntime
                 int shirt=Slot(materials,"Shirt"),skin=Slot(materials,"Skin"),hair=Slot(materials,"Hair");
                 if(shirt<0||skin<0||hair<0)continue;
                 var positions=source.vertices;var normals=source.normals;var weights=source.boneWeights;var uv=source.uv;
+                var tangents=source.tangents;var colors=source.colors32;
                 var bones=renderer.bones;var arm=new bool[bones.Length];
                 for(int i=0;i<arm.Length;i++)arm[i]=bones[i]!=null&&bones[i].name.Contains("Arm.");
                 if(positions.Length!=weights.Length||positions.Length!=normals.Length||arm.Length==0)continue;
                 // The original glTF bind coordinates use centimetre-scaled Z up;
                 // its mesh transform rotates Z up into the game world. Refuse an
                 // incompatible source rather than corrupting any other character.
-                if(source.bounds.max.z<.047f||source.bounds.max.z>.050f||source.bounds.size.x<.050f||source.bounds.size.x>.055f)continue;
+                if(source.bounds.max.z<.047f||source.bounds.max.z>.050f||source.bounds.size.x<.050f||source.bounds.size.x>.055f){Debug.LogWarning("Garage rig bounds: "+source.bounds);continue;}
                 var vs=new List<Vector3>(positions);var ns=new List<Vector3>(normals);var ws=new List<BoneWeight>(weights);
                 var us=new List<Vector2>(uv.Length==positions.Length?uv:new Vector2[positions.Length]);
+                var ts=tangents.Length==positions.Length?new List<Vector4>(tangents):null;
+                var cs=colors.Length==positions.Length?new List<Color32>(colors):null;
                 var indices=new List<int[]>(materials.Length);
                 for(int i=0;i<materials.Length;i++)indices.Add(source.GetTriangles(i));
                 foreach(var k in indices[shirt])us[k]=ShirtUv(positions[k]);
@@ -63,16 +66,16 @@ namespace Lobo.UnityRuntime
                     if(!sleeve){exposed.Add(a);exposed.Add(b);exposed.Add(c);continue;}
                     foreach(int k in new[]{a,b,c}){
                         if(!remap.TryGetValue(k,out int mapped)){
-                            mapped=vs.Count;remap.Add(k,mapped);vs.Add(positions[k]);ns.Add(normals[k]);ws.Add(weights[k]);us.Add(SleeveUv(positions[k]));
+                            mapped=vs.Count;remap.Add(k,mapped);vs.Add(positions[k]);ns.Add(normals[k]);ws.Add(weights[k]);us.Add(SleeveUv(positions[k]));if(ts!=null)ts.Add(tangents[k]);if(cs!=null)cs.Add(colors[k]);
                         }
                         sleeves.Add(mapped);
                     }
                 }
-                if(sleeves.Count/3!=127)continue;
+                if(sleeves.Count/3!=127){Debug.LogWarning("Garage rig sleeve triangles: "+sleeves.Count/3);continue;}
                 indices[skin]=exposed.ToArray();
                 var shirtIndices=new List<int>(indices[shirt]);shirtIndices.AddRange(sleeves);indices[shirt]=shirtIndices.ToArray();
                 var mesh=new Mesh{name="LOBO / Michał od garażu / local mesh",indexFormat=source.indexFormat};
-                mesh.SetVertices(vs);mesh.SetNormals(ns);mesh.SetUVs(0,us);mesh.boneWeights=ws.ToArray();mesh.bindposes=source.bindposes;
+                mesh.SetVertices(vs);mesh.SetNormals(ns);mesh.SetUVs(0,us);if(ts!=null)mesh.SetTangents(ts);if(cs!=null)mesh.SetColors(cs);mesh.boneWeights=ws.ToArray();mesh.bindposes=source.bindposes;
                 mesh.subMeshCount=indices.Count;
                 for(int i=0;i<indices.Count;i++)mesh.SetTriangles(indices[i],i,false);
                 mesh.bounds=source.bounds;

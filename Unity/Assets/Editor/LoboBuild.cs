@@ -25,7 +25,7 @@ namespace Lobo.UnityEditor
             if(assetPath=="Assets/Resources/AdventureMaterials/MichalGarage-atlas.png"){
                 var sheet=(TextureImporter)assetImporter;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
                 sheet.mipmapEnabled=true;sheet.maxTextureSize=256;sheet.wrapMode=TextureWrapMode.Clamp;sheet.filterMode=FilterMode.Trilinear;
-                var web=sheet.GetPlatformTextureSettings("WebGL");web.name="WebGL";web.overridden=true;web.maxTextureSize=256;web.format=TextureImporterFormat.DXT1Crunched;web.crunchedCompression=true;web.compressionQuality=90;sheet.SetPlatformTextureSettings(web);return;
+                var garageWeb=sheet.GetPlatformTextureSettings("WebGL");garageWeb.name="WebGL";garageWeb.overridden=true;garageWeb.maxTextureSize=256;garageWeb.format=TextureImporterFormat.DXT1Crunched;garageWeb.crunchedCompression=true;garageWeb.compressionQuality=90;sheet.SetPlatformTextureSettings(garageWeb);return;
             }
             if(assetPath=="Assets/Resources/AdventureMaterials/KryptaConcrete.jpg"||assetPath=="Assets/Resources/AdventureMaterials/KryptaFloor.jpg"){
                 var sheet=(TextureImporter)assetImporter;
