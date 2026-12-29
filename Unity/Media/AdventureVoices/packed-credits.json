@@ -2929,6 +2929,96 @@
       "sha256": "1cda1b723cc3a54b613fd2ec09b2bd1674560f5056d6958c7883d7850fc615c4",
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=a22369546040467c946cd5ab89bf5174"
+    },
+    {
+      "speaker": "Wiesiek",
+      "line": "Pani Halino, podobno na Gądowie ma być monitoring.",
+      "voice": "deep",
+      "duration": 3.288,
+      "sha256": "7d0437ea808792797adb813d850b5771f44bcbaf6ce9c44f209b92c551abd71a",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e30753f5ebb7482b927612129235c60c"
+    },
+    {
+      "speaker": "Halina",
+      "line": "A co, mam już nie wychodzić na balkon?",
+      "voice": "delicate",
+      "duration": 2.496,
+      "sha256": "054c86a2aedb83351a9a87a34f2215e44e3e7e4ee97bc2493e5439eafb61d652",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=281f84b9feba4c82af77dd15d3eb78d0"
+    },
+    {
+      "speaker": "Zdzisław",
+      "line": "Na tej działce jest żyła wodna.",
+      "voice": "deep",
+      "duration": 2.136,
+      "sha256": "344be4a26d3ce5c4cb6795dc224e9e5615d688cb51f76eb2d3137971b7f9345d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1ae054ffa60e42969a6c349c6fe271c0"
+    },
+    {
+      "speaker": "Sąsiad z góry",
+      "line": "To mój sąsiad z góry. Włączył pralkę.",
+      "voice": "crisp",
+      "duration": 2.664,
+      "sha256": "d47083771d26b3dafd23681f2c573af4ac6ffd5629a25033e220f5e385f029fe",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c0d0201dd146444291116c4a7670e47d"
+    },
+    {
+      "speaker": "Grażyna",
+      "line": "Mam kupon na drugie śniadanie.",
+      "voice": "fancy",
+      "duration": 1.992,
+      "sha256": "423250d77f462ab9cb6dd9a2c36ef026c3b74ad53bf0c96ab3e82ac41c37a118",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=82710bbc9e8d4582bc741d511b45ca7e"
+    },
+    {
+      "speaker": "Tadeusz",
+      "line": "Niech pani najpierw sprawdzi, czy wydają pierwsze.",
+      "voice": "crisp",
+      "duration": 2.736,
+      "sha256": "6f30a7ab1e526eabe647fbf0b41b27485fb2b0f79bb9ddeaae53aeb17f7250ad",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c46755524dca497b982e9fc7a00b6835"
+    },
+    {
+      "speaker": "Janusz",
+      "line": "Panie Waldku, to jest moja siatka!",
+      "voice": "crisp",
+      "duration": 2.016,
+      "sha256": "73c2d285c73af792af9c891d739d50d1823e48d953a3e939f9a61078f4cb0bb4",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d5c9e27e01f647a5b26e9d89ff1d8b41"
+    },
+    {
+      "speaker": "Waldek",
+      "line": "To czemu są w niej moje paragony?",
+      "voice": "deep",
+      "duration": 2.184,
+      "sha256": "63ebacdcb58f091be06301bd3e8c0b5a0781a6641ef9f0e2abaf457bc17c8d52",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5291d6e1838b499b9c34bd619b8b8e93"
+    },
+    {
+      "speaker": "Wanda",
+      "line": "W protokole wpisuję, że wszyscy obecni?",
+      "voice": "fancy",
+      "duration": 2.592,
+      "sha256": "38a6541e8d2c154f842332465e7e25e264dbbe55b68cd4cf5369ea6782608b36",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=fb716f6ee96a4edcb4f5210fcba1de94"
+    },
+    {
+      "speaker": "Bronka",
+      "line": "Tylko ci nad ziemią. Inaczej znowu nie będzie kworum.",
+      "voice": "crisp",
+      "duration": 3.504,
+      "sha256": "6c150b70e96afa63c60b6549d8c7fc9f41aa110232d7f6274e004d7b27078c2d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=91e6ff688e4d4e8899e29df901a97128"
     }
   ],
   "additionalGenerators": [
@@ -2937,6 +3027,6 @@
   "packs": [
     "adventure-voice-pack-141a89ced547.json",
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json"
+    "adventure-voice-pack-c73d40fbc8a3.json"
   ]
 }

@@ -205,6 +205,15 @@ namespace Lobo.UnityEditor
                 if(part=="ParkFountain"&&!renderer.sharedMaterials.Any(m=>m.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)))
                     throw new BuildFailedException("Missing fountain water material");
             }
+            var residents=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/ResidentDetails.glb");
+            foreach(string name in new[]{"ResidentGlasses","ResidentHeadphones","ResidentBeanie","ResidentFlatCap","ResidentBasket"}){
+                var node=residents==null?null:residents.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==name);
+                var mesh=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
+                var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
+                if(mesh==null||mesh.sharedMesh==null||mesh.sharedMesh.vertexCount<20||renderer==null||
+                    renderer.sharedMaterials.Length!=mesh.sharedMesh.subMeshCount||renderer.sharedMaterials.Any(m=>m==null))
+                    throw new BuildFailedException("Incomplete resident accessory: "+name);
+            }
             var krypta=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/KryptaProps.glb");
             foreach(string name in new[]{"KryptaHatch","KryptaIntercom","KryptaCabinet","KryptaRelay","KryptaRack","KryptaTable","KryptaPhone"}){
                 var node=krypta==null?null:krypta.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==name);

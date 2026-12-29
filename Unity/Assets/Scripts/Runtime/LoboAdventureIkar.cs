@@ -388,8 +388,12 @@ namespace Lobo.UnityRuntime
             if(Time.unscaledTime<actor.lastGreeting||_adventureRadioOpen||_adventureEnding)return;
             var t=actor.root.transform;
             if(!CanHear(t,_adventurePlayer.transform,3f))return;
-            actor.lastGreeting=Time.unscaledTime+35;
-            actor.motion?.OneShot("wave",.67f);
+            actor.lastGreeting=Time.unscaledTime+42+actor.walkSlot%15;
+            actor.greetEndAt=Time.unscaledTime+.85f;
+            actor.motion?.FilmLookAt(_adventurePlayer.transform,.65f);
+            FaceListener(t,_adventurePlayer.transform);
+            if((actor.walkSlot&1)==0)actor.motion?.OneShot("wave",.67f);
+            else actor.motion?.Acknowledge();
             if(Time.unscaledTime<_socialNextAt||_adventureKluska==null||AmbientSpeechBusy())return;
             bool nearby=(_adventureKluska.transform.position-t.position).sqrMagnitude<10;
             var p=_adventureProgress;
@@ -412,20 +416,31 @@ namespace Lobo.UnityRuntime
         {
             if(!_estateActors.TryGetValue(id,out var actor)||actor.root==null||_adventurePlayer==null)return;
             var t=actor.root.transform;
-            if(InConversation(t)||_adventureRadioOpen||Time.unscaledTime<actor.retryWalkAt){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
-            float distanceSq=(t.position-_adventurePlayer.transform.position).sqrMagnitude;
-            if(distanceSq<6.25f)
-            {
-                actor.walkElapsed=0;GreetWalker(id,actor);actor.motion?.Locomotion("idle");return;
+            float clock=Time.unscaledTime;
+            if(InConversation(t)||ResidentGestureBusy(t)||_adventureRadioOpen||clock<actor.retryWalkAt){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            if(actor.greetEndAt>0){
+                if(clock<actor.greetEndAt){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+                actor.greetEndAt=0;actor.motion?.FilmLookRelease();
             }
-            if(Time.unscaledTime<wait){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
+            var toPlayer=_adventurePlayer.transform.position-t.position;toPlayer.y=0;
+            float distanceSq=toPlayer.sqrMagnitude;
+            bool focused=_adventureFocus!=null&&_adventureFocus.Id==id;
+            var destination=route[stop]-t.localPosition;destination.y=0;
+            if(distanceSq<9.0f)GreetWalker(id,actor);
+            // Close passersby continue their route unless actually crossing our
+            // lane or selected for interaction. No radius-wide freeze.
+            if(clock<actor.greetEndAt||focused&&distanceSq<4f||LoboAdventureRules.ResidentYield(Mathf.Sqrt(distanceSq),
+                Vector3.Dot(destination.normalized,toPlayer.normalized))){
+                actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;
+            }
+            if(clock<wait){actor.walkElapsed=0;actor.motion?.Locomotion("idle");return;}
             bool distant=distanceSq>=400f&&actor.motion!=null&&actor.motion.OffscreenResident;
             float dt=LoboAdventureRules.WalkerStep(ref actor.walkElapsed,Time.frameCount,actor.walkSlot,distant?distanceSq:0f,Time.unscaledDeltaTime);
             if(dt<=0f)return;
             Vector3 delta=route[stop]-t.localPosition;
             if(delta.sqrMagnitude<.035f)
             {
-                float dwell=route==ParkIrenaRoute?1.5f:2.8f;
+                float dwell=LoboAdventureRules.ResidentDwell(actor.walkSlot,stop,false);
                 if(stop==0){
                     if(route==MotherRoute)dwell=17;
                     else if(route==CourierRoute)dwell=6;
@@ -441,7 +456,7 @@ namespace Lobo.UnityRuntime
                     var interest=search?new Vector3(7.43f,0,-78.6f):new Vector3(-14.97f,0,-62.2f);
                     var direction=interest-t.localPosition;direction.y=0;
                     if(direction.sqrMagnitude>.001f)t.localRotation=Quaternion.LookRotation(direction);
-                    dwell=pickup&&_adventureProgress.parcelChoice==0?8:4;
+                    dwell=pickup&&_adventureProgress.parcelChoice==0?8:LoboAdventureRules.ResidentDwell(actor.walkSlot,stop,true);
                     actor.motion?.OneShot(audit?"clapping":"wave",1.25f);
                     float now=Time.unscaledTime;
                     if(now>=_socialNextAt&&now>=_adventureToastUntil&&!AmbientSpeechBusy()&&CanHear(_adventurePlayer.transform,t,8)){
@@ -460,6 +475,11 @@ namespace Lobo.UnityRuntime
                 bool vigil=route==ParkMirekRoute&&stop==7;
                 stop=(stop+1)%route.Length;
                 wait=Time.unscaledTime+(buying?14f:vigil?21f:dwell);
+                if(!buying&&!vigil&&!pickup&&!audit&&!search&&distanceSq<225f){
+                    // Stroll, pause, adjust a sleeve, glance toward a landmark.
+                    // Distinct poses, no fabricated audio or perpetual waving.
+                    if((actor.walkSlot+stop)%3==0)actor.motion?.Acknowledge();
+                }
                 if(buying||vigil){
                     t.localRotation=Quaternion.Euler(0,180,0);
                     actor.motion?.OneShot("wave",1);
@@ -480,12 +500,21 @@ namespace Lobo.UnityRuntime
             float stride=Mathf.Min(speed*dt,delta.magnitude);
             if(!WalkerClear(t,heading,stride+.10f)){
                 Vector3 side=Vector3.Cross(Vector3.up,delta.normalized);
-                if(!WalkerClear(t,side,.88f))side=-side;
-                if(!WalkerClear(t,side,.88f)){
-                    actor.retryWalkAt=Time.unscaledTime+.55f;
+                // Passing walkers pick the right-hand diagonal first. Opposite
+                // headings therefore separate rather than choose the same lane.
+                Vector3 diagonal=(delta.normalized+side*.85f).normalized;
+                if(!WalkerClear(t,diagonal,.88f)){
+                    side=-side;diagonal=(delta.normalized+side*.85f).normalized;
+                }
+                if(!WalkerClear(t,diagonal,.88f)){
+                    diagonal=side;
+                    if(!WalkerClear(t,diagonal,.88f))diagonal=-side;
+                }
+                if(!WalkerClear(t,diagonal,.88f)){
+                    actor.retryWalkAt=Time.unscaledTime+.38f+(actor.walkSlot%5)*.11f;
                     actor.motion?.Locomotion("idle");return;
                 }
-                heading=actor.detour=side;actor.detourUntil=Time.unscaledTime+.72f/speed;
+                heading=actor.detour=diagonal;actor.detourUntil=Time.unscaledTime+.82f/Mathf.Max(.3f,speed);
             }
             stride*=LoboAdventureRules.TurnStride(Vector3.Dot(t.localRotation*Vector3.forward,heading));
             t.localPosition=old+heading*stride;
