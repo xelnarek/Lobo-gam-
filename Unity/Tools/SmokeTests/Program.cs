@@ -1258,6 +1258,11 @@ Check(LoboAdventureRules.ResidentPairDistance(3.2f)&&!LoboAdventureRules.Residen
 Check(LoboAdventureRules.TurnStride(-1f)<LoboAdventureRules.TurnStride(0)&&
     LoboAdventureRules.TurnStride(0)<LoboAdventureRules.TurnStride(.7f)&&LoboAdventureRules.TurnStride(1)==1,
     "Dog and neighbours shorten strides into corners and recover at alignment");
+Check(LoboAdventureRules.HeavyMobileWindow(true,2,28,26,1.65f),"Sustained 17 fps mobile pressure gets an early quality step");
+Check(!LoboAdventureRules.HeavyMobileWindow(true,2,28,1,1.8f)&&!LoboAdventureRules.HeavyMobileWindow(true,2,6,6,2f),"A long upload or a short sample cannot trigger the mobile shortcut");
+Check(!LoboAdventureRules.HeavyMobileWindow(false,2,28,28,1.7f)&&!LoboAdventureRules.HeavyMobileWindow(true,0,28,28,1.7f),"Early step stays above the floor and off desktop");
+Check(LoboAdventureRules.SameLogicalViewport(1301,2429,3.33f,781,1459,2f),"Adaptive display density preserves the held joystick");
+Check(!LoboAdventureRules.SameLogicalViewport(780,1688,2,1688,780,2),"Real orientation changes still release both joysticks");
 int parkSlow=0,parkFast=0;
 int ParkBudget(float fps)=>LoboAdventureRules.EstateBudgetChange(fps,true,ref parkSlow,ref parkFast);
 Check(ParkBudget(.8f)==0&&ParkBudget(29)==0&&ParkBudget(22)==0,"One isolated hitch never lowers street quality");

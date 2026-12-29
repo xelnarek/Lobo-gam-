@@ -4,6 +4,13 @@
 - 12 nowych nagrań AI Voice Generator: dwa zeznania, dwie kwestie Joanny, pięć ukrytych numerów centrali, zegarynka i dwa wyniki. 496 unikalnych nagrań, istniejące 484 zachowane bajt w bajt. Najważniejsze zeznania i zegarynka w paczce, pozostałe bezpośrednio w WebGL.
 - Pytania Joanny odtwarzają się przed odpowiedziami świadków. Centrala odtwarza nagranie wynikowe bez prefiksu UI, umożliwia powtórzenie po wznowieniu i nie powtarza automatycznie całej transkrypcji podczas decyzji. Bez systemowego TTS. Numer 013 spójny z osobnym schronem i podsłuchem w piwnicy.
 
+- Na dokładnym WebGL #155 w Chromium 390 × 844 wszystkie 12 nowych nagrań odtworzyło się do końca przy 0,75×; pytania przed odpowiedziami, pięć numerów i archiwum, dwa rozstrzygnięcia i zapis. Bez systemowego TTS.
+
+## Nocny atlas i płynność na telefonach
+- Menu korzysta z grupowanych siatek osiedla i skrótów z ikonami. Ustawienia odsłaniają scenę, układ przechodzi z dolnego panelu w boczny. Mapa pokazuje model osiedla lub urzędu z kamery ortograficznej. Zachowuje cel, odległość i dostępność przejść. Rozsunięte znaczniki łączą się z rzeczywistymi punktami.
+- Zmiana gęstości pikseli nie zeruje dotyku. Przy utrzymującym się spadku poniżej 20 kl./s na telefonie profil może spaść wcześniej. Zostają progi powrotu, cienie kierunkowe i kontaktowe. Odchudzono generowanie tekstur, cienie drobiazgów i latarni, odświeżanie cieni mieszkańców. Poprawiono detale balkonów, odpływy i poświatę księżyca.
+- Lokalnie 882 testy C#, 126 testów Node po poprawkach i kontrola struktury. Pierwszy WebGL przeszedł test Chrome i dodatkowy przebieg dotykowy z obrotem, wskazaniem, wyczyszczeniem trasy i powrotem do ruchu. Po obejrzeniu klatek zmniejszono obszar renderowania w ustawieniach, zwolniono miejsce na dachy w atlasie i poprawiono odczyt poniżej 1 kl./s. Ponowny test w CI. Do pomiaru na sprzęcie gracza pozostaje wpływ na FPS. Bez zmian zapisu, filmu nowej gry i głosów.
+
 ## Piotr ma drugą • centrala klatki 4
 - Odwrócenie listy w torbie odsłania dopisek Piotra i ślad Kluski. Druk korzysta z wolnego miejsca w arkuszu 2048 × 1024, bez nowej tekstury, dodatkowej kamery czy trójkątów.
 - Bułeczka i Wiesiek podają fragmenty numeru w dowolnej kolejności. Domofon pozwala sprawdzić archiwum, znaleźć pięć żartów i zdecydować, kto pozna treść rozmowy. Zachowany dostęp do pięciu mieszkań. Stan zapamiętują trzy nowe pola w zapisie v1.

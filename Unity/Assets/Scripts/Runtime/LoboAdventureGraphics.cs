@@ -140,6 +140,8 @@ namespace Lobo.UnityRuntime
             if (rot.HasValue) go.transform.localRotation = rot.Value;
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;
+            if(!solid&&r!=null&&(mat==_streetHaloMaterial||type==PrimitiveType.Quad))
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
         }
 
@@ -200,12 +202,21 @@ namespace Lobo.UnityRuntime
 
             // Moon + soft halo
             var moonMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(1f, 0.94f, 0.80f) };
-            var haloMat = new Material(Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color")) { color = new Color(0.95f, 0.86f, 0.65f, 0.24f) };
-            if (isMenu) { _adventureMenuMaterials.Add(moonMat); _adventureMenuMaterials.Add(haloMat); }
-            else { _adventureMaterials[new Color(1f, 0.94f, 0.8f, 0.99f)] = moonMat; _adventureMaterials[new Color(0.95f, 0.86f, 0.65f, 0.24f)] = haloMat; }
+            if(isMenu)_adventureMenuMaterials.Add(moonMat);
+            else _adventureMaterials[new Color(1f, 0.94f, 0.8f, 0.99f)] = moonMat;
             Vector3 moonPos = new Vector3(-28f, 52f, 88f);
-            FxPart(sky.transform, "Księżyc", PrimitiveType.Sphere, moonPos, Vector3.one * 8.5f, moonMat);
-            FxPart(sky.transform, "Poświata księżyca", PrimitiveType.Sphere, moonPos + Vector3.forward * 2f, Vector3.one * 18f, haloMat);
+            var moon=FxPart(sky.transform,"Księżyc",PrimitiveType.Sphere,moonPos,Vector3.one*8.5f,moonMat);
+            moon.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var haloShader=Shader.Find("Sprites/Default");
+            if(haloShader!=null&&haloShader.isSupported){
+                var falloff=LoboTextures.CreateStreetHalo(64);
+                var haloMat=new Material(haloShader){mainTexture=isMenu?AdventureMenuTexture(falloff):CreateAdventureTexture(falloff),
+                    color=new Color(.92f,.85f,.68f,.36f)};
+                if(isMenu)_adventureMenuMaterials.Add(haloMat);
+                else _adventureMaterials[new Color(.95f,.86f,.65f,.24f)]=haloMat;
+                FxPart(sky.transform,"Poświata księżyca",PrimitiveType.Quad,moonPos+moonPos.normalized*5,
+                    Vector3.one*29f,haloMat,Quaternion.LookRotation(moonPos.normalized));
+            }
 
             // One inward-facing diamond per star, in one draw.
             var starMat = new Material(Shader.Find("Unlit/Color") ?? Shader.Find("Standard")) { color = new Color(0.92f, 0.95f, 1f) };
