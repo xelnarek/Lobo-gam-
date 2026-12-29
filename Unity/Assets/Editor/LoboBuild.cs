@@ -22,6 +22,20 @@ namespace Lobo.UnityEditor
                 sheet.maxTextureSize=2048;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
                 return;
             }
+            if(assetPath=="Assets/Resources/AdventureMaterials/KryptaConcrete.jpg"||assetPath=="Assets/Resources/AdventureMaterials/KryptaFloor.jpg"){
+                var sheet=(TextureImporter)assetImporter;
+                sheet.textureType=TextureImporterType.Default;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
+                sheet.isReadable=false;sheet.mipmapEnabled=true;sheet.anisoLevel=8;sheet.filterMode=FilterMode.Trilinear;
+                sheet.wrapMode=TextureWrapMode.Repeat;sheet.maxTextureSize=1024;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
+                // Keep both opaque concrete textures at native 1024², with web-only
+                // Crunch compression so the 30 MiB player data limit remains intact.
+                var webSurface=sheet.GetPlatformTextureSettings("WebGL");
+                webSurface.name="WebGL";webSurface.overridden=true;webSurface.maxTextureSize=1024;
+                webSurface.format=TextureImporterFormat.DXT1Crunched;
+                webSurface.crunchedCompression=true;webSurface.compressionQuality=90;
+                sheet.SetPlatformTextureSettings(webSurface);
+                return;
+            }
             if(!assetPath.StartsWith("Assets/Resources/Art/theme_",System.StringComparison.Ordinal)
                 || !assetPath.EndsWith(".jpg",System.StringComparison.Ordinal))return;
             var importer=(TextureImporter)assetImporter;
@@ -190,6 +204,20 @@ namespace Lobo.UnityEditor
                     throw new BuildFailedException("Missing authored retail glass material");
                 if(part=="ParkFountain"&&!renderer.sharedMaterials.Any(m=>m.name.StartsWith("ParkWater",System.StringComparison.OrdinalIgnoreCase)))
                     throw new BuildFailedException("Missing fountain water material");
+            }
+            var krypta=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/KryptaProps.glb");
+            foreach(string name in new[]{"KryptaHatch","KryptaIntercom","KryptaCabinet","KryptaRelay","KryptaRack","KryptaTable","KryptaPhone"}){
+                var node=krypta==null?null:krypta.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==name);
+                var mesh=node==null?null:node.GetComponentInChildren<MeshFilter>(true);
+                var renderer=node==null?null:node.GetComponentInChildren<MeshRenderer>(true);
+                if(mesh==null||mesh.sharedMesh==null||mesh.sharedMesh.vertexCount<20||renderer==null||
+                    renderer.sharedMaterials.Length!=mesh.sharedMesh.subMeshCount||renderer.sharedMaterials.Any(m=>m==null))
+                    throw new BuildFailedException("Incomplete Krypta 13 model: "+name);
+            }
+            foreach(string name in new[]{"KryptaConcrete","KryptaFloor"}){
+                var surface=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/"+name+".jpg");
+                if(surface==null||surface.width!=1024||surface.height!=1024||surface.mipmapCount<10)
+                    throw new BuildFailedException("Incomplete Krypta 13 surface: "+name);
             }
             ValidateOfficeAssets();
             var evidence=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Evidence.glb");

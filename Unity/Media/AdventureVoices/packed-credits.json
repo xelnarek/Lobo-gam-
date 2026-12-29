@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-47dc146b8899.json",
+  "pack": "adventure-voice-pack-141a89ced547.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -2803,14 +2803,140 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=58b4e7df10564c3696aa884bf91e87dd",
       "duration": 4.0,
       "sha256": "eb61aaaaebc806b3c954fb50fc118ccff9388d478e752977a94c0b88bcdcbf21"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kluska, patrz. Wezwanie z osiemdziesiątego piątego. Termin stawiennictwa: wczoraj.",
+      "voice": "clear",
+      "duration": 5.016,
+      "sha256": "31e5a6bc7d9d68c31a3e6cba339a4c9d160f7f3356c555c75928ecf3f880315e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0b93e9b1e64c4568a05f3f3b189c01c7"
+    },
+    {
+      "speaker": "Głos z centrali",
+      "line": "Schron trzynaście. Przewidywany czas zebrania: pięć minut. Opóźnienie wynosi czterdzieści lat.",
+      "voice": "deep",
+      "duration": 6.024,
+      "sha256": "8d0ec0a07ceffd0f559226d71edcfd7a3d1ac81658aa6c9e45a1b174396ca1f7",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a996edc3d8b34185893921fb7d47f626"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Trzy podpisy, trzy adresy. Idziemy, zanim doliczą nam odsetki od spaceru.",
+      "voice": "clear",
+      "duration": 4.368,
+      "sha256": "8a51f1f0ea64dccaaa8a703fb8f673b0b4f5e7d7f03f5cf6c4177b99c792dbc2",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=150e8f6a6f754eafb01c66b19f0af5a5"
+    },
+    {
+      "speaker": "Leokadia",
+      "line": "Pierwszy podpis jest mój. Numer sprawy trzydzieści. Od lat patrzę, czy ławka się ruszyła.",
+      "voice": "fancy",
+      "duration": 5.88,
+      "sha256": "cd8b0e3a2dd4dca2b2f1784003b1380179048edc83a3d3d5ede0e140d9d7a6ca",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=cea651e5b8354d65a98137f45c13c3a5"
+    },
+    {
+      "speaker": "Witek",
+      "line": "W teczce jest drugi fragment. Jednostka miary: centymetr. Nie metr, bo zabrakło budżetu.",
+      "voice": "crisp",
+      "duration": 5.424,
+      "sha256": "32566bbd88be2b375cb746e0014f92959cebcdb7529c8cb8deac919738bd3f9f",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=51cf463e09aa46a495d3bccbec1811d1"
+    },
+    {
+      "speaker": "Edmund",
+      "line": "Trzeci fragment mam od dawna. Wejście za kinem, przy wschodnim murze. Hasło: trzydzieści centymetrów.",
+      "voice": "normal",
+      "duration": 6.408,
+      "sha256": "fea556a52dedc6d0c91774d2eec2a2b9693f536307efa8527e65c719209fb536",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4384af59349e4c0881a69cddd080dddb"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Zgłoszenie dotyczy jednej ławki. Archiwum zajmuje trzy szafy. Polska w pigułce.",
+      "voice": "clear",
+      "duration": 5.184,
+      "sha256": "00155984e28e9c917eceeca3d39c3e66c0403d9fb0d4ad2086690699406d4830",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c87f0a421e7b45fea05040f56378f3d8"
+    },
+    {
+      "speaker": "Głos z centrali",
+      "line": "Obwód drugi, pierwszy, trzeci. Bez tej kolejności telefon dzwoni wyłącznie do samego siebie.",
+      "voice": "deep",
+      "duration": 5.976,
+      "sha256": "be7a16bec2f1d6969eea45dd61016740dc507fb29b185e2c937e01fa728de6b5",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=841f0ce260ac47d49a3324e2c36587f5"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kluska, nie dotykaj kabli. Ostatnio włączyłaś szczekaniem rozmowę międzymiastową.",
+      "voice": "clear",
+      "duration": 5.568,
+      "sha256": "1f6db6ad0fcbdc410682c7df60231b5455bf86cc1f8aed152d2f8aef5b480f40",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6205c90945f3418ea0e7c32ce662fdf9"
+    },
+    {
+      "speaker": "Mistrz Rozliczeń",
+      "line": "Czterdzieści lat analizowaliśmy przesunięcie ławki. Wynik obliczeń: trzydzieści centymetrów.",
+      "voice": "deep",
+      "duration": 6.216,
+      "sha256": "c1f95fd0cb83af65717a55bf78028c7154adb8a69e09f68e021536f59e39a9f7",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=537559c73340408db8eeee7863e6feb6"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Daję protokół do wiadomości publicznej. Niech cały Gądów zobaczy, ile trwa przesuwanie ławki.",
+      "voice": "clear",
+      "duration": 6.192,
+      "sha256": "7ad02e79aa893157e0afd2ea4ebcec89e5901022ecce51353bbd8c95666e7334",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=937812cfbaff4c96a3aab989f4e9ce96"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Załatwmy to po cichu. Przesuńcie ławkę, a Kluska dostanie miejsce na drzemkę.",
+      "voice": "clear",
+      "duration": 5.184,
+      "sha256": "a524f59a8fc96d2f4b0941faabdbbf14dc47a45569ac7c93e58b546fa1c540b6",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c853591448b0488a82f871e934106e57"
+    },
+    {
+      "speaker": "Mistrz Rozliczeń",
+      "line": "Protokół opublikowany. Przyznaję Klusce tytuł rzeczniczki prasowej i zwrot kosztów w parówkach.",
+      "voice": "deep",
+      "duration": 6.336,
+      "sha256": "d99a53f1009ded96197b39b796076d89be49913512f101fec30f6b6ba1fcbc3d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a59f072c02184dc186c063fa5e63c170"
+    },
+    {
+      "speaker": "Mistrz Rozliczeń",
+      "line": "Ugoda przyjęta. Klucz honorowy dla Kluski. Ławka wreszcie może przejść na emeryturę.",
+      "voice": "deep",
+      "duration": 5.568,
+      "sha256": "1cda1b723cc3a54b613fd2ec09b2bd1674560f5056d6958c7883d7850fc615c4",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a22369546040467c946cd5ab89bf5174"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
+    "adventure-voice-pack-141a89ced547.json",
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json",
-    "adventure-voice-pack-d32206043d15.json"
+    "adventure-voice-pack-8b71c3078742.json"
   ]
 }

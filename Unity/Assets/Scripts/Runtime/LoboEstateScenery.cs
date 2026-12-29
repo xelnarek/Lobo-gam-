@@ -464,12 +464,17 @@ namespace Lobo.UnityRuntime
                 return obj;
             }
             foreach(int s in new[]{-1,1}){
-                Wall("Mur parafialny",s*18.7f,1,-139, .5f,2,54,brick);
+                if(s<0)Wall("Mur parafialny",s*18.7f,1,-139,.5f,2,54,brick);
+                else{
+                    Wall("Mur parafialny",18.7f,1,-134.7f,.5f,2,45.4f,brick);
+                    Wall("Mur parafialny",18.7f,1,-163.3f,.5f,2,5.4f,brick);
+                }
                 for(int i=0;i<5;i++){
                     // Leave a clear camera approach to the coven at (-14.65, -144.65).
                     // Rearranged trees remain on the western wall rather than over the clue space.
                     if(s<0&&i==2){ParkTree(new Vector3(-17.4f,0,-133.2f),.88f);continue;}
                     if(s<0&&i==3){ParkTree(new Vector3(-17.3f,0,-152.4f),.92f);continue;}
+                    if(s>0&&i==4){ParkTree(new Vector3(17.2f,0,-163.2f),.84f);continue;}
                     ParkTree(new Vector3(s*16,0,-118-10*i),.86f+i*.05f);
                 }
             }
@@ -1398,6 +1403,7 @@ namespace Lobo.UnityRuntime
             BuildParkDistrict();
             BuildParish();
             BuildCourtyardCinema();
+            BuildKryptaInvestigation();
             BuildParkComedy();
         }
 

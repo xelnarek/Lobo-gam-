@@ -25,7 +25,8 @@ namespace Lobo.UnityRuntime
             new Place("cemetery","Cmentarz","Aleja przy murze",-10,-131),
             new Place("cellar","Klatka 7C","Plac przed budynkiem",-9,-146.5f),
             new Place("cinema","Kino pod blokiem","Widownia",8,-154),
-            new Place("ikara15","Ikara 15","Piwnice • zejście z podestu",30,-49.8f)
+            new Place("ikara15","Ikara 15","Piwnice • zejście z podestu",30,-49.8f),
+            new Place("krypta","Teren techniczny Gądów","Przejście za kinem",17.1f,-159)
         };
         private static readonly Place[] Office={
             new Place("office","Urząd","Sala obsługi",0,33),
@@ -72,6 +73,8 @@ namespace Lobo.UnityRuntime
                 case "case-letter" when p.whistlerEaten&&(p.letterStage==0||p.letterStage==1):
                     return p.letterStage==0?("List do Haliny","ikar","Z Kluską idź za zapachem atramentu."):
                         ("List do Haliny","estate","Zanieś kopertę Halinie. Spotkasz ją też na bulwarze.");
+                case "case-krypta" when p.kryptaStarted&&p.kryptaEnding==0:
+                    return ("Krypta 13",(p.kryptaWitnesses&1)==0?"ikar":(p.kryptaWitnesses&2)==0?"park":(p.kryptaWitnesses&4)==0?"church":"krypta",LoboAdventureRules.KryptaGoal(p));
                 case "case-tide" when p.tideEnding==0&&(p.metMarek15||p.cellarRelic):
                     return ("Relikt spod piętnastki","ikara15",BasementTask(p));
                 case "case-deposit" when p.depositQuestStarted&&!p.depositQuestDone:
@@ -120,7 +123,7 @@ namespace Lobo.UnityRuntime
         public static bool Find(LoboAdventureProgress p,string id,out Place result)
         {
             if(p!=null)foreach(var place in p.finaleStarted?Office:Estate)
-                if(place.Id==id&&Selectable(p,id)){result=place;return true;}
+                if(place.Id==id&&Selectable(p,id)){result=id=="krypta"&&p.kryptaOpen?new Place(place.Id,place.Name,place.Details,27.5f,-159):place;return true;}
             result=default;return false;
         }
         private static readonly string[] ValveHints={
@@ -169,6 +172,9 @@ namespace Lobo.UnityRuntime
             }
             // The two eastern branches overlap in X but have no connecting path.
             bool basement=LoboAdventureRules.InIkar15(x,z),ranch=LoboAdventureRules.InRanch(x,z);
+            bool bunker=LoboAdventureRules.InKrypta(x,z),toBunker=LoboAdventureRules.InKrypta(tx,tz);
+            if(bunker&&!toBunker)return (Math.Abs(z+159)>.85f?21f:17.2f,-159,"wyjście techniczne");
+            if(toBunker&&!bunker&&z< -112.35f)return (Math.Abs(z+159)>.85f?17.2f:21f,-159,"wejście techniczne");
             if(basement&&!toBasement)
                 return (Math.Abs(z+49.8f)>.75f?28.6f:17.3f,-49.8f,"schody Ikara 15");
             if(ranch&&!toRanch)

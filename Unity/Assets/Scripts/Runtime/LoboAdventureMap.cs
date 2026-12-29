@@ -158,6 +158,7 @@ namespace Lobo.UnityRuntime
                 Rect(0,-14,34,13,AtlasGround);Rect(0,0,19,18,AtlasBuilding);Rect(0,-31,23,22,AtlasGround);
                 Rect(0,-54,38,34,AtlasGround);Rect(0,-91.5f,38,42.5f,AtlasPark);Rect(34,-92,30,24,AtlasPark);
                 Rect(0,-139.25f,38,53.5f,AtlasPark);
+                Rect(27.9f,-159,17.8f,11.4f,AtlasBuilding);Rect(19.2f,-159,2.4f,3.2f,AtlasRoad);
                 Rect(0,-28,3.2f,22,AtlasRoad);Rect(0,-54,4,34,AtlasRoad);Rect(0,-91.5f,6.6f,42,AtlasRoad);Rect(0,-92,35,3.8f,AtlasRoad);
                 Rect(32,-92,29,3.7f,AtlasRoad);Rect(0,-139.25f,4,53,AtlasRoad);
                 foreach(float z in new[]{-116f,-130f,-146f})Rect(0,z,28,3,AtlasRoad);

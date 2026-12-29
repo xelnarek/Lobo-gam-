@@ -35,19 +35,14 @@ namespace Lobo.UnityRuntime
 
         private void TapShelterCan(int can)
         {
-            var p=_adventureProgress;
-            bool replay=p.shelter13==2;
+            // The old tins are only a disconnected service listening post.
+            // Old completed secret credit stays untouched; new players travel to Gądów.
             _audio?.PlayPin();
-            if(replay&&can!=3){
-                SetAdventureStatus(can==1?"Z głębi słychać kłótnię o to, kto teraz wyprowadza radną.":"W puszce leży dieta radnej. Pachnie pasztetem.");return;
-            }
-            if(!replay&&!LoboAdventureRules.KnockShelter(p,can)){
-                RefreshShelterLights();
-                SetAdventureStatus(can==1?"Za regałem ktoś odstukuje trzy razy. Kluska patrzy na ostatnią puszkę.":
-                    can==2?"Zamiast mielonki jest mikrofon. Na regale wisi instrukcja alarmowa.":"Ktoś za ścianą: Od początku, pani kochana! To nie jest koncert życzeń.");
-                return;
-            }
-            RefreshShelterLights();
+            SetAdventureStatus(LoboAdventureRules.KryptaShelfHint);
+        }
+
+        private void StartShelterCouncilFilm()
+        {
             if(_shelterStage==null)BuildShelterStage();
             _shelterStage.gameObject.SetActive(true);
             StartInterlude(Interlude.Shelter13,_shelterStage);
@@ -68,7 +63,7 @@ namespace Lobo.UnityRuntime
         // An emergency heating station behind the pantry. Only instantiate its cast after solving the knock.
         private void BuildShelterStage()
         {
-            var set=_shelterStage=CinemaNode(_adventureRoot.transform,"Zebranie pod Ikara 15",new Vector3(0,0,-675));
+            var set=_shelterStage=CinemaNode(_adventureRoot.transform,"Zebranie w schronie Gądów",new Vector3(0,0,-675));
             var enamel=EstateMaterial(new Color(.115f,.355f,.30f));
             var oxide=EstateMaterial(new Color(.61f,.155f,.07f));
             var coal=EstateMaterial(new Color(.065f,.084f,.09f));
@@ -77,7 +72,8 @@ namespace Lobo.UnityRuntime
             var glow=GraphicsEmissive("Schron / świetlówka",new Color(.49f,.95f,.89f),1.6f);
             var amber=GraphicsEmissive("Schron / amperomierz",new Color(1,.62f,.22f),1.1f);
             var parts=new Dictionary<Material,List<CombineInstance>>();
-            var cube=FxPart(set,"Posadzka",PrimitiveType.Cube,new Vector3(0,-.08f,0),new Vector3(10,.16f,13),coal).GetComponent<MeshFilter>().sharedMesh;
+            var floor=FxPart(set,"Posadzka",PrimitiveType.Cube,new Vector3(0,-.08f,0),new Vector3(10,.16f,13),coal);
+            KryptaSurface(floor,true,new Vector3(10,.16f,13));var cube=floor.GetComponent<MeshFilter>().sharedMesh;
             var drum=FxPart(set,"Licznik",PrimitiveType.Cylinder,new Vector3(-1.79f,1.66f,1.91f),new Vector3(.84f,.07f,.84f),coal,Quaternion.Euler(90,0,0)).GetComponent<MeshFilter>().sharedMesh;
             void Bar(Material m,float x,float y,float z,float w,float h,float d,float roll=0)
                 =>QueueEstatePart(parts,cube,m,new Vector3(x,y,z),new Vector3(w,h,d),Quaternion.Euler(0,0,roll));
@@ -112,7 +108,7 @@ namespace Lobo.UnityRuntime
                 for(int j=0;j<3;j++)FxPart(door,"Żebro",PrimitiveType.Cube,new Vector3(0,.29f+j*.28f,-.083f),new Vector3(.86f,.073f,.065f),coal);
             }
             Bar(coal,0,2.93f,2.37f,2.08f,.65f,.4f);
-            Line000Print(set,"SCHRON  •  IKARA",new Vector3(0,2.86f,2.151f),1.81f,cream);
+            Line000Print(set,"SCHRON  •  GĄDÓW",new Vector3(0,2.86f,2.151f),1.81f,cream);
             Bar(coal,1.8f,1.69f,2.23f,1.15f,1.11f,.12f);
             Line000Print(set,"DYŻUR",new Vector3(1.8f,1.97f,2.155f),.75f,cream);
             Line000Print(set,"1986",new Vector3(1.8f,1.53f,2.155f),.81f,cream);
@@ -133,6 +129,8 @@ namespace Lobo.UnityRuntime
             Bar(nickel,0,.022f,-.83f,.55f,.044f,.39f);
             _shelterSwitch=FxPart(set,"Pedał do głosowania",PrimitiveType.Cube,new Vector3(0,.066f,-.83f),new Vector3(.48f,.05f,.33f),oxide).transform;
             _shelterVote=FxPart(set,"Głos",PrimitiveType.Cube,new Vector3(0,.046f,-1.04f),new Vector3(.53f,.063f,.051f),glow);
+            Bar(coal,2.57f,.44f,1.43f,.65f,.88f,.54f);
+            KryptaArt(set,"KryptaPhone",new Vector3(2.57f,.88f,1.43f),-10);
             AssembleEstateParts(set,"Rozdzielnia",parts);
 
             AdventureModelMotion Resident(string asset,string name,float height,Vector3 position,float yaw){
@@ -223,8 +221,9 @@ namespace Lobo.UnityRuntime
         private void FinishShelterFilm()
         {
             _shelterStage.gameObject.SetActive(false);
+            _adventureProgress.kryptaCouncilSeen=true;
             _audio?.PlayStamp();
-            SetAdventureStatus(LoboAdventureRules.Shelter13Reward);
+            SetAdventureStatus(_adventureProgress.kryptaEnding!=0?LoboAdventureRules.KryptaResult(_adventureProgress):"Zebranie nadal trwa. Zdecyduj, co zrobić z protokołem przy stole.");
             UpdateAdventureHud();SaveAdventureProgress();
         }
     }

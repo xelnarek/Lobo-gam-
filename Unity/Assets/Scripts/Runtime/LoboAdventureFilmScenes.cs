@@ -110,7 +110,8 @@ namespace Lobo.UnityRuntime
                 case Interlude.Deposit:return "BUTELKOMAT  /  SKARB PAŃSTWA";
                 case Interlude.NightBus:return "000  /  KURS WIDMO";
                 case Interlude.RanchPayroll:return "MINISTERSTWO SIANA  /  LISTA PŁAC";
-                case Interlude.Shelter13:return "KRYPTA 13  /  GŁOS Z PIWNICY";
+                case Interlude.Shelter13:return "KRYPTA 13  /  TAJNE POSIEDZENIE";
+                case Interlude.KryptaScene:return _kryptaFilmKind==0?"KRYPTA 13 / WEZWANIE":"KRYPTA 13 / CENTRALA";
                 case Interlude.Ranch:return "RANCZO RAFAŁA / PIECZĘĆ NARODU";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
@@ -131,6 +132,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.NightBus:return Line000Times[Line000Times.Length-1];
                 case Interlude.RanchPayroll:return PayrollTimes[PayrollTimes.Length-1];
                 case Interlude.Shelter13:return ShelterTimes[ShelterTimes.Length-1];
+                case Interlude.KryptaScene:return KryptaSceneTimes[KryptaSceneTimes.Length-1];
                 case Interlude.Ranch:return RanchFilmTimes[RanchFilmTimes.Length-1];
                 case Interlude.Cinema:return CinemaFilmTimes[CinemaFilmTimes.Length-1];
                 case Interlude.Whistler:return WhistlerFilmTimes[WhistlerFilmTimes.Length-1];
@@ -187,9 +189,9 @@ namespace Lobo.UnityRuntime
             }
 
             bool interior=kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||
-                kind==Interlude.HomeFinale||kind==Interlude.Reunion;
+                kind==Interlude.HomeFinale||kind==Interlude.Reunion||kind==Interlude.KryptaScene||kind==Interlude.Shelter13;
             bool dream=kind==Interlude.Whistler;
-            bool isolatedSet=kind==Interlude.Witness||kind==Interlude.BombelBriefing||kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||kind==Interlude.HomeFinale;
+            bool isolatedSet=kind==Interlude.Witness||kind==Interlude.BombelBriefing||kind==Interlude.GarageFlashback||kind==Interlude.HomeMemory||kind==Interlude.HomeFinale||kind==Interlude.KryptaScene||kind==Interlude.Shelter13;
             RenderSettings.ambientMode=AmbientMode.Trilight;
             if(interior){
                 RenderSettings.ambientSkyColor=isolatedSet?new Color(.31f,.35f,.42f):new Color(.40f,.46f,.55f);
