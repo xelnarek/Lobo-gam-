@@ -72,8 +72,7 @@ namespace Lobo.UnityRuntime
                 case "case-tide" when p.tideEnding==0&&(p.metMarek15||p.cellarRelic):
                     return ("Relikt spod piętnastki","ikara15",BasementTask(p));
                 case "case-deposit" when p.depositQuestStarted&&!p.depositQuestDone:
-                    return ("Butelkomat","ikar",p.depositLabelFound?"Wróć z etykietą do butelkomatu.":
-                        p.depositMachineInspected?"Poproś Kluskę o trop etykiety.":"Sprawdź ekran butelkomatu Romana.");
+                    return ("Butelkomat","ikar",LoboAdventureRules.DepositHint(p));
                 case "case-lights" when p.holidayEventStarted&&!p.holidayLightsFixed:
                     return ("Choinka","ikar",p.holidayCordFound?"Wróć do skrzynki przy choince.":"Z Kluską poszukaj przewodu przy paletach.");
                 case "case-coin" when p.grazynaStarted&&!p.grazynaDone:

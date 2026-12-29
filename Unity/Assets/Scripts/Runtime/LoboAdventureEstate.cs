@@ -785,7 +785,9 @@ namespace Lobo.UnityRuntime
                 if(p.ikarSolved)
                     Item("Sprawa 7B zamknięta","Koperta odzyskana, ławka stabilna. Michał mówi, że u szwagra zrobiłby to bez papierów.");
                 if(p.depositQuestStarted)
-                    Item("Butelkomat / kaucja 0,50 zł","Pan Roman walczy z automatem. Sprawdź ekran, a Kluska znajdzie zagiętą etykietę.");
+                    Item("Butelkomat / kaucja 0,50 zł",LoboAdventureRules.DepositHint(p));
+                if(p.depositMachineInspected&&!p.finaleStarted)
+                    FieldMenuButton(scroll,"POWTÓRZ  /  SKARB PAŃSTWA",()=>{Close();StartDepositFilm();});
                 if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackDeposit(p))
                     Action(scroll,p.trackingDeposit?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ETYKIETĘ",()=>{
                         LoboAdventureRules.ToggleDepositScent(p);Close();
@@ -793,8 +795,7 @@ namespace Lobo.UnityRuntime
                         SetAdventureStatus(p.trackingDeposit?"Kluska szuka kodu EAN przy koszu. Idź za nią.":"Kluska wraca do nogi.");
                         SaveAdventureProgress();
                     },true);
-                if(p.depositLabelFound)Item("Etykieta EAN","Zagięty kod z butelki Romana. Wyprostuj etykietę i sprawdź sposób wkładania.");
-                if(p.depositQuestDone)Item("Zwrot kaucji / 0,50 zł","Roman odzyskał kaucję. Opłata manipulacyjna przewyższyła wartość zwrotu.");
+                if(p.depositLabelFound&&!p.depositQuestDone)Item("Etykieta EAN","Kaucja 50 gr. Opłata 80 gr. Drobnym drukiem „Koszty ponosi ostatni posiadacz przed zwrotem”.");
                 if(p.holidayEventStarted)
                     Item("Choinka wspólnoty","Bombel czeka na przedłużacz. Znajdź go z pomocą Kluski i uruchom skrzynkę choinki.");
                 if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackHoliday(p))

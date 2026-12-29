@@ -2509,6 +2509,51 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=267da949e6c340fca8a76bbfa3f2b703"
         }
       ]
+    },
+    {
+      "speaker": "Kaucjusz",
+      "line": "Móóój skarb… państwa! Proszę odsunąć się od budżetu.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f50fde40e63d422382eea22608ceb1f9",
+      "duration": 3.768,
+      "sha256": "50dc98e6b62d6331454a86524c078c9729902f6d638d59377a7b74df2a2d4a7d"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kluska, patrz. Pół złotego, a już ma ochronę.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=832979c1e9d14f63ab0de9e9445e8be6",
+      "duration": 3.024,
+      "sha256": "019f9f9586b13114ef34198ade7f0d820bbeefe56ff8982b75a680c65c83e28f"
+    },
+    {
+      "speaker": "Kaucjusz",
+      "line": "Od dziś ta butelka jest rezerwą strategiczną Bulwaru Ikara.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=2b0ec0a9ac644a738e68fe81f2f09eb9",
+      "duration": 4.032,
+      "sha256": "9504edee65af6cec065736edb04a650639c75b279e16a53d18748bb4043f3fc8"
+    },
+    {
+      "speaker": "Butelkomat",
+      "line": "Kaucja, pięćdziesiąt groszy. Opłata za obsługę, osiemdziesiąt.",
+      "voice": "crisp",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=bd7ec2b4bc714040b54b0f22067a92db",
+      "duration": 3.888,
+      "sha256": "20a04e0a6001a24145681d41b34a55757f8db00c02f14f30e6fa8b7b2805458c"
+    },
+    {
+      "speaker": "Kaucjusz",
+      "line": "O matko. Ukradłem dług.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=500c16031950497facfd045315e35b78",
+      "duration": 1.608,
+      "sha256": "e8451f9f718f2033d69e678dc095a8c49e2cec47b803dc448643bd29d68213e5"
     }
   ],
   "additionalGenerators": [
@@ -2517,6 +2562,6 @@
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
     "adventure-voice-pack-8b71c3078742.json",
-    "adventure-voice-pack-f0b089cb8d31.json"
+    "adventure-voice-pack-8ce0eac5c0b0.json"
   ]
 }

@@ -330,12 +330,30 @@ Check(LoboAdventureRules.StartDepositQuest(deposit)&&!LoboAdventureRules.StartDe
     "Roman's bottle-return request starts once");
 Check(LoboAdventureRules.InspectDepositMachine(deposit)&&!LoboAdventureRules.InspectDepositMachine(deposit),
     "the bottle-return display must be inspected before tracking");
+Check(deposit.depositHeist==1&&!LoboAdventureRules.RecoverDepositBottle(deposit,1),
+    "thief keeps the bottle before the dog finds the code");
 Check(LoboAdventureRules.ToggleDepositScent(deposit)&&deposit.trackingDeposit&&
     !deposit.trackingList&&!deposit.trackingIkar,"Kluska follows only the bottle-label scent");
 Check(LoboAdventureRules.RecordDepositLabel(deposit)&&!deposit.trackingDeposit&&
     !LoboAdventureRules.RecordDepositLabel(deposit),"the label can be recovered only once");
 Check(!deposit.depositQuestDone && deposit.depositLabelFound,
-    "deposit solution is available after the label has been recovered");
+    "the label unlocks the negotiation");
+Check(!LoboAdventureRules.CompleteDepositQuest(deposit,0)&&deposit.depositCreditCents==0,
+    "barcode alone cannot bypass the theft");
+var feeCase=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(
+    System.Text.Json.JsonSerializer.Serialize(deposit,optsBag),optsBag)!;
+Check(feeCase.depositHeist==1&&LoboAdventureRules.DepositHint(feeCase).Contains("Kaucjusz")&&
+    !LoboAdventureRules.RecoverDepositBottle(feeCase,0)&&feeCase.depositMistakes==1,
+    "reload keeps the pending heist and wrong arithmetic does not release the bottle");
+Check(LoboAdventureRules.RecoverDepositBottle(feeCase,2)&&!LoboAdventureRules.RecoverDepositBottle(feeCase,1)&&
+    LoboAdventureRules.CompleteDepositQuest(feeCase,0)&&feeCase.depositHeist==3&&
+    LoboAdventureRules.DepositHint(feeCase).Contains("całe")&&feeCase.depositCreditCents==50,
+    "collector can sign for the service fee only once");
+Check(LoboAdventureRules.RecoverDepositBottle(deposit,1)&&deposit.depositHeist==2,
+    "Roman can accept the fee instead");
+var oldDeposit=new LoboAdventureProgress{estateInitialized=true,depositQuestStarted=true,depositMachineInspected=true,depositLabelFound=true};
+Check(LoboAdventureRules.CompleteDepositQuest(oldDeposit,0)&&oldDeposit.depositCreditCents==50,
+    "legacy saves past the screen keep the original way to finish");
 Check(!LoboAdventureRules.CompleteDepositQuest(deposit,1)&&deposit.depositMistakes==1&&!deposit.depositQuestDone,
     "forcing the bottle into the slot is rejected and counted");
 Check(LoboAdventureRules.CompleteDepositQuest(deposit,0)&&deposit.depositQuestDone&&

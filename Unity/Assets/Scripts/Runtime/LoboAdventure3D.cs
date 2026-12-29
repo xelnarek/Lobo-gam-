@@ -2058,7 +2058,7 @@ namespace Lobo.UnityRuntime
             _sporeLight.intensity=1.35f+.42f*breath;
         }
 
-        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch, NightBus }
+        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch, NightBus, Deposit }
         private Interlude _shot;
         private VisualElement _film,_wash,_filmProgress;
         private Label _speaker,_subtitle;
@@ -2112,7 +2112,7 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
             CancelAmbientConversation();_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
-            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&kind!=Interlude.Deposit&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
                 filmActor.caption.gameObject.SetActive(false);
             if(_office!=null){
@@ -2163,6 +2163,7 @@ namespace Lobo.UnityRuntime
             Interlude.Witness=>WitnessFilmTimes[_witnessReel],
             Interlude.Ranch=>RanchFilmTimes,
             Interlude.NightBus=>Line000Times,
+            Interlude.Deposit=>DepositTimes,
             _=>null
         };
         private void TickInterlude()
@@ -2191,6 +2192,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.GarageFlashback){TickGarageFilm();return;}
             if(_shot==Interlude.BombelBriefing){TickBombelFilm();return;}
             if(_shot==Interlude.Witness){TickWitnessFilm();return;}
+            if(_shot==Interlude.Deposit){TickDepositFilm();return;}
             if(_shot==Interlude.NightBus){TickLine000Film();return;}
             if(_shot==Interlude.Ranch){TickRanchFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
@@ -2219,6 +2221,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.GarageFlashback){FrameGarageFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.BombelBriefing){FrameBombelFilm();return;}
             if(_shot==Interlude.Witness){FrameWitnessFilm();return;}
+            if(_shot==Interlude.Deposit){FrameDepositFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.NightBus){FrameLine000Film();BlendInterludeCamera();return;}
             if(_shot==Interlude.Ranch){FrameRanchFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
@@ -2261,6 +2264,7 @@ namespace Lobo.UnityRuntime
             }
             EndCinematicPresentation();
             _kluskaMotion?.SpeakFor(0);
+            if(ended==Interlude.Deposit){FinishDepositFilm();return;}
             if(ended==Interlude.NightBus){
                 _lineSet.gameObject.SetActive(false);
                 _busSignalUntil=Time.unscaledTime+5f;
