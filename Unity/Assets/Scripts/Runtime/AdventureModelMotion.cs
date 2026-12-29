@@ -236,13 +236,18 @@ namespace Lobo.UnityRuntime
         private readonly List<Material> _ownedMaterials = new List<Material>();
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
 
-        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false,bool residentAccessories=true)
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false,bool residentAccessories=true,bool garageStyle=false)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
             motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
             motion._clips=Resources.LoadAll<AnimationClip>(resource);
             var model=wrapper.transform.GetChild(0).gameObject;
-            motion.ConfigureFooting(model,resource=="AdventureCC0/MichalGarage"?"AdventureCC0/Michal":resource,targetHeight,terrainContact);
+            motion.ConfigureFooting(model,resource,targetHeight,terrainContact);
+            if(garageStyle&&resource=="AdventureCC0/Michal"){
+                var atlas=Resources.Load<Texture2D>("AdventureMaterials/MichalGarage-atlas");
+                if(MichalGarageAppearance.TryApply(model,atlas,out var mesh,out var material,out _)){motion._ownedMeshes.Add(mesh);motion._ownedMaterials.Add(material);}
+                else Debug.LogError("Michał garage appearance could not use the original rig");
+            }
             motion._animator=model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
             motion._animator.applyRootMotion=false;
             // NPCs outside the camera do not need to evaluate every bone transform.
@@ -264,7 +269,7 @@ namespace Lobo.UnityRuntime
                 }
             }
             if(motion._head!=null){
-                var face=FilmPart("Portraits",resource.Substring(resource.LastIndexOf('/')+1));
+                var face=FilmPart("Portraits",garageStyle&&resource=="AdventureCC0/Michal"?"MichalGarage":resource.Substring(resource.LastIndexOf('/')+1));
                 if(face!=null&&!civilianVariant)motion.AttachPortrait(face);
             }
             if(motion._rightArm!=null)motion._armBase=motion._rightArm.localRotation;

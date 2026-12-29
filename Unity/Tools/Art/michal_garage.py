@@ -11,7 +11,7 @@ from PIL import Image
 ROOT=Path("Unity/Assets/Resources/AdventureCC0")
 BASE=ROOT/"Michal.glb"
 PORTRAITS=ROOT/"Portraits.glb"
-OUT=ROOT/"MichalGarage.glb"
+OUT=ROOT.parent/"AdventureMaterials"/"MichalGarage-atlas.png"
 BASE_HASH="4f61f3ad40b83204f6078cc978734149f4f74132db45af480357c1d9dbbdd533"
 PORTRAIT_HASH="5c5895c100e4c495dac169e41bbc9161cff757e33dba7ef5f6758692fce37cf3"
 DT={5121:"u1",5123:"<u2",5125:"<u4",5126:"<f4"}
@@ -99,75 +99,17 @@ def images(m):
     cloth_tex=m.texture(cloth,"Original navy fleece with front zipper",128)
     return skin_tex,hair_tex,cloth_tex
 
-def build_model():
-    m=GLB(BASE);assert m.sha==BASE_HASH,"unexpected input Michal.glb"
-    doc=m.doc;prim=doc["meshes"][0]["primitives"];shirt,skin,pants,eyes,socks,hair=prim
-    skin_tex,hair_tex,fleece_tex=images(m)
-    materials=doc["materials"]
-    def authored(old,name,tex,rough):
-        d=copy.deepcopy(old);d["name"]=name
-        d["pbrMetallicRoughness"]={"baseColorFactor":[1,1,1,1],"metallicFactor":0,"roughnessFactor":rough,"baseColorTexture":{"index":tex}}
-        d.pop("normalTexture",None)
-        materials.append(d);return len(materials)-1
-    mat_skin=authored(materials[1],"GarageSkin",skin_tex,.79)
-    mat_hair=authored(materials[5],"GarageHair",hair_tex,.82)
-    mat_fleece=authored(materials[0],"GarageFleece",fleece_tex,.89)
-    # Long sleeves are the actual pre-existing skinned arm surface. Split
-    # material triangles, not bones. All selected triangles keep original
-    # normals, positions, joint indices and weights; compact the new primitive.
-    P=m.arr(skin["attributes"]["POSITION"])
-    J=m.arr(skin["attributes"]["JOINTS_0"]);W=m.arr(skin["attributes"]["WEIGHTS_0"])
-    names=[doc["nodes"][i]["name"] for i in doc["skins"][0]["joints"]]
-    arm_joints=[i for i,n in enumerate(names) if "Arm." in n]
-    armw=np.sum(W*np.isin(J,arm_joints),axis=1)
-    I=m.arr(skin["indices"]).reshape(-1,3)
-    cent=P[I].mean(axis=1)
-    # All vertices are below the wrist cut, with predominantly arm weights.
-    eligible=(np.abs(P[I,0]).max(axis=1)<.02030)&(np.abs(cent[:,0])>.0078)&(armw[I].mean(axis=1)>.38)&(cent[:,2]>.033)&(cent[:,2]<.041)
-    # The low neckline receives a close collar split from the existing
-    # torso shoulder surface; preserve the exposed neck and face.
-    collar=np.zeros(len(I),dtype=bool) # preserve clean original neckline
-    take=eligible|collar;assert 80<int(take.sum())<700
-    # Cylindrical face UV; non-head body samples the uniform safe skin band.
-    A=np.arctan2(P[:,0],-(P[:,1]-.0002))
-    suv=np.stack((.5+np.abs(A)/(2*np.pi),np.clip((.0475-P[:,2])/.007*.82,0,.81)),axis=1)
-    suv[P[:,2]<.0406]=[.5,.96]
-    # Mirrored cylindrical U eliminates a wrap seam through the beard.
-    skin["attributes"]["TEXCOORD_0"]=m.acc(suv,"VEC2")
-    skin["material"]=mat_skin
-    ic=doc["accessors"][skin["indices"]]["componentType"]
-    skin["indices"]=m.acc(I[~take].reshape(-1,1),"SCALAR",ic,34963,True)
-    sel=np.unique(I[take]);remap=np.full(len(P),-1,dtype=int);remap[sel]=np.arange(len(sel))
-    sleeve={"material":mat_fleece,"mode":4,"attributes":{}}
-    for key,index in skin["attributes"].items():
-        if key=="TEXCOORD_0":continue
-        a=doc["accessors"][index];arr=m.arr(index)[sel]
-        sleeve["attributes"][key]=m.acc(arr,a["type"],a["componentType"],34962,key=="POSITION")
-    # No zipper texture on arms: sample the same cloth away from the seam.
-    sp=P[sel];su=.19+.13*np.sin(sp[:,1]*880);sv=np.clip((.0203-np.abs(sp[:,0]))/.015,.19,.91)
-    collar_mask=np.abs(sp[:,0])<.004
-    su[collar_mask]=.5+np.abs(np.arctan2(sp[collar_mask,0],-sp[collar_mask,1]))/(2*np.pi)
-    sv[collar_mask]=np.clip((.0408-sp[collar_mask,2])/.016,0,1)
-    sleeve["attributes"]["TEXCOORD_0"]=m.acc(np.stack((su,sv),axis=1),"VEC2")
-    sleeve["indices"]=m.acc(remap[I[take]].reshape(-1,1),"SCALAR",5123,34963,True)
-    prim.append(sleeve)
-    S=m.arr(shirt["attributes"]["POSITION"])
-    suv=np.stack((.5+np.abs(np.arctan2(S[:,0],-S[:,1]))/(2*np.pi),np.clip((.0408-S[:,2])/.016,0,1)),axis=1)
-    # Mirror the cloth around the zipper so no seam crosses the back.
-    shirt["attributes"]["TEXCOORD_0"]=m.acc(suv,"VEC2");shirt["material"]=mat_fleece
-    # Fade sides in the original hair mesh. Preserve the highest vertex
-    # and thus the rig's target height, floor offset and proportions.
-    H=m.arr(hair["attributes"]["POSITION"])
-    edge=smooth(.00165,.0025,np.abs(H[:,0]))*(1-smooth(.04545,.0466,H[:,2]))
-    HP=H.copy();HP[:,0]*=1-.042*edge
-    HP[:,1]=.00034+(HP[:,1]-.00034)*(1-.018*(1-smooth(.0452,.0464,H[:,2])))
-    hair["attributes"]["POSITION"]=m.acc(HP,"VEC3",minmax=True)
-    huv=np.stack((.5+np.abs(np.arctan2(H[:,0],-(H[:,1]-.0002)))/(2*np.pi),np.clip((.0485-H[:,2])/.0052,0,1)),axis=1)
-    hair["attributes"]["TEXCOORD_0"]=m.acc(huv,"VEC2");hair["material"]=mat_hair
-    doc["meshes"][0]["name"]="BaseHuman_Garage"
-    doc["asset"].setdefault("extras",{})["loboGarageStyle"]="Original stylized navy fleece / short auburn beard and fade"
-    m.write(OUT)
-    print("sleeve/collar triangles",int(eligible.sum()),int(collar.sum()),"variant bytes",OUT.stat().st_size)
+def build_atlas():
+    class Tiles:
+        def __init__(self):self.images=[]
+        def texture(self,img,name,size=256):
+            self.images.append(img);return len(self.images)-1
+    t=Tiles();images(t)
+    atlas=Image.new("RGB",(256,256),(44,63,86))
+    for image,(x,y) in zip(t.images,((0,0),(128,0),(0,128))):
+        tile=Image.fromarray(np.uint8(np.clip(image+.5,0,255))).resize((128,128),Image.Resampling.LANCZOS)
+        atlas.paste(tile,(x,y))
+    atlas.save(OUT,format="PNG",optimize=True)
 
 def build_portrait():
     p=GLB(PORTRAITS);doc=p.doc
@@ -189,4 +131,5 @@ def build_portrait():
     p.write(PORTRAITS)
 
 if __name__=="__main__":
-    build_model();build_portrait()
+    assert GLB(BASE).sha==BASE_HASH
+    build_atlas();build_portrait()

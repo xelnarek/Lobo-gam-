@@ -13,52 +13,40 @@ function glb(path) {
 }
 export function verifyMichalGarage() {
   const root='Unity/Assets/Resources/AdventureCC0/';
-  const base=glb(root+'Michal.glb'), model=glb(root+'MichalGarage.glb');
+  const base=glb(root+'Michal.glb');
   assert.equal(hash(readFileSync(root+'Michal.glb')),'4f61f3ad40b83204f6078cc978734149f4f74132db45af480357c1d9dbbdd533');
-  assert.ok(existsSync(root+'MichalGarage.glb.meta'));
-  assert.ok(model.bin.subarray(0,base.bin.length).equals(base.bin),'Original rig/animation data must survive');
-  for(const key of ['nodes','skins','animations'])assert.deepEqual(model.g[key],base.g[key]);
-  for(const key of ['bufferViews','accessors'])assert.deepEqual(model.g[key].slice(0,base.g[key].length),base.g[key]);
-  const p=base.g.meshes[0].primitives, q=model.g.meshes[0].primitives;
-  assert.equal(q.length,p.length+1);
-  assert.equal(model.g.materials[q[0].material].name,'GarageFleece');
-  assert.equal(model.g.materials[q[6].material].name,'GarageFleece');
-  assert.equal(model.g.materials[q[1].material].name,'GarageSkin');
-  assert.equal(model.g.materials[q[5].material].name,'GarageHair');
-  assert.equal(model.g.accessors[q[1].indices].count+model.g.accessors[q[6].indices].count,base.g.accessors[p[1].indices].count);
-  // Compare triangles by exact position and skin weights, including split sleeve.
-  const triangles=(m,primitive)=>{
-    const a=primitive.attributes, i=m.data(primitive.indices), k=m.g.accessors[primitive.indices].componentType;
-    const pos=m.data(a.POSITION),j=m.data(a.JOINTS_0),w=m.data(a.WEIGHTS_0),n=m.data(a.NORMAL);
-    const count=m.g.accessors[a.POSITION].count, width=j.length/count, step=k===5125?4:k===5123?2:1;
-    const get=i0=>Buffer.concat([pos.subarray(i0*12,i0*12+12),n.subarray(i0*12,i0*12+12),j.subarray(i0*width,(i0+1)*width),w.subarray(i0*16,i0*16+16)]);
-    const out=[];
-    for(let o=0;o<i.length;o+=step*3){const v=[0,1,2].map(t=>i.readUIntLE(o+t*step,step));
-      assert.ok(v.every(v=>v<count));out.push(hash(Buffer.concat(v.map(get))));}
-    return out;
-  };
-  assert.deepEqual([...triangles(model,q[1]),...triangles(model,q[6])].sort(),triangles(base,p[1]).sort());
-  for(const j of [2,3,4])assert.deepEqual(q[j],p[j],'Unaffected body primitives must remain exact');
-  const hair=model.g.accessors[q[5].attributes.POSITION],h0=base.g.accessors[p[5].attributes.POSITION];
-  assert.ok(Math.abs(hair.max[2]-h0.max[2])<1e-8,'Head height must remain exact');
-  for(const [index,image] of model.g.images.slice(-3).entries()){
-    const png=model.view(image.bufferView);assert.equal(png.readUInt32BE(0),0x89504e47);
-    const size=index===0?256:128;
-    assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+  const p=base.g.meshes[0].primitives[1], a=p.attributes;
+  const pos=base.data(a.POSITION), joints=base.data(a.JOINTS_0), weights=base.data(a.WEIGHTS_0), indices=base.data(p.indices);
+  const n=base.g.accessors[a.POSITION].count, jStride=joints.length/n/4;
+  const boneNames=base.g.skins[0].joints.map(i=>base.g.nodes[i].name);
+  const point=i=>[0,1,2].map(c=>pos.readFloatLE((i*3+c)*4));
+  const armWeight=i=>[0,1,2,3].reduce((sum,c)=>sum+(boneNames[joints.readUIntLE((i*4+c)*jStride,jStride)].includes('Arm.')?weights.readFloatLE((i*4+c)*4):0),0);
+  let selected=0;const step=indices.length/base.g.accessors[p.indices].count;
+  for(let offset=0;offset<indices.length;offset+=3*step){
+    const tri=[0,1,2].map(k=>indices.readUIntLE(offset+k*step,step));
+    const ps=tri.map(point), centre=[0,1,2].map(c=>ps.reduce((s,p)=>s+p[c],0)/3);
+    if(Math.max(...ps.map(p=>Math.abs(p[0])))<.02030&&Math.abs(centre[0])>.0078&&centre[2]>.033&&centre[2]<.041&&tri.reduce((s,i)=>s+armWeight(i),0)/3>.38)selected++;
   }
+  assert.equal(selected,127,'Exact original arm geometry is retained as long sleeves');
+  const atlas='Unity/Assets/Resources/AdventureMaterials/MichalGarage-atlas.png';
+  assert.ok(existsSync(atlas+'.meta'));const png=readFileSync(atlas);
+  assert.equal(png.readUInt32BE(0),0x89504e47);assert.equal(png.readUInt32BE(16),256);assert.equal(png.readUInt32BE(20),256);assert.ok(png.length<50000);
   const face=glb(root+'Portraits.glb');
   assert.equal(hash(face.bin.subarray(0,444232)),'18d98241edfa5a282d3829267a00a87376fec18e223ce167750310237d3dd22b');
   const old=face.g.nodes.find(n=>n.name==='Michal'), newer=face.g.nodes.find(n=>n.name==='MichalGarage');
   assert.ok(old&&newer&&old.mesh!==newer.mesh);
-  const a=face.g.meshes[old.mesh],b=face.g.meshes[newer.mesh];
-  assert.deepEqual(a.extras,b.extras);
-  for(let i=0;i<a.primitives.length;i++)assert.deepEqual(a.primitives[i].targets,b.primitives[i].targets,'Original mouth/blink morph must survive');
+  const orig=face.g.meshes[old.mesh],varied=face.g.meshes[newer.mesh];
+  assert.deepEqual(orig.extras,varied.extras);
+  for(let i=0;i<orig.primitives.length;i++)assert.deepEqual(orig.primitives[i].targets,varied.primitives[i].targets);
   const estate=readFileSync('Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs','utf8');
-  assert.ok(estate.includes('if(asset=="Michal"&&id=="estate-michal")asset="MichalGarage";'));
+  assert.ok(estate.includes('asset=="Michal"&&id=="estate-michal"?AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant,garageStyle:true)'));
   const films=readFileSync('Unity/Assets/Scripts/Runtime/LoboAdventureFilmScenes.cs','utf8');
-  assert.ok(films.includes('LoadAdventureCharacter("MichalGarage")'));
-  assert.ok(films.includes('"AdventureCC0/MichalGarage",1.81f'));
+  assert.ok(films.includes('LoadAdventureCharacter("Michal")')&&films.includes('"AdventureCC0/Michal",1.81f,garageStyle:true'));
   const motion=readFileSync('Unity/Assets/Scripts/Runtime/AdventureModelMotion.cs','utf8');
-  assert.ok(motion.includes('resource=="AdventureCC0/MichalGarage"?"AdventureCC0/Michal":resource'));
-  console.log('Verified unique garage resident: original geometry, skinning, animation, textures, morphs, routing and grounding.');
+  assert.ok(motion.includes('garageStyle&&resource=="AdventureCC0/Michal"')&&motion.includes('motion._ownedMeshes.Add(mesh)'));
+  const runtime=readFileSync('Unity/Assets/Scripts/Runtime/MichalGarageAppearance.cs','utf8');
+  assert.ok(runtime.includes('mesh.boneWeights=ws.ToArray();mesh.bindposes=source.bindposes;')&&runtime.includes('renderer.sharedMesh=mesh')&&runtime.includes('mesh.bounds=source.bounds'));
+  const editor=readFileSync('Unity/Assets/Editor/LoboBuild.cs','utf8');
+  assert.ok(editor.includes('MichalGarageAppearance.TryApply(garageProbe,garageAtlas')&&editor.includes('sleeves!=127'));
+  console.log('Verified unique garage resident: exact original model, 127 arm triangles, compressed atlas, portrait morphs, shared-rig routing.');
 }

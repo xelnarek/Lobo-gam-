@@ -22,6 +22,11 @@ namespace Lobo.UnityEditor
                 sheet.maxTextureSize=2048;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
                 return;
             }
+            if(assetPath=="Assets/Resources/AdventureMaterials/MichalGarage-atlas.png"){
+                var sheet=(TextureImporter)assetImporter;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
+                sheet.mipmapEnabled=true;sheet.maxTextureSize=256;sheet.wrapMode=TextureWrapMode.Clamp;sheet.filterMode=FilterMode.Trilinear;
+                var web=sheet.GetPlatformTextureSettings("WebGL");web.name="WebGL";web.overridden=true;web.maxTextureSize=256;web.format=TextureImporterFormat.DXT1Crunched;web.crunchedCompression=true;web.compressionQuality=90;sheet.SetPlatformTextureSettings(web);return;
+            }
             if(assetPath=="Assets/Resources/AdventureMaterials/KryptaConcrete.jpg"||assetPath=="Assets/Resources/AdventureMaterials/KryptaFloor.jpg"){
                 var sheet=(TextureImporter)assetImporter;
                 sheet.textureType=TextureImporterType.Default;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
@@ -241,7 +246,7 @@ namespace Lobo.UnityEditor
                     throw new BuildFailedException("Invalid 3D evidence: "+id);
             }
             ValidateFieldAssets();
-            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","MichalGarage","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
+            foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
             {
                 string path="Assets/Resources/AdventureCC0/"+model+".glb";
                 if(new[]{"Joanna","Kluska","Halina","Sprzedawczyni","Dozorca","Tesciowa","Piotr"}.Contains(model) &&
@@ -265,12 +270,28 @@ namespace Lobo.UnityEditor
                             throw new BuildFailedException("Incomplete Ranch mesh import: "+model+"/"+partName);
                     }
                 }
-                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="MichalGarage" || model=="Piotr")
+                if(model=="Joanna" || model=="Kluska" || model=="Cien" || model=="Straznik" || model=="Halina" || model=="Sprzedawczyni" || model=="Dozorca" || model=="Tesciowa" || model=="Rafal" || model=="Bombel" || model=="Sasiad" || model=="Michal" || model=="Piotr")
                 {
                     if(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length==0 ||
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))
                         throw new BuildFailedException("Missing rig or animation clips for Adventure: "+model);
                 }
+            }
+
+            // Run the same instance-local transformation as the player on the
+            // actual glTFast-imported rig before building, never on a fake mesh.
+            var garageBase=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Michal.glb");
+            var garageAtlas=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/MichalGarage-atlas.png");
+            var garageProbe=Object.Instantiate(garageBase);
+            Mesh garageMesh=null;Material garageMaterial=null;
+            try{
+                if(!Lobo.UnityRuntime.MichalGarageAppearance.TryApply(garageProbe,garageAtlas,out garageMesh,out garageMaterial,out var sleeves)||sleeves!=127)
+                    throw new BuildFailedException("Michał garage appearance failed on original imported rig");
+                Debug.Log("Michał shared rig: "+sleeves+" sleeve triangles; instance-local mesh, atlas 256²");
+            }finally{
+                Object.DestroyImmediate(garageProbe);
+                if(garageMesh!=null)Object.DestroyImmediate(garageMesh);
+                if(garageMaterial!=null)Object.DestroyImmediate(garageMaterial);
             }
 
             // Vercel and the isolated Cloudflare preview serve static player files.

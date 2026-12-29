@@ -643,7 +643,7 @@ namespace Lobo.UnityRuntime
 
         private bool BuildGarageFilmStage()
         {
-            var michal=LoadAdventureCharacter("MichalGarage");var piotr=LoadAdventureCharacter("Piotr");
+            var michal=LoadAdventureCharacter("Michal");var piotr=LoadAdventureCharacter("Piotr");
             if(michal==null||piotr==null||_adventureRoot==null)return false;
             ClearHomeStage();
             _homeStage=new GameObject("LOBO / garaż – plan filmowy");
@@ -724,7 +724,7 @@ namespace Lobo.UnityRuntime
             _garageFilmPiotr=SpawnAdventureModel(piotr,_homeStage.transform,"Garaż / Piotr",1.85f).transform;
             _garageFilmMichal.localPosition=new Vector3(-.72f,0,1.05f);_garageFilmMichal.localRotation=Quaternion.Euler(0,110,0);
             _garageFilmPiotr.localPosition=new Vector3(1.13f,0,-1.48f);_garageFilmPiotr.localRotation=Quaternion.Euler(0,-110,0);
-            _garageMichalMotion=AdventureModelMotion.Attach(_garageFilmMichal.gameObject,"AdventureCC0/MichalGarage",1.81f);
+            _garageMichalMotion=AdventureModelMotion.Attach(_garageFilmMichal.gameObject,"AdventureCC0/Michal",1.81f,garageStyle:true);
             _garagePiotrMotion=AdventureModelMotion.Attach(_garageFilmPiotr.gameObject,"AdventureCC0/Piotr",1.85f);
             ApplyResidentWardrobe(_garageFilmMichal.gameObject,"estate-michal");
             _garageMichalMotion.FilmGrip(_benchMotor,Vector3.up*.12f,true);

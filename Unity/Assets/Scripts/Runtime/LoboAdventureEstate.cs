@@ -93,8 +93,6 @@ namespace Lobo.UnityRuntime
         {
             bool civilianVariant=asset=="Dozorca"&&CivilianWardrobeId(id);
             if(civilianVariant)asset="Piotr";
-            // Garage resident has a unique authored style; the shared template remains for other NPCs.
-            if(asset=="Michal"&&id=="estate-michal")asset="MichalGarage";
             var prefab=LoadAdventureCharacter(asset);if(prefab==null)return;
             var go=SpawnAdventureModel(prefab,_adventureRoot.transform,name,scale);
             if(civilianVariant){
@@ -113,7 +111,7 @@ namespace Lobo.UnityRuntime
             var label=new GameObject("Osiedle / imię świadka");label.transform.SetParent(go.transform,false);label.transform.localPosition=Vector3.up*(scale+.28f);
             var caption=label.AddComponent<TextMesh>();caption.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");BindAdventureWorldText(caption);
             caption.text=name;caption.characterSize=.038f;caption.fontSize=42;caption.anchor=TextAnchor.MiddleCenter;caption.alignment=TextAlignment.Center;caption.color=Color.white;label.SetActive(false);
-            _estateActors[id]=new EstateActor{walkSlot=_estateActors.Count,root=go,caption=caption,motion=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
+            _estateActors[id]=new EstateActor{walkSlot=_estateActors.Count,root=go,caption=caption,motion=asset=="Michal"&&id=="estate-michal"?AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant,garageStyle:true):AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,scale,true,civilianVariant)};
             ApplyResidentWardrobe(go,id);
             _estateActors[id].motion?.DressResident(id);
             if(civilianVariant)ApplyCivilianWardrobe(go,id);
