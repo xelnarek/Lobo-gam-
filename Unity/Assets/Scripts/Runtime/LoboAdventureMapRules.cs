@@ -43,15 +43,10 @@ namespace Lobo.UnityRuntime
             =>Available(p,id)&&(id!="waiting"||p.finaleGateOpened);
         // Stable save keys, independent of translated titles or the order of the cards.
         // Recompute from evidence so a second copy of quest progress never goes stale.
-        private static readonly string[] CaseIds={
-            "case-bread","case-7b","case-letter","case-tide","case-deposit","case-lights",
-            "case-coin","case-anomaly","case-stamp","case-tomasz","case-goblin","case-tram",
-            "case-ranch","case-parish","case-coven","case-cinema","case-jar","case-clock","case-parcel","case-gym"
-        };
         public static bool IsCase(string id)=>id!=null&&id.StartsWith("case-",StringComparison.Ordinal);
         public static System.Collections.Generic.IEnumerable<string> OpenCases(LoboAdventureProgress p)
         {
-            foreach(var id in CaseIds)if(CaseStep(p,id).District!=null)yield return id;
+            foreach(var id in LoboAdventureRules.SideCaseIds())if(CaseStep(p,id).District!=null)yield return id;
         }
         public static (string Title,string District,string Hint) CaseStep(LoboAdventureProgress p,string id)
         {
@@ -60,6 +55,14 @@ namespace Lobo.UnityRuntime
                 case "case-bread" when p.breadLeadStage==1||p.breadLeadStage==2:
                     return ("Komisja Bułkowa","estate",p.breadLeadStage==1?
                         "Z Kluską sprawdź torbę pod kioskiem.":"Pokaż Wieśkowi kwit R-60.");
+                case "case-garage" when (p.neighborhoodClues!=0||p.garageUnlocked)&&!p.garageProof:
+                    return ("Garaż Michała","ikar",p.garageUnlocked?"Zabezpiecz kalkę w garażu.":"Porozmawiaj z Bomblem, sąsiadem i Michałem o szyfrze skrzynki.");
+                case "case-paragon" when (p.estateSecretFound||p.courierStamped)&&(p.defeatedMask&1)==0&&(p.releasedMask&1)==0:
+                    return !p.courierStamped?("Zwrot godziny","ikar","Zanieś paragon 0000 kurierowi Zenkowi na Bulwarze."):
+                        p.estateSolved?("Zwrot godziny","station","Z potwierdzonym kwitem odszukaj Cień technika."):
+                        ("Zwrot godziny","estate","Kwitu już nie trzeba podbijać. Najpierw otwórz drogę do stacji.");
+                case "case-line000" when LoboAdventureRules.HasLine000Signal(p)&&!p.line000Ticket:
+                    return ("Linia 000","ikar","Dostrój sygnał w wiacie lub z torby i odbierz bilet.");
                 case "case-7b" when p.ikarClues!=0&&!p.ikarSolved:
                     return ("Uchwała 7B","ikar",
                         (p.ikarClues&LoboAdventureRules.IkarNotice)==0?"Sprawdź protokół na tablicy.":
@@ -99,13 +102,13 @@ namespace Lobo.UnityRuntime
                 case "case-coven" when p.covenClues!=0&&p.covenVerdict==0:
                     return ("Sabat","cemetery",p.covenClues==7?"Porównaj zeznania i zagłosuj przy kotle.":
                         (p.covenClues&1)==0?"Wysłuchaj Wandy.":(p.covenClues&2)==0?"Wysłuchaj Bronki.":"Wysłuchaj Lidki.");
-                case "case-cinema" when (p.cinemaStarted||p.cinemaBits!=0)&&!p.cinemaShown:
+                case "case-cinema" when (p.cinemaStarted||p.cinemaBits!=0||p.cinemaShown)&&(p.cinemaCuts&3)!=3:
                     return ("Kino pod blokiem",(p.cinemaBits&1)==0?"shop":(p.cinemaBits&2)==0?"church":
                         (p.cinemaBits&4)==0?"cellar":"cinema",LoboAdventureRules.CinemaHint(p));
                 case "case-jar" when p.jarStage==1:
                     return ("Cisza w słoiku","cellar","Oddaj ciszę przy wejściu do klatki 7C.");
                 case "case-clock" when p.foundWinder&&!p.clockRunning:
-                    return ("Zegar potrąceń","estate",p.garageUnlocked?"Nakręć zegar w garażu Michała.":"Otwórz garaż Michała.");
+                    return ("Zegar potrąceń","ikar",p.garageUnlocked?"Nakręć zegar w garażu Michała.":"Otwórz garaż Michała.");
                 case "case-parcel" when p.clockRunning&&p.parcelChoice==0:
                     return ("Paczka Zenka","ikar","Sprawdź szafkę Zenka przy garażach.");
                 default:return default;

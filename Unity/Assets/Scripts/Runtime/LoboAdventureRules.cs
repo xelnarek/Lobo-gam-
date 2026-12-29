@@ -970,18 +970,98 @@ namespace Lobo.UnityRuntime
             _=>""
         };
 
-        private static readonly (string title,Func<LoboAdventureProgress,bool> done)[] SideCases={
-            ("Ranczo • Pieczęć narodu",p=>p.ranchVerdict!=0),("Ostatni kurs",p=>p.tramBellStage==3),("7B",p=>p.ikarSolved),("Butelkomat",p=>p.depositQuestDone),
-            ("Choinka",p=>p.holidayLightsFixed),("Goblin",p=>p.parkGoblinRevealed),
-            ("Tomasz",p=>p.tomaszQuestDone),("Bułka",p=>p.breadLeadStage==3),
-            ("Grażyna",p=>p.grazynaDone),("Zdzisław",p=>p.zdzislawDone),
-            ("Damian",p=>p.damianDone),("Nocny dyżur",p=>p.parishDecision!=0),
-            ("List do Haliny",p=>p.letterStage==2||p.letterStage==3),
-            ("Cisza w słoiku",p=>p.jarStage==2),("Paczka Zenka",p=>p.parcelChoice==1||p.parcelChoice==2),
-            ("Zegar w garażu",p=>p.clockRunning),("Relikt spod piętnastki",p=>p.tideEnding==1||p.tideEnding==2),
-            ("Masa spadkowa",p=>p.gymStage==GymMedal||p.gymStage==GymHelp)
+        // A single catalogue drives the menu, finale report and the three notebook lists.
+        // Status is a projection of v1 evidence, not an additional save field.
+        public readonly struct JournalRow
+        {
+            public readonly string Id,Title,Detail,Group,Status;
+            public readonly bool Started,Done;
+            public JournalRow(string id,string title,string detail,string group,string status,bool started,bool done)
+            {Id=id;Title=title;Detail=detail;Group=group;Status=status;Started=started;Done=done;}
+        }
+        private static readonly (string id,string title,Func<LoboAdventureProgress,bool> started,Func<LoboAdventureProgress,bool> done)[] SideCases={
+            ("case-bread","Komisja Bułkowa",p=>p.breadLeadStage>0,p=>p.breadLeadStage==3),
+            ("case-garage","Garaż Michała",p=>p.neighborhoodClues!=0||p.garageUnlocked,p=>p.garageProof),
+            ("case-paragon","Zwrot godziny • 0000",p=>p.estateSecretFound||p.courierStamped,p=>(p.releasedMask&1)!=0),
+            ("case-7b","Uchwała 7B",p=>p.ikarClues!=0,p=>p.ikarSolved),
+            ("case-deposit","Butelkomat / Skarb państwa",p=>p.depositQuestStarted,p=>p.depositQuestDone),
+            ("case-lights","Choinka",p=>p.holidayEventStarted,p=>p.holidayLightsFixed),
+            ("case-coin","Złotówka Grażyny",p=>p.grazynaStarted,p=>p.grazynaDone),
+            ("case-anomaly","Mapa Zdzisława",p=>p.zdzislawStarted,p=>p.zdzislawDone),
+            ("case-line000","Linia 000",p=>HasLine000Signal(p),p=>p.line000Ticket),
+            ("case-letter","List do Haliny",p=>p.whistlerEaten||p.letterStage!=0,p=>p.letterStage==2||p.letterStage==3),
+            ("case-tide","Relikt spod piętnastki",p=>p.metMarek15||p.cellarRelic,p=>p.tideEnding==1||p.tideEnding==2),
+            ("case-goblin","Trzy palce",p=>p.parkGoblinFootprintsFound,p=>p.parkGoblinRevealed),
+            ("case-tomasz","Zguba Tomasza",p=>p.tomaszQuestStarted,p=>p.tomaszQuestDone),
+            ("case-stamp","Kawa Damiana",p=>p.damianStarted,p=>p.damianDone),
+            ("case-tram","Ostatni kurs",p=>p.tramBellStage!=0,p=>p.tramBellStage==3),
+            ("case-gym","Masa spadkowa",p=>p.gymStage!=0,p=>p.gymStage==GymMedal||p.gymStage==GymHelp),
+            ("case-ranch","Pieczęć narodu",p=>p.ranchMet,p=>p.ranchVerdict!=0),
+            ("case-parish","Nocny dyżur",p=>p.parishEvidence!=0||p.parishDoor||p.dogFetch||p.dogCarrying,p=>p.parishDecision!=0),
+            ("case-coven","Sabat na cmentarzu",p=>p.covenClues!=0,p=>p.covenVerdict!=0),
+            ("case-cinema","Kino pod blokiem",p=>p.cinemaStarted||p.cinemaBits!=0||p.cinemaShown,p=>(p.cinemaCuts&3)==3),
+            ("case-jar","Cisza w słoiku",p=>p.jarStage!=0,p=>p.jarStage==2),
+            ("case-clock","Zegar potrąceń",p=>p.foundWinder,p=>p.clockRunning),
+            ("case-parcel","Paczka Zenka",p=>p.clockRunning||p.parcelChoice!=0,p=>p.parcelChoice==1||p.parcelChoice==2)
         };
         public static int SideQuestCount=>SideCases.Length;
+        public static string[] SideCaseIds()
+        {
+            var ids=new string[SideCases.Length];for(int i=0;i<ids.Length;i++)ids[i]=SideCases[i].id;return ids;
+        }
+        public static JournalRow[] TaskRows(LoboAdventureProgress p)
+        {
+            p=p??new LoboAdventureProgress();
+            var rows=new JournalRow[SideCases.Length];
+            for(int i=0;i<rows.Length;i++){
+                var c=SideCases[i];bool done=c.done(p),started=done||c.started(p);
+                var step=LoboAdventureMapRules.CaseStep(p,c.id);
+                bool closed=started&&!done&&(p.finaleStarted||c.id=="case-paragon"&&(p.defeatedMask&1)!=0);
+                string body=done?CompletedTaskDetail(p,c.id):
+                    closed?"Nie została ukończona przed zamknięciem tej części śledztwa.":
+                    started?(step.Hint??"Sprawdź zebrane dowody i notatki."):"Zadanie jeszcze nieodkryte. Wskazówki pojawią się po rozpoczęciu.";
+                rows[i]=new JournalRow(c.id,c.title,body,step.District??"",done?"UKOŃCZONE":closed?"NIEUKOŃCZONE":started?"W TOKU":"NIEROZPOCZĘTE",started,done);
+            }
+            return rows;
+        }
+        private static string CompletedTaskDetail(LoboAdventureProgress p,string id)=>id switch{
+            "case-deposit"=>DepositHint(p),
+            "case-cinema"=>"Zebrano 3/3 rekwizyty i obejrzano 2/2 wersje. Projektor pozwala na powtórkę.",
+            "case-coven"=>CovenResult(p),
+            "case-line000"=>"Bilet 000 z archiwum jest w torbie. Możesz powtórzyć kurs.",
+            "case-garage"=>"Kalka nr 03 zabezpieczona.",
+            "case-paragon"=>"Cień technika odzyskał godzinę.",
+            "case-gym"=>GymNote(p),
+            "case-parcel"=>p.parcelChoice==1?"Wybrano wspólny zwrot minut.":"Wybrano prywatną drzemkę.",
+            "case-letter"=>p.letterStage==2?"Halina przeczytała list.":"Halina przechowała list.",
+            "case-tide"=>TideEntry(p),
+            "case-ranch"=>p.ranchVerdict==1?"Rafał odzyskał pieczęć.":"Kapibara została prezeską.",
+            _=>"Sprawa zakończona. Zebrane fakty pozostały w notatkach."
+        };
+        public static JournalRow[] MainClueRows(LoboAdventureProgress p)
+        {
+            p=p??new LoboAdventureProgress();
+            var rows=new System.Collections.Generic.List<JournalRow>();
+            void Clue(string id,string title,string detail,string group,bool found,bool available){
+                rows.Add(new JournalRow(id,available||found?title:"Nieodkryty trop",found?detail:
+                    available?"Nie zabezpieczono jeszcze tego tropu.":"Najpierw ukończ poprzedni etap.",
+                    group,found?"ZABEZPIECZONY":available?"DO ODNALEZIENIA":"ZABLOKOWANY",found||available,found));
+            }
+            Clue("estate-list","Lista Piotra","Lista zakupów Piotra została zabezpieczona.","OSIEDLE",(p.estateClues&EstateList)!=0,true);
+            Clue("estate-halina","Zeznanie Haliny","19:08 — Piotr wyszedł od sklepu z torbą i rozmawiał przez telefon.","OSIEDLE",(p.estateClues&EstateHalina)!=0,true);
+            Clue("estate-receipt","Paragon","19:04 — wyszedł bocznym przejściem. Telefon jeszcze działał.","OSIEDLE",(p.estateClues&EstateReceipt)!=0,true);
+            Clue("estate-watch","Monitoring","19:15 na nagraniu. Wiesiek przyznał, że zegar spieszy pięć minut.","OSIEDLE",(p.estateClues&EstateWatchman)!=0,true);
+            Clue("estate-scent","Szal Piotra","Kluska rozpoznała szal Piotra. Trop prowadzi do stacji.","OSIEDLE",(p.estateClues&EstateScent)!=0,true);
+            bool station=p.estateSolved||p.entryOpened||p.completed||p.finaleStarted;
+            Clue("station-fuse","Bezpiecznik 25 A",p.powerRestored?"Zamontowano w rozdzielni.":"Zabezpieczony, czeka na montaż.","STACJA",p.fuseCollected,station);
+            Clue("station-log","Dziennik konserwatora","Częstotliwość kontrolna 98,4 MHz, sygnał 02:17.","STACJA",p.maintenanceLogCollected,station);
+            Clue("station-tape","Kaseta","Trzy krótkie impulsy na końcu nagrania.","STACJA",p.cassetteCollected,station);
+            bool office=p.finaleStarted;
+            Clue("office-receipt","Kwit Piotra","Numer kolejki 217, niewydana godzina.","URZĄD",(p.finaleClues&FinaleReceipt)!=0,office);
+            Clue("office-rule","Procedura urzędu","Formularz R-60 dotyczy odzyskania jednej godziny.","URZĄD",(p.finaleClues&FinaleRule)!=0,office);
+            Clue("office-scent","Szalik Piotra","Kluska rozpoznała właściciela w poczekalni.","URZĄD",(p.finaleClues&FinaleScent)!=0,office);
+            return rows.ToArray();
+        }
         public static readonly string[] StreetReels={
             "Powrót na pętlę • Linia 000. Na rozkładzie rocznik 1985, na kasowniku 2015.",
             "Autostopem przez Gądów • Odpowiedź brzmi 42. Pytanie zaginęło w administracji.",
@@ -992,7 +1072,44 @@ namespace Lobo.UnityRuntime
             if(p==null||n<0||n>=StreetReels.Length||(p.streetReels&(1<<n))!=0)return false;
             p.streetReels|=1<<n;return true;
         }
-        public static int DiscoveryCount=>DiscoveryText.Length+CinemaNames.Length+StreetReels.Length+4; // drain, projection, verdict, neighbourhood watch
+        public static int DiscoveryCount=>SecretRows(null).Length;
+        public static JournalRow[] SecretRows(LoboAdventureProgress p)
+        {
+            p=p??new LoboAdventureProgress();
+            var rows=new System.Collections.Generic.List<JournalRow>();
+            void Secret(string id,string title,string detail,string group,bool found,string pending="Nieodkryty."){
+                rows.Add(new JournalRow(id,found?title:"Sekret "+(rows.Count+1).ToString("00"),found?detail:pending,
+                    group,found?"ODKRYTY":"NIEODKRYTY",found,found));
+            }
+            string[] areas={"Osiedle","Osiedle","Osiedle","Osiedle","Osiedle","Bulwar Ikara"};
+            for(int i=0;i<DiscoveryText.Length;i++)Secret("notice-"+i,"Osiedlowa notatka "+(i+1),DiscoveryText[i],i<areas.Length?areas[i]:"Osiedle i okolice",(p.neighborhoodDiscoveries&(1<<i))!=0);
+            for(int i=0;i<StreetReels.Length;i++)Secret("reel-"+i,"Miejska taśma "+(i+1),StreetReels[i],"Bulwar Ikara i okolice",(p.streetReels&(1<<i))!=0);
+            for(int i=0;i<CinemaNames.Length;i++)Secret("cinema-prop-"+i,CinemaNames[i],CinemaNotes[i],"Gądów",(p.cinemaBits&(1<<i))!=0);
+            Secret("drain","Czerwony balonik","Oczy w studzience i szept 02:17.","Park",p.parkDrainFound);
+            Secret("projection","Premiera księżycowa","Obejrzana projekcja. Wersje filmu: "+CountBits(p.cinemaCuts&3)+"/2.","Kino pod blokiem",p.cinemaShown);
+            Secret("coven-reward","Dowód z Sabatu","Odnaleziono kopię paragonu z dopiskiem Piotra.","Gądów",p.covenVerdict==1,p.covenVerdict==2?"Okazja utracona po głosowaniu.":"Nieodkryty.");
+            Secret("blind-watch","Wydział Żaluzji","Odznaka 007 za osiedlowe dochodzenie.","Park",p.blindWatch);
+            Secret("estate-receipt","Paragon 0000","Zakup: jedna godzina. Wydano: zero minut.","Osiedle",p.estateSecretFound);
+            Secret("santa","Święty Mikołaj",p.santaGiftClaimed?"Kluska dostała prezent.":"Odnaleziono Mikołaja.","Bulwar Ikara",p.santaFound||p.santaGiftClaimed);
+            Secret("goblin","Mały pasażer zjeżdżalni","Rozpoznano goblina z placu zabaw.","Park",p.parkGoblinRevealed);
+            Secret("fox","Lis z parku",p.parkFoxRewardIndex>=0&&p.parkFoxRewardIndex<ParkFoxRewards.Length?ParkFoxRewards[p.parkFoxRewardIndex]:"Lis złapany.","Park",p.parkFoxCaught);
+            Secret("ticket000","Bilet linii 000","Odblokowano widmowy kurs i archiwum na odwrocie biletu.","Bulwar Ikara",p.line000Ticket);
+            Secret("whistler","Filozofia Kluski","Kluska wygłosiła wykład; pozostał skrawek kapelusza.","Osiedle",p.whistlerEaten);
+            Secret("relic","Zielony relikt","Odnaleziono relikt spod kamienia do kiszenia.","Ikara 15",p.cellarRelic);
+            Secret("intercom","Domofon klatki 4","Sprawdzono wszystkie pięć mieszkań.","Osiedle",(p.intercomBuzzMask&31)==31,"Sprawdzono "+CountBits(p.intercomBuzzMask&31)+"/5 sygnałów.");
+            Secret("dumpster","Segregacja osiedlowa","Odczytano regulamin pojemników na obietnice.","Osiedle",p.dumpsterRead);
+            Secret("fountain","Zgłoszenie 000","Fontanna zgłoszona do naprawy.","Park",p.parkFountainReported);
+            return rows.ToArray();
+        }
+        public static JournalRow[] DwarfRows(LoboAdventureProgress p){
+            p=p??new LoboAdventureProgress();
+            bool[] found={p.parkKrasnalFound,(p.extraDwarvesMask&DwarfParagonek)!=0,(p.extraDwarvesMask&DwarfWiertarus)!=0,(p.extraDwarvesMask&DwarfZaginionek)!=0};
+            string[] names={"Biletus","Paragonek","Wiertaruś","Zaginionek"};
+            string[] notes={"Inspektor ławek.","Bez faktury nie rusza się.","Świętuje wiercenie o 06:01.","Piotr szukał prezentu na rocznicę."};
+            var rows=new JournalRow[names.Length];
+            for(int i=0;i<rows.Length;i++)rows[i]=new JournalRow("dwarf-"+i,names[i],found[i]?notes[i]:"Nieodnaleziony.","KRASNALE",found[i]?"ODKRYTY":"NIEODKRYTY",found[i],found[i]);
+            return rows;
+        }
         public static int TotalSideQuestsDone(LoboAdventureProgress p)
         {
             if(p==null)return 0;
@@ -1022,7 +1139,8 @@ namespace Lobo.UnityRuntime
             return true;
         }
         public static string CinemaHint(LoboAdventureProgress p)=>p.cinemaShown?
-            "Przy projektorze • "+CinemaCutTitle(NextCinemaCut(p))+". Montaż zmienisz u Poli lub Felka.":
+            ((p.cinemaCuts&3)==3?"Obie wersje obejrzane. Możesz powtórzyć seans przy projektorze.":
+            "Wersje "+CountBits(p.cinemaCuts&3)+"/2. Przy projektorze odtwórz brakującą wersję; wybór zmienisz u Poli lub Felka.") :
             (p.cinemaBits&1)==0?"Kaseta leży za regałem, w głębi sklepu.":
             (p.cinemaBits&2)==0?"Bączek kręci się na placu przed kościołem.":(p.cinemaBits&4)==0?
             "Czerwony telefon został na klatce 7C.":"Uruchom projektor obok 7C. Pola i Felek mają dwie końcówki filmu.";
@@ -1064,16 +1182,7 @@ namespace Lobo.UnityRuntime
             "Pomyłka. Rada anuluje twój głos i mianuje cię protokolantką do końca wieczności.";
         public static int TotalDiscoveries(LoboAdventureProgress p)
         {
-            if(p==null)return 0;
-            int n=0;
-            for(int i=0;i<DiscoveryText.Length;i++)if((p.neighborhoodDiscoveries&(1<<i))!=0)n++;
-            for(int i=0;i<StreetReels.Length;i++)if((p.streetReels&(1<<i))!=0)n++;
-            if(p.parkDrainFound)n++;
-            for(int i=0;i<CinemaNames.Length;i++)if((p.cinemaBits&(1<<i))!=0)n++;
-            if(p.cinemaShown)n++;
-            if(p.covenVerdict==1)n++;
-            if(p.blindWatch)n++;
-            return n;
+            int n=0;foreach(var row in SecretRows(p))if(row.Done)n++;return n;
         }
         public static bool RecordIntercomBuzz(LoboAdventureProgress p,int slot)
         {
@@ -1310,7 +1419,7 @@ namespace Lobo.UnityRuntime
             return entries.ToArray();
         }
 
-        private static int CountBits(int mask){int n=0;while(mask!=0){n+=mask&1;mask>>=1;}return n;}
+        private static int CountBits(int mask){int n=0;for(uint bits=unchecked((uint)mask);bits!=0;bits>>=1)n+=(int)(bits&1);return n;}
 
         public static string EstateObjective(LoboAdventureProgress progress)
         {

@@ -83,6 +83,18 @@ districtCases.clockRunning=true;
 Check(LoboAdventureMapRules.ValidGuide(districtCases,"case-clock")==""&&LoboAdventureMapRules.CaseStep(districtCases,"case-parcel").District=="ikar","running clock reveals Zenek's unresolved parcel");
 districtCases.finaleStarted=true;
 Check(!LoboAdventureMapRules.OpenCases(districtCases).Any()&&LoboAdventureMapRules.ValidGuide(districtCases,"case-parcel")==""&&LoboAdventureMapRules.ValidGuide(districtCases,"office")=="office","office chapter cannot point back into closed fields");
+// The extended field notebook describes real progression, not merely the old counters.
+var journalCinema=new LoboAdventureProgress{estateInitialized=true,cinemaStarted=true,cinemaBits=7,cinemaShown=true,cinemaCuts=1};
+Check(LoboAdventureMapRules.CaseStep(journalCinema,"case-cinema").District=="cinema","one cinema cut keeps the second screening active");
+journalCinema.cinemaCuts=3;
+Check(LoboAdventureMapRules.CaseStep(journalCinema,"case-cinema").District==null&&LoboAdventureRules.TotalSideQuestsDone(journalCinema)==1,"both screenings close the cinema task once");
+var journalBus=new LoboAdventureProgress{estateInitialized=true,streetReels=1};
+Check(LoboAdventureMapRules.CaseStep(journalBus,"case-line000").District=="ikar","000 signal appears as an open task");
+journalBus.line000Ticket=true;
+Check(LoboAdventureRules.TotalSideQuestsDone(journalBus)==1&&!LoboAdventureMapRules.OpenCases(journalBus).Contains("case-line000"),"ticket closes the separate 000 task");
+Check(LoboAdventureRules.SideQuestCount==23,"ledger covers every currently implemented side task");
+var ledgerSecrets=new LoboAdventureProgress{estateSecretFound=true,santaFound=true,parkGoblinRevealed=true,parkFoxCaught=true,line000Ticket=true,whistlerEaten=true,cellarRelic=true,intercomBuzzMask=31,dumpsterRead=true,parkFountainReported=true};
+Check(LoboAdventureRules.DiscoveryCount==27&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
 var gauge=new LoboAdventureProgress();
 Check(LoboAdventureRules.TidePressure(gauge)==0,"dormant relic leaves the gauge idle");
 gauge.cellarRelic=true;gauge.tideInscription=true;gauge.metMarek15=true;
@@ -1204,6 +1216,9 @@ Check(LoboAdventureRules.HearGymWitness(gymOld)&&!LoboAdventureRules.HearGymWitn
 Check(!LoboAdventureRules.TakeGymTin(gymOld,"estate-gym-two",false)&&LoboAdventureRules.TakeGymTin(gymOld,LoboAdventureRules.GymTin,false)&&LoboAdventureRules.CloseGym(gymOld,LoboAdventureRules.GymMedal)&&LoboAdventureRules.GymNote(gymOld).Contains("medal"),"Witness and medal route");
 Check(LoboAdventureRules.RecordBlindWatch(gymOld)&&!LoboAdventureRules.RecordBlindWatch(gymOld)&&LoboAdventureRules.TotalDiscoveries(gymOld)==1,"The blind watch secret is independent and unique");
 Check(LoboAdventureRules.BeginGym(lateQuests)&&LoboAdventureRules.HearGymWitness(lateQuests)&&LoboAdventureRules.TakeGymTin(lateQuests,LoboAdventureRules.GymTin,false)&&LoboAdventureRules.CloseGym(lateQuests,LoboAdventureRules.GymHelp)&&LoboAdventureRules.RecordBlindWatch(lateQuests),"Park quest and new secret count alongside older cases");
+lateQuests.cinemaBits=7;Check(LoboAdventureRules.CompleteCinema(lateQuests,1)&&LoboAdventureRules.CompleteCinema(lateQuests,2),"both cinema variants count once");
+lateQuests.covenClues=7;Check(LoboAdventureRules.JudgeCoven(lateQuests,2),"Sabat counts as a resolved task");
+lateQuests.line000Ticket=lateQuests.garageProof=true;lateQuests.releasedMask|=1;
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
 for(int reel=0;reel<4;reel++)
@@ -1215,7 +1230,30 @@ for(int t=0;t<30;t++)slowBoom=LoboAdventureRules.CameraBoom(slowBoom,5,1f/30);
 for(int t=0;t<60;t++)fastBoom=LoboAdventureRules.CameraBoom(fastBoom,5,1f/60);
 Check(Math.Abs(slowBoom-fastBoom)<.001f,"30 and 60 Hz recover the same camera distance");
 lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;
+lateQuests.estateSecretFound=lateQuests.santaFound=lateQuests.parkFoxCaught=lateQuests.whistlerEaten=lateQuests.dumpsterRead=lateQuests.parkFountainReported=true;
+lateQuests.intercomBuzzMask=31;
 Check(LoboAdventureRules.TotalDiscoveries(lateQuests)==LoboAdventureRules.DiscoveryCount,"all secrets reach journal maximum");
+Check(LoboAdventureRules.TaskRows(lateQuests).All(row=>row.Done)&&LoboAdventureRules.SecretRows(lateQuests).All(row=>row.Done),"catalogue rows match menu maxima");
+var notebookFresh=new LoboAdventureProgress{estateInitialized=true};
+var snapshotBefore=System.Text.Json.JsonSerializer.Serialize(notebookFresh,caseSaveOptions);
+var freshClues=LoboAdventureRules.MainClueRows(notebookFresh);
+var freshTasks=LoboAdventureRules.TaskRows(notebookFresh);
+var freshSecrets=LoboAdventureRules.SecretRows(notebookFresh);
+Check(freshClues.Length==11&&freshClues.Count(row=>row.Done)==0&&freshClues.Count(row=>row.Status=="ZABLOKOWANY")==6,"fresh notebook shows eleven clue slots without spoilers");
+Check(freshTasks.Length==23&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==23,"new save lists each of the 23 unstarted tasks exactly once");
+Check(freshSecrets.Length==27&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==27,"undiscovered secrets get anonymous slots, not solutions");
+Check(LoboAdventureRules.DwarfRows(notebookFresh).Length==4&&LoboAdventureRules.DwarfRows(notebookFresh).All(row=>!row.Done),"dwarves remain distinct from secret count");
+Check(snapshotBefore==System.Text.Json.JsonSerializer.Serialize(notebookFresh,caseSaveOptions),"opening every notebook list does not mutate save");
+var notebookPartial=new LoboAdventureProgress{estateInitialized=true,estateClues=3,depositQuestStarted=true,depositMachineInspected=true,depositLabelFound=true,depositHeist=1,cinemaShown=true,cinemaBits=7,cinemaCuts=1,streetReels=1,estateSecretFound=true};
+Check(LoboAdventureRules.MainClueRows(notebookPartial).Count(row=>row.Done)==2,"clue checklist matches bitmask");
+Check(LoboAdventureRules.TaskRows(notebookPartial).Single(row=>row.Id=="case-deposit").Detail.Contains("Kaucjusz")&&LoboAdventureRules.TaskRows(notebookPartial).Single(row=>row.Id=="case-cinema").Detail.Contains("1/2"),"latest updated missions show state-specific next steps");
+Check(LoboAdventureMapRules.OpenCases(notebookPartial).All(id=>LoboAdventureRules.TaskRows(notebookPartial).Any(row=>row.Id==id&&row.Status=="W TOKU")),"all tracked cases have a live matching journal task");
+notebookPartial.finaleStarted=true;
+Check(LoboAdventureRules.TaskRows(notebookPartial).Single(row=>row.Id=="case-cinema").Status=="NIEUKOŃCZONE"&&!LoboAdventureMapRules.OpenCases(notebookPartial).Any(),"closed districts do not offer invalid task waypoints");
+var notebookEnd=new LoboAdventureProgress{estateInitialized=true,estateSolved=true,estateClues=31,fuseCollected=true,maintenanceLogCollected=true,cassetteCollected=true,finaleStarted=true,finaleClues=7};
+Check(LoboAdventureRules.MainClueRows(notebookEnd).All(row=>row.Done),"all mandatory clue stages have an exact 11/11 checklist");
+
+
 
 var stationPanel=new LoboAdventureProgress{estateInitialized=true};
 string StationControl(string id)=>LoboAdventureUiRules.FieldAction(id,stationPanel,false);
