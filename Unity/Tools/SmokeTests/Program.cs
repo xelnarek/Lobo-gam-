@@ -94,7 +94,7 @@ journalBus.line000Ticket=true;
 Check(LoboAdventureRules.TotalSideQuestsDone(journalBus)==1&&!LoboAdventureMapRules.OpenCases(journalBus).Contains("case-line000"),"ticket closes the separate 000 task");
 Check(LoboAdventureRules.SideQuestCount==23,"ledger covers every currently implemented side task");
 var ledgerSecrets=new LoboAdventureProgress{estateSecretFound=true,santaFound=true,parkGoblinRevealed=true,parkFoxCaught=true,line000Ticket=true,whistlerEaten=true,cellarRelic=true,intercomBuzzMask=31,dumpsterRead=true,parkFountainReported=true};
-Check(LoboAdventureRules.DiscoveryCount==27&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
+Check(LoboAdventureRules.DiscoveryCount==28&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
 var gauge=new LoboAdventureProgress();
 Check(LoboAdventureRules.TidePressure(gauge)==0,"dormant relic leaves the gauge idle");
 gauge.cellarRelic=true;gauge.tideInscription=true;gauge.metMarek15=true;
@@ -1178,14 +1178,14 @@ Check(!LoboAdventureRules.TrackErrand(noseCase,tunnel)&&!LoboAdventureRules.Stam
 noseCase.ranchMet=true;noseCase.dogStay=true;
 Check(LoboAdventureRules.TrackErrand(noseCase,tunnel)&&!noseCase.dogStay&&LoboAdventureRules.ActiveScent(noseCase)==tunnel,"Kluska takes the rabbit trail");
 var saveFields=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
-LoboAdventureProgress ReloadRanch(LoboAdventureProgress state)=>System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(state,saveFields),saveFields)!;
-noseCase=ReloadRanch(noseCase);
+LoboAdventureProgress ReloadAdventureState(LoboAdventureProgress state)=>System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(state,saveFields),saveFields)!;
+noseCase=ReloadAdventureState(noseCase);
 Check(LoboAdventureRules.ActiveScent(noseCase)==tunnel&&!LoboAdventureRules.RanchEvidence(noseCase,3,false)&&LoboAdventureRules.RanchEvidence(noseCase,3,true)&&LoboAdventureRules.ActiveScent(noseCase)==""&&!LoboAdventureRules.TrackErrand(noseCase,tunnel),"saved scent requires dog at tunnel and clears once");
 Check(!LoboAdventureRules.StampRanch(noseCase,1)&&!LoboAdventureRules.StampRanch(lateQuests,0)&&LoboAdventureRules.StampRanch(lateQuests,2)&&!LoboAdventureRules.StampRanch(lateQuests,2)&&lateQuests.ranchPrint==0,"incorrect stamp voids only the form");
 foreach(var route in new[]{lateQuests,otherRanch}){
     int start=route.ranchVerdict==2?0:2;
     Check(LoboAdventureRules.StampRanch(route,start)&&LoboAdventureRules.StampRanch(route,1),"president determines order");
-    var loadedForm=ReloadRanch(route);
+    var loadedForm=ReloadAdventureState(route);
     Check(loadedForm.ranchPrint==2&&LoboAdventureRules.StampRanch(loadedForm,2-start)&&!LoboAdventureRules.StampRanch(loadedForm,start)&&loadedForm.ranchPrint==3&&loadedForm.ranchClues==15&&LoboAdventureRules.JournalEntries(loadedForm).Any(x=>x.StartsWith("Kwit 217")),"resume, unique receipt and journal");
 }
 
@@ -1249,6 +1249,11 @@ Check(Math.Abs(slowBoom-fastBoom)<.001f,"30 and 60 Hz recover the same camera di
 lateQuests.neighborhoodDiscoveries=lateQuests.cinemaBits=-1;lateQuests.cinemaShown=lateQuests.parkDrainFound=true;lateQuests.covenVerdict=1;
 lateQuests.estateSecretFound=lateQuests.santaFound=lateQuests.parkFoxCaught=lateQuests.whistlerEaten=lateQuests.dumpsterRead=lateQuests.parkFountainReported=true;
 lateQuests.intercomBuzzMask=31;
+Check(!LoboAdventureRules.KnockShelter(lateQuests,3)&&!LoboAdventureRules.KnockShelter(lateQuests,1)&&!LoboAdventureRules.KnockShelter(lateQuests,2)&&lateQuests.shelter13==0,"wrong can resets the secret");
+Check(!LoboAdventureRules.KnockShelter(lateQuests,1)&&lateQuests.shelter13==1,"first knock remains unsolved");
+var shelfCopy=ReloadAdventureState(lateQuests);
+Check(LoboAdventureRules.KnockShelter(shelfCopy,3)&&!LoboAdventureRules.KnockShelter(shelfCopy,3)&&shelfCopy.shelter13==2&&shelfCopy.tideValves==lateQuests.tideValves&&shelfCopy.tideEnding==lateQuests.tideEnding,"saved knock and replay independent of Marek");
+Check(LoboAdventureRules.KnockShelter(lateQuests,3)&&LoboAdventureRules.SecretRows(lateQuests).Count(x=>x.Id=="shelter13"&&x.Done)==1,"one shelter entry");
 Check(LoboAdventureRules.TotalDiscoveries(lateQuests)==LoboAdventureRules.DiscoveryCount,"all secrets reach journal maximum");
 Check(LoboAdventureRules.TaskRows(lateQuests).All(row=>row.Done)&&LoboAdventureRules.SecretRows(lateQuests).All(row=>row.Done),"catalogue rows match menu maxima");
 var notebookFresh=new LoboAdventureProgress{estateInitialized=true};
@@ -1258,7 +1263,7 @@ var freshTasks=LoboAdventureRules.TaskRows(notebookFresh);
 var freshSecrets=LoboAdventureRules.SecretRows(notebookFresh);
 Check(freshClues.Length==11&&freshClues.Count(row=>row.Done)==0&&freshClues.Count(row=>row.Status=="ZABLOKOWANY")==6,"fresh notebook shows eleven clue slots without spoilers");
 Check(freshTasks.Length==23&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==23,"new save lists each of the 23 unstarted tasks exactly once");
-Check(freshSecrets.Length==27&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==27,"undiscovered secrets get anonymous slots, not solutions");
+Check(freshSecrets.Length==28&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==28,"undiscovered secrets get anonymous slots, not solutions");
 Check(LoboAdventureRules.DwarfRows(notebookFresh).Length==4&&LoboAdventureRules.DwarfRows(notebookFresh).All(row=>!row.Done),"dwarves remain distinct from secret count");
 Check(snapshotBefore==System.Text.Json.JsonSerializer.Serialize(notebookFresh,caseSaveOptions),"opening every notebook list does not mutate save");
 var notebookPartial=new LoboAdventureProgress{estateInitialized=true,estateClues=3,depositQuestStarted=true,depositMachineInspected=true,depositLabelFound=true,depositHeist=1,cinemaShown=true,cinemaBits=7,cinemaCuts=1,streetReels=1,estateSecretFound=true};

@@ -195,7 +195,7 @@ namespace Lobo.UnityRuntime
             var p=_adventureProgress;
             foreach(var a in _herd)if(a.pen==pen)a.attention=Time.unscaledTime+5.5f;
             if((p.ranchClues&(1<<pen))!=0){
-                SetAdventureStatus(p.ranchVerdict!=0?RanchGossip[pen]:LoboAdventureRules.RanchFindings[pen]);return true;
+                RanchSpokenStatus(p.ranchVerdict!=0?RanchGossip[pen]:LoboAdventureRules.RanchFindings[pen]);return true;
             }
             bool dog=false;
             if(pen==3){
@@ -219,14 +219,23 @@ namespace Lobo.UnityRuntime
                 }
                 _audio?.PlayPin();
             }
-            SetAdventureStatus(LoboAdventureRules.RanchFindings[pen]);return true;
+            RanchSpokenStatus(LoboAdventureRules.RanchFindings[pen]);return true;
+        }
+
+        // Explicit player interactions, not background chatter. Reuse the
+        // exact prepared voice key and preserve the original status/save flow.
+        private void RanchSpokenStatus(string line)
+        {
+            CancelAmbientConversation();
+            SetAdventureStatus(line);
+            NightVoice(line,true);
         }
 
         private void RanchTalk()
         {
             var p=_adventureProgress;
             if(p.ranchVerdict!=0){
-                SetAdventureStatus(p.ranchVerdict==1?"Rafał: Znów tu rządzę. Króliki odwołały się do Strasburga.":"Rafał: Pani prezes zjadła protokół. Pierwsze zebranie bez poprawek.");return;
+                RanchSpokenStatus(p.ranchVerdict==1?"Rafał: Znów tu rządzę. Króliki odwołały się do Strasburga.":"Rafał: Pani prezes zjadła protokół. Pierwsze zebranie bez poprawek.");return;
             }
             if(p.ranchClues!=15){
                 OpenEstateDialogue("Rafał / gospodarz","Piotr to mój kumpel. Wpadł po jajka, wyszedł jako świadek zamachu na pieczęć rancza.",

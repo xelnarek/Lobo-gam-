@@ -2058,7 +2058,7 @@ namespace Lobo.UnityRuntime
             _sporeLight.intensity=1.35f+.42f*breath;
         }
 
-        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch, NightBus, Deposit, RanchPayroll }
+        private enum Interlude { None, Whistler, Reunion, HomeMemory, HomeFinale, GarageFlashback, BombelBriefing, Cinema, Witness, Ranch, NightBus, Deposit, RanchPayroll, Shelter13 }
         private Interlude _shot;
         private VisualElement _film,_wash,_filmProgress;
         private Label _speaker,_subtitle;
@@ -2112,7 +2112,7 @@ namespace Lobo.UnityRuntime
             _adventureRadioOpen=true;ResetAdventureTouch();NightVoice();
             CancelAmbientConversation();_socialNextAt=Time.unscaledTime+30;
             var facing=subject.position-_adventurePlayer.transform.position;facing.y=0;
-            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&kind!=Interlude.Deposit&&kind!=Interlude.RanchPayroll&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
+            if(!HomeInterlude&&kind!=Interlude.GarageFlashback&&kind!=Interlude.BombelBriefing&&kind!=Interlude.Witness&&kind!=Interlude.Cinema&&kind!=Interlude.Deposit&&kind!=Interlude.RanchPayroll&&kind!=Interlude.Shelter13&&facing.sqrMagnitude>.001f)_adventureJoanna.transform.rotation=Quaternion.LookRotation(facing);
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var filmActor))
                 filmActor.caption.gameObject.SetActive(false);
             if(_office!=null){
@@ -2163,6 +2163,7 @@ namespace Lobo.UnityRuntime
             Interlude.Witness=>WitnessFilmTimes[_witnessReel],
             Interlude.Ranch=>RanchFilmTimes,
             Interlude.RanchPayroll=>PayrollTimes,
+            Interlude.Shelter13=>ShelterTimes,
             Interlude.NightBus=>Line000Times,
             Interlude.Deposit=>DepositTimes,
             _=>null
@@ -2196,6 +2197,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.Deposit){TickDepositFilm();return;}
             if(_shot==Interlude.NightBus){TickLine000Film();return;}
             if(_shot==Interlude.RanchPayroll){TickPayroll();return;}
+            if(_shot==Interlude.Shelter13){TickShelterFilm();return;}
             if(_shot==Interlude.Ranch){TickRanchFilm();return;}
             if(_shot==Interlude.Cinema){TickCinemaFilm();return;}
             if(_shot==Interlude.Reunion){TickReunionFilm();return;}
@@ -2226,6 +2228,7 @@ namespace Lobo.UnityRuntime
             if(_shot==Interlude.Deposit){FrameDepositFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.NightBus){FrameLine000Film();BlendInterludeCamera();return;}
             if(_shot==Interlude.RanchPayroll){FramePayroll();BlendInterludeCamera();return;}
+            if(_shot==Interlude.Shelter13){FrameShelterFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Ranch){FrameRanchFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Cinema){FrameCinemaFilm();BlendInterludeCamera();return;}
             if(_shot==Interlude.Reunion){FrameReunionFilm();BlendInterludeCamera();return;}
@@ -2276,6 +2279,7 @@ namespace Lobo.UnityRuntime
                 UpdateAdventureHud();SaveAdventureProgress();return;
             }
             if(ended==Interlude.RanchPayroll){FinishPayroll();return;}
+            if(ended==Interlude.Shelter13){FinishShelterFilm();return;}
             if(ended==Interlude.Ranch){
                 if(_ranchChair!=null)_ranchChair.SetActive(false);
                 _adventureProgress.ranchMet=true;_adventureJoanna.transform.localRotation=Quaternion.identity;
