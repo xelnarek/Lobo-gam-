@@ -62,6 +62,8 @@ namespace Lobo.UnityRuntime
         public bool gymWitness,blindWatch;
         public int cinemaBits;
         public bool cinemaShown;
+        public bool cinemaStarted;
+        public int cinemaCuts,cinemaNextCut;
         public int parishEvidence, parishDecision;
         public bool parishDoor, parishOpen, dogWarn, dogStay, dogFetch, dogCarrying, dogSearch, dogToPad;
         public float waitX,waitY,waitZ;
@@ -994,9 +996,21 @@ namespace Lobo.UnityRuntime
             "Kaseta • siedem dni na zwrot. Potem dzwoni pani z wypożyczalni. To gorsze.",
             "Bączek nadal się kręci. Śnię czy to wciąż to samo zebranie wspólnoty?",
             "Czerwony telefon • wybierz 42, by poznać sens życia. W kolejce jesteś czterdziesty trzeci."};
-        public static string CinemaHint(LoboAdventureProgress p)=>(p.cinemaBits&1)==0?"Kaseta leży za regałem, w głębi sklepu.":
+        public static int NextCinemaCut(LoboAdventureProgress p)=>p.cinemaNextCut==1||p.cinemaNextCut==2?p.cinemaNextCut:
+            (p.cinemaCuts&1)==0?1:2;
+        public static string CinemaCutTitle(int cut)=>cut==2?"Odwołanie ustne":"Dwie godziny drobnych";
+        public static bool CompleteCinema(LoboAdventureProgress p,int cut){
+            if(p==null||p.cinemaBits!=7||(cut!=1&&cut!=2))return false;
+            p.cinemaShown=true;
+            p.cinemaCuts|=cut;
+            p.cinemaNextCut=3-cut;
+            return true;
+        }
+        public static string CinemaHint(LoboAdventureProgress p)=>p.cinemaShown?
+            "Przy projektorze • "+CinemaCutTitle(NextCinemaCut(p))+". Montaż zmienisz u Poli lub Felka.":
+            (p.cinemaBits&1)==0?"Kaseta leży za regałem, w głębi sklepu.":
             (p.cinemaBits&2)==0?"Bączek kręci się na placu przed kościołem.":(p.cinemaBits&4)==0?
-            "Czerwony telefon został na klatce 7C.":"Uruchom projektor przy ścianie bloku obok 7C.";
+            "Czerwony telefon został na klatce 7C.":"Uruchom projektor obok 7C. Pola i Felek mają dwie końcówki filmu.";
         public static bool CollectCinema(LoboAdventureProgress p,int i){
             if(p==null||i<0||i>=CinemaNames.Length||(p.cinemaBits&(1<<i))!=0)return false;
             p.cinemaBits|=1<<i;return true;
@@ -1227,6 +1241,8 @@ namespace Lobo.UnityRuntime
             if((progress.covenClues&4)!=0)entries.Add("Sabat / Lidka: paragon leciał przed Bronką.");
             if(progress.covenVerdict!=0)entries.Add(CovenResult(progress));
             if(progress.cinemaShown)entries.Add("Kino pod blokiem • pierwszy tramwaj na Księżyc. Kontrolerzy wrócili autostopem.");
+            if((progress.cinemaCuts&1)!=0)entries.Add("Klatka 217 • Piotr nie zgubił dwóch godzin. Ktoś je skasował. Sprawdź numer na pokwitowaniu.");
+            if((progress.cinemaCuts&2)!=0)entries.Add("Odwołanie ustne • Kluska zjadła wezwanie. W aktach zostały tylko ślady uzębienia i adnotacja „wpłynęło”." );
             if(progress.parkDrainFound)entries.Add("Sekret parku: czerwony balonik, oczy w studzience i szept 02:17. Kluska nie ufa kanalizacji.");
             if(progress.parkKrasnalFound)entries.Add("Easter egg Wrocław: odnaleziono krasnala Biletusa, miejskiego inspektora ławek.");
             if((progress.extraDwarvesMask&DwarfParagonek)!=0)entries.Add("Krasnal Paragonek (przy Biedronce): nie rusza się bez faktury VAT i pieczątki.");

@@ -100,7 +100,7 @@ namespace Lobo.UnityRuntime
                 case "case-coven" when p.covenClues!=0&&p.covenVerdict==0:
                     return ("Sabat","cemetery",p.covenClues==7?"Porównaj zeznania i zagłosuj przy kotle.":
                         (p.covenClues&1)==0?"Wysłuchaj Wandy.":(p.covenClues&2)==0?"Wysłuchaj Bronki.":"Wysłuchaj Lidki.");
-                case "case-cinema" when p.cinemaBits!=0&&!p.cinemaShown:
+                case "case-cinema" when (p.cinemaStarted||p.cinemaBits!=0)&&!p.cinemaShown:
                     return ("Kino pod blokiem",(p.cinemaBits&1)==0?"shop":(p.cinemaBits&2)==0?"church":
                         (p.cinemaBits&4)==0?"cellar":"cinema",LoboAdventureRules.CinemaHint(p));
                 case "case-jar" when p.jarStage==1:

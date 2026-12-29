@@ -94,7 +94,7 @@ namespace Lobo.UnityRuntime
         };
         private static readonly float[][] WitnessFilmTimes={new[]{0f,4.5f,5.85f,10.2f},new[]{0f,4.15f,6.55f,10.85f},new[]{0f,4f,5.9f,10.15f}};
         private static readonly float[] BombelFilmTimes={0f,5.5f,11.15f,13.45f,19f,22.05f,29.05f};
-        private static readonly float[] CinemaFilmTimes={0f,4.95f,10.45f,15f};
+        private static readonly float[] CinemaFilmTimes={0f,4.95f,10.45f,21.5f};
         private static readonly float[] GarageFilmTimes={0f,5.9f,10.5f,15.9f,20.5f,25.1f,31.7f,35.9f,41.9f};
 
         private string FilmTitle(Interlude kind)
@@ -807,34 +807,60 @@ namespace Lobo.UnityRuntime
         private void TickCinemaFilm()
         {
             if(_filmTime>=FilmLength()){EndInterlude();return;}
-            float t=Mathf.Clamp01(_filmTime/10f);
-            _moonTram.localPosition=new Vector3(4+6*t,2+1.95f*t*t,-162.43f);
-            _moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30*t);
+            AnimateProjection(_filmTime);
             int beat=_filmTime<CinemaFilmTimes[1]?0:_filmTime<CinemaFilmTimes[2]?1:2;
             if(beat!=_spoken){
                 _spoken=beat;_speaker.text=beat==0?"FELEK / PROJEKCJA":"ZAPOWIEDŹ TRAMWAJOWA";
-                _subtitle.text=AdventureCopy(CinemaFilmLines[beat]);NightVoice(CinemaFilmLines[beat],true);_audio?.PlayPin();
+                _subtitle.text=AdventureCopy(CinemaFilmLines[beat]);NightVoice(CinemaFilmLines[beat],true);
+                if(beat==0)_audio?.PlayLine000Noise(true);
+                else if(beat==1)_audio?.PlayPin();
+                else _audio?.PlayPaperFlip();
             }
             ApplyFilmFade(FilmLength());
         }
 
         private void FrameCinemaFilm()
         {
-            if(_office==null||_adventureRoot==null||_moonTram==null)return;
-            float t=_motionReduced?0:Mathf.Clamp01(_filmTime/FilmLength());
-            bool close=_spoken==1;
-            var eye=close?new Vector3(7.7f+t,3.55f,-155.8f):new Vector3(8,3.20f,-148.7f);
-            var look=Vector3.Lerp(new Vector3(8,3.5f,-162.6f),_moonTram.localPosition,close?1:.52f);
-            var worldEye=_adventureRoot.transform.TransformPoint(eye);var worldLook=_adventureRoot.transform.TransformPoint(look);
-            _office.fieldOfView=FilmLens(close?43:53,close?30:43);
-            _office.transform.SetPositionAndRotation(worldEye,Quaternion.LookRotation(worldLook-worldEye,Vector3.up));
+            if(_office==null||_projectionSet==null)return;
+            float t=_filmTime;
+            bool booth=t<CinemaFilmTimes[1];
+            float push=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.Clamp01(t/4.95f));
+            Vector3 eye,look;
+            float width;
+            // Keep the screen inside portrait safe bounds. In landscape, leave
+            // vertical room for the subtitles instead of letterboxing twice.
+            if(booth){
+                eye=new Vector3(1.43f-.58f*push,1.94f+.38f*push,-7.76f-1.08f*push);
+                look=Vector3.Lerp(new Vector3(0,1.54f,-6),new Vector3(0,2.38f,-3.65f),push);
+                width=1.95f+3.77f*push;
+            }else{
+                float zoom=_motionReduced?0:Mathf.SmoothStep(0,1,Mathf.InverseLerp(5,10.45f,t));
+                bool insert=t>=CinemaFilmTimes[2];
+                eye=new Vector3(0,3.2f,-(insert?4.95f:5.25f));
+                look=new Vector3(insert?0:Mathf.Lerp(-.58f,.32f,zoom),3.2f,0);
+                width=insert?5.01f:Mathf.Lerp(7.85f,5.54f,zoom);
+            }
+            float distance=Vector3.Distance(eye,look);
+            float horizontal=2*Mathf.Atan(width/(2*distance))*Mathf.Rad2Deg;
+            float aspect=Mathf.Max(.36f,NW/Mathf.Max(1f,NH));
+            if(aspect<1&&width/(2*distance*aspect)>.94f){
+                float back=width/(1.88f*aspect)-distance;
+                eye+=(eye-look).normalized*back;
+                if(!booth)eye.y+=back*.37f;
+                horizontal=2*Mathf.Atan(width/(2*Vector3.Distance(eye,look)))*Mathf.Rad2Deg;
+            }
+            _office.fieldOfView=FilmLens(booth?46:49,horizontal);
+            _office.transform.SetPositionAndRotation(_projectionSet.TransformPoint(eye),
+                Quaternion.LookRotation(_projectionSet.TransformDirection(look-eye),Vector3.up));
         }
 
         private void FinishCinemaFilm()
         {
-            if(_moonTram!=null){_moonTram.localPosition=new Vector3(10,3.95f,-162.43f);_moonTram.localRotation=Quaternion.Euler(0,0,_motionReduced?0:30);}
-            _adventureProgress.cinemaShown=true;SaveAdventureProgress();
-            SetAdventureStatus("Kontrola biletów. Księżyc jest już poza granicami Wrocławia.");
+            if(_projectionSet!=null)_projectionSet.gameObject.SetActive(false);
+            LoboAdventureRules.CompleteCinema(_adventureProgress,_cinemaCut);
+            UpdateAdventureHud();SaveAdventureProgress();
+            SetAdventureStatus(_adventureProgress.cinemaCuts==3?"Obie wersje w dzienniku. Pola zgłosiła film do Cannes. List wrócił z Kątów Wrocławskich.":
+                "Zapisano „"+LoboAdventureRules.CinemaCutTitle(_cinemaCut)+"”. Uruchom projektor ponownie, żeby zobaczyć drugą końcówkę.");
         }
     }
 }
