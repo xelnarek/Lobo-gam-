@@ -587,3 +587,11 @@ W realnym artefakcie PR64 na Androidzie emulowanym dotykiem zebrano Pralnię, Pl
 - Nowe pola zapisu są addytywne; 24 zadania poboczne, 28 sekretów i 11 głównych tropów. Cthulhu pozostaje niezależną misją na Ikara 15.
 - Weryfikacja rzeczywistego WebGL wykazała nakładanie się Leokadii z Bomblem (odstęp 0,2 m); przeniesiono świadka na otwarty chodnik za wiatą. Poprawiono też kierunki czytelnych oznaczeń centrali, stół posiedzeń do ludzkiej wysokości, statycznych uczestników oraz oświetlenie i kompozycję dwóch nowych przerywników. Głosy nie zmienione.
 - Pakiet jakościowy schronu: siedem oryginalnych modeli Blender (grodź z kołem, domofon z grillem, centrala z miernikami, przekaźnik, otwarty regał segregatorów, stół i telefon obrotowy), 14 552 trójkąty, GLB 617 336 B. Nowe powtarzalne tekstury betonu i posadzki 1024², mipmapy/anizotropia, używane też w filmach. Zachowano pierwotne bryły kolizyjne; wizualny regał nie zasłania akt, grodź widocznie przesuwa się w bok na szynie, statyczne zasoby grupowane po materiale (bez błędu nieczytelnej siatki). Zweryfikowany eksport, wymiary, kompletność materiałów. Ponowne testy konkretnego gracza WebGL poprzedzą wdrożenie.
+
+### Żyjące osiedle — pakiet po Krypcie 13 (w trakcie weryfikacji)
+
+- Wędrujący mieszkańcy nie zatrzymują się automatycznie w szerokim promieniu Asi. Ustępują na rzeczywistym torze kolizyjnym, próbują bocznego obejścia, naturalnie witają bohaterkę i wykonują różnorodne odpoczynki na istniejących trasach.
+- Mieszkańcy reagują na siebie krótkimi gestami także bez dialogu; nie przerywają zadań, scen filmowych, walki ani rozmowy. Rozmowa dwóch postaci jest możliwa tylko przy gotowych obu nagraniach i widoczności.
+- Pięć nowych par rozmów, dziesięć nagrań AI Voice Generator; 484 unikalne nagrania z zachowaniem 474 poprzednich. Bez systemowego TTS i nowych zakupów.
+- Pięć nowych modeli akcesoriów, zróżnicowane materiały cywilnych ubrań; zachowane szkielety, animacje i kolizje postaci.
+- Testy lokalne 132/132, struktura OK; pozostały pełny build i fizyczna weryfikacja ruchu, rozmów oraz dopasowania akcesoriów w WebGL. Oryginał filmu „Nowa gra”, zwiastun i zapis rozgrywki bez zmian.

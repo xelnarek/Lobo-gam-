@@ -574,6 +574,38 @@ namespace Lobo.UnityRuntime
             }
         }
 
+        private bool WearResidentArt(Transform joint,string part,Vector3 position,Color? tint=null)
+        {
+            if(joint==null)return false;
+            var source=FilmPart("ResidentDetails",part);
+            var filter=source==null?null:source.GetComponentInChildren<MeshFilter>(true);
+            var original=filter==null?null:filter.GetComponent<MeshRenderer>();
+            if(filter==null||filter.sharedMesh==null||original==null)return false;
+            var materials=original.sharedMaterials;
+            if(materials.Length!=filter.sharedMesh.subMeshCount)return false;
+            foreach(var m in materials)if(m==null)return false;
+            var visual=new GameObject("LOBO / "+part);visual.transform.SetParent(joint,false);
+            float unit=Mathf.Max(.001f,Mathf.Abs(joint.lossyScale.x));
+            visual.transform.localPosition=position/unit;
+            visual.transform.localScale=Vector3.one/unit;
+            visual.AddComponent<MeshFilter>().sharedMesh=filter.sharedMesh;
+            var renderer=visual.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
+            if(tint.HasValue)for(int i=0;i<materials.Length;i++){
+                var m=materials[i];string n=m.name;
+                bool cloth=n.StartsWith("ResidentCloth",StringComparison.Ordinal);
+                bool trim=n.StartsWith("ResidentTrim",StringComparison.Ordinal);
+                bool seam=n.StartsWith("ResidentSeam",StringComparison.Ordinal);
+                if(!cloth&&!trim&&!seam)continue;
+                Color c=seam?Color.Lerp(tint.Value,Color.black,.30f):tint.Value;
+                var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block,i);
+                if(m.HasProperty("baseColorFactor"))block.SetColor("baseColorFactor",c);
+                if(m.HasProperty("_BaseColor"))block.SetColor("_BaseColor",c);
+                if(m.HasProperty("_Color"))block.SetColor("_Color",c);
+                renderer.SetPropertyBlock(block,i);
+            }
+            return true;
+        }
+
         public void DressResident(string id)
         {
             if(_head==null)return;
@@ -586,6 +618,8 @@ namespace Lobo.UnityRuntime
                 return;
             }
             if(id=="estate-park-mirek"||id=="estate-park-ada"){
+                var accent=id=="estate-park-ada"?new Color(.83f,.34f,.18f):new Color(.09f,.48f,.5f);
+                if(WearResidentArt(_head,"ResidentHeadphones",Vector3.zero,accent))return;
                 var band=MakeAccessoryMaterial("słuchawki",new Color(.045f,.058f,.082f));
                 var trim=MakeAccessoryMaterial("muszle",id=="estate-park-ada"?new Color(.83f,.34f,.18f):new Color(.09f,.48f,.5f));
                 for(int side=-1;side<=1;side+=2){
@@ -606,9 +640,10 @@ namespace Lobo.UnityRuntime
                 case "estate-park-leon":cloth=new Color(.16f,.12f,.19f);break;
                 default:return;
             }
+            bool flat=id=="estate-gym-roman"||id=="estate-zdzislaw"||id=="estate-park-leon";
+            if(WearResidentArt(_head,flat||id=="estate-courier"?"ResidentFlatCap":"ResidentBeanie",Vector3.zero,cloth))return;
             var crown=MakeAccessoryMaterial("wełna",cloth);
             var brim=MakeAccessoryMaterial("lamówka",Color.Lerp(cloth,Color.black,.35f));
-            bool flat=id=="estate-gym-roman"||id=="estate-zdzislaw"||id=="estate-park-leon";
             AccPart(_head,"Czapka / otok",PrimitiveType.Cylinder,new Vector3(0,.109f,0),new Vector3(.217f,.014f,.222f),brim);
             AccPart(_head,"Czapka / korona",PrimitiveType.Sphere,new Vector3(flat?.014f:0,.14f,0),
                 flat?new Vector3(.248f,.077f,.237f):new Vector3(.222f,.135f,.23f),crown,new Vector3(0,0,flat?-9:0));
@@ -625,12 +660,12 @@ namespace Lobo.UnityRuntime
             Transform chest = FindBone(model.transform, "Spine02");
             if (resource.EndsWith("Halina", StringComparison.Ordinal))
             {
-                if (head != null)
+                if (head != null&&!WearResidentArt(head,"ResidentGlasses",new Vector3(0,.05f,.115f)))
                 {
                     var glasses = MakeAccessoryMaterial("glasses", new Color(0.16f, 0.14f, 0.12f), 0.7f, 0.6f);
                     AccPart(head, "Halina / okulary", PrimitiveType.Cube, new Vector3(0, 0.05f, 0.115f), new Vector3(0.12f, 0.025f, 0.015f), glasses);
                 }
-                if (hand != null)
+                if (hand != null&&!WearResidentArt(hand,"ResidentBasket",new Vector3(0,-.10f,.02f)))
                 {
                     var basket = MakeAccessoryMaterial("basket", new Color(0.62f, 0.42f, 0.22f), 0f, 0.15f);
                     AccPart(hand, "Halina / koszyk", PrimitiveType.Cube, new Vector3(0, -0.10f, 0.02f), new Vector3(0.18f, 0.16f, 0.24f), basket);
