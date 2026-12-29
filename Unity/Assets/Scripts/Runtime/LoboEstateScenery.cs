@@ -1271,6 +1271,7 @@ namespace Lobo.UnityRuntime
             AddBicycle(root,new Vector3(34.1f,floor,-52.8f),0,green);
             Box("warsztat Marka",35.25f,floor+.45f,-48.9f,1,.9f,2.45f,wood).GetComponent<Renderer>().enabled=false;
             BuildMarekWorkshop(cube,floor);
+            BuildShelterShelf(floor);
             EstateSign("MAREK  /  04",new Vector3(35.74f,floor+2.06f,-48.9f),.105f,90);
             _tideStone=AdventureTarget("Kamień do kapusty","estate-stone15","Zbadaj kamień",new Vector3(35,floor+1.015f,-49.58f),new Vector3(.51f,.23f,.38f),new Color(.38f,.34f,.30f),PrimitiveType.Sphere).transform;
             _relic15=AdventureTarget("Relikt spod kamienia","estate-relic15","Obejrzyj relikt",new Vector3(35,floor+1.07f,-48.33f),new Vector3(.19f,.34f,.21f),new Color(.07f,.30f,.24f),PrimitiveType.Sphere).transform;
@@ -1318,6 +1319,9 @@ namespace Lobo.UnityRuntime
             var p=_adventureProgress;
             if(id.StartsWith(TidePrefix,System.StringComparison.Ordinal)){
                 TurnPressureWheel(id[id.Length-1]-'0');return true;
+            }
+            if(id=="estate-tin13-1"||id=="estate-tin13-2"||id=="estate-tin13-3"){
+                TapShelterCan(id[id.Length-1]-'0');return true;
             }
             if(id=="estate-tenant15"){
                 OpenEstateDialogue("Domofon • mieszkanie poniżej zera","Tu Cthulhu. Ktoś z góry od tysiąca lat przesuwa krzesło. Czy mogę złożyć skargę?",

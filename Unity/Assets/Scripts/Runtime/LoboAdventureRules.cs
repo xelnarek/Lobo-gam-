@@ -114,6 +114,7 @@ namespace Lobo.UnityRuntime
         public bool foundWinder,clockRunning;
         public int jarStage;
         public bool metMarek15,cellarRelic;
+        public int shelter13;
         // A legacy save with the figurine already collected begins at the stone.
         public bool tideInscription;
         public int tideValves,tideEnding;
@@ -504,6 +505,14 @@ namespace Lobo.UnityRuntime
             if(p==null||!p.cellarRelic||!p.tideInscription||p.tideValves!=3||p.finaleStarted||
                p.tideEnding!=0||(ending!=1&&ending!=2))return false;
             p.tideEnding=ending;return true;
+        }
+        public const string Shelter13Hint="Na półce przy schodach stuknij w pierwszą i ostatnią puszkę. Środkowa służy do podsłuchu.";
+        public const string Shelter13Reward="Krypta 13 • Mandat Kluski. Jeden głos, cztery łapy, kadencja do pierwszej burzy.";
+        public static bool KnockShelter(LoboAdventureProgress p,int can){
+            if(p==null||p.finaleStarted||can<1||can>3||p.shelter13>=2)return false;
+            if(can==3&&p.shelter13==1){p.shelter13=2;return true;}
+            p.shelter13=can==1?1:0;
+            return false;
         }
         public static string TideEntry(LoboAdventureProgress p){
             if(p==null||!p.cellarRelic)return "";
@@ -1121,6 +1130,7 @@ namespace Lobo.UnityRuntime
             Secret("intercom","Domofon klatki 4","Sprawdzono wszystkie pięć mieszkań.","Osiedle",(p.intercomBuzzMask&31)==31,"Sprawdzono "+CountBits(p.intercomBuzzMask&31)+"/5 sygnałów.");
             Secret("dumpster","Segregacja osiedlowa","Odczytano regulamin pojemników na obietnice.","Osiedle",p.dumpsterRead);
             Secret("fountain","Zgłoszenie 000","Fontanna zgłoszona do naprawy.","Park",p.parkFountainReported);
+            Secret("shelter13","Krypta 13",Shelter13Reward,"Ikara 15",p.shelter13==2,p.shelter13==1?"Coś stuka na regale.":"Nieodkryty.");
             return rows.ToArray();
         }
         public static JournalRow[] DwarfRows(LoboAdventureProgress p){
@@ -1331,6 +1341,8 @@ namespace Lobo.UnityRuntime
                 "Ikara 15 / R’lyeh. Spod kamienia do kiszenia kapusty Marek wydobył zielony relikt. Na suchym stole zostawia ślad słonej wody. Na odwrocie: CTHULHU.":
                 "Ikara 15 / piwnica taty. Obejrzyj znalezisko na stole obok kamienia do kiszenia kapusty.");
             if(progress.cellarRelic)entries.Add(TideEntry(progress));
+            if(progress.shelter13==1)entries.Add("Ikara 15 • "+Shelter13Hint);
+            if(progress.shelter13==2)entries.Add(Shelter13Reward);
             if(progress.ranchMet){
                 entries.Add("Pieczęć narodu • Ranczo na wschód od parku. "+(progress.ranchVerdict==1?"Rafał odzyskał pieczęć. Piotr zostawił kopię kwitu u Michała.":progress.ranchVerdict==2?"Kapibara została prezeską. Piotr zostawił kopię kwitu u Michała.":RanchGoal(progress)));
                 if(progress.ranchPrint==3)entries.Add("Kwit 217 • Dwie godziny zakupów Piotra zaksięgowano jako nadgodziny. Klusce przyznano pół parówki na ratę.");

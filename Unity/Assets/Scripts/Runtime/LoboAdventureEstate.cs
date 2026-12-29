@@ -771,6 +771,7 @@ namespace Lobo.UnityRuntime
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
+                if(p.shelter13==2)Item("Krypta 13 • mandat radnej","Pełnomocnictwo po jamniku z siódemki. Powtórz film przy trzeciej puszce w piwnicy.");
                 if(p.ranchMet){
                     if(p.ranchPrint==3)Item("Ministerstwo Siana • kwit 217","Piotr • nadgodziny za zakupy. Kluska • dwie raty po pół parówki.");
                     else Item("Ranczo Rafała",LoboAdventureRules.RanchGoal(p));

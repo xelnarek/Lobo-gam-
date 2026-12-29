@@ -1,5 +1,14 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Ikara 15 • Krypta 13
+- Sekret 28 w piwnicy. Na regale stoją trzy puszki. Pierwsze stuknięcie zapisuje podpowiedź w dzienniku. Trzecia puszka po pierwszej uruchamia scenę w rozdzielni. Środkowa resetuje sekwencję bez zmiany zaworów Marka. Film można pominąć i powtarzać przy trzeciej puszce. Mandat Kluski zapisuje się raz.
+- Oryginalna satyra z mieszkańcami schronu i Mistrzem Rozliczeń. Osobna dekoracja z rozsuwanymi drzwiami i mechanicznym licznikiem powstaje dopiero po odkryciu. Siedem dodatkowych nagrań AI Voice Generator.
+- Weryfikacja logiki obejmuje 829 kontroli C#, w tym wznowienie zagadki. Na ranczu w WebGL potwierdzono poprawiony kadr Asi oraz dotykowe przełączanie pras i zapis kwitu po pominięciu filmu z prezeską.
+- W teście WebGL 390 × 844 wybrano puszki 1 i 3, odtworzono siedem nagrań do końca, pominięto powtórkę i odczytano zapis. Stan zaworów Marka pozostał 1/3. Po teście usunięto uliczne akcesoria zasłaniające twarz Jadzi i zmniejszono prześwietlenie.
+
+## Ranczo Rafała • głosy w terenie
+- Dziesięć osobnych nagrań AI Voice Generator: cztery obserwacje Joanny, cztery żarty po werdykcie oraz dwie reakcje Rafała. Odtwarzają się tylko po interakcji. Oba filmy i dotychczasowe nagrania pozostają bez zmian. Brak nagrania nie uruchamia głosu systemowego.
+
 ## Ranczo Rafała • Lista płac
 - Przy królikach polecenie WĘSZ wysyła Kluskę do nory. ODBIERZ wymaga obecności psa. Ten sam trop można wybrać w torbie. Wybiegi mają ślady, oświetlenie i reakcje zwierząt. Stare zebrane tropy pozostają ważne.
 - Po wyborze gospodarza można otworzyć kasę trzema prasami w stajni. Kolejność zależy od werdyktu. Pomyłka kasuje wyłącznie formularz, postęp zapisuje się po każdej prasie. Kwit 217 trafia do torby i dziennika. Film „Lista płac” ma dwa otwarcia, sześć nagrań, pomijanie i powtórkę przy prasie. Bez zmian w intro i wcześniejszych nagraniach.
