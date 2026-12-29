@@ -1096,8 +1096,11 @@ namespace Lobo.UnityRuntime
             }
             for(int i=0;i<5;i++)Preserve(.14f+i*.197f,.294f,.22f,.16f,i%2==0?.23f:.204f,i);
             for(int i=0;i<3;i++)Board(i==2?walnut:oak,-.557f,.341f+.082f*i,.38f,.92f,.065f,.55f);
-            for(int j=0;j<4;j++)for(int i=0;i<12-j;i++)
+            for(int j=0;j<4;j++)for(int i=0;i<12-j;i++){
+                // Leave the actual 29 cm tins clear of the preserves on shelf three.
+                if(j==2&&(i==2||i==6||i==9))continue;
                 Preserve(-1.97f,.201f+.43f*j,-6.51f+i*.32f,.187f+.012f*(i%3),.238f+.034f*((i+j)%3),i+j);
+            }
             // Hanging spanners, pliers and screwdrivers.
             Board(walnut,0,1.449f,1.045f,2.62f,.89f,.116f);
             for(int i=0;i<13;i++)Board(oak,(i-6)*.199f,1.435f,.978f,.19f,.8f,.042f);

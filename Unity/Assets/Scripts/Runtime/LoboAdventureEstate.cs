@@ -229,7 +229,7 @@ namespace Lobo.UnityRuntime
                 listStand.GetComponent<Renderer>().enabled=false;
             var shoppingList=AdventureTarget("Lista zakupów Piotra","estate-list","Lista: chleb, mleko, ogórki. Zabezpiecz jako pierwszy trop.",
                 new Vector3(0,.715f,-31.2f),new Vector3(.45f,.03f,.28f),new Color(.87f,.82f,.66f));
-            DecorateSlip(shoppingList.transform,0);
+            shoppingList.transform.localRotation=Quaternion.Euler(0,-8,0);
             BuildLostMinutes();
             var block=LoadAdventureCharacter("Blok");if(block!=null)
             {
@@ -256,7 +256,8 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<discoveries.Length;i++){
                 if((_adventureProgress.neighborhoodDiscoveries&(1<<i))!=0)continue;
                 var paper=AdventureTarget("Osiedlowa notatka","estate-discovery-"+i,"Sprawdź znalezisko.",discoveries[i],new Vector3(.32f,.026f,.23f),new Color(.83f,.77f,.56f));
-                DecorateSlip(paper.transform,i+1);
+                paper.transform.localRotation=Quaternion.Euler(0,(i+1)*13-8,0);
+                MountEvidence(paper,"Notice"+(i+1));
             }
             _estateCourierStop=1;_estateCourierWait=Time.unscaledTime+2f;
             if(!_adventureProgress.estateSecretFound)
@@ -336,22 +337,11 @@ namespace Lobo.UnityRuntime
         // A small physical scene with reused materials and no new collision on the walkway.
         private void BuildBreadLeadProp()
         {
-            Color kraft=new Color(.68f,.47f,.25f),receipt=new Color(.91f,.86f,.69f),ink=new Color(.20f,.22f,.19f);
+            Color kraft=new Color(.68f,.47f,.25f);
             Vector3 position=new Vector3(5.15f,.24f,-30.05f);
             _breadLeadBag=AdventureTarget("Torba Piotra / reklamacja","estate-bread-bag",
                 "Pokaż torbę Klusce i sprawdź kwit.",position,new Vector3(.42f,.48f,.27f),kraft);
-            void Detail(string name,Vector3 offset,Vector3 size,Color color)
-            {
-                var detail=_adventureCreateBlock(name,position+offset,size,color,false);
-                var collider=detail.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
-                detail.transform.SetParent(_breadLeadBag.transform,true);
-            }
-            Detail("Torba / zagięcie",new Vector3(0,.23f,0),new Vector3(.43f,.04f,.28f),ink);
-            Detail("Torba / uchwyt lewy",new Vector3(-.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
-            Detail("Torba / uchwyt prawy",new Vector3(.12f,.29f,0),new Vector3(.035f,.12f,.03f),kraft);
-            Detail("Torba / uchwyt góra",new Vector3(0,.35f,0),new Vector3(.27f,.035f,.03f),kraft);
-            Detail("Kwit reklamacji",new Vector3(.03f,.06f,-.145f),new Vector3(.19f,.24f,.012f),receipt);
-            for(int i=0;i<4;i++)Detail("Kwit / linia druku",new Vector3(.03f,.13f-i*.042f,-.154f),new Vector3(.13f,.010f,.008f),ink);
+            MountEvidence(_breadLeadBag,"BreadBag");
             _adventureClueTargets.Add(_breadLeadBag.GetComponent<LoboAdventureInteractable>());
             _breadLeadBag.SetActive(_adventureProgress.breadLeadStage==1);
         }
@@ -771,6 +761,7 @@ namespace Lobo.UnityRuntime
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
+                AddEvidenceViewerButton(scroll);
                 if(p.shelter13==2)Item("Krypta 13 • mandat radnej","Pełnomocnictwo po jamniku z siódemki. Powtórz film przy trzeciej puszce w piwnicy.");
                 if(p.ranchMet){
                     if(p.ranchPrint==3)Item("Ministerstwo Siana • kwit 217","Piotr • nadgodziny za zakupy. Kluska • dwie raty po pół parówki.");
