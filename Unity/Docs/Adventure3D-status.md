@@ -4,7 +4,7 @@
 - Odwrócenie listy w torbie odsłania dopisek Piotra i ślad Kluski. Druk korzysta z wolnego miejsca w arkuszu 2048 × 1024, bez nowej tekstury, dodatkowej kamery czy trójkątów.
 - Bułeczka i Wiesiek podają fragmenty numeru w dowolnej kolejności. Domofon pozwala sprawdzić archiwum, znaleźć pięć żartów i zdecydować, kto pozna treść rozmowy. Zachowany dostęp do pięciu mieszkań. Stan zapamiętują trzy nowe pola w zapisie v1.
 - Mapa, dziennik, rozmowa mieszkańców, wyjaśnienie Piotra i dopisek w każdym z trzech finałów uwzględniają wynik. Sprostowanie nie zastępuje pięciu obowiązkowych dowodów. Bez zmian plików mowy i filmu nowej gry.
-- 872 kontrole C#, w tym obie kolejności, próba zgadnięcia, wznowienie i dwa warianty, oraz kontrola struktury i UV przeszły przed kompilacją. Do sprawdzenia w WebGL pozostaje obrót listy i obsługa centrali na dotyku.
+- 872 kontrole C#, w tym obie kolejności, próba zgadnięcia, wznowienie i dwa warianty, oraz kontrola struktury i UV przeszły przed kompilacją. Po połączeniu z aktualizacją mieszkańców przeszło 877 kontroli. WebGL w Chromium 390 × 844 potwierdził dotykowe odwrócenie listy, czytelność pisma i pierwszy wpis w torbie. Latarnia zasłaniała stary domofon przed skrzynkami. Klawiaturę przeniesiono na lewą stronę drzwi. Ponowny test dotyku wymaga kompilacji tej poprawki.
 
 ## Przedmioty • oględziny 3D
 - 16 autorskich siatek w Evidence.glb i jeden arkusz Evidence.png 2048 × 1024 z mipmapami. Lista i ogłoszenia mają indywidualny druk, zagięcia i spinacze. Nowe są też szalik, torba piekarni, paragon, moneta, stempel, kaseta, bezpiecznik i trzy puszki. Bez zmian identyfikatorów, zapisów ani kształtów kolizji.

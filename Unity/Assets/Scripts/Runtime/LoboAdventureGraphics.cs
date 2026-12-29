@@ -907,21 +907,41 @@ namespace Lobo.UnityRuntime
             // Interactive Recycling Dumpsters (Courtyard 1 side edge)
             AddRecyclingDumpsters(root, new Vector3(1.6f, 0, -36.5f), 180f);
 
-            // Interactive Intercom next to Klatka 4 door!
-            var intercom = FxPart(root, "Domofon Klatki 4", PrimitiveType.Cube,
-                new Vector3(-8.55f, 1.28f, -30.15f), new Vector3(0.14f, 0.52f, 0.32f),
-                GraphicsEmissive("intercom", new Color(0.28f, 0.85f, 0.62f), 0.45f));
-            var ihit = intercom.AddComponent<BoxCollider>();
-            ihit.size = new Vector3(2.2f, 1.4f, 1.5f);
-            var itag = intercom.AddComponent<LoboAdventureInteractable>();
-            itag.Id = "estate-intercom";
-            itag.Prompt = "Zadźwoń domofonem klatki 4.";
+            BuildExchangePanel(root);
 
             // Warm subtle dust/motes drifting across the entire courtyard & Bulwar Ikara
             AddAmbientMotes(root, new Vector3(0, 3.5f, -55f), new Vector3(32f, 7f, 75f), new Color(1f, 0.88f, 0.64f, 0.45f), 65, 0.22f);
 
             // --- Rich Bulwar Ikara Courtyard 2 Props ---
             BuildRichIkarDressing(root);
+        }
+
+        private void BuildExchangePanel(Transform root)
+        {
+            // The old luminous cube intersected the post boxes behind the streetlamp.
+            // Opposite jamb, clear sight line from the footpath and a single target in metres.
+            var panel=new GameObject("Domofon klatki 4").transform;
+            panel.SetParent(root,false);
+            panel.localPosition=new Vector3(-8.72f,1.31f,-31.92f);
+            panel.localRotation=Quaternion.Euler(0,90,0);
+            Color steel=new Color(.27f,.34f,.36f),rim=new Color(.045f,.068f,.078f);
+            Color brass=new Color(.95f,.56f,.16f);
+            ParkPart(panel,"Kaseta",new Vector3(0,0,-.038f),new Vector3(.43f,.69f,.266f),rim);
+            ParkPart(panel,"Płyta",new Vector3(0,0,.10f),new Vector3(.392f,.655f,.026f),steel);
+            ParkPart(panel,"Daszek",new Vector3(0,.353f,.044f),new Vector3(.483f,.028f,.36f),rim);
+            for(int i=0;i<5;i++)
+                ParkPart(panel,"Głośnik",new Vector3(0,.275f-.019f*i,.114f),new Vector3(.232f,.009f,.009f),rim);
+            ParkPart(panel,"Ramka",new Vector3(0,.116f,.116f),new Vector3(.332f,.115f,.022f),rim);
+            for(int i=0;i<12;i++)
+                ParkPart(panel,"Klawisz",new Vector3((i%3-1)*.095f,-.005f-.081f*(i/3),.132f),
+                    new Vector3(.078f,.058f,.044f),i==11?brass:rim);
+            BatchNeighbourDetail(panel);
+            FxPart(panel,"Wyświetlacz",PrimitiveType.Cube,new Vector3(0,.116f,.131f),new Vector3(.294f,.079f,.014f),
+                GraphicsEmissive("intercom",new Color(.28f,.85f,.62f),.45f));
+            var hit=panel.gameObject.AddComponent<BoxCollider>();
+            hit.center=new Vector3(0,0,.04f);hit.size=new Vector3(.56f,.84f,.30f);
+            var target=panel.gameObject.AddComponent<LoboAdventureInteractable>();
+            target.Id="estate-intercom";target.Prompt="Zadzwoń domofonem klatki 4.";
         }
 
         private void BuildRichIkarDressing(Transform root)
