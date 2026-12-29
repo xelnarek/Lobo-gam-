@@ -603,15 +603,16 @@ namespace Lobo.UnityRuntime
             },false,"microphone");
             moral.style.minHeight=38;moral.style.height=38;moral.style.fontSize=11;moral.style.marginBottom=1;
             moral.style.width=108;moral.style.minWidth=108;moral.style.flexShrink=0;moral.style.whiteSpace=WhiteSpace.NoWrap;
-            Button bag=null,notes=null,stats=null;
+            Button bag=null,notes=null,stats=null,secrets=null;
             void ClearPage(){
                 if(moralText!=null){NightVoice();moralText=null;}
                 scroll.Clear();
                 scroll.scrollOffset=Vector2.zero;
             }
-            void SelectTab(bool items){
-                SetFieldButtonFace(stats,false);SetFieldButtonFace(bag,items);SetFieldButtonFace(notes,!items);
-                heading.text=items?"TORBA JOANNY":"TROPY / "+LoboAdventureRules.JournalEntries(_adventureProgress).Length.ToString("00");
+            void SelectTab(int selected){
+                SetFieldButtonFace(bag,selected==0);SetFieldButtonFace(notes,selected==1);
+                SetFieldButtonFace(stats,selected==2);SetFieldButtonFace(secrets,selected==3);
+                heading.text=selected==0?"TORBA JOANNY":selected==1?"TROPY":selected==2?"ZADANIA":"SEKRETY";
             }
             void Close()=>CloseFieldJournal();
             void Card(string title,string body,string icon="folder"){
@@ -623,44 +624,96 @@ namespace Lobo.UnityRuntime
                 var words=new VisualElement();words.style.flexGrow=1;words.style.minWidth=0;item.Add(words);
                 if(!string.IsNullOrEmpty(title))AdventureLabel(words,title,13,FieldBrass,true);var line=AdventureLabel(words,AdventureCopy(body),14+_captionBoost,FieldText);line.style.marginBottom=0;
             }
-            void ActiveCases(){
-                var p=_adventureProgress;
-                ClearPage();SelectTab(false);heading.text="W TOKU";
-                int count=0;
-                void ShowCase(string id,bool pinned){
-                    var lead=LoboAdventureMapRules.CaseStep(p,id);
-                    if(!LoboAdventureMapRules.Find(p,lead.District,out var area))return;
-                    count++;
-                    Card(lead.Title+"  /  "+area.Name,lead.Hint,"map");
+            void Section(string title){
+                var label=AdventureLabel(scroll,title,12,FieldMint,true);
+                label.style.marginTop=9;label.style.marginBottom=5;label.style.flexShrink=0;
+            }
+            void ActiveCases()=>TaskPage(true);
+            void Tasks()=>TaskPage(false);
+            void TaskPage(bool onlyActive){
+                var p=_adventureProgress;var rows=LoboAdventureRules.TaskRows(p);
+                ClearPage();SelectTab(2);heading.text=onlyActive?"SPRAWY W TOKU":"ZADANIA / "+LoboAdventureRules.TotalSideQuestsDone(p)+"/"+rows.Length;
+                Card("AKTUALNY CEL",LoboAdventureRules.Objective(p),"map");
+                int active=0,done=0,closed=0,unstarted=0;
+                foreach(var entry in rows){if(entry.Done)done++;else if(!entry.Started)unstarted++;else if(entry.Status=="W TOKU")active++;else closed++;}
+                Card("PODSUMOWANIE",active+" w toku  ·  "+done+" ukończone  ·  "+unstarted+" nierozpoczęte"+(closed>0?"  ·  "+closed+" nieukończone":""),"folder");
+                if(onlyActive)FieldMenuButton(scroll,"WSZYSTKIE ZADANIA",Tasks,true).style.flexShrink=0;
+                void ShowCase(LoboAdventureRules.JournalRow entry){
+                    var lead=LoboAdventureMapRules.CaseStep(p,entry.Id);
+                    bool canGuide=LoboAdventureMapRules.Find(p,lead.District,out var area);
+                    bool pinned=canGuide&&p.atlasGuide==entry.Id;
+                    Card(entry.Title+"  ·  "+entry.Status,canGuide?area.Name+" • "+entry.Detail:entry.Detail,"map");
+                    if(!canGuide)return;
                     var button=FieldMenuButton(scroll,pinned?"ZAKOŃCZ WSKAZYWANIE":"WSKAŻ OKOLICĘ",()=>{
-                        Close();SelectGuide(pinned?"":id);
-                        UpdateAdventureWaypoint();
+                        Close();SelectGuide(pinned?"":entry.Id);UpdateAdventureWaypoint();
                         if(pinned)SetAdventureStatus("Wskazanie wyłączone. Sprawa zostaje w dzienniku.");
                     },pinned);
                     button.style.flexShrink=0;
                 }
-                if(LoboAdventureMapRules.IsCase(p.atlasGuide))ShowCase(p.atlasGuide,true);
-                foreach(var id in LoboAdventureMapRules.OpenCases(p))
-                    if(id!=p.atlasGuide)ShowCase(id,false);
-                if(count==0)Card("Brak otwartych spraw pobocznych","Porozmawiaj z mieszkańcami. Na tym osiedlu nawet cisza nocna ma świadka.","map");
+                Section("W TOKU  ·  "+active);
+                if(active==0)Card("Brak otwartych spraw pobocznych","Porozmawiaj z mieszkańcami lub sprawdź nieodkryte miejsca.","map");
+                foreach(var entry in rows)if(entry.Status=="W TOKU"&&entry.Id==p.atlasGuide)ShowCase(entry);
+                foreach(var entry in rows)if(entry.Status=="W TOKU"&&entry.Id!=p.atlasGuide)ShowCase(entry);
+                if(!onlyActive){
+                    if(done>0){Section("UKOŃCZONE  ·  "+done);foreach(var entry in rows)if(entry.Done)Card(entry.Title,entry.Detail);}
+                    if(closed>0){Section("NIEUKOŃCZONE  ·  "+closed);foreach(var entry in rows)if(entry.Started&&!entry.Done&&entry.Status!="W TOKU")Card(entry.Title,entry.Detail);}
+                    if(unstarted>0){Section("NIEROZPOCZĘTE  ·  "+unstarted);foreach(var entry in rows)if(!entry.Started)Card(entry.Title,"Nie rozpoczęto. Szczegóły poznasz podczas gry.");}
+                }
                 FitJournal();
             }
             void CaseButton(){
-                if(_adventureProgress.finaleStarted)return;
-                int count=0;
-                foreach(var id in LoboAdventureMapRules.OpenCases(_adventureProgress))count++;
+                int count=0;foreach(var id in LoboAdventureMapRules.OpenCases(_adventureProgress))count++;
                 if(count>0)FieldMenuButton(scroll,"SPRAWY W TOKU  ·  "+count+(_adventureTouchMode?"":"   [J]"),ActiveCases,true).style.flexShrink=0;
             }
-            void Journal(){
-                ClearPage();SelectTab(false);CaseButton();
+            void ArchiveNotes(){
+                ClearPage();SelectTab(1);
                 var entries=LoboAdventureRules.JournalEntries(_adventureProgress);
-                if(entries.Length==0)Card("Jeszcze nic","Kluska jest w terenie. Internetowy ekspert nie pomógł.","map");
-                for(int i=entries.Length-1;i>=0;i--)Card("ŚLAD "+(i+1).ToString("00"),entries[i],"map");
+                heading.text="NOTATKI / "+entries.Length;
+                FieldMenuButton(scroll,"WRÓĆ DO LISTY TROPÓW",Journal,true).style.flexShrink=0;
+                if(entries.Length==0)Card("Jeszcze nic","Zebrane fakty i dodatkowe wydarzenia pojawią się w dzienniku.","map");
+                for(int i=entries.Length-1;i>=0;i--)Card("NOTATKA "+(i+1).ToString("00"),entries[i],"map");
+                FitJournal();
+            }
+            void Journal(){
+                ClearPage();SelectTab(1);
+                var p=_adventureProgress;var rows=LoboAdventureRules.MainClueRows(p);int found=0;
+                foreach(var entry in rows)if(entry.Done)found++;
+                heading.text="TROPY / "+found+"/"+rows.Length;
+                Card("AKTUALNY CEL",LoboAdventureRules.Objective(p),"map");
+                FieldMenuButton(scroll,"NOTATKI I DODATKOWE DOWODY  ·  "+LoboAdventureRules.JournalEntries(p).Length,ArchiveNotes,true).style.flexShrink=0;
+                foreach(string district in new[]{"OSIEDLE","STACJA","URZĄD"}){
+                    int total=0,collected=0;bool unlocked=false;
+                    foreach(var entry in rows)if(entry.Group==district){total++;if(entry.Done)collected++;if(entry.Started)unlocked=true;}
+                    Section(district+"  ·  "+collected+"/"+total);
+                    if(!unlocked)Card("ETAP ZABLOKOWANY","Najpierw zakończ poprzedni etap śledztwa.","map");
+                    else foreach(var entry in rows)if(entry.Group==district)Card(entry.Title+"  ·  "+entry.Status,entry.Detail,"map");
+                }
+                CaseButton();FitJournal();
+            }
+            void Secrets(){
+                ClearPage();SelectTab(3);
+                var p=_adventureProgress;var rows=LoboAdventureRules.SecretRows(p);int found=LoboAdventureRules.TotalDiscoveries(p);
+                heading.text="SEKRETY / "+found+"/"+rows.Length;
+                Card("KOLEKCJA ODKRYĆ","Ujawnione "+found+"/"+rows.Length+" · Krasnale "+LoboAdventureRules.TotalDwarvesFound(p)+"/4. Nieodkryte sekrety mają ukrytą nazwę.","map");
+                if(found>0){
+                    Section("ODKRYTE  ·  "+found);
+                    foreach(var entry in rows)if(entry.Done)Card(entry.Title+"  /  "+entry.Group,entry.Detail,"map");
+                }
+                Section("KRASNALE  ·  "+LoboAdventureRules.TotalDwarvesFound(p)+"/4");
+                foreach(var entry in LoboAdventureRules.DwarfRows(p))Card(entry.Title+"  ·  "+entry.Status,entry.Detail);
+                if(found<rows.Length){
+                    Section("NIEODKRYTE  ·  "+(rows.Length-found));
+                    foreach(var entry in rows)if(!entry.Done)Card(entry.Title+"  /  "+entry.Group,entry.Detail,"map");
+                }
+                Section("CIEKAWOSTKI");
+                Card("Osiedlowe statystyki","Głaskanie Kluski "+p.kluskaPets+"× · Przepłoszone gołębie "+p.pigeonScares+" · Sprawdzony rozkład "+p.busCheckCount+"×.");
+                if(p.parkMusicChoice!=0)Card("Parkowy duet","Odkryto spotkanie z muzykami.");
+                if(p.parkScuffleState==2)Card("Spór o bułki","Zdarzenie zostało rozstrzygnięte.");
                 FitJournal();
             }
             void Commands(){
                 var p=_adventureProgress;
-                ClearPage();SelectTab(true);heading.text="KLUSKA";
+                ClearPage();SelectTab(0);heading.text="KLUSKA";
                 string state=p.dogStay&&DogOnPad()?"Trzyma wagę. Podejdź do zamka po lewej.":LoboAdventureRules.DogActivity(p);
                 Card("Nocny dyżur • "+Mathf.RoundToInt(Vector3.Distance(_adventureKluska.transform.position,_adventurePlayer.transform.position))+" m",state,"map");
                 void Order(VisualElement parent,string label,System.Action run,bool primary=false){
@@ -713,13 +766,13 @@ namespace Lobo.UnityRuntime
                 FitJournal();
             }
             void Items(){
-                ClearPage();SelectTab(true);
+                ClearPage();SelectTab(0);
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
                 if(p.line000Ticket){
                     void Ticket(bool back){
-                        ClearPage();SelectTab(true);
+                        ClearPage();SelectTab(0);
                         heading.text=back?"ARCHIWUM  /  IKARA":"BILET  /  LINIA 000";
                         Line000TicketCard(scroll,back);
                         FieldMenuButton(scroll,back?"OBRÓĆ NA AWERS":"ODWRÓĆ  /  CZYTAJ ARCHIWUM",()=>Ticket(!back),true);
@@ -730,11 +783,11 @@ namespace Lobo.UnityRuntime
                     FieldMenuButton(scroll,"BILET 000  /  ARCHIWUM",()=>Ticket(false),true);
                 }else if(LoboAdventureRules.HasLine000Signal(p)&&!p.finaleStarted)
                     FieldMenuButton(scroll,"000  /  DOSTRÓJ SYGNAŁ",()=>{Close();OpenLine000Radio(false);},true);
-                if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?"Zbierz trzy zeznania i oddaj głos przy kotle.":LoboAdventureRules.CovenResult(p));
+                if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?(p.covenClues==7?"Zeznania 3/3. Oddaj głos przy kotle.":"Zbierz brakujące zeznania."):LoboAdventureRules.CovenResult(p));
                 if(p.cinemaStarted||p.cinemaBits!=0){
                     int pieces=(p.cinemaBits&1)+((p.cinemaBits>>1)&1)+((p.cinemaBits>>2)&1);
                     int cuts=(p.cinemaCuts&1)+((p.cinemaCuts>>1)&1);
-                    Item("Kino pod blokiem  /  "+(p.cinemaShown?"wersje "+cuts+"/2":"rekwizyty "+pieces+"/3"),LoboAdventureRules.CinemaHint(p));
+                    Item("Kino pod blokiem  /  rekwizyty "+pieces+"/3 · wersje "+cuts+"/2",LoboAdventureRules.CinemaHint(p));
                 }
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
                 if(p.parishEvidence!=0)Item("Nocny dyżur",LoboAdventureRules.ParishGoal(p));
@@ -797,7 +850,7 @@ namespace Lobo.UnityRuntime
                     },true);
                 if(p.depositLabelFound&&!p.depositQuestDone)Item("Etykieta EAN","Kaucja 50 gr. Opłata 80 gr. Drobnym drukiem „Koszty ponosi ostatni posiadacz przed zwrotem”.");
                 if(p.holidayEventStarted)
-                    Item("Choinka wspólnoty","Bombel czeka na przedłużacz. Znajdź go z pomocą Kluski i uruchom skrzynkę choinki.");
+                    Item("Choinka wspólnoty",p.holidayLightsFixed?"Światła działają.":p.holidayCordFound?"Zanieś przewód do skrzynki choinki.":"Bombel czeka na przedłużacz. Znajdź go z pomocą Kluski.");
                 if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackHoliday(p))
                     Action(scroll,p.trackingHoliday?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ PRZEDŁUŻACZ",()=>{
                         LoboAdventureRules.ToggleHolidayScent(p);Close();
@@ -805,10 +858,10 @@ namespace Lobo.UnityRuntime
                         SetAdventureStatus(p.trackingHoliday?"Kluska szuka przewodu przy paletach. Idź za nią.":"Kluska wraca do nogi.");
                         SaveAdventureProgress();
                     },true);
-                if(p.holidayCordFound)Item("Przedłużacz","Kluska odnalazła kabel. Zanieś go do skrzynki choinki.");
+                if(p.holidayCordFound&&!p.holidayLightsFixed)Item("Przedłużacz","Kluska odnalazła kabel. Zanieś go do skrzynki choinki.");
                 if(p.holidayLightsFixed)Item("Światła choinki","Bulwar Ikara ma świąteczne oświetlenie zatwierdzone przez komisję.");
                 if(p.grazynaStarted)
-                    Item("Grażyna / złotówka do wózka",p.grazynaDone?"Paragon VIP zdobyty! Piotr zostawił dopisek o rocznicowej niespodziance.":"Grażyna czeka na złotówkę zagubioną przy barierze wózków.");
+                    Item("Grażyna / złotówka do wózka",p.grazynaDone?"Paragon VIP zdobyty! Piotr zostawił dopisek o rocznicowej niespodziance.":p.grazynaCoinFound?"Odnieś znalezioną monetę Grażynie.":"Grażyna czeka na złotówkę zagubioną przy barierze wózków.");
                 if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackGrazyna(p))
                     Action(scroll,p.trackingGrazyna?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ ZŁOTÓWKĘ",()=>{
                         LoboAdventureRules.ToggleGrazynaScent(p);Close();
@@ -819,7 +872,7 @@ namespace Lobo.UnityRuntime
                 if(p.zdzislawStarted)
                     Item("Zdzisław / anomalie 5G",p.zdzislawDone?"Mapa żył wodnych zdobyta! Sygnał 98,4 MHz słychać ze studzienki.":"Zbadano "+(((p.zdzislawAnomalies&1)!=0?1:0)+((p.zdzislawAnomalies&2)!=0?1:0))+" / 2. "+LoboAdventureMapRules.CaseStep(p,"case-anomaly").Hint);
                 if(p.damianStarted)
-                    Item("Barista Damian / karta 9/10",p.damianDone?"Złota Karta Kawowa +100% Ironii! Piotr pytał o drogę do Urzędu.":"Znajdź brakującą pieczątkę przy kiosku w parku.");
+                    Item("Barista Damian / karta 9/10",p.damianDone?"Złota Karta Kawowa +100% Ironii! Piotr pytał o drogę do Urzędu.":p.damianStampFound?"Wróć do wózka Damiana z pieczątką.":"Znajdź brakującą pieczątkę przy kiosku w parku.");
                 if(p.santaFound)Item("Sekret / Święty Mikołaj","Za paletami ukrywał się Mikołaj. Kluska dostała prezent.");
                 int dCount=LoboAdventureRules.TotalDwarvesFound(p);
                 if(dCount>0)Item("Łowca Krasnali ("+dCount+"/4)","Odnalezione wrocławskie figurki strzegą sekretów Bulwaru Ikara.");
@@ -836,34 +889,18 @@ namespace Lobo.UnityRuntime
                 if((p.finaleClues&LoboAdventureRules.FinaleReceipt)!=0)Item("Kwit 217","Numer kolejki do zwrotu godziny.");
                 if(scroll.contentContainer.childCount==(p.finaleStarted?0:1))Item("Pusta torba","Zacznij od listy zakupów przy klatce.");
             }
-            void Progress(){
-                ClearPage();
-                SetFieldButtonFace(bag,false);SetFieldButtonFace(notes,false);
-                SetFieldButtonFace(stats,true);heading.text="POSTĘP SPRAWY";
-                var p=_adventureProgress;
-                int mainClues=0;for(int b=0;b<5;b++)if((p.estateClues&(1<<b))!=0)mainClues++;
-                int sideDone=LoboAdventureRules.TotalSideQuestsDone(p);
-                int dwarves=LoboAdventureRules.TotalDwarvesFound(p);
-                int disc=LoboAdventureRules.TotalDiscoveries(p);
-                Card("Śledztwo główne",p.finaleStarted?"Urząd Rzeczy Zaginionych":p.estateSolved?"Martwa Antena ("+LoboAdventureRules.ClueCount(p)+"/3)":"Osiedle — tropy "+mainClues+"/5","map");
-                CaseButton();
-                Card("Zadania poboczne · "+sideDone+"/"+LoboAdventureRules.SideQuestCount,
-                    sideDone==0?"Brak ukończonych zadań. Porozmawiaj z mieszkańcami.":LoboAdventureRules.CompletedSideCases(p),"folder");
-                Card("Wrocławskie Krasnale",dwarves+" / 4 odnalezionych (Biletus, Paragonek, Wiertaruś, Zaginionek)","folder");
-                Card("Odkrycia & Easter Eggi","Sekrety: "+disc+"/"+LoboAdventureRules.DiscoveryCount+"  •  Głaskanie Kluski: "+p.kluskaPets+"×  •  Przepłoszone gołębie: "+p.pigeonScares,"map");
-                FitJournal();
-            }
             bag=FieldMenuButton(row,"TORBA",()=>{Items();FitJournal();},true,"folder");bag.style.flexGrow=1;bag.style.flexBasis=0;bag.style.marginRight=3;
             notes=FieldMenuButton(row,"TROPY",Journal,false,"map");notes.style.flexGrow=1;notes.style.flexBasis=0;notes.style.marginRight=3;
-            stats=FieldMenuButton(row,"POSTĘP",Progress,false,"settings");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
+            stats=FieldMenuButton(row,"ZADANIA",Tasks,false,"folder");stats.style.flexGrow=1;stats.style.flexBasis=0;stats.style.marginRight=3;
+            secrets=FieldMenuButton(row,"SEKRETY",Secrets,false,"map");secrets.style.flexGrow=1;secrets.style.flexBasis=0;secrets.style.marginRight=3;
             var close=FieldMenuButton(row,"WRÓĆ",Close);close.style.flexGrow=1;close.style.flexBasis=0;
             row.RegisterCallback<GeometryChangedEvent>(evt=>{
                 bool narrow=evt.newRect.width<506;
                 heading.style.fontSize=evt.newRect.width<310?15:19;
                 moral.style.width=moral.style.minWidth=evt.newRect.width<310?90:108;
-                foreach(var tab in new[]{bag,notes,stats,close}){
+                foreach(var tab in new[]{bag,notes,stats,secrets,close}){
                     tab.style.whiteSpace=WhiteSpace.NoWrap;
-                    tab.style.fontSize=narrow?11:13;
+                    tab.style.fontSize=evt.newRect.width<310?10:narrow?11:13;
                     tab.style.paddingLeft=narrow?1:tab.childCount>0?32:8;
                     tab.style.paddingRight=narrow?1:6;
                     var icon=tab.Q<Image>();if(icon!=null)icon.style.display=narrow?DisplayStyle.None:DisplayStyle.Flex;

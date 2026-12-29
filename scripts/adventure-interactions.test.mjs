@@ -75,3 +75,16 @@ test('Goblin action is labelled a conversation rather than an investigation',()=
  const scene=load('LoboAdventure3D');
  assert.match(scene,/bool talk=best!=null&&\(_estateActors.ContainsKey\(best.Id\)\|\|best.Id=="estate-park-goblin"\)/);
 });
+
+test('Joanna notebook displays distinct live clue, task and secret lists without rewriting the save',()=>{
+ const estate=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureEstate.cs',import.meta.url),'utf8');
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ const atlas=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureMapRules.cs',import.meta.url),'utf8');
+ const view=estate.slice(estate.indexOf('private void OpenAdventureJournal(bool'),estate.indexOf('private void OpenEstateDialogue'));
+ for(const tab of ['TORBA','TROPY','ZADANIA','SEKRETY','WRÓĆ'])assert.ok(view.includes('FieldMenuButton(row,"'+tab+'"'));
+ for(const fn of ['MainClueRows','TaskRows','SecretRows','DwarfRows','JournalEntries'])assert.ok(view.includes('LoboAdventureRules.'+fn+'('),fn);
+ assert.match(view,/FitJournal\(\)/);
+ assert.match(view,/foreach\(var tab in new\[\]\{bag,notes,stats,secrets,close\}\)/);
+ assert.match(atlas,/foreach\(var id in LoboAdventureRules\.SideCaseIds\(\)\)/);
+ assert.match(rules,/public static int DiscoveryCount=>SecretRows\(null\)\.Length/);
+});
