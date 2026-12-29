@@ -528,8 +528,8 @@ namespace Lobo.UnityRuntime
                     OpenEstateDialogue("Pani Halina","Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
                         new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
-                            if(p.piotrBroadcast!=0){SetAdventureStatus(p.piotrBroadcast==1?"Puściłam sprostowanie. Z piątego już dzwonili, że szkoda, bo się przywiązali do tej drugiej.":"Ja nic nie wiem. Ale gdybym wiedziała, to w zaufaniu powiedziałabym pani, że nic nie wiem.");return false;}
-                            if(calls){SetAdventureStatus("Powiedział do słuchawki: „Kochana, wyciągnę cię stamtąd”. A potem słyszę trzy piknięcia. Kochana pewnie na kasie.");return false;}
+                            string rumor=LoboAdventureRules.CallsHalinaResponse(p);
+                            if(!string.IsNullOrEmpty(rumor)){SetAdventureStatus(rumor);return false;}
                             SetAdventureStatus("Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.");return false;});
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
