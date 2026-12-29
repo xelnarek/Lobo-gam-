@@ -874,7 +874,7 @@ namespace Lobo.UnityRuntime
             FitJournal();_audio?.PlayPaperFlip();
         }
 
-        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false)
+        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false,bool voiceChoices=false)
         {
             CancelAmbientConversation();
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
@@ -929,6 +929,7 @@ namespace Lobo.UnityRuntime
             review.style.flexDirection=FlexDirection.Row;review.style.flexShrink=0;
             review.style.display=DisplayStyle.None;panel.Add(review);
             int pending=-1;
+            bool answering=false;
             // The mutually referring callbacks capture both variables. Initialize
             // them before registration to satisfy C# definite assignment (CS0165).
             Button confirm=null,undo=null;
@@ -954,7 +955,7 @@ namespace Lobo.UnityRuntime
                 });
             }
             void Commit(){
-                if(pending<0||panel!=_adventureModal)return;
+                if(answering||pending<0||panel!=_adventureModal)return;
                 int choice=pending;
                 Review(-1);
                 int before=_adventureProgress.estateClues;
@@ -963,16 +964,39 @@ namespace Lobo.UnityRuntime
                 _lastAdventureLine="";
                 bool finished=react(choice);
                 string response=_lastAdventureLine;
-                if(!string.IsNullOrEmpty(response)){
-                    reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
-                    if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
-                        actor.motion?.SpeakFor(Mathf.Clamp(response.Length*.06f,1.4f,7));
-                    content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
+                void ShowResponse(){
+                    if(voiceChoices&&panel!=_adventureModal)return;
+                    answering=false;
+                    if(voiceChoices)instruction.text="WYBIERZ KWESTIĘ JOANNY";
+                    foreach(var other in choiceButtons){
+                        if(voiceChoices)other.SetEnabled(!finished);
+                        else if(finished)other.SetEnabled(false);
+                        SetFieldButtonFace(other,other==choiceButtons[choice]);
+                    }
+                    if(voiceChoices)_adventureDialogChoice=finished?null:choiceButtons[0];
+                    if(!string.IsNullOrEmpty(response)){
+                        reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
+                        if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
+                            actor.motion?.SpeakFor(Mathf.Clamp(response.Length*.06f,1.4f,7));
+                        content.schedule.Execute(()=>{if(reply.panel!=null)content.ScrollTo(reply);});
+                    }
                 }
                 if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
                 UpdateAdventureHud();SaveAdventureProgress();
-                foreach(var other in choiceButtons)SetFieldButtonFace(other,other==choiceButtons[choice]);
-                if(finished)foreach(var other in choiceButtons)other.SetEnabled(false);
+                if(voiceChoices&&NarrationAllowed()&&!_settings.subtitlesOnly&&_narrationVolume>0){
+                    answering=true;_adventureDialogChoice=null;
+                    instruction.text="JOANNA / PYTANIE";
+                    reply.text=AdventureCopy(choices[choice]);reply.style.display=DisplayStyle.Flex;
+                    foreach(var other in choiceButtons)other.SetEnabled(false);
+                    NightVoice(choices[choice],true);
+                    float deadline=Time.unscaledTime+12f;
+                    IVisualElementScheduledItem wait=null;
+                    wait=panel.schedule.Execute(()=>{
+                        if(panel!=_adventureModal){wait.Pause();return;}
+                        if(AmbientSpeechBusy()&&Time.unscaledTime<deadline)return;
+                        wait.Pause();ShowResponse();
+                    }).Every(80);
+                }else ShowResponse();
             }
             for(int i=0;i<choices.Length;i++)
             {

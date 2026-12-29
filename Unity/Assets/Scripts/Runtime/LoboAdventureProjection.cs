@@ -247,10 +247,6 @@ namespace Lobo.UnityRuntime
                 _cinemaStamped=true;mark.gameObject.SetActive(true);
                 if(_cinemaCut==2){EnsureKluskaBark();TryPlayKluskaBark(.6f);}
                 else _audio?.PlayStamp();
-                _speaker.text="DOPISEK NA TAŚMIE  /  7C";
-                _subtitle.text=_cinemaCut==2?
-                    "Kluska zjadła wezwanie. Pierwsze odwołanie ustne, które urząd przyjął bez koperty.":
-                    "Piotr chciał odzyskać dwie godziny. Kasjerka spytała, czy ma drobniej.";
             }
             mark.localScale=Vector3.one*(_motionReduced?1:Mathf.SmoothStep(1.48f,1,Mathf.InverseLerp(15.2f,15.46f,t)));
             mark.localRotation=Quaternion.Euler(0,0,_cinemaCut==2?-8:5);

@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-26ab222c003d.json",
+  "pack": "adventure-voice-pack-47dc146b8899.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -2244,14 +2244,279 @@
       "sha256": "3834f856b1a98b026e7433869c2699831bddd0c453affe2991aef4d8808c5fd3",
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=78409b17dd2b483d9f9961039873441d"
+    },
+    {
+      "speaker": "Radio / projekcja",
+      "line": "Piotr chciał odzyskać dwie godziny. Kasjerka spytała, czy ma drobniej.",
+      "voice": "crisp",
+      "duration": 4.416,
+      "sha256": "b2033f07fa347a80d8d2041d9c7c1880ce49b9215f303f57ce3b23d972124e28",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b4477552c2c84d78b7ec9bb1ce95e974"
+    },
+    {
+      "speaker": "Radio / projekcja",
+      "line": "Kluska zjadła wezwanie. Pierwsze odwołanie ustne, które urząd przyjął bez koperty.",
+      "voice": "crisp",
+      "duration": 5.136,
+      "sha256": "c011144d95a2dc32e2f14d7613a0e4e843e2c487250d970d4caeba34fd599539",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8f7f95f47df34a13ba2b8c7a3b4d3b41"
+    },
+    {
+      "speaker": "Pola",
+      "line": "Kluska wygryzła cenzurę. Zostały dwie końcówki. Którą puszczamy?",
+      "voice": "delicate",
+      "duration": 4.392,
+      "sha256": "c0f1f404404161f5ab24dab069bb57cb16db1a7dbafef0a18f8d43c07f75bc34",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b6ff87bc307649eabbfa3bccf4037528"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Telefon odbiera urząd, bączek cofa taśmę. W obu wersjach tramwaj jedzie na gapę.",
+      "voice": "crisp",
+      "duration": 5.328,
+      "sha256": "ae993fbc70223ac6f50b58b9a059c825916cefdbf4ae918c8649fcabb3b042fe",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=e0f68c7098154be0b2eae3678b089e7b"
+    },
+    {
+      "speaker": "Pola",
+      "line": "Komisja obejrzała obie wersje. Zakazała trzeciej.",
+      "voice": "delicate",
+      "duration": 3.24,
+      "sha256": "f1e7af7ef76978acde09374a4b757d273e459ea3b1e6c753491a9c7ebd772946",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c290168a60e54ca0b19a2ba69cb5f0cf"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Obie wersje poszły. Cenzor zażądał trzeciej, ale bez filmu.",
+      "voice": "crisp",
+      "duration": 3.864,
+      "sha256": "a841bd71ee82bc53062f4ced2c4002154ec73a0438528218c9cc04a33d3239a3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4a0b731051a147e38b074f18c3e20bf5"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Polu, dlaczego na komedii nikt się nie śmieje?",
+      "voice": "crisp",
+      "duration": 2.424,
+      "sha256": "47240cf953e54c68989833551f1cc2c2a137198e6fb6e7cdb590df1173ac47b3",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=06ee8684cdba44fcb972397c27953ce3"
+    },
+    {
+      "speaker": "Pola",
+      "line": "Bo puściłeś zapis zebrania. Połowa sali się rozpoznała.",
+      "voice": "delicate",
+      "duration": 3.912,
+      "sha256": "780b512f8b79c0d796d951c37affa742ff11fdc4ba444ba09b14748cc0d2c816",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=eb9935c7c152485493c2b9ba685db830"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Polu, widziałaś? Kluska została do końca napisów!",
+      "voice": "crisp",
+      "duration": 3.216,
+      "sha256": "2218255bf7684ba1366f6961f9ed1d2fa02c0ba749a774e3e573d39ea7ac5a5c",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=79cd845d57214d10a1a27f4a5d059878"
+    },
+    {
+      "speaker": "Pola",
+      "line": "Felku, siedziałeś na jej smyczy.",
+      "voice": "delicate",
+      "duration": 2.136,
+      "sha256": "7c28f7279c3ae1c274c231ee2e266835ce11ceadb0d6a58dfe5476564eb73b3d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=8f9b7e865d27463b84723a7e8f3ae536"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kaseta • siedem dni na zwrot. Potem dzwoni pani z wypożyczalni. To gorsze.",
+      "voice": "clear",
+      "duration": 4.392,
+      "sha256": "56ea435a7468befef573c9beb0142dc77b7a3263bd0b206ca7c30ff3f64704b0",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=f752feef2b0943feacd2ec3cc1a25e4f",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Kaseta. Siedem dni na zwrot. Potem dzwoni pani z wypożyczalni. To gorsze.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=f752feef2b0943feacd2ec3cc1a25e4f"
+        }
+      ]
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Bączek nadal się kręci. Śnię czy to wciąż to samo zebranie wspólnoty?",
+      "voice": "clear",
+      "duration": 4.968,
+      "sha256": "f1602ffd33c0a2fa2405746ffc8e05adb534b1194dda31b7de9580b02cbf1a76",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c3c6deb66aee43f69c7f92732f880032"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Czerwony telefon • wybierz 42, by poznać sens życia. W kolejce jesteś czterdziesty trzeci.",
+      "voice": "clear",
+      "duration": 6.552,
+      "sha256": "2b3f646177d5727abd0d5f73e3c0bba98d44f5eefb7b8b5ce02e4051daabb596",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=61c4f9b29adc440cb0962eaf6b8f2c75",
+      "segments": [
+        {
+          "voice": "clear",
+          "text": "Czerwony telefon. Wybierz czterdzieści dwa, by poznać sens życia. W kolejce jesteś czterdziesty trzeci.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=61c4f9b29adc440cb0962eaf6b8f2c75"
+        }
+      ]
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Czego jeszcze brakuje?",
+      "voice": "clear",
+      "duration": 1.368,
+      "sha256": "1f6e2e5015a2e35c68c5680f1da1b1c7fe9fde02f4c13efc26890346562436aa",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=411e75df41794dcab75eae3b4a355751"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Po co wam te rzeczy?",
+      "voice": "clear",
+      "duration": 1.152,
+      "sha256": "4f137448e3799430720ddb1b804f473caee7207ff1ce041103fabf8147ccb1e1",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=4fa6b653d1274908acb83e7823fe61d1"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Podłącz telefon. Chcę zobaczyć kwit Piotra.",
+      "voice": "clear",
+      "duration": 3.0,
+      "sha256": "d6e7bba1a577dac269ee7beccc42977ee400ab127b9223a00957096c2c32e441",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0771a504e1574ad0b5b2eb1053c6aeb3"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Zakręć bączkiem. Niech Kluska załatwi sprawę.",
+      "voice": "clear",
+      "duration": 3.216,
+      "sha256": "b502048ea3832be645f5d873850b2cbfb21c2e96d0965d69c9cd25ebf670c57f",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=3d66d2449e324e249b6e7dd8073c795e"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Na VHS jest film. Bączek zastępuje silnik. A czerwonym telefonem dzwoni cenzura, jak jej się nudzi.",
+      "voice": "crisp",
+      "duration": 6.168,
+      "sha256": "206655e50cd2bcb1f533a9dcf8077667a8b1f58670784a391eb70848a73ebca8",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6fc35c0c16484c878e75eba47022c16a"
+    },
+    {
+      "speaker": "Felek",
+      "line": "Założono taśmę „Dwie godziny drobnych”. Uruchom projektor obok 7C.",
+      "voice": "crisp",
+      "duration": 4.728,
+      "sha256": "ef2148d4c256e4994072ecb5bdbb2e2e5bc4fa75caafc10b9657d4d3f7249145",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6c14e043bd764485b3c1769311a989eb",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Założono taśmę Dwie godziny drobnych. Uruchom projektor obok siedem C.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=6c14e043bd764485b3c1769311a989eb"
+        }
+      ]
+    },
+    {
+      "speaker": "Felek",
+      "line": "Założono taśmę „Odwołanie ustne”. Uruchom projektor obok 7C.",
+      "voice": "crisp",
+      "duration": 4.272,
+      "sha256": "3ca3fc39b80e9268b358cf2977fbb7cd46885a89505d32ff79b8d31e1e1848be",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=68321ef7725b4211b10b977ea1ffa3f6",
+      "segments": [
+        {
+          "voice": "crisp",
+          "text": "Założono taśmę Odwołanie ustne. Uruchom projektor obok siedem C.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=68321ef7725b4211b10b977ea1ffa3f6"
+        }
+      ]
+    },
+    {
+      "speaker": "Kino",
+      "line": "Uruchom projektor obok 7C. Pola i Felek mają dwie końcówki filmu.",
+      "voice": "normal",
+      "duration": 4.536,
+      "sha256": "846c0171a7f1944d3dda609059130c14fa7f53fa22b5c7e6e5f90badd4c6662e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=52286da9c16b49b9817937fcfcdad1ad",
+      "segments": [
+        {
+          "voice": "normal",
+          "text": "Uruchom projektor obok siedem C. Pola i Felek mają dwie końcówki filmu.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=52286da9c16b49b9817937fcfcdad1ad"
+        }
+      ]
+    },
+    {
+      "speaker": "Pola",
+      "line": "Kaseta z filmem, bączek za silnik. Czerwonym telefonem dzwoni cenzor, kiedy mu się nudzi.",
+      "voice": "delicate",
+      "duration": 5.616,
+      "sha256": "cf57c9aa21783a41624d20c87f8fdd8eb7eb39b24798ebf65c4382f777cee6db",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a72f2a3038e042c294826f848153a6d8"
+    },
+    {
+      "speaker": "Pola",
+      "line": "Taśma Dwie godziny drobnych gotowa. Projektor obok 7C.",
+      "voice": "delicate",
+      "duration": 3.816,
+      "sha256": "3fdb8ee81df363483ad7d65590cb39cc8a7e2772a83a2abb3f17fa8db14520cb",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=c07cc5e447d44a3d89b0863e3e6e30f0",
+      "segments": [
+        {
+          "voice": "delicate",
+          "text": "Taśma Dwie godziny drobnych gotowa. Projektor obok siedem C.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=c07cc5e447d44a3d89b0863e3e6e30f0"
+        }
+      ]
+    },
+    {
+      "speaker": "Pola",
+      "line": "Taśma Odwołanie ustne gotowa. Projektor obok 7C.",
+      "voice": "delicate",
+      "duration": 3.456,
+      "sha256": "47ba87374b183e3b0d8fe6e3578e58f67f5f82af9387b6618b131450f4929dd0",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=267da949e6c340fca8a76bbfa3f2b703",
+      "segments": [
+        {
+          "voice": "delicate",
+          "text": "Taśma Odwołanie ustne gotowa. Projektor obok siedem C.",
+          "source": "https://www.aidocmaker.com/g0/audio?name=267da949e6c340fca8a76bbfa3f2b703"
+        }
+      ]
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-26ab222c003d.json",
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json"
+    "adventure-voice-pack-8b71c3078742.json",
+    "adventure-voice-pack-f0b089cb8d31.json"
   ]
 }

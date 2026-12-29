@@ -160,3 +160,26 @@ test('Line 000: spoken beats and ticket responses resolve to exact recorded keys
   ];
   for(const line of lines){assert.ok(ticket.includes('"'+line+'"'),'Ticket dialogue key: '+line);assert.ok(keys.has(line),'Missing recorded reply '+line);}
 });
+
+test('Cinema 7C: both film endings have a recorded fourth beat and the full runtime catalog is playable',()=>{
+ const base=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',base),'utf8'));
+ const clips=new Map(credits.clips.map(c=>[c.line,c]));
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
+ const film=runtime('LoboAdventureFilmScenes'),projection=runtime('LoboAdventureProjection'),social=runtime('LoboAdventureSocialLife'),estate=runtime('LoboAdventureEstate'),rules=runtime('LoboAdventureRules');
+ const endings=['Piotr chciał odzyskać dwie godziny. Kasjerka spytała, czy ma drobniej.','Kluska zjadła wezwanie. Pierwsze odwołanie ustne, które urząd przyjął bez koperty.'];
+ const times=film.match(/CinemaFilmTimes=\{([^}]+)\}/)[1].split(',').map(parseFloat);
+ assert.equal(times.length,5,'four recorded beats plus end');
+ assert.equal(times[3],15.2);
+ for(const line of endings){assert.ok(film.includes(line));assert.equal(clips.get(line)?.generator,'AI Voice Generator');assert.ok(times[4]-times[3]>=clips.get(line).duration+.54);}
+ assert.match(film,/NightVoice\(line,true\)/);
+ assert.doesNotMatch(projection,/_subtitle\.text=/);
+ const notes=[...rules.match(/CinemaNotes=\{([^}]+)\}/)[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]);
+ for(const line of [...notes,'Czego jeszcze brakuje?','Po co wam te rzeczy?','Podłącz telefon. Chcę zobaczyć kwit Piotra.','Zakręć bączkiem. Niech Kluska załatwi sprawę.','Polu, dlaczego na komedii nikt się nie śmieje?','Bo puściłeś zapis zebrania. Połowa sali się rozpoznała.','Polu, widziałaś? Kluska została do końca napisów!','Felku, siedziałeś na jej smyczy.']){
+   assert.equal(clips.get(line)?.generator,'AI Voice Generator','Unrecorded '+line);
+ }
+ assert.match(social,/NightVoice\(LoboAdventureRules\.CinemaNotes\[i\],true\)/);
+ assert.match(social,/true,voiceChoices:true/);
+ assert.match(estate,/NightVoice\(choices\[choice\],true\)/);
+ assert.match(estate,/AmbientSpeechBusy\(\).*Time\.unscaledTime/);
+});

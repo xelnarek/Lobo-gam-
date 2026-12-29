@@ -510,35 +510,60 @@ namespace Lobo.UnityRuntime
             if(id=="estate-cine-usher"||id=="estate-cine-operator"){
                 bool pola=id=="estate-cine-usher";
                 if(p.cinemaBits==7){
-                    string prompt=p.cinemaCuts==3?"Komisja obejrzała obie wersje. Zakazała trzeciej.":pola?
+                    string prompt=p.cinemaCuts==3?(pola?"Komisja obejrzała obie wersje. Zakazała trzeciej.":
+                        "Obie wersje poszły. Cenzor zażądał trzeciej, ale bez filmu."):pola?
                         "Kluska wygryzła cenzurę. Zostały dwie końcówki. Którą puszczamy?":
                         "Telefon odbiera urząd, bączek cofa taśmę. W obu wersjach tramwaj jedzie na gapę.";
                     OpenEstateDialogue(pola?"Pola":"Felek",prompt,
                         new[]{"Podłącz telefon. Chcę zobaczyć kwit Piotra.","Zakręć bączkiem. Niech Kluska załatwi sprawę."},choice=>{
                             p.cinemaNextCut=choice+1;
-                            SetAdventureStatus("Założono taśmę „"+LoboAdventureRules.CinemaCutTitle(choice+1)+"”. Uruchom projektor obok 7C.");
+                            SetAdventureStatus(pola?(choice==0?"Taśma Dwie godziny drobnych gotowa. Projektor obok 7C.":
+                                "Taśma Odwołanie ustne gotowa. Projektor obok 7C."):
+                                (choice==0?"Założono taśmę „Dwie godziny drobnych”. Uruchom projektor obok 7C.":
+                                "Założono taśmę „Odwołanie ustne”. Uruchom projektor obok 7C."));
                             return true;
-                        },true);
+                        },true,voiceChoices:true);
                 }else OpenEstateDialogue(pola?"Pola":"Felek",pola?
                     "Bilet ulgowy dla psa? Oczywiście. A pani z jakiego tytułu jest osobą towarzyszącą?":
                     "Kręciliśmy film o pierwszym tramwaju na Księżyc. Po trzech dniach zdjęć dopiero zjechał z Legnickiej.",
                     new[]{"Czego jeszcze brakuje?","Po co wam te rzeczy?"},choice=>{
-                        SetAdventureStatus(choice==0?LoboAdventureRules.CinemaHint(p):
+                        SetAdventureStatus(choice==0?LoboAdventureRules.CinemaHint(p):pola?
+                            "Kaseta z filmem, bączek za silnik. Czerwonym telefonem dzwoni cenzor, kiedy mu się nudzi.":
                             "Na VHS jest film. Bączek zastępuje silnik. A czerwonym telefonem dzwoni cenzura, jak jej się nudzi.");return false;
-                    },true);return true;
+                    },true,voiceChoices:true);return true;
             }
             if(id=="estate-cine-show"){
-                if(p.cinemaBits!=7){SetAdventureStatus("Brak rekwizytu. "+LoboAdventureRules.CinemaHint(p));return true;}
+                if(p.cinemaBits!=7){string hint=LoboAdventureRules.CinemaHint(p);SetAdventureStatus("Brak rekwizytu. "+hint);NightVoice(hint,true);return true;}
                 if(_shot!=Interlude.None||_courtyardProjector==null)return true;
                 PrepareProjection(LoboAdventureRules.NextCinemaCut(p));
                 StartInterlude(Interlude.Cinema,_projectionSet);return true;
             }
             if(int.TryParse(id.Substring("estate-cine-".Length),out int i)&&LoboAdventureRules.CollectCinema(p,i)){
                 _cinemaProps[i].SetActive(false);_audio?.PlayPaperFlip();
-                SetAdventureStatus(LoboAdventureRules.CinemaNotes[i]+" "+LoboAdventureRules.CinemaHint(p));
+                string hint=LoboAdventureRules.CinemaHint(p);
+                string status=LoboAdventureRules.CinemaNotes[i]+" "+hint;
+                SetAdventureStatus(status);NightVoice(LoboAdventureRules.CinemaNotes[i],true);
+                if(p.cinemaBits==7&&NarrationAllowed()&&!_settings.subtitlesOnly&&_narrationVolume>0)
+                    QueueCinemaHint(status,hint);
                 SaveAdventureProgress();
             }
             return true;
+        }
+
+        // The last prop can cue the projector after Asia finishes speaking.
+        // Leave gameplay responsive and cancel if any other interaction supersedes it.
+        private void QueueCinemaHint(string status,string hint){
+            if(_adventureHud==null)return;
+            float deadline=Time.unscaledTime+16f;
+            UnityEngine.UIElements.IVisualElementScheduledItem wait=null;
+            wait=_adventureHud.schedule.Execute(()=>{
+                if(!_adventureActive||_adventureRadioOpen||_shot!=Interlude.None||_lastAdventureLine!=status||
+                   Time.unscaledTime>=deadline||!NarrationAllowed()||_settings.subtitlesOnly){
+                    wait.Pause();return;
+                }
+                if(AmbientSpeechBusy())return;
+                wait.Pause();NightVoice(hint,true);
+            }).Every(80);
         }
 
         private readonly RaycastHit[] _socialRayHits=new RaycastHit[12];
