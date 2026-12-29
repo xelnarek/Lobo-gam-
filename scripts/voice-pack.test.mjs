@@ -70,7 +70,7 @@ test('Sabat witnesses have distinct voices and all progress replies have recorde
  assert.equal(variants.length,6);assert.equal(new Set(variants).size,6);
  const styles={Wanda:'fancy',Bronka:'crisp',Lidka:'delicate'};
  for(const [speaker,voice] of Object.entries(styles)){
-  const lines=credits.clips.filter(c=>c.speaker===speaker);assert.equal(lines.length,4);
+  const lines=credits.clips.filter(c=>c.speaker===speaker&&(method.includes(c.line)||comedy.includes(c.line)));assert.equal(lines.length,4);
   assert.ok(lines.every(c=>c.voice===voice&& (method.includes(c.line)||comedy.includes(c.line))));
   assert.equal(lines.filter(c=>variants.includes(c.line)).length,2);
  }

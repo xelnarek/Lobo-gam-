@@ -1228,6 +1228,11 @@ Check(LoboAdventureRules.GroundRate(0,false,false,true,.02f,.02f)==0&&
     LoboAdventureRules.GroundRate(2.5f,false,false,false,.10f,.5f)==.2f&&
     LoboAdventureRules.GroundRate(2.5f,false,false,false,.06f,.02f)==1,
     "Wall contact, browser stalls and staggered walker ticks avoid extra strides");
+Check(LoboAdventureRules.ResidentYield(.7f,-.2f)&&LoboAdventureRules.ResidentYield(1.3f,.9f),"resident yields to actual close crossing");
+Check(!LoboAdventureRules.ResidentYield(2.2f,.9f)&&!LoboAdventureRules.ResidentYield(1.3f,-.9f),"nearby residents do not all stop because player is nearby");
+Check(LoboAdventureRules.ResidentDwell(0,0,false)>=1.4f&&LoboAdventureRules.ResidentDwell(7,3,false)!=LoboAdventureRules.ResidentDwell(0,0,false),"resident routine differs across person and waypoint");
+Check(LoboAdventureRules.ResidentDwell(7,3,true)>=4f,"activity earns a visible pause");
+Check(LoboAdventureRules.ResidentPairDistance(3.2f)&&!LoboAdventureRules.ResidentPairDistance(7.5f),"social exchanges use conversational range");
 Check(LoboAdventureRules.TurnStride(-1f)<LoboAdventureRules.TurnStride(0)&&
     LoboAdventureRules.TurnStride(0)<LoboAdventureRules.TurnStride(.7f)&&LoboAdventureRules.TurnStride(1)==1,
     "Dog and neighbours shorten strides into corners and recover at alignment");

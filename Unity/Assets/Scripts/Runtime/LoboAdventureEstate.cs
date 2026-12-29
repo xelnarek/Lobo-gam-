@@ -13,7 +13,7 @@ namespace Lobo.UnityRuntime
             public GameObject root;
             public TextMesh caption;
             public AdventureModelMotion motion;
-            public float retryWalkAt,detourUntil,lastGreeting,walkElapsed;
+            public float retryWalkAt,detourUntil,lastGreeting,walkElapsed,greetEndAt;
             public int walkSlot;
             public Vector3 detour;
         }
@@ -146,6 +146,16 @@ namespace Lobo.UnityRuntime
                 if(!denim&&!cloth&&!darkBrown)continue;
                 Color32 tint=denim?pants:darkBrown?new Color32(159,153,145,255):shirt;
                 float brightness=(.299f*p.r+.587f*p.g+.114f*p.b)/92f;
+                if(cloth&&!denim&&!darkBrown){
+                    int u=i%source.width,v=i/source.width;
+                    // Use the existing cloth mask, not a full-image filter:
+                    // cheeks, eyes, hair and denim remain identical.
+                    float pattern=id=="estate-zdzislaw"||id=="estate-park-waldek"?
+                        ((u%48<9||v%48<9)?.90f:1.04f):
+                        id=="estate-park-mirek"?(v%36<5?.90f:1.015f):
+                        id=="estate-marek15"?((u+v)%8<2?.945f:1.025f):1f;
+                    brightness*=pattern;
+                }
                 pixels[i]=new Color32((byte)Mathf.Clamp(tint.r*brightness,0,255),(byte)Mathf.Clamp(tint.g*brightness,0,255),(byte)Mathf.Clamp(tint.b*brightness,0,255),p.a);
             }
             var variant=CreateAdventureTexture(new Texture2D(source.width,source.height,TextureFormat.RGBA32,true,false));

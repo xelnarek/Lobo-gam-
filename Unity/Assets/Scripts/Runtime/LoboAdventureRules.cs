@@ -390,6 +390,16 @@ namespace Lobo.UnityRuntime
             return .12f+.88f*t*t*(3f-2f*t);
         }
 
+        // A passing resident yields to a real obstruction, not to everyone in view.
+        public static bool ResidentYield(float distance,float forwardAlignment)
+            =>distance<.92f||(distance<1.6f&&forwardAlignment>.28f);
+        public static float ResidentDwell(int slot,int stop,bool activity){
+            uint mix=unchecked((uint)(slot+1)*2654435761u^(uint)(stop+7)*2246822519u);
+            mix^=mix>>13;
+            return (activity?4f:1.55f)+(mix%17)*.17f;
+        }
+        public static bool ResidentPairDistance(float metres)=>metres>=.90f&&metres<=6.5f;
+
         // A four-metre hysteresis band avoids reallocating at a cell boundary.
         // 0 = unloaded, 1 = distant silhouette, 2 = original geometry.
         public static int DetailLevel(float distanceSquared,int rank,int previous,bool vegetation)

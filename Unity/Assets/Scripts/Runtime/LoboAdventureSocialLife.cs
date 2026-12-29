@@ -19,6 +19,43 @@ namespace Lobo.UnityRuntime
         private float _kluskaBarkNextAt;
 
         private int _lastSocialExchange=-1;
+        private Transform _streetGestureA,_streetGestureB;
+        private AdventureModelMotion _streetMotionA,_streetMotionB;
+        private float _streetGestureUntil,_streetGestureNext;
+        private bool ResidentGestureBusy(Transform t)=>t!=null&&(t==_streetGestureA||t==_streetGestureB);
+        private void FinishStreetGesture(){
+            _streetMotionA?.FilmLookRelease();_streetMotionB?.FilmLookRelease();
+            _streetMotionA=_streetMotionB=null;_streetGestureA=_streetGestureB=null;_streetGestureUntil=0;
+        }
+        private bool TryStreetGesture(float now,Transform listener){
+            if(now<_streetGestureNext||_streetGestureA!=null||_socialFirst!=null||
+                AmbientSpeechBusy()||_adventureRadioOpen||_adventureEnding)return false;
+            _streetGestureNext=now+8.5f;
+            EstateActor left=null,right=null;float best=8.5f*8.5f;
+            // Small, local sample; never run neighbour scans on every frame.
+            foreach(var pair in _estateActors){
+                var a=pair.Value;if(a.root==null||a.motion==null||a.greetEndAt>now||
+                    pair.Key.StartsWith("office-")||pair.Key.StartsWith("estate-krypta-")||pair.Key=="estate-marek15"||
+                    (_adventureFocus!=null&&_adventureFocus.Id==pair.Key))continue;
+                var from=a.root.transform;if((from.position-listener.position).sqrMagnitude>37f)continue;
+                foreach(var other in _estateActors){
+                    var b=other.Value;if(b==a||b.root==null||b.motion==null||b.greetEndAt>now||
+                        other.Key.StartsWith("office-")||other.Key.StartsWith("estate-krypta-")||other.Key=="estate-marek15"||
+                        (_adventureFocus!=null&&_adventureFocus.Id==other.Key))continue;
+                    float d=(b.root.transform.position-from.position).sqrMagnitude;
+                    if(d<1.3f||d>10.9f||d>=best||!CanHear(from,b.root.transform,3.3f)||!CanHear(listener,from,6.1f))continue;
+                    left=a;right=b;best=d;
+                }
+            }
+            if(left==null||right==null)return false;
+            _streetGestureA=left.root.transform;_streetGestureB=right.root.transform;
+            _streetMotionA=left.motion;_streetMotionB=right.motion;
+            _streetGestureUntil=now+1.6f;_streetGestureNext=now+UnityEngine.Random.Range(16f,25f);
+            _streetMotionA.FilmLookAt(_streetGestureB,.66f);
+            _streetMotionB.FilmLookAt(_streetGestureA,.66f);
+            _streetMotionA.Acknowledge();_streetMotionB.Acknowledge();
+            return true;
+        }
         private readonly Dictionary<string,float> _ambientLastPlayed=new Dictionary<string,float>();
         #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")]
@@ -686,7 +723,8 @@ namespace Lobo.UnityRuntime
                 if(!_estateActors.TryGetValue(ResidentPairs[i,0],out var a)||a.root==null||
                    !_estateActors.TryGetValue(ResidentPairs[i,1],out var b)||b.root==null)continue;
                 var one=a.root.transform;var two=b.root.transform;var asia=_adventurePlayer.transform;
-                if(!CanHear(asia,one,8)||!CanHear(asia,two,9)||!CanHear(one,two,9))continue;
+                if(!LoboAdventureRules.ResidentPairDistance(Vector3.Distance(one.position,two.position))||
+                    !CanHear(asia,one,8)||!CanHear(asia,two,9)||!CanHear(one,two,6.5f))continue;
                 float now=Time.unscaledTime;
                 string first=ResidentPairs[i,2],reply=ResidentPairs[i,3];
                 LocalExchange(ResidentPairs[i,0],ResidentPairs[i,1],ref first,ref reply);
@@ -696,6 +734,7 @@ namespace Lobo.UnityRuntime
                 if(!CanSpeakAmbient(first,now)||!CanSpeakAmbient(reply,now))continue;
                 float seconds=Mathf.Clamp(1.25f+first.Length*.065f,3.2f,9f);
                 if(!TryShowAmbientLine(one,first,seconds,true))continue;
+                FinishStreetGesture();
                 _socialFirst=one;_socialReplySpeaker=two;_lastSocialExchange=i;_socialReplyLine=reply;
                 _ambientLastPlayed[first]=now;
                 if(first=="Czy ten pies wyczuje, co mam w kieszeni?")_kluskaMotion?.OneShot("wag-tail",.9f);
@@ -725,6 +764,7 @@ namespace Lobo.UnityRuntime
                 _bookDoor.localRotation=Quaternion.Euler(0,-105*Mathf.SmoothStep(0,1,_bookAngle),0);
             }
             if(_adventureRadioOpen||_adventureEnding||_parkFightActive){
+                FinishStreetGesture();
                 if(_socialFirst!=null)CancelAmbientConversation();
                 return;
             }
@@ -733,6 +773,11 @@ namespace Lobo.UnityRuntime
                 if(!AmbientSpeechBusy())_ambientSpeechMotion=null;
             }
             var listener=_adventurePlayer.transform;
+            if(_streetGestureA!=null&&(now>=_streetGestureUntil||_socialFirst!=null||
+                !_streetGestureA.gameObject.activeInHierarchy||_streetGestureB==null||
+                (_streetGestureA.position-listener.position).sqrMagnitude>49f))
+                FinishStreetGesture();
+            if(_streetGestureA!=null){FaceListener(_streetGestureA,_streetGestureB);FaceListener(_streetGestureB,_streetGestureA);}
             float z=listener.localPosition.z;
             int area=z>20?0:z>-20?1:z>-38?2:z>-71?3:z>-112?4:z>-131?5:z>-148?6:7;
             if(area!=_socialDistrict){
@@ -781,6 +826,7 @@ namespace Lobo.UnityRuntime
             }
             if(now>=_socialNextAt&&!TryStartResidentConversation()){
                 _socialNextAt=now+2.5f;
+                if(now<_nextQuip)TryStreetGesture(now,listener);
                 if(now>=_nextQuip&&now>=_adventureToastUntil&&(_settings.subtitlesOnly||NarrationAllowed()&&!AmbientSpeechBusy())){
                     string line="";
                     var p=_adventureProgress;
@@ -831,7 +877,7 @@ namespace Lobo.UnityRuntime
 
         private void CancelAmbientConversation(){
             _ambientSpeechMotion?.SpeakFor(0);_ambientSpeechMotion=null;
-            EndExchangePose();
+            FinishStreetGesture();EndExchangePose();
             if(_socialFirst!=null||_socialReplySpeaker!=null)NightVoice();
             _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_socialReplyAt=_conversationUntil=_socialVoiceDeadline=0;
             _socialNextAt=Time.unscaledTime+15f;
@@ -847,7 +893,7 @@ namespace Lobo.UnityRuntime
             if(_kluskaBarkClip!=null)Destroy(_kluskaBarkClip);
             _kluskaBarkSource=null;_kluskaBarkClip=null;
             _socialReplyLine=null;_socialFirst=_socialReplySpeaker=null;_nextQuip=_conversationUntil=_socialCheckAt=_socialVoiceDeadline=0;_socialDistrict=-1;
-            _socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=-1;_ambientLastPlayed.Clear();
+            FinishStreetGesture();_streetGestureNext=0f;_socialNextAt=0f;_socialReplyAt=0f;_kluskaBarkNextAt=0f;_lastSocialExchange=-1;_ambientLastPlayed.Clear();
         }
     }
 }
