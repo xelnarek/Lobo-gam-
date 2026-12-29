@@ -19,7 +19,7 @@
   const packCommit=window.loboAdventureVoiceCommit;
   let packMaps=[], packRemaining=0, onPackReady=null;
   const validPack=name=>typeof name==='string'&&/^adventure-voice-pack-[a-f0-9]{12}\.json$/.test(name);
-  if(typeof window.fetch==='function'&&packFiles.length>=1&&packFiles.length<=3&&
+  if(typeof window.fetch==='function'&&packFiles.length>=1&&packFiles.length<=4&&
      packFiles.every(validPack)&&new Set(packFiles).size===packFiles.length&&/^[a-f0-9]{40}$/.test(packCommit||'')){
     // Each content-addressed, disjoint pack becomes usable as soon as it arrives.
     // A slow or unavailable sibling must not delay an already loaded recording.

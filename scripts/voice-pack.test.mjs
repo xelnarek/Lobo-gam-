@@ -34,7 +34,7 @@ function readPacked(){
  return result;
 }
 test('new AI voice lines are bundled with content hashes, no extra WebGL data or duplicates',()=>{
- assert.ok(packedFiles.length>=1&&packedFiles.length<=3);
+ assert.ok(packedFiles.length>=1&&packedFiles.length<=4);
  for(const name of packedFiles){const data=readFileSync(new URL(name,bundle));assert.ok(data.length<4*1024*1024);assert.ok(createHash('sha256').update(data).digest('hex').startsWith(name.match(/pack-([a-f0-9]{12})/)[1]));}
  const pack=readPacked(),index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
  const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
@@ -667,4 +667,53 @@ test('Expanded Krypta 13 has all fourteen distinct AI recordings and room for ev
   assert.equal(times.length,beats.length+1);
   beats.forEach((line,i)=>assert.ok(times[i+1]-times[i]>=credits.clips.find(c=>c.line===line).duration+.25,line));
  }
+});
+
+test('Jarek has consistent generic male AI recordings for every reachable human dialogue branch',()=>{
+ const pack=readPacked(),credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8')).clips;
+ const jarek=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureJarek.cs',import.meta.url),'utf8');
+ const rules=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRules.cs',import.meta.url),'utf8');
+ const lines=[
+  'Siemano, Soprano! Ktoś ukradł ciszę na Ikarze. Najpierw zniknęła, potem przyszło rozliczenie za trzy megawaty spokoju.',
+  'Raz kupiłem tak stare bułki, że włożone do tostera odtworzyły hejnał z osiemdziesiątego siódmego. Na fakturze wpisano instrument dęty.',
+  'Mam trzy czujniki. A przy rurach, B przy wejściu do parku, C przy zachodniej alejce. Kluska znajdzie wskaźnik na ostatnim. Zapisz kolejność znaków i wróć do mojego rejestratora.',
+  'Moje słuchawki są białe, bo od dwóch lat nie zapłaciłem za kolor. Pokaż, który odgłos udało się złapać.',
+  'Wyszło szyfrowanie ciszy. Ktoś skopiował ten sam odgłos do trzech głośników, żeby naliczyć trzy opłaty. Kluska wywęszyła prowizję.',
+  'Cisza odzyskana. Teraz sąsiedzi kłócą się, komu przypadnie. Za ścianą!',
+  'Certyfikat ciszy • wydano w trzech egzemplarzach, żadnego nie wolno czytać na głos.',
+  'Szukałem Piotra od paru dni, żeby oddać mu miernik. Po czym usłyszałem jego głos. Był u Michała w garażu. Trzeba kapucyna.',
+  'Mam tylko wspomnienie sprzed dzisiejszego zniknięcia. Najpierw popytaj świadków, żebyśmy nie pogubili chronologii.',
+  'Zbadaj punkt A przy zachodniej alejce Bulwaru, na wysokości tabliczki ECHO RUR.',
+  'Zbadaj punkt B przy wschodnim wejściu do parku, na boku alei.',
+  'Podejdź z Kluską do punktu C przy zachodniej ścieżce poprzecznej parku.'
+ ];
+ for(const line of lines)assert.ok(jarek.includes(line)||rules.includes(line),line);
+ assert.match(rules,/Wróć do rejestratora obok Jarka\. Z notatek ułóż kolejność trzech symboli\. "\+Math\.Max\(0,Math\.Min\(3,p\.jarekSequence\)\)\+"\/3\."/);
+ for(let n=0;n<3;n++)lines.push('Wróć do rejestratora obok Jarka. Z notatek ułóż kolejność trzech symboli. '+n+'/3.');
+ const clips=credits.filter(c=>c.speaker==='Jarek / Dekoder');
+ assert.equal(clips.length,15);
+ assert.equal(new Set(clips.map(c=>c.sha256)).size,15);
+ assert.equal(new Set(clips.map(c=>c.source)).size,15);
+ for(const line of lines){
+  const c=clips.find(c=>c.line===line);assert.ok(c,line);
+  assert.equal(c.generator,'AI Voice Generator');assert.equal(c.voice,'normal');assert.ok(c.duration>2&&c.duration<15);
+  assert.match(c.source,/^https:\/\/www\.aidocmaker\.com\/g0\/audio\?name=[a-f0-9]+$/);
+  assert.ok(Object.hasOwn(pack,line),line);
+ }
+ assert.equal((jarek.match(/recordedOnly:true\);/g)||[]).length,4);
+ assert.match(jarek,/recordedOnly:true,voiceGreeting:false/);
+ const index=JSON.parse(readFileSync(new URL('index.json',bundle),'utf8'));
+ assert.ok(Object.keys(index).length+Object.keys(pack).length>=521);
+});
+
+test('fourth independently fetched voice pack plays during older slow packs and never falls back to system speech',async()=>{
+ const names=['adventure-voice-pack-111111111111.json','adventure-voice-pack-222222222222.json','adventure-voice-pack-333333333333.json','adventure-voice-pack-444444444444.json'];
+ const real=readPacked(),keys=Object.keys(real).slice(0,3);keys.push('Siemano, Soprano! Ktoś ukradł ciszę na Ikarze. Najpierw zniknęła, potem przyszło rozliczenie za trzy megawaty spokoju.');
+ const resolvers=[],f=fixture({loboAdventurePackedFiles:names,fetch:url=>url.includes(names[3])?Promise.resolve({ok:true,json:async()=>({[keys[3]]:real[keys[3]]})}):new Promise(r=>resolvers.push(r))});
+ f.window.loboSpeakPolish(keys[3],1,1,false,true);await new Promise(r=>setImmediate(r));
+ assert.equal(resolvers.length,3);assert.equal(f.played.length,1);assert.equal(f.spoken.length,0);
+ f.played[0].onended();assert.equal(f.window.loboPolishVoiceStatus(false),6);
+ for(let i=0;i<3;i++)resolvers[i]({ok:true,json:async()=>({[keys[i]]:real[keys[i]]})});
+ await new Promise(r=>setImmediate(r));for(const key of keys.slice(0,3))f.window.loboSpeakPolish(key,1,1,false,true);
+ assert.equal(f.played.length,4);assert.equal(f.spoken.length,0);
 });
