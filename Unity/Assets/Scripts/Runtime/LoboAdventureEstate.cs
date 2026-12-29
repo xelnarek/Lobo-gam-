@@ -120,7 +120,7 @@ namespace Lobo.UnityRuntime
         // Preserve the textured, rigged 12.5k-triangle civilian model. Only the two
         // actual caretakers keep the construction-worker outfit. No bag/portrait from Piotr.
         private static bool CivilianWardrobeId(string id)=>id=="estate-gym-lutek"||id=="estate-marek15"||id=="estate-courier"||
-            id=="estate-park-mirek"||id=="estate-zdzislaw"||id=="estate-park-waldek";
+            id=="estate-park-mirek"||id=="estate-zdzislaw"||id=="estate-park-waldek"||id=="estate-jarek";
 
         private void ApplyCivilianWardrobe(GameObject actor,string id)
         {
@@ -132,6 +132,7 @@ namespace Lobo.UnityRuntime
                 case "estate-courier":shirt=new Color32(70,118,182,255);pants=new Color32(64,70,78,255);break;
                 case "estate-gym-lutek":shirt=new Color32(209,112,37,255);pants=new Color32(51,78,101,255);break;
                 case "estate-park-mirek":shirt=new Color32(70,153,154,255);pants=new Color32(90,105,143,255);break;
+                case "estate-jarek":shirt=new Color32(31,53,85,255);pants=new Color32(27,44,74,255);break;
                 case "estate-zdzislaw":shirt=new Color32(143,80,124,255);pants=new Color32(135,135,125,255);greyHair=true;break;
                 default:shirt=new Color32(164,77,68,255);pants=new Color32(102,110,117,255);break;
             }
@@ -142,9 +143,9 @@ namespace Lobo.UnityRuntime
                 Color32 p=pixels[i];int max=Mathf.Max(p.r,Mathf.Max(p.g,p.b)),min=Mathf.Min(p.r,Mathf.Min(p.g,p.b));
                 bool denim=p.b>p.r+5&&p.b>p.g+2&&max<160;
                 bool cloth=max-min<=25&&max>42&&max<185;
-                bool darkBrown=greyHair&&p.r>p.g+8&&p.g>p.b+5&&max<96;
+                bool darkBrown=(greyHair||id=="estate-jarek")&&p.r>p.g+8&&p.g>p.b+5&&max<96;
                 if(!denim&&!cloth&&!darkBrown)continue;
-                Color32 tint=denim?pants:darkBrown?new Color32(159,153,145,255):shirt;
+                Color32 tint=denim?pants:darkBrown?(id=="estate-jarek"?new Color32(137,82,52,255):new Color32(159,153,145,255)):shirt;
                 float brightness=(.299f*p.r+.587f*p.g+.114f*p.b)/92f;
                 if(cloth&&!denim&&!darkBrown){
                     int u=i%source.width,v=i/source.width;

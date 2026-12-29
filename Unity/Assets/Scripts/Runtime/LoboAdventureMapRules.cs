@@ -97,6 +97,8 @@ namespace Lobo.UnityRuntime
                     return ("Zguba Tomasza","park","Poproś Kluskę o pomoc przy ławce.");
                 case "case-goblin" when p.parkGoblinFootprintsFound&&!p.parkGoblinRevealed:
                     return ("Trzy palce","park","Przyjrzyj się pasażerowi zjeżdżalni.");
+                case "case-jarek" when p.jarekStage==1||p.jarekStage==2:
+                    return (LoboAdventureRules.JarekTitle,p.jarekStage==2||(p.jarekSignals&1)==0||(p.jarekSignals&7)==7?"ikar":"park",LoboAdventureRules.JarekHint(p));
                 case "case-tram" when p.tramBellStage==1||p.tramBellStage==2:
                     return ("Ostatni kurs","park",p.tramBellStage==1?"Poproś Mirka o nagranie.":"Zapytaj Irenę o dwa dzwonki.");
                 case "case-ranch" when p.ranchMet&&p.ranchVerdict==0:
