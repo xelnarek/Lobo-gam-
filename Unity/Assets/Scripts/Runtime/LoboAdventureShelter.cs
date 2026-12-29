@@ -72,7 +72,8 @@ namespace Lobo.UnityRuntime
             var glow=GraphicsEmissive("Schron / świetlówka",new Color(.49f,.95f,.89f),1.6f);
             var amber=GraphicsEmissive("Schron / amperomierz",new Color(1,.62f,.22f),1.1f);
             var parts=new Dictionary<Material,List<CombineInstance>>();
-            var cube=FxPart(set,"Posadzka",PrimitiveType.Cube,new Vector3(0,-.08f,0),new Vector3(10,.16f,13),coal).GetComponent<MeshFilter>().sharedMesh;
+            var floor=FxPart(set,"Posadzka",PrimitiveType.Cube,new Vector3(0,-.08f,0),new Vector3(10,.16f,13),coal);
+            KryptaSurface(floor,true,new Vector3(10,.16f,13));var cube=floor.GetComponent<MeshFilter>().sharedMesh;
             var drum=FxPart(set,"Licznik",PrimitiveType.Cylinder,new Vector3(-1.79f,1.66f,1.91f),new Vector3(.84f,.07f,.84f),coal,Quaternion.Euler(90,0,0)).GetComponent<MeshFilter>().sharedMesh;
             void Bar(Material m,float x,float y,float z,float w,float h,float d,float roll=0)
                 =>QueueEstatePart(parts,cube,m,new Vector3(x,y,z),new Vector3(w,h,d),Quaternion.Euler(0,0,roll));
@@ -128,6 +129,8 @@ namespace Lobo.UnityRuntime
             Bar(nickel,0,.022f,-.83f,.55f,.044f,.39f);
             _shelterSwitch=FxPart(set,"Pedał do głosowania",PrimitiveType.Cube,new Vector3(0,.066f,-.83f),new Vector3(.48f,.05f,.33f),oxide).transform;
             _shelterVote=FxPart(set,"Głos",PrimitiveType.Cube,new Vector3(0,.046f,-1.04f),new Vector3(.53f,.063f,.051f),glow);
+            Bar(coal,2.57f,.44f,1.43f,.65f,.88f,.54f);
+            KryptaArt(set,"KryptaPhone",new Vector3(2.57f,.88f,1.43f),-10);
             AssembleEstateParts(set,"Rozdzielnia",parts);
 
             AdventureModelMotion Resident(string asset,string name,float height,Vector3 position,float yaw){

@@ -1544,7 +1544,7 @@ namespace Lobo.UnityRuntime
         {
             if (!_adventureActive || _adventurePlayer == null || _adventureController == null) return;
             RefreshAdventureViewport();
-            TickTideVision();
+            TickTideVision();TickKryptaHatch();
             if(_shot!=Interlude.None){TickInterlude();return;}
             if(_evidenceOverlay!=null){
                 if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.I))_evidenceOverlay.RemoveFromHierarchy();
