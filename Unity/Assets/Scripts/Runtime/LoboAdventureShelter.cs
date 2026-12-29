@@ -89,10 +89,13 @@ namespace Lobo.UnityRuntime
             Bar(coal,0,3.31f,0,10,.21f,13);
             Bar(nickel,0,1.59f,5.04f,7,3.3f,.11f);
             Bar(glow,0,1.47f,4.94f,2.1f,2.94f,.03f);
+            Bar(enamel,0,1.96f,4.86f,1.98f,.54f,.05f);
+            Line000Print(set,"WYJŚCIE",new Vector3(0,1.96f,4.815f),1.53f,cream);
+            for(int j=0;j<7;j++)Bar(coal,(j-3)*.31f,1.28f,4.87f,.035f,.77f,.04f);
             for(int j=0;j<6;j++)Bar(coal,0,.074f+j*.14f,3.29f+j*.26f,2,.15f,.27f);
             for(int i=-8;i<=8;i++)Bar(nickel,.48f*i,.002f,.71f,.009f,.004f,7.8f);
             foreach(int s in new[]{-1,1}){
-                Bar(enamel,2.26f*s,1.61f,2.44f,2.49f,3.22f,.13f);
+                Bar(enamel,2.26f*s,1.61f,2.31f,2.49f,3.22f,.13f);
                 Bar(coal,3.08f*s,1.6f,-.2f,.17f,3.2f,6.1f);
                 Bar(oxide,s*1.03f,1.31f,2.26f,.13f,2.62f,.31f);
                 Bar(glow,s*.936f,1.31f,2.21f,.028f,2.59f,.085f);
@@ -138,7 +141,8 @@ namespace Lobo.UnityRuntime
             AdventureModelMotion Resident(string asset,string name,float height,Vector3 position,float yaw){
                 var go=SpawnAdventureModel(LoadAdventureCharacter(asset),set,name,height);
                 go.transform.localPosition=position;go.transform.localRotation=Quaternion.Euler(0,yaw,0);
-                var actor=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,height);
+                // These residents use the existing rigs without their street props.
+                var actor=AdventureModelMotion.Attach(go,"AdventureCC0/"+asset,height,residentAccessories:false);
                 actor.Locomotion("idle");return actor;
             }
             _shelterJoanna=Resident("Joanna","Asia",1.68f,new Vector3(1.22f,0,-1.27f),-45);
@@ -146,9 +150,9 @@ namespace Lobo.UnityRuntime
             _shelterStefan=Resident("Sasiad","Stefan",1.71f,new Vector3(-1.57f,0,.22f),139);
             _shelterDog=Resident("Kluska","Kluska",.53f,new Vector3(0,0,-.04f),180);
             var key=CinemaNode(set,"Żarówka",new Vector3(-.14f,2.16f,-.99f)).gameObject.AddComponent<Light>();
-            key.type=LightType.Point;key.range=5.8f;key.color=new Color(1,.79f,.52f);key.intensity=2.18f;
+            key.type=LightType.Point;key.range=5.8f;key.color=new Color(1,.79f,.52f);key.intensity=1.27f;
             var rim=CinemaNode(set,"Awaryjne",new Vector3(.03f,2.32f,1.62f)).gameObject.AddComponent<Light>();
-            rim.type=LightType.Point;rim.range=4.2f;rim.color=new Color(.27f,.77f,.87f);rim.intensity=2.1f;
+            rim.type=LightType.Point;rim.range=4.2f;rim.color=new Color(.27f,.77f,.87f);rim.intensity=1.1f;
         }
 
         private void TickShelterFilm()
@@ -201,7 +205,7 @@ namespace Lobo.UnityRuntime
             switch(beat){
                 case 1:case 6:
                     eye=beat==1?new Vector3(.57f,1.53f,-.62f):new Vector3(1.05f,1.23f,-.4f);
-                    aim=new Vector3(1.56f,1.38f,1.02f);break;
+                    aim=new Vector3(1.56f,1.29f,1.02f);break;
                 case 2:
                     eye=new Vector3(-1.28f,1.29f,.58f);aim=new Vector3(-1.79f,1.48f,1.83f);
                     width=53;lens=66;break;

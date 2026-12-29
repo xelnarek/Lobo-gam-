@@ -236,7 +236,7 @@ namespace Lobo.UnityRuntime
         private readonly List<Material> _ownedMaterials = new List<Material>();
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
 
-        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false)
+        public static AdventureModelMotion Attach(GameObject wrapper,string resource,float targetHeight=0,bool terrainContact=false,bool civilianVariant=false,bool residentAccessories=true)
         {
             var motion=wrapper.AddComponent<AdventureModelMotion>();
             motion._phase=(unchecked(_nextPhase++)&255)*2.399963f;
@@ -282,7 +282,7 @@ namespace Lobo.UnityRuntime
             } else if (resource=="AdventureCC0/Halina"||resource=="AdventureCC0/Tesciowa"||
                        resource=="AdventureCC0/Dozorca"||resource=="AdventureCC0/Sprzedawczyni"||resource=="AdventureCC0/Piotr") {
                 motion.ApplyHeroTexture(model,"AdventureMaterials/"+resource.Substring("AdventureCC0/".Length)+"-albedo");
-                motion.AddResidentAccessories(model, resource);
+                if(residentAccessories)motion.AddResidentAccessories(model, resource);
                 if(!civilianVariant&&resource=="AdventureCC0/Piotr")motion.WearDetail(motion._chest,"PiotrChain");
             }
             if(resource=="AdventureCC0/Rafal")motion.ApplyRafalInk(model);
