@@ -3,7 +3,7 @@
 ## Ranczo Rafała • Lista płac
 - Przy królikach polecenie WĘSZ wysyła Kluskę do nory. ODBIERZ wymaga obecności psa. Ten sam trop można wybrać w torbie. Wybiegi mają ślady, oświetlenie i reakcje zwierząt. Stare zebrane tropy pozostają ważne.
 - Po wyborze gospodarza można otworzyć kasę trzema prasami w stajni. Kolejność zależy od werdyktu. Pomyłka kasuje wyłącznie formularz, postęp zapisuje się po każdej prasie. Kwit 217 trafia do torby i dziennika. Film „Lista płac” ma dwa otwarcia, sześć nagrań, pomijanie i powtórkę przy prasie. Bez zmian w intro i wcześniejszych nagraniach.
-- Przed budową przeszło 825 kontroli C#, 112 testów hostingu i głosów oraz kontrola struktury. Do sprawdzenia w WebGL pozostają odbiór pieczęci, prasy i film w wąskim kadrze.
+- Przed budową przeszło 825 kontroli C#, 112 testów hostingu i głosów oraz kontrola struktury. W WebGL na emulowanym ekranie 390 × 844 potwierdzono trop, odbiór pieczęci, zapis kwitu i pięć pełnych nagrań po przywróceniu Rafała. Po obejrzeniu ujęć przesunięto kamerę poza prasę i zmieniono napisy zagród. Pozostaje sprawdzenie nowych kadrów i wyboru prezeski.
 
 ## Butelkomat • Skarb państwa
 - Pierwsze sprawdzenie automatu po przyjęciu zlecenia uruchamia kradzież. Kaucjusz to autorski robot z chwytakiem, ruchomą głową i optyką. Scena ma pięć nowych polskich nagrań, napisy, pomijanie i powtórkę z torby. Pozostałe głosy i intro bez zmian.

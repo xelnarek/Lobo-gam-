@@ -93,7 +93,7 @@ namespace Lobo.UnityRuntime
                 float x=i<2?29:39;int side=i%2==0?1:-1;
                 float z=-92+side*3.18f;
                 AdventureTarget(RanchPens[i],"estate-ranch-"+i,RanchPens[i],new Vector3(x,.89f,z),new Vector3(1.6f,.63f,.19f),timber);
-                EstateSign(RanchPens[i].Split(' ')[0],new Vector3(x,.92f,z-side*.115f),.19f,side==1?0:180);
+                Line000Print(root,RanchPens[i].Split(' ')[0],new Vector3(x,.92f,z-side*.115f),1.24f,ivory,side==1?0:180);
                 var prefab=LoadAdventureCharacter(RanchSpecies[i]);
                 for(int j=0;j<2;j++){
                     var animal=new RanchAnimal{pen=i,phase=i*1.48f+j*3f,home=new Vector3(x+(j==0?-.92f:1.55f),0,-92+side*(j==0?5.4f:7.3f))};

@@ -253,13 +253,14 @@ namespace Lobo.UnityRuntime
             int beat=Mathf.Max(0,_spoken);
             Vector3 eye,aim;
             if(beat==1){
-                eye=new Vector3(.146f,1.53f,-.32f);aim=new Vector3(.17f,.89f,-.06f);
+                eye=new Vector3(-.034f,1.53f,-.32f);aim=new Vector3(.17f,.89f,-.06f);
             }else if(beat==4){
                 eye=new Vector3(-.27f,.38f,-2.16f);aim=new Vector3(.29f,.30f,-1.27f);
             }else if(beat==3){
-                eye=new Vector3(-.27f,1.63f,-.57f);aim=new Vector3(.65f,1.44f,.77f);
+                // Stay on Joanna's side of the press, including the portrait crop.
+                eye=new Vector3(.59f,1.60f,-.49f);aim=new Vector3(.65f,1.45f,.77f);
             }else{
-                eye=beat==0?new Vector3(.08f,1.54f,-1.26f):new Vector3(.59f,1.57f,-.43f);
+                eye=beat==0?new Vector3(.08f,1.54f,-1.26f):new Vector3(-.16f,1.57f,-.65f);
                 aim=new Vector3(-.59f,1.53f,.78f);
             }
             if(!_motionReduced)eye=Vector3.Lerp(eye,aim,.087f*Mathf.InverseLerp(PayrollTimes[beat],PayrollTimes[beat+1],_filmTime));
