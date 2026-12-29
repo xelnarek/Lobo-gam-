@@ -58,6 +58,9 @@ namespace Lobo.UnityRuntime
                 case "estate-tenant15":return "ZADZWOŃ";
                 case "estate-tide-1":case "estate-tide-2":case "estate-tide-3":
                     return !p.tideInscription||LoboAdventureRules.TideValveClosed(p,id[id.Length-1]-'0')?"SPRAWDŹ":"PRZEKRĘĆ";
+                case "estate-deposit-collector":return "ROZMAWIAJ";
+                case "estate-deposit-machine":return p.depositQuestDone?"POWTÓRZ":"SPRAWDŹ";
+                case "estate-deposit-label":return p.trackingDeposit?"PODNIEŚ":"WĘSZ";
                 case "estate-cine-show":return p.cinemaShown?"POWTÓRZ":p.cinemaBits==7?"SEANS":"SPRAWDŹ";
                 default:return null;
             }

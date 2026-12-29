@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Butelkomat • Skarb państwa
+- Pierwsze sprawdzenie automatu po przyjęciu zlecenia uruchamia kradzież. Kaucjusz to autorski robot z chwytakiem, ruchomą głową i optyką. Scena ma pięć nowych polskich nagrań, napisy, pomijanie i powtórkę z torby. Pozostałe głosy i intro bez zmian.
+- Po odzyskaniu kodu z Kluską trzeba odnaleźć robota przy skrzynkach i rozliczyć różnicę między kaucją a opłatą. Podpis decyduje, kto zapłaci. Aktywny zwrot sprzed aktualizacji nie wymaga powtarzania oględzin. Powtórki filmu nie zmieniają stanu.
+- Przed budową przeszło 798 kontroli C#, kontrola struktury i testy danych głosowych. Pozostaje sprawdzenie projekcji WebGL i sterowania na telefonie.
+
 ## Kino pod blokiem • dwie kopie z 7C
 - Rozmowa lub sprawdzenie urządzenia uruchamia prowadzenie w atlasie przed podniesieniem VHS. Po trzech rekwizytach wybór kopii u Poli albo Felka jest opcjonalny. Projektor przełącza montaż po projekcji lub pominięciu.
 - Mechanika 3D aparatu, snop światła, warstwy animacji wycinankowej, kontroler i wezwanie 217. Powtórki dają osobne wpisy w dzienniku i tylko jedno odkrycie za kino. Dawne zapisy zachowują zaliczenie. Bez nowych plików filmowych, zmian w nagraniach i intro.

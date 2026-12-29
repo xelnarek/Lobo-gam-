@@ -11,7 +11,6 @@ namespace Lobo.UnityRuntime
     public sealed partial class LoboUnityShell
     {
         private GameObject _depositBottle;
-        private Vector3 _depositBottleHome;
         private Light _depositLed;
         private GameObject _depositLabelTarget;
         private GameObject _holidayCordTarget;
@@ -41,7 +40,6 @@ namespace Lobo.UnityRuntime
             Color machinePaint = new Color(.29f,.34f,.35f);
             Color machineTrim = new Color(.12f,.16f,.17f);
             Color red = new Color(.54f,.08f,.055f);
-            Color glass = new Color(.17f,.27f,.28f);
             var machine = _adventureCreateBlock("BUTELKOMAT / szafa", new Vector3(-15.25f,1.12f,-59.05f),
                 new Vector3(1.35f,2.24f,.84f), machinePaint);
             machine.transform.localRotation = Quaternion.Euler(0,180,0);
@@ -70,28 +68,10 @@ namespace Lobo.UnityRuntime
                 painted.mainTextureScale = new Vector2(1.3f,2.1f);
             }
 
-            // Pan Roman is a reused, rigged estate resident. The bottle is caught at an
-            // impossible angle in front of the slot, so the joke reads before the dialogue.
             EstateActorAt("Sasiad","estate-deposit-npc","Pan Roman / klient butelkomatu",
                 new Vector3(-12.25f,0,-58.45f),1.76f);
-            _depositBottle = new GameObject("Butelka Romana / rekwizyt");
-            _depositBottle.transform.SetParent(_adventureRoot.transform,false);
-            _depositBottleHome = new Vector3(-14.22f,1.03f,-58.10f);
-            _depositBottle.transform.localPosition = _depositBottleHome;
-            var bottleBody = SeasonalPart("Butelka / szkło",_depositBottleHome,new Vector3(.19f,.62f,.19f),glass,PrimitiveType.Cylinder);
-            bottleBody.transform.SetParent(_depositBottle.transform,true);
-            bottleBody.transform.localRotation = Quaternion.Euler(90,0,39);
-            var bottleNeck = SeasonalPart("Butelka / szyjka",_depositBottleHome+new Vector3(.20f,.22f,0),
-                new Vector3(.105f,.20f,.105f),glass,PrimitiveType.Cylinder);
-            bottleNeck.transform.SetParent(_depositBottle.transform,true);
-            bottleNeck.transform.localRotation = Quaternion.Euler(90,0,39);
-            var bottleCap = SeasonalPart("Butelka / kapsel",_depositBottleHome+new Vector3(.29f,.28f,0),
-                new Vector3(.12f,.08f,.12f),new Color(.73f,.57f,.17f),PrimitiveType.Cylinder);
-            bottleCap.transform.SetParent(_depositBottle.transform,true);
-            bottleCap.transform.localRotation = Quaternion.Euler(90,0,39);
-            var bottleLabel = SeasonalPart("Butelka / etykieta",_depositBottleHome+new Vector3(-.02f,.02f,-.04f),
-                new Vector3(.18f,.18f,.012f),new Color(.82f,.77f,.60f));
-            bottleLabel.transform.SetParent(_depositBottle.transform,true);
+            BuildDepositCast();
+            RestoreDepositCast();
             _depositLabelTarget = AdventureTarget("Zagięta etykieta z kodem","estate-deposit-label",
                 "Kluska może znaleźć oderwaną etykietę przy koszu.",new Vector3(-17.05f,.10f,-62.25f),
                 new Vector3(.32f,.045f,.22f),new Color(.83f,.77f,.60f));
@@ -241,6 +221,7 @@ namespace Lobo.UnityRuntime
                 case "estate-deposit-npc":
                     if(_adventureProgress.depositQuestDone) {
                         OpenEstateDialogue("Pan Roman / po zwrocie",
+                            _adventureProgress.depositHeist==3?"Całe pięćdziesiąt groszy! Kaucjusz pokrył koszty, a mnie urząd skarbowy pyta o źródło majątku.":
                             "Oddałem butelkę. Automat wydał 50 groszy, ale pobrał 80 groszy opłaty manipulacyjnej. Bilans się zgadza, bo mam paragon.",
                             new[]{"Czy automat już działa?","Trzymam kciuki."},choice=>{
                                 SetAdventureStatus(choice==0?"Roman: działa. Teraz nie przyjmuje tylko butelek z nakrętką, bez nakrętki i w godzinach parzystych.":"Roman: dziękuję. Wydrukowałem podziękowanie w trzech kopiach.");
@@ -250,18 +231,18 @@ namespace Lobo.UnityRuntime
                     }
                     if(!_adventureProgress.depositQuestStarted) {
                         OpenEstateDialogue("Pan Roman / klient butelkomatu",
-                            "Panie, ta maszyna ma otwór jak do listu, a butelka jest jak do butelki. Próbowałem już pionowo, poziomo i po dobroci. Automat oddał mi numer reklamacji, ale nie butelkę.",
+                            "Pani Asiu, od kwadransa próbuję oddać butelkę. Automat pyta, czy jestem robotem. A za mną już jeden stoi.",
                             new[]{"Pomogę. Najpierw obejrzę automat.","Proszę spróbować złożyć ją na pół."},choice=>{
-                                if(choice!=0)return false;
+                                if(choice!=0){SetAdventureStatus("Roman: Złożyłem już reklamację. Też się nie zmieściła.");return false;}
                                 LoboAdventureRules.StartDepositQuest(_adventureProgress);
-                                SetAdventureStatus("Roman: etykieta gdzieś odpadła. Automat lubi kody bardziej niż ludzi.");
+                                SetAdventureStatus("Roman: Sprawdźmy ekran. Ja popilnuję, żeby kolejka nie weszła przede mnie.");
                                 if(_depositLabelTarget!=null)_depositLabelTarget.SetActive(false);
                                 SaveAdventureProgress();return true;
                             });
                         return true;
                     }
-                    if(!_adventureProgress.depositLabelFound) {
-                        SetAdventureStatus("Roman: nadal nie włożyłem butelki. Sprawdź ekran, a potem poproś Kluskę o trop etykiety.");
+                    if(!_adventureProgress.depositLabelFound||_adventureProgress.depositHeist==1) {
+                        SetAdventureStatus(LoboAdventureRules.DepositHint(_adventureProgress));
                         return true;
                     }
                     OpenEstateDialogue("Pan Roman / ostatnia próba",
@@ -272,14 +253,17 @@ namespace Lobo.UnityRuntime
                                 SetAdventureStatus("Automat wyświetlił: „PROSZĘ NIE NEGOCJOWAĆ Z URZĄDZENIEM”. Roman odsuwa się o krok.");
                                 return false;
                             }
-                            if(_depositLed!=null)_depositLed.color=new Color(.18f,.85f,.36f);
+                            RestoreDepositCast();
                             _audio?.PlayStamp();
-                            SetAdventureStatus("PRZYJĘTO. Zwrot: 0,50 zł. Roman świętuje, jakby właśnie odzyskał mieszkanie.");
+                            SetAdventureStatus(LoboAdventureRules.DepositHint(_adventureProgress));
                             SaveAdventureProgress();return true;
                         });
                     return true;
 
+                case "estate-deposit-collector":
+                    TalkToKaucjusz();return true;
                 case "estate-deposit-machine":
+                    if(_adventureProgress.depositQuestDone){StartDepositFilm();return true;}
                     if(!_adventureProgress.depositQuestStarted) {
                         SetAdventureStatus("Ekran: „Najpierw rozpocznij zwrot opakowania u klienta stojącego obok”.");
                         return true;
@@ -287,14 +271,15 @@ namespace Lobo.UnityRuntime
                     if(!_adventureProgress.depositMachineInspected) {
                         LoboAdventureRules.InspectDepositMachine(_adventureProgress);
                         if(_depositLabelTarget!=null)_depositLabelTarget.SetActive(true);
-                        SetAdventureStatus("EKRAN: KOD EAN NIEZNANY. Etykieta była zagięta i odpadła przy koszu. Kluska może ją wywęszyć.");
-                        _audio?.PlayPaperFlip();SaveAdventureProgress();
-                    } else SetAdventureStatus("Butelkomat: „BŁĄD 7B — ETYKIETA MA WIĘCEJ ZAGNIECEŃ NIŻ REGULAMIN”.");
+                        SaveAdventureProgress();StartDepositFilm();
+                    } else if(LoboAdventureRules.CanTrackDeposit(_adventureProgress)&&!_adventureProgress.trackingDeposit)
+                        OfferDepositScent();
+                    else SetAdventureStatus(LoboAdventureRules.DepositHint(_adventureProgress));
                     return true;
 
                 case "estate-deposit-label":
                     if(!_adventureProgress.trackingDeposit) {
-                        SetAdventureStatus("Najpierw otwórz torbę i daj Klusce powąchać sprawę butelkomatu.");
+                        OfferDepositScent();
                         return true;
                     }
                     if(_adventureKluska==null||_adventureFocus==null||
@@ -305,7 +290,7 @@ namespace Lobo.UnityRuntime
                     if(LoboAdventureRules.RecordDepositLabel(_adventureProgress)) {
                         if(_depositLabelTarget!=null)_depositLabelTarget.SetActive(false);
                         _kluskaMotion?.OneShot("eat",1.0f);_audio?.PlayStamp();
-                        SetAdventureStatus("Kluska znalazła kod. Pod etykietą jest ślad kleju, a na nosie psa — pół etykiety.");
+                        SetAdventureStatus("Kluska znalazła kod. "+LoboAdventureRules.DepositHint(_adventureProgress));
                     }
                     SaveAdventureProgress();return true;
 
@@ -364,14 +349,10 @@ namespace Lobo.UnityRuntime
 
         private void UpdateSeasonalEvent()
         {
-            if(_depositBottle!=null) {
-                Vector3 target=_adventureProgress.depositQuestDone
-                    ? new Vector3(-15.25f,1.10f,-58.70f) : _depositBottleHome;
-                _depositBottle.transform.localPosition=Vector3.Lerp(_depositBottle.transform.localPosition,target,
-                    Mathf.Clamp01(Time.unscaledDeltaTime*(_adventureProgress.depositQuestDone?2.3f:1.6f)));
-                if(_adventureProgress.depositQuestDone)
-                    _depositBottle.transform.localRotation=Quaternion.Slerp(_depositBottle.transform.localRotation,
-                        Quaternion.Euler(0,0,0),Mathf.Clamp01(Time.unscaledDeltaTime*2.3f));
+            if(_shot==Interlude.None&&_collector!=null&&_collector.gameObject.activeSelf&&
+               (_collector.position-_adventurePlayer.transform.position).sqrMagnitude<100){
+                float phase=_motionReduced?0:Time.unscaledTime;
+                _collectorHead.localRotation=Quaternion.Euler(0,14*Mathf.Sin(phase*1.6f),3*Mathf.Cos(phase*2));
             }
             if(_holidayBulbs.Count>0) {
                 float pulse=.14f+.08f*(.5f+.5f*Mathf.Sin(Time.unscaledTime*2.2f));

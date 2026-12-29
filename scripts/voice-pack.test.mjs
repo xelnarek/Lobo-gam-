@@ -587,3 +587,17 @@ test('all ten original Goblin lines are preloaded byte-identically instead of in
  }
  assert.equal(Object.keys(original).length,10);
 });
+
+test('Skarb państwa plays five complete recorded beats, including the final reaction',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureDeposit.cs',import.meta.url),'utf8');
+ const lines=[...source.match(/DepositLines=\{([^}]+)\}/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ const times=source.match(/DepositTimes=\{([^}]+)\}/)[1].split(',').map(s=>parseFloat(s));
+ const pack=readPacked();
+ assert.equal(lines.length,5);assert.equal(times.length,lines.length+1);
+ for(const [i,line] of lines.entries()){
+   const clip=credits.clips.find(c=>c.line===line);
+   assert.ok(pack[line]&&clip?.duration>0,line);
+   assert.ok(times[i+1]-times[i]>=clip.duration+.25,line);
+ }
+});

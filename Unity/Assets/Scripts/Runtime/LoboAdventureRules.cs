@@ -42,6 +42,8 @@ namespace Lobo.UnityRuntime
         public bool trackingDeposit;
         public int depositMistakes;
         public int depositCreditCents;
+        // Zero remains the original pre-heist path for saves already past the inspection.
+        public int depositHeist;
         public bool holidayEventStarted;
         public bool holidayCordFound;
         public bool holidayLightsFixed;
@@ -715,7 +717,20 @@ namespace Lobo.UnityRuntime
         public static bool InspectDepositMachine(LoboAdventureProgress p)
         {
             if(p==null || !p.depositQuestStarted || p.depositQuestDone || p.depositMachineInspected)return false;
-            p.depositMachineInspected=true;return true;
+            p.depositMachineInspected=true;p.depositHeist=1;return true;
+        }
+        public static string DepositHint(LoboAdventureProgress p){
+            if(p.depositQuestDone)return p.depositHeist==3?"Roman zachował całe 50 gr. Kaucjusz przyjął opłatę na siebie.":"Roman odzyskał 50 gr. Automat naliczył 80 gr za obsługę.";
+            if(!p.depositMachineInspected)return "Sprawdź ekran butelkomatu Romana.";
+            if(!p.depositLabelFound)return p.trackingDeposit?"Idź za Kluską do kosza za automatem. Podnieś kod EAN.":"W torbie wybierz trop etykiety. Idź z Kluską za automat.";
+            if(p.depositHeist==1)return "Za automatem, obok czerwonych skrzynek, pokaż Kaucjuszowi kod. Zwrot 50 gr, opłata 80 gr.";
+            return "Wróć do Romana z etykietą i butelką. Sprawdź instrukcję pod klapką.";
+        }
+        public static bool RecoverDepositBottle(LoboAdventureProgress p,int choice){
+            if(p==null||!p.depositQuestStarted||!p.depositMachineInspected||!p.depositLabelFound||
+                p.depositQuestDone||p.depositHeist!=1||choice<0||choice>2)return false;
+            if(choice==0){p.depositMistakes=Math.Min(99,p.depositMistakes+1);return false;}
+            p.depositHeist=choice+1;return true;
         }
         public static bool CanTrackDeposit(LoboAdventureProgress p)
             => p!=null && p.depositQuestStarted && p.depositMachineInspected &&
@@ -735,7 +750,7 @@ namespace Lobo.UnityRuntime
         public static bool CompleteDepositQuest(LoboAdventureProgress p,int choice)
         {
             if(p==null || p.depositQuestDone || !p.depositQuestStarted ||
-               !p.depositMachineInspected || !p.depositLabelFound)return false;
+               !p.depositMachineInspected || !p.depositLabelFound || p.depositHeist==1)return false;
             if(choice!=0){p.depositMistakes=Math.Min(99,p.depositMistakes+1);return false;}
             p.depositQuestDone=true;p.depositCreditCents=50;p.trackingDeposit=false;return true;
         }
@@ -1222,7 +1237,10 @@ namespace Lobo.UnityRuntime
             if(progress.ikarSolved)entries.Add("Bulwar Ikara: koperta odzyskana, ławka ustabilizowana. Protokół naprawy wymaga jeszcze trzech podpisów.");
             if(progress.depositQuestStarted)entries.Add("Butelkomat: Pan Roman nie potrafi włożyć butelki. Automat nie czyta zagiętej etykiety.");
             if(progress.depositLabelFound)entries.Add("Butelkomat: Kluska odnalazła zagiętą etykietę z kodem EAN.");
-            if(progress.depositQuestDone)entries.Add("Butelkomat: Roman odzyskał 0,50 zł kaucji. Automat doliczył 0,80 zł opłaty za obsługę.");
+            if(progress.depositHeist==1)entries.Add("Kaucjusz przejął butelkę Romana. Robot pilnuje rezerwy za automatem.");
+            if(progress.depositHeist==2)entries.Add("Odzyskano butelkę. Minister skarbu zrezygnował po pierwszym odejmowaniu.");
+            if(progress.depositHeist==3)entries.Add("Kaucjusz podpisał protokół. Koszty pokryje z funduszu na wymianę kółek.");
+            if(progress.depositQuestDone)entries.Add("Butelkomat • "+DepositHint(progress));
             if(progress.holidayEventStarted)entries.Add("Choinka wspólnoty: brakuje przedłużacza. Bombel żąda zatwierdzenia kabla przez komisję.");
             if(progress.holidayCordFound)entries.Add("Choinka wspólnoty: Kluska znalazła przedłużacz przy paletach.");
             if(progress.holidayLightsFixed)entries.Add("Choinka świeci. Komisja zatwierdziła światło, ale wniosek o prąd nadal czeka.");
