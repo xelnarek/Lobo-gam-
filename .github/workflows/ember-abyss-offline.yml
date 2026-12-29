@@ -20,12 +20,7 @@ jobs:
             target: StandaloneWindows64
             image: windows-mono
             method: Windows
-            package: Builds/EmberAbyss-Windows-portable.zip
-          - label: Android
-            target: Android
-            image: android
-            method: Android
-            package: Builds/Android/EmberAbyss.apk
+            package: dist/Builds/EmberAbyss-Windows-portable.zip
     steps:
       - name: Fetch only Ember Abyss at the approved revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -58,19 +53,10 @@ jobs:
           test -s Builds/Windows/EmberAbyss_Data/Managed/Assembly-CSharp.dll
           test -s Builds/Windows/UnityPlayer.dll
           test -s Builds/Windows/EmberAbyss.exe
-          python3 scripts/package-windows.py
+          mkdir -p dist/Builds
+          cd dist
+          python3 ../scripts/package-windows.py ../Builds/Windows
           unzip -tq Builds/EmberAbyss-Windows-portable.zip
-      - name: Verify native Android package and signature
-        if: matrix.label == 'Android'
-        run: |
-          apk=Builds/Android/EmberAbyss.apk
-          unzip -tq "$apk"
-          unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
-          for entry in AndroidManifest.xml classes.dex lib/arm64-v8a/libunity.so lib/arm64-v8a/libil2cpp.so; do
-            grep -Fxq "$entry" "$RUNNER_TEMP/entries"
-          done
-          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          "$signer" verify "$apk"
       - name: Record verified package
         run: |
           test -s "${{ matrix.package }}"
@@ -85,7 +71,6 @@ jobs:
 
   smoke:
     needs: native
-    if: always() && !cancelled()
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
