@@ -265,6 +265,8 @@ namespace Lobo.UnityRuntime
                 bool refund=LoboAdventureRules.CanRefundTime(_adventureProgress);
                 if(refund)story="Zegar chodzi. Z podpisami z paczki Zenka możemy unieważnić potrącenia, ale musimy oddać oryginał.";
                 else if(_adventureProgress.parcelChoice==2)story="Przespałaś zebranie? Wybrali cię na prezesa. Twoje pierwsze pismo to skarga na ciebie.";
+                if(_adventureProgress.piotrBroadcast==1)story+=" Halina sprostowała plotkę na cały blok. Wolałbym romans. Teraz wszyscy pytają mnie o godzinę.";
+                if(_adventureProgress.piotrBroadcast==2)story+=" Dziękuję, że zachowałaś nagranie. Chciałem ci dać na rocznicę godzinę snu. Trafiłem na kobietę, która od marca nie ma nawet minuty.";
                 var options=refund?new[]{"Ujawnijmy raport mieszkańcom.","Zachowajmy akta.","Oddaj oryginał. Unieważnij potrącenia."}:
                     new[]{"Ujawnijmy raport mieszkańcom.","Wracamy do domu, akta zachowamy dla siebie."};
                 OpenEstateDialogue("Piotr",story+" Co robimy z raportem?",options,choice=>{
@@ -290,6 +292,8 @@ namespace Lobo.UnityRuntime
             AdventureLabel(reportBody,"PIOTR ODNALEZIONY",20,FieldBrass,true);
             AdventureLabel(reportBody,"Zadania poboczne  "+LoboAdventureRules.TotalSideQuestsDone(_adventureProgress)+"/"+LoboAdventureRules.SideQuestCount+
                 "    •    Sekrety  "+LoboAdventureRules.TotalDiscoveries(_adventureProgress)+"/"+LoboAdventureRules.DiscoveryCount,12,FieldMint,true);
+            if(_adventureProgress.piotrBroadcast!=0)
+                Text(reportBody,LoboAdventureRules.CallsEpilogue(_adventureProgress),14+_captionBoost,false,Ice);
             if(_adventureProgress.finaleEnding==3){
                 Text(reportBody,"FINAŁ / GODZINA DLA BLOKU",15,true,Ice);
                 Text(reportBody,"Piotr wsunął oryginał do kasownika. Na całym Ikarze zegary cofnęły się o godzinę. Nocna zmiana poszła do domu. Halina zdążyła zaparzyć herbatę, zanim wystygła. Bombel ogłosił, że po raz pierwszy ma godzinę z własnego budżetu.",14+_captionBoost,false,Color.white);

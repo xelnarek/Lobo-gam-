@@ -605,6 +605,11 @@ namespace Lobo.UnityRuntime
             }else if(id=="estate-mother"&&replyId=="estate-courier"&&p.parcelChoice!=0){
                 first=p.parcelChoice==1?"Zenek, moje minuty też tam są?":"Asia śpi, a kto będzie rządził spółdzielnią?";
                 reply=p.parcelChoice==1?"Są. Tylko proszę je odebrać osobiście między trzynastą a trzynastą.":"Nadal Asia. Zmiany będą niezauważalne.";
+            }else if(id=="estate-watch"&&replyId=="estate-halina"&&p.piotrCalls!=0){
+                first=p.piotrBroadcast==1?"Halino, czemu po tym sprostowaniu ludzie nadal mówią, że Piotr ma drugą?":
+                    p.piotrBroadcast==2?"Pani Halino, przecież nic nie nadawali.":"Skąd pani wie, że Piotr dzwonił do kobiety?";
+                reply=p.piotrBroadcast==1?"Bo przy słowie „zmianę” przyjechała śmieciarka.":
+                    p.piotrBroadcast==2?"I właśnie tę ciszę, Wiesiu, mam nagraną.":"Bo jak dzwoni do pana, to zaczyna od „Wiesiek, tylko się nie denerwuj”.";
             }else if(id=="estate-watch"&&replyId=="estate-halina"&&(p.estateClues&LoboAdventureRules.EstateHalina)!=0){
                 first="Pani Halino, mówiła pani, że Piotr był tu o dziewiętnastej osiem?";
                 reply="Tak. Wiem, bo o dziewiątej minucie Wiesiek wyłączył mi wizjer. Stanął pod drzwiami.";

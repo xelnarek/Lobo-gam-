@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Piotr ma drugą • centrala klatki 4
+- Odwrócenie listy w torbie odsłania dopisek Piotra i ślad Kluski. Druk korzysta z wolnego miejsca w arkuszu 2048 × 1024, bez nowej tekstury, dodatkowej kamery czy trójkątów.
+- Bułeczka i Wiesiek podają fragmenty numeru w dowolnej kolejności. Domofon pozwala sprawdzić archiwum, znaleźć pięć żartów i zdecydować, kto pozna treść rozmowy. Zachowany dostęp do pięciu mieszkań. Stan zapamiętują trzy nowe pola w zapisie v1.
+- Mapa, dziennik, rozmowa mieszkańców, wyjaśnienie Piotra i dopisek w każdym z trzech finałów uwzględniają wynik. Sprostowanie nie zastępuje pięciu obowiązkowych dowodów. Bez zmian plików mowy i filmu nowej gry.
+- 872 kontrole C#, w tym obie kolejności, próba zgadnięcia, wznowienie i dwa warianty, oraz kontrola struktury i UV przeszły przed kompilacją. Do sprawdzenia w WebGL pozostaje obrót listy i obsługa centrali na dotyku.
+
 ## Przedmioty • oględziny 3D
 - 16 autorskich siatek w Evidence.glb i jeden arkusz Evidence.png 2048 × 1024 z mipmapami. Lista i ogłoszenia mają indywidualny druk, zagięcia i spinacze. Nowe są też szalik, torba piekarni, paragon, moneta, stempel, kaseta, bezpiecznik i trzy puszki. Bez zmian identyfikatorów, zapisów ani kształtów kolizji.
 - Torba pokazuje zebrane znaleziska w obracanym podglądzie. Kamera renderuje tylko przy zmianie kadru. Bufor 768 px na kompaktowych urządzeniach lub 1024 px na dużym ekranie jest zwalniany po zamknięciu.

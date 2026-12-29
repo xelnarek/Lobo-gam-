@@ -112,7 +112,7 @@ Check(LoboAdventureRules.KryptaDecide(krypta,2)&&krypta.kryptaEnding==2&&krypta.
 Check(LoboAdventureRules.TaskRows(krypta).Single(r=>r.Id=="case-krypta").Done&&LoboAdventureMapRules.CaseStep(krypta,"case-krypta").District==null,"notebook closes real completed case");
 Check(LoboAdventureRules.InKrypta(28,-159)&&!LoboAdventureRules.InKrypta(28,-140),"separate bunker geometry has bounded footprint");
 Check(LoboAdventureMapRules.DogPassage(28,-156,0,-140,false).Z==-159,"dog routes through service passage");
-Check(LoboAdventureRules.SideQuestCount==24,"ledger covers every currently implemented side task");
+Check(LoboAdventureRules.SideQuestCount==25,"ledger covers every currently implemented side task");
 var ledgerSecrets=new LoboAdventureProgress{estateSecretFound=true,santaFound=true,parkGoblinRevealed=true,parkFoxCaught=true,line000Ticket=true,whistlerEaten=true,cellarRelic=true,intercomBuzzMask=31,dumpsterRead=true,parkFountainReported=true};
 Check(LoboAdventureRules.DiscoveryCount==28&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
 var gauge=new LoboAdventureProgress();
@@ -1173,6 +1173,28 @@ Check(LoboAdventureRules.TotalSideQuestsDone(exp) == 3, "side quest counter refl
 var expJournal = LoboAdventureRules.JournalEntries(exp);
 Check(expJournal.Any(j => j.Contains("Paragon VIP")) && expJournal.Any(j => j.Contains("98,4 MHz")) && expJournal.Any(j => j.Contains("Złota Karta Kawowa")), "new quest lore appears in journal");
 
+var callsLegacy=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>("{\"estateInitialized\":true}",caseSaveOptions)!;
+Check(!LoboAdventureRules.InspectCallNote(callsLegacy)&&!LoboAdventureRules.AskCalls(callsLegacy,LoboAdventureRules.CallShop)&&LoboAdventureRules.DialExchange(callsLegacy,"926")==""&&!LoboAdventureMapRules.OpenCases(callsLegacy).Any(),"No phone route before the physical list");
+foreach(bool shopFirst in new[]{true,false}){
+    var calls=new LoboAdventureProgress{estateInitialized=true,estateClues=shopFirst?1:31,estateSolved=!shopFirst,intercomBuzzMask=9};
+    int original=calls.estateClues;
+    Check(LoboAdventureRules.InspectCallNote(calls)&&!LoboAdventureRules.InspectCallNote(calls)&&LoboAdventureMapRules.OpenCases(calls).Contains("case-calls"),"The list reverse opens a case once, including a late return");
+    int firstCall=shopFirst?LoboAdventureRules.CallShop:LoboAdventureRules.CallWatch;
+    Check(!LoboAdventureRules.AskCalls(calls,6)&&LoboAdventureRules.AskCalls(calls,firstCall)&&!LoboAdventureRules.AskCalls(calls,firstCall),"Two distinct accounts required");
+    Check(LoboAdventureRules.DialExchange(calls,"926")!=LoboAdventureRules.CallRecording&&!LoboAdventureRules.BroadcastCalls(calls,1),"Guessing before corroboration cannot complete the case");
+    foreach(var code in new[]{"000","007","013","217","404"}){
+        string line=LoboAdventureRules.DialExchange(calls,code);
+        Check(line==LoboAdventureRules.DialExchange(calls,code)&&LoboAdventureRules.JournalEntries(calls).Count(x=>x.Contains(line))==1,"Unique hidden line "+code);
+    }
+    calls=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(calls,caseSaveOptions),caseSaveOptions)!;
+    Check(calls.switchboardExtras==31&&calls.intercomBuzzMask==9&&LoboAdventureRules.AskCalls(calls,shopFirst?LoboAdventureRules.CallWatch:LoboAdventureRules.CallShop),"Phone discoveries survive a save and preserve flat buzzes");
+    Check(LoboAdventureRules.DialExchange(calls,"962")!=LoboAdventureRules.CallRecording&&!LoboAdventureRules.BroadcastCalls(calls,2)&&LoboAdventureRules.DialExchange(calls,"926")==LoboAdventureRules.CallRecording,"Order matters, no approval before playback");
+    calls=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(calls,caseSaveOptions),caseSaveOptions)!;
+    Check(!LoboAdventureRules.BroadcastCalls(calls,0)&&LoboAdventureRules.BroadcastCalls(calls,shopFirst?1:2)&&!LoboAdventureRules.BroadcastCalls(calls,shopFirst?2:1),"One irrevocable audience after replay checkpoint");
+    Check(LoboAdventureRules.CallsEpilogue(calls).Contains(shopFirst?"passat":"dyskrecję")&&LoboAdventureRules.TaskRows(calls).Single(x=>x.Id=="case-calls").Done&&!LoboAdventureMapRules.OpenCases(calls).Contains("case-calls")&&calls.estateClues==original&&calls.estateSolved==!shopFirst,"Audience affects epilogue, not the five mandatory clues");
+    calls.finaleStarted=true;
+    Check(LoboAdventureRules.DialExchange(calls,"007")==""&&!LoboAdventureRules.InspectCallNote(calls),"No switchboard in the office");
+}
 var lateQuests=new LoboAdventureProgress{letterStage=1,jarStage=1,cellarRelic=true,tideValves=3,foundWinder=true};
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==0,"unresolved leads stay out of completed cases");
 lateQuests.letterStage=3;lateQuests.jarStage=2;lateQuests.parcelChoice=2;lateQuests.clockRunning=true;lateQuests.tideEnding=2;
@@ -1256,6 +1278,7 @@ Check(LoboAdventureRules.BeginGym(lateQuests)&&LoboAdventureRules.HearGymWitness
 lateQuests.cinemaBits=7;Check(LoboAdventureRules.CompleteCinema(lateQuests,1)&&LoboAdventureRules.CompleteCinema(lateQuests,2),"both cinema variants count once");
 lateQuests.covenClues=7;Check(LoboAdventureRules.JudgeCoven(lateQuests,2),"Sabat counts as a resolved task");
 lateQuests.line000Ticket=lateQuests.garageProof=true;lateQuests.releasedMask|=1;
+lateQuests.piotrCalls=15;lateQuests.piotrBroadcast=2;
 lateQuests.kryptaStarted=true;lateQuests.kryptaEnding=1;
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
@@ -1283,7 +1306,7 @@ var freshClues=LoboAdventureRules.MainClueRows(notebookFresh);
 var freshTasks=LoboAdventureRules.TaskRows(notebookFresh);
 var freshSecrets=LoboAdventureRules.SecretRows(notebookFresh);
 Check(freshClues.Length==11&&freshClues.Count(row=>row.Done)==0&&freshClues.Count(row=>row.Status=="ZABLOKOWANY")==6,"fresh notebook shows eleven clue slots without spoilers");
-Check(freshTasks.Length==24&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==24,"new save lists each of the 24 unstarted tasks exactly once");
+Check(freshTasks.Length==25&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==25,"new save lists each of the 25 unstarted tasks exactly once");
 Check(freshSecrets.Length==28&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==28,"undiscovered secrets get anonymous slots, not solutions");
 Check(LoboAdventureRules.DwarfRows(notebookFresh).Length==4&&LoboAdventureRules.DwarfRows(notebookFresh).All(row=>!row.Done),"dwarves remain distinct from secret count");
 Check(snapshotBefore==System.Text.Json.JsonSerializer.Serialize(notebookFresh,caseSaveOptions),"opening every notebook list does not mutate save");

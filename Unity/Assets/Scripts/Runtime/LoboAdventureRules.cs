@@ -22,6 +22,8 @@ namespace Lobo.UnityRuntime
         public bool estateInitialized;
         public bool estateSolved;
         public int estateClues;
+        // Optional switchboard investigation. Missing fields on old saves mean undiscovered.
+        public int piotrCalls, piotrBroadcast, switchboardExtras;
         public int estateMistakes;
         public bool estateMotherSeen;
         public bool estateClockSeen;
@@ -1056,6 +1058,7 @@ namespace Lobo.UnityRuntime
             {Id=id;Title=title;Detail=detail;Group=group;Status=status;Started=started;Done=done;}
         }
         private static readonly (string id,string title,Func<LoboAdventureProgress,bool> started,Func<LoboAdventureProgress,bool> done)[] SideCases={
+            ("case-calls",CallsTitle,p=>p.piotrCalls!=0,p=>p.piotrBroadcast!=0),
             ("case-bread","Komisja Bułkowa",p=>p.breadLeadStage>0,p=>p.breadLeadStage==3),
             ("case-garage","Garaż Michała",p=>p.neighborhoodClues!=0||p.garageUnlocked,p=>p.garageProof),
             ("case-paragon","Zwrot godziny • 0000",p=>p.estateSecretFound||p.courierStamped,p=>(p.releasedMask&1)!=0),
@@ -1102,6 +1105,7 @@ namespace Lobo.UnityRuntime
             return rows;
         }
         private static string CompletedTaskDetail(LoboAdventureProgress p,string id)=>id switch{
+            "case-calls"=>CallsOutcome(p),
             "case-deposit"=>DepositHint(p),
             "case-cinema"=>"Zebrano 3/3 rekwizyty i obejrzano 2/2 wersje. Projektor pozwala na powtórkę.",
             "case-coven"=>CovenResult(p),
@@ -1351,6 +1355,60 @@ namespace Lobo.UnityRuntime
         public const int EstateList=1, EstateHalina=2, EstateReceipt=4, EstateWatchman=8, EstateScent=16;
         public const int AllEstateClues=31;
 
+        public const string CallsTitle="Piotr ma drugą";
+        public const int CallNote=1, CallShop=2, CallWatch=4, CallPlayback=8;
+        public const string CallRecording="19:08. Zegarynka mówi „dziewiętnasta osiem”. Minutę później znowu to samo. Potem szept: „Panie Piotrze, do stacji. Oni mi każą tę samą minutę czytać od marca”.";
+        public static bool InspectCallNote(LoboAdventureProgress p)
+        {
+            if(p==null||!p.estateInitialized||p.finaleStarted||(p.estateClues&EstateList)==0||p.piotrCalls!=0)return false;
+            p.piotrCalls=CallNote;return true;
+        }
+        public static bool CanAskCalls(LoboAdventureProgress p)
+            =>p!=null&&!p.finaleStarted&&(p.piotrCalls&CallNote)!=0&&p.piotrBroadcast==0;
+        public static bool AskCalls(LoboAdventureProgress p,int source)
+        {
+            if(!CanAskCalls(p)||(source!=CallShop&&source!=CallWatch)||(p.piotrCalls&source)!=0)return false;
+            p.piotrCalls|=source;return true;
+        }
+        public static string CallsHint(LoboAdventureProgress p)
+        {
+            if(p.piotrBroadcast!=0)return CallsOutcome(p);
+            if((p.piotrCalls&CallPlayback)!=0)return "Wybierz na domofonie klatki 4, kto usłyszy nagranie.";
+            if((p.piotrCalls&CallShop)==0)return "Zapytaj Bułeczkę przed kioskiem, z czego dzwonił Piotr.";
+            if((p.piotrCalls&CallWatch)==0)return "Zapytaj Wieśka przy bramie o brakującą cyfrę z nagrania.";
+            return "Domofon klatki 4 przy ławce Haliny. Wybierz trzy cyfry z zeznań w torbie.";
+        }
+        private static readonly string[] ExchangeNumbers={"007","000","013","217","404"};
+        private static readonly string[] ExchangeLines={
+            "Tu agent z siódmego. Piotr prosił o dyskrecję. Nadaję z balkonu, bo w kuchni nie ma zasięgu.",
+            "Dyspozytornia linii 000. Piotr zostawił u nas parasol. Autobus jeszcze nie przyjechał, ale parasol już dwa razy.",
+            "Schron trzynasty. Proszę pukać w konserwy. Ktoś nam wyjadł baterie z dzwonka.",
+            "Kolejka 217. Pan Piotr jest pierwszy. Przed nim jeszcze tylko pan, który tu stał.",
+            "Nie znaleziono lokatora. Mieszkanie po podziale na mikrokawalerki ma teraz numery od 404a do 404ż."
+        };
+        public static string DialExchange(LoboAdventureProgress p,string number)
+        {
+            if(p==null||p.finaleStarted||(p.piotrCalls&CallNote)==0)return "";
+            int i=Array.IndexOf(ExchangeNumbers,number);
+            if(i>=0){p.switchboardExtras|=1<<i;return ExchangeLines[i];}
+            if(number!="926")return "Tu pralnia. Jeśli szuka pani męża, sprawdzamy tylko kieszenie.";
+            const int proof=CallNote|CallShop|CallWatch;
+            if((p.piotrCalls&proof)!=proof)return "Archiwum żąda dwóch świadków. "+CallsHint(p);
+            p.piotrCalls|=CallPlayback;return CallRecording;
+        }
+        public static bool BroadcastCalls(LoboAdventureProgress p,int audience)
+        {
+            if(!CanAskCalls(p)||p.piotrCalls!=(CallNote|CallShop|CallWatch|CallPlayback)||
+                (audience!=1&&audience!=2))return false;
+            p.piotrBroadcast=audience;return true;
+        }
+        public static string CallsOutcome(LoboAdventureProgress p)=>p.piotrBroadcast==1?
+            "Halina przez radiowęzeł: „Odwołuję romans. Piotr ma drugą, owszem. Zmianę. Ratuje panią z zegarynki”.":
+            "Kopia dla Piotra. Na klatce cisza. Halina dla niepoznaki podsłuchuje przez wizjer sąsiadki.";
+        public static string CallsEpilogue(LoboAdventureProgress p)=>p.piotrBroadcast==1?
+            "O siódmej cały blok budzi głos Haliny. „Po sygnale będzie siódma i minutka. A teraz, skoro już wszyscy słyszą, czyj to passat?”":
+            "Przy śniadaniu dzwoni zegarynka. „Pani Asiu, dziękuję za dyskrecję. A teraz proszę się położyć. Przez godzinę będę mówiła, że jest szósta”.";
+
         public static void InitializeEstate(LoboAdventureProgress progress,bool resumeOld)
         {
             if(progress==null)return;
@@ -1408,6 +1466,13 @@ namespace Lobo.UnityRuntime
                 else entries.Add(progress.letterStage==2?"Halina przeczytała list na głos. Kluska znała ostatnie zdanie.":"Halina schowała list. Nie wszystko musi trafić do akt.");
             }
             if((progress.estateClues&EstateList)!=0)entries.Add("Lista Piotra: chleb, mleko, ogórki. Ładowarka została w domu.");
+            if((progress.piotrCalls&CallNote)!=0)entries.Add("Odwrotna strona listy • 19:08 do niej. 19:09 znowu. Asi ani słowa.");
+            if((progress.piotrCalls&CallShop)!=0)entries.Add("Bułeczka • pożyczyła Piotrowi telefon. Ślady mąki na 9 i 6, w tej kolejności. Środek nieczytelny.");
+            if((progress.piotrCalls&CallWatch)!=0)entries.Add("Wiesiek • na nagraniu Piotr naciska 2 jako drugą cyfrę. Centrala w domofonie klatki 4.");
+            if((progress.piotrCalls&CallPlayback)!=0)entries.Add(CallRecording);
+            if(progress.piotrBroadcast!=0)entries.Add(CallsOutcome(progress));
+            for(int i=0;i<ExchangeNumbers.Length;i++)
+                if((progress.switchboardExtras&(1<<i))!=0)entries.Add("Centrala "+ExchangeNumbers[i]+" • "+ExchangeLines[i]);
             if((progress.estateClues&EstateHalina)!=0)entries.Add("Halina: 19:08, Piotr szedł od sklepu z torbą i rozmawiał przez telefon.");
             if((progress.estateClues&EstateReceipt)!=0)entries.Add("Paragon: 19:04, wyszedł bocznym przejściem. Telefon jeszcze działał.");
             if((progress.estateClues&EstateWatchman)!=0)entries.Add("Monitoring: 19:15 na nagraniu. Wiesiek przyznał, że zegar spieszy pięć minut.");

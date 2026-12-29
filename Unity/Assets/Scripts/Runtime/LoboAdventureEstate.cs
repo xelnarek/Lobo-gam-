@@ -471,7 +471,7 @@ namespace Lobo.UnityRuntime
             {
                 bool added=LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateList);
                 if(added && _adventureFocus!=null)_adventureFocus.gameObject.SetActive(false);
-                SetAdventureStatus(added?"Lista jest w torbie. Daj ją Klusce do powąchania albo porozmawiaj z Haliną.":"Lista jest już zabezpieczona w notatniku.");
+                SetAdventureStatus(added?"Lista w torbie. Kluska łapie zapach. Co Piotr nabazgrał na odwrocie? Sprawdź w 3D.":"Lista jest już zabezpieczona w notatniku.");
                 return true;
             }
             if(id=="estate-scent")
@@ -503,6 +503,13 @@ namespace Lobo.UnityRuntime
             if(_estateActors.TryGetValue(id,out var actor))
             {
                 actor.motion?.OneShot("wave",.9f);
+                var p=_adventureProgress;
+                bool calls=LoboAdventureRules.CanAskCalls(p);
+                string[] Questions(string extra,params string[] regular){
+                    if(!calls)return regular;
+                    System.Array.Resize(ref regular,regular.Length+1);
+                    regular[regular.Length-1]=extra;return regular;
+                }
                 // Witnesses may be questioned in any order; the board still requires all five clues.
                 if(id=="estate-halina"&&(_adventureProgress.estateClues&LoboAdventureRules.EstateHalina)!=0&&_adventureProgress.ikarClues!=0){
                     return TryIkarInteraction("estate-ikar-halina");
@@ -511,10 +518,16 @@ namespace Lobo.UnityRuntime
                     OpenEstateDialogue("Pani Halina","Ja mam, kochanieńka, dwa okna na podwórko. W jednym oglądam, w drugim sąsiadka tłumaczy mi fabułę.",
                         new[]{"Widziała pani Piotra?","A co mówią na klatce?"},choice=>{
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
+                            if(p.piotrBroadcast!=0){SetAdventureStatus(p.piotrBroadcast==1?"Puściłam sprostowanie. Z piątego już dzwonili, że szkoda, bo się przywiązali do tej drugiej.":"Ja nic nie wiem. Ale gdybym wiedziała, to w zaufaniu powiedziałabym pani, że nic nie wiem.");return false;}
+                            if(calls){SetAdventureStatus("Powiedział do słuchawki: „Kochana, wyciągnę cię stamtąd”. A potem słyszę trzy piknięcia. Kochana pewnie na kasie.");return false;}
                             SetAdventureStatus("Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.");return false;});
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
-                        new[]{"Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."},choice=>{
+                        Questions("Piotr zostawił telefon w domu. Z czego dzwonił?","Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."),choice=>{
+                            if(choice==3){
+                                if(LoboAdventureRules.AskCalls(p,LoboAdventureRules.CallShop))_audio?.PlayPaperFlip();
+                                SetAdventureStatus("Z mojego. Najpierw 9, na końcu 6. Mąka na klawiszach. Środkowy wylizał jamnik. Od roku pracuje u nas w kontroli jakości.");return false;
+                            }
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateReceipt);SetAdventureStatus("Paragon 19:04. Zapłacił i wyszedł bocznym przejściem. Telefon jeszcze działał.");return true;}
                             if(choice==2){
                                 if(LoboAdventureRules.StartBreadLead(_adventureProgress)&&_breadLeadBag!=null)_breadLeadBag.SetActive(true);
@@ -524,7 +537,11 @@ namespace Lobo.UnityRuntime
                             SetAdventureStatus("Została jedna kiszona sztuka. Ma pani może drobne? Bo zalewę liczymy na metry sześcienne.");return false;});
                 else
                     OpenEstateDialogue("Pan Wiesiek, dozorca","Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
-                        new[]{"Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."},choice=>{
+                        Questions("Powiększ pan kadr. Jaki numer wybrał Piotr?","Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."),choice=>{
+                            if(choice==4){
+                                if(LoboAdventureRules.AskCalls(p,LoboAdventureRules.CallWatch))_audio?.PlayPin();
+                                SetAdventureStatus("Trzy cyfry. W środku dwójka. Domofon czwórki nagrywa całą centralę. Miał nagrywać tylko włamywaczy, ale trzeba by ich najpierw zameldować.");return false;
+                            }
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateWatchman);SetAdventureStatus("Kamera: Piotr minął bramę o 19:15; zegar Wieśka spieszy dokładnie 5 minut. Kierunek: stacja.");return true;}
                             if(choice>=2){
                                 if(_adventureProgress.breadLeadStage<2){SetAdventureStatus("Najpierw zapytaj sprzedawczynię i znajdź torbę z Kluską.");return false;}
@@ -762,7 +779,14 @@ namespace Lobo.UnityRuntime
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
-                AddEvidenceViewerButton(scroll);
+                AddEvidenceViewerButton(scroll,Items);
+                if(LoboAdventureRules.CanAskCalls(p)||p.piotrBroadcast!=0){
+                    Item(LoboAdventureRules.CallsTitle,LoboAdventureRules.CallsHint(p));
+                    if(p.piotrBroadcast==0){
+                        if((p.piotrCalls&LoboAdventureRules.CallShop)!=0)Item("Bułeczka","Na telefonie ślady mąki. Pierwsza cyfra 9, ostatnia 6.");
+                        if((p.piotrCalls&LoboAdventureRules.CallWatch)!=0)Item("Wiesiek","W środku trzycyfrowego numeru widać 2.");
+                    }
+                }
                 if(p.shelter13==2)Item("Krypta 13 • mandat radnej","Pełnomocnictwo po jamniku z siódemki. Sala posiedzeń za kinem na Gądowie.");
                 if(p.kryptaStarted){
                     Item("Krypta 13 • wezwanie z 1985",LoboAdventureRules.KryptaGoal(p));
@@ -818,7 +842,7 @@ namespace Lobo.UnityRuntime
                     if(NearbyRecipient(1)!=null)Action(scroll,"ODDAJ JEDYNĄ KALKĘ",()=>{Close();HandOverProof(1);},true);
                 }
                 if((p.estateClues&LoboAdventureRules.EstateList)!=0){
-                    Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Na odwrocie odcisk łapy. Kluska dopisała kiełbasę.");
+                    Item("Lista zakupów Piotra","Chleb, mleko, ogórki. Pod światło przebija pismo Piotra. W oględzinach 3D odwróć kartkę.");
                     if(LoboAdventureRules.CanOrderSearch(p)&&LoboAdventureRules.CanTrackList(p))
                         Action(scroll,p.trackingList?"PRZYWOŁAJ KLUSKĘ":"DAJ KLUSCE POWĄCHAĆ",()=>{
                             Close();ToggleRequiredScent();

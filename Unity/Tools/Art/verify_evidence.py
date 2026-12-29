@@ -40,5 +40,10 @@ for node in model['nodes']:
         pos=floats('POSITION','<fff')
         # glTFast mirrors X on import. The left edge must carry the left side of the print.
         assert uvs[min(patch,key=lambda i:pos[i][0])][0]>uvs[max(patch,key=lambda i:pos[i][0])][0]
+    if name=='ShoppingList':
+        reverse=[i for i,(u,v) in enumerate(uvs) if u>.75 and v>.79]
+        assert len(reverse)>=4 and all(normals[i][1]<-.8 for i in reverse)
+        assert uvs[min(reverse,key=lambda i:pos[i][0])][0]>uvs[max(reverse,key=lambda i:pos[i][0])][0]
+        assert uvs[min(reverse,key=lambda i:pos[i][2])][1]<uvs[max(reverse,key=lambda i:pos[i][2])][1]
 assert total<21000 and not expected
 print(len(model['nodes']),'single-draw meshes,',total,'triangles, 2048 × 1024 atlas')
