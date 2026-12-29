@@ -11,7 +11,7 @@ namespace Lobo.UnityRuntime
             public readonly Transform[] legs=new Transform[4];
             public Vector3 home;
             public int pen;
-            public float phase,attention,stridePhase,strideWeight;
+            public float phase,attention,stridePhase,strideWeight,curiosity;
         }
 
         private readonly List<RanchAnimal> _herd=new List<RanchAnimal>();
@@ -23,7 +23,7 @@ namespace Lobo.UnityRuntime
 
         private void BuildRanch()
         {
-            _herd.Clear();_ranchNextUpdate=0;_lastRanchTime=Time.unscaledTime;
+            _sealLiftAt=-10;_herd.Clear();_ranchNextUpdate=0;_lastRanchTime=Time.unscaledTime;
             var timber=new Color(.40f,.233f,.123f);
             var red=new Color(.46f,.092f,.062f);
             var ivory=new Color(.88f,.81f,.66f);
@@ -92,7 +92,7 @@ namespace Lobo.UnityRuntime
             for(int i=0;i<4;i++){
                 float x=i<2?29:39;int side=i%2==0?1:-1;
                 float z=-92+side*3.18f;
-                AdventureTarget(RanchPens[i],"estate-ranch-"+i,"Sprawdź zagrodę",new Vector3(x,.89f,z),new Vector3(1.6f,.63f,.19f),timber);
+                AdventureTarget(RanchPens[i],"estate-ranch-"+i,RanchPens[i],new Vector3(x,.89f,z),new Vector3(1.6f,.63f,.19f),timber);
                 EstateSign(RanchPens[i].Split(' ')[0],new Vector3(x,.92f,z-side*.115f),.19f,side==1?0:180);
                 var prefab=LoadAdventureCharacter(RanchSpecies[i]);
                 for(int j=0;j<2;j++){
@@ -107,13 +107,21 @@ namespace Lobo.UnityRuntime
                     _herd.Add(animal);
                 }
             }
-            _ranchSeal=_adventureCreateBlock("Zguba Piotra",new Vector3(39.37f,.14f,-95.12f),new Vector3(.14f,.14f,.14f),red,false,PrimitiveType.Cylinder);
+            DressRanch(cube);
+            _ranchSeal=CinemaNode(root,"Pieczęć rancza",SealFound).gameObject;
+            MakeRanchStamp(_ranchSeal.transform);
             _ranchSeal.SetActive((_adventureProgress.ranchClues&8)!=0&&_adventureProgress.ranchVerdict==0);
-            _ranchChair=_adventureCreateBlock("Prezeska / podest",new Vector3(28,.18f,-87.77f),new Vector3(1.5f,.36f,.59f),red,false);
+            _ranchChair=_adventureCreateBlock("Prezeska / podest",new Vector3(28,.18f,-87.77f),new Vector3(1.5f,.36f,1.08f),red,false);
             _ranchChair.SetActive(_adventureProgress.ranchVerdict==2);
             // Backrest and brass finials sit just behind the capybara.
-            var back=_adventureCreateBlock("Fotel / oparcie",new Vector3(28,.61f,-87.35f),new Vector3(1.46f,.84f,.12f),timber,false);
+            var back=_adventureCreateBlock("Fotel / oparcie",new Vector3(28,.78f,-87.26f),new Vector3(1.46f,.84f,.12f),timber,false);
             back.transform.SetParent(_ranchChair.transform,true);
+            var cushion=ParkPart(_ranchChair.transform,"Aksamit",new Vector3(0,1.66f,.398f),new Vector3(.85f,1.7f,.13f),new Color(.44f,.055f,.052f));
+            foreach(int side in new[]{-1,1}){
+                ParkPart(_ranchChair.transform,"Tralka",new Vector3(side*.45f,1.53f,.43f),new Vector3(.06f,2.1f,.08f),timber);
+                ParkPart(_ranchChair.transform,"Mosiądz",new Vector3(side*.45f,2.62f,.43f),new Vector3(.097f,.402f,.135f),hay,PrimitiveType.Sphere);
+            }
+            Line000Print(cushion.transform,"ZARZĄD",new Vector3(0,.27f,-.53f),.5f,ivory);
             FacadeBatch("Ranczo / ogrodzenia",cube,boards,timber);
             FacadeBatch("Ranczo / obramowania",cube,trim,ivory);
             FacadeBatch("Ranczo / deski",cube,siding,new Color(.63f,.148f,.087f));
@@ -127,7 +135,8 @@ namespace Lobo.UnityRuntime
             float sq=(p-new Vector3(32,0,-92)).sqrMagnitude;
             _ranchNextUpdate=now+(sq>1600?.5f:sq>625?.1f:0);
             if(sq>1600||_ranchGateFlag==null)return;
-            _ranchGateFlag.localRotation=Quaternion.Euler(0,Mathf.Sin(now*2)*9,0);
+            UpdateRanchProps(now);
+            _ranchGateFlag.localRotation=Quaternion.Euler(0,_motionReduced?0:Mathf.Sin(now*2)*9,0);
             float dt=Mathf.Clamp(now-_lastRanchTime,0,.12f);_lastRanchTime=now;
             foreach(var a in _herd){
                 if(a.root==null)continue;
@@ -137,10 +146,12 @@ namespace Lobo.UnityRuntime
                     SeatCapybara(now);continue;
                 }
                 bool alert=now<a.attention;
+                a.curiosity=Mathf.MoveTowards(a.curiosity,alert?1:0,dt*3);
                 float wave=Mathf.Sin(t),step=Mathf.Sin(t*8);
-                float hop=a.pen==3?.115f*Mathf.Max(0,step):0;
+                float hop=a.pen==3&&!_motionReduced?.115f*Mathf.Max(0,step)*(1-a.curiosity):0;
                 var walk=a.home+new Vector3(wave*.84f,hop,.55f*Mathf.Cos(t));
-                var goal=alert?new Vector3(a.home.x,0,-92+side*4.68f):walk;
+                float line=a.pen==1?5.14f:a.pen==3?4.03f:4.71f;
+                var goal=alert?new Vector3(a.home.x,0,-92+side*line):walk;
                 Vector3 prior=a.root.localPosition;
                 a.root.localPosition=Vector3.MoveTowards(prior,goal,1.8f*dt);
                 Vector3 travel=a.root.localPosition-prior;travel.y=0;
@@ -154,8 +165,13 @@ namespace Lobo.UnityRuntime
                 if(metres>.001f)heading=travel.normalized;
                 else if(alert){heading=new Vector3(0,0,-side);step=0;}
                 a.root.localRotation=Quaternion.Slerp(a.root.localRotation,Quaternion.LookRotation(heading),1-Mathf.Exp(-6*dt));
-                if(a.head!=null)a.head.localRotation=Quaternion.Euler(alert?-12:8+13*Mathf.Sin(t*3),9*wave,0);
-                if(a.tail!=null)a.tail.localRotation=Quaternion.Euler(0,18*Mathf.Sin(t*7),0);
+                // Drinking, nodding, a disapproving tilt and a rabbit looking up.
+                float pitch=a.pen==0?27:a.pen==1?12+18*Mathf.Sin(t*7):a.pen==2?-9:-19;
+                float tilt=a.pen==2?15*a.curiosity:0;
+                float yaw=alert?Mathf.Clamp((p.x-a.home.x)*-side*11,-29,29):9*wave;
+                if(a.head!=null)a.head.localRotation=Quaternion.Slerp(a.head.localRotation,
+                    Quaternion.Euler(Mathf.Lerp(8+13*Mathf.Sin(t*3),pitch,a.curiosity),yaw,tilt),1-Mathf.Exp(-8*dt));
+                if(a.tail!=null)a.tail.localRotation=Quaternion.Euler(0,(a.pen==1?29:11)*Mathf.Sin(t*7),0);
                 for(int i=0;i<4;i++)if(a.legs[i]!=null){
                     float direction=a.pen==3?(i<2?1:-1):(i==0||i==3?1:-1);
                     a.legs[i].localRotation=Quaternion.Euler(direction*step*13,0,0);
@@ -166,6 +182,9 @@ namespace Lobo.UnityRuntime
         private bool TryRanch(string id)
         {
             if(!id.StartsWith("estate-ranch-"))return false;
+            if(id.StartsWith("estate-ranch-ink-")&&int.TryParse(id.Substring("estate-ranch-ink-".Length),out int press)){
+                PressRanchSeal(press);return true;
+            }
             if(id=="estate-ranch-rafal"){
                 if(!_adventureProgress.ranchMet)StartInterlude(Interlude.Ranch,_adventureFocus.transform);
                 else RanchTalk();
@@ -173,11 +192,31 @@ namespace Lobo.UnityRuntime
             }
             if(!int.TryParse(id.Substring("estate-ranch-".Length),out int pen)||pen<0||pen>=4)return false;
             if(!_adventureProgress.ranchMet){SetAdventureStatus("Najpierw zapytaj Rafała przy bramie, czemu zarządził apel.");return true;}
-            foreach(var a in _herd)if(a.pen==pen)a.attention=Time.unscaledTime+3f;
-            bool dog=_adventureKluska!=null&&(_adventureKluska.transform.position-_adventureFocus.transform.position).sqrMagnitude<16f;
-            if(pen==3&&!dog&&(_adventureProgress.ranchClues&8)==0){SetAdventureStatus("Tunel jest za wąski. Przywołaj Kluskę z torby i podejdź z nią do królików.");return true;}
-            if(LoboAdventureRules.RanchEvidence(_adventureProgress,pen,dog)){
-                if(pen==3){_ranchSeal.SetActive(true);_kluskaMotion?.OneShot("eat",1.3f);}
+            var p=_adventureProgress;
+            foreach(var a in _herd)if(a.pen==pen)a.attention=Time.unscaledTime+5.5f;
+            if((p.ranchClues&(1<<pen))!=0){
+                SetAdventureStatus(p.ranchVerdict!=0?RanchGossip[pen]:LoboAdventureRules.RanchFindings[pen]);return true;
+            }
+            bool dog=false;
+            if(pen==3){
+                if(p.dogErrand!=LoboAdventureRules.RanchTunnel){
+                    if(!LoboAdventureRules.CanOrderSearch(p)||LoboAdventureRules.ActiveScent(p)!=""){
+                        SetAdventureStatus("Kluska ma inny trop. Przywołaj ją lub wybierz pieczęć w torbie.");return true;
+                    }
+                    if(LoboAdventureRules.TrackErrand(p,LoboAdventureRules.RanchTunnel)){
+                        _kluskaMotion?.OneShot("wag-tail",.9f);
+                        SetAdventureStatus("Kluska szuka wejścia pod płotem. Zostaw jej miejsce przy tunelu.");
+                    }
+                    return true;
+                }
+                dog=_adventureKluska!=null&&(_adventureKluska.transform.position-_ranchNose.position).sqrMagnitude<2.25f;
+                if(!dog){SetAdventureStatus("Poczekaj na Kluskę przy norze. Odsuń się o krok od płotu.");return true;}
+            }
+            if(LoboAdventureRules.RanchEvidence(p,pen,dog)){
+                if(pen==3){
+                    _sealLiftAt=Time.unscaledTime;
+                    _ranchSeal.SetActive(true);UpdateRanchProps(_sealLiftAt);_kluskaMotion?.OneShot("eat",1.3f);
+                }
                 _audio?.PlayPin();
             }
             SetAdventureStatus(LoboAdventureRules.RanchFindings[pen]);return true;
@@ -244,7 +283,9 @@ namespace Lobo.UnityRuntime
             Vector3 eye,aim;
             float pan=_motionReduced?0:Mathf.Sin(_filmTime*.75f)*.18f;
             if(_spoken==1||_spoken==2){
-                eye=new Vector3(29.12f+pan,1.12f,-88.45f);aim=new Vector3(28,.83f,-87.99f);
+                // Lens stays inside the fence and clear of the water trough.
+                eye=_spoken==1?new Vector3(28.89f+pan,1.34f,-88.46f):new Vector3(27.29f+pan,1.02f,-88.43f);
+                aim=new Vector3(28,.83f,-88.19f);
             }else{
                 bool asia=_spoken==3;
                 var actor=asia?_adventureJoanna.transform:_subject;
@@ -256,7 +297,7 @@ namespace Lobo.UnityRuntime
                 _office.fieldOfView=FilmLens(43,32);return;
             }
             _office.transform.SetPositionAndRotation(_adventureRoot.transform.TransformPoint(eye),Quaternion.LookRotation(aim-eye));
-            _office.fieldOfView=FilmLens(46,37);
+            _office.fieldOfView=FilmLens(56,48);
         }
     }
 }

@@ -140,7 +140,7 @@ namespace Lobo.UnityRuntime
             if(p==null)return null;
             if(p.finaleStarted)return LoboAdventureRules.CampaignFinished(p)?null:p.finaleGateOpened?"waiting":"office";
             if(inBasement)return p.tideEnding==0?"ikara15":"ikar";
-            if(inRanch)return p.ranchVerdict!=0?"park":"ranch";
+            if(inRanch)return p.ranchVerdict!=0&&p.ranchPrint==3?"park":"ranch";
             if(inParish&&p.parishDecision==0){
                 if(p.parishOpen)return "cellar";
                 if((p.parishEvidence&LoboAdventureRules.Till)==0)return "shop";

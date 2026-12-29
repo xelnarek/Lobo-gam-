@@ -601,3 +601,19 @@ test('Skarb państwa plays five complete recorded beats, including the final rea
    assert.ok(times[i+1]-times[i]>=clip.duration+.25,line);
  }
 });
+
+test('Lista płac fits both presidents and four shared shots',()=>{
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',bundle),'utf8'));
+ const source=readFileSync(new URL('../Unity/Assets/Scripts/Runtime/LoboAdventureRanchOffice.cs',import.meta.url),'utf8');
+ const lines=[...source.match(/PayrollLines=\{([^}]+)\}/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ const times=source.match(/PayrollTimes=\{([^}]+)\}/)[1].split(',').map(s=>parseFloat(s));
+ const pack=readPacked();
+ assert.equal(lines.length,6);assert.equal(times.length,6);
+ for(const [i,line] of lines.entries()){
+   const clip=credits.clips.find(c=>c.line===line);
+   const beat=Math.max(0,i-1);
+   assert.ok(pack[line]&&clip?.duration>0,line);
+   assert.equal(clip.speaker,beat%2===0?'Rafał':'Joanna');
+   assert.ok(times[beat+1]-times[beat]>=clip.duration+.25,line);
+ }
+});

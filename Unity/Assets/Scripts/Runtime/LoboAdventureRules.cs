@@ -119,7 +119,7 @@ namespace Lobo.UnityRuntime
         public int tideValves,tideEnding;
         public int tramBellStage,streetReels;
         public bool ranchMet;
-        public int ranchClues,ranchVerdict;
+        public int ranchClues,ranchVerdict,ranchPrint;
         public float playerX;
         public float playerY;
         public float playerZ = -12f;
@@ -256,7 +256,7 @@ namespace Lobo.UnityRuntime
 
         public static bool CanOrderSearch(LoboAdventureProgress p)
             => p!=null&&!p.finaleStarted&&!p.dogCarrying&&!p.dogFetch;
-        private static bool IsDogErrand(string id)=>id=="estate-bread-bag"||id=="estate-tomasz-pistol"||id==GymTin;
+        private static bool IsDogErrand(string id)=>id=="estate-bread-bag"||id=="estate-tomasz-pistol"||id==GymTin||id==RanchTunnel;
         public static bool TrackErrand(LoboAdventureProgress p,string id)
         {
             if(!CanOrderSearch(p)||!IsDogErrand(id)||!CanApproachScent(p,id))return false;
@@ -269,6 +269,7 @@ namespace Lobo.UnityRuntime
             return ActiveScent(p) switch {
                 "estate-par-key"=>"Przeciska się po klucz. Zostaw jej drogę powrotną.",
                 "estate-par-pad"=>"Idzie na wagę. Zrób jej miejsce.",
+                RanchTunnel=>"Szuka pieczęci pod płotem królików.",
                 GymTin=>"Idzie za zapachem torby Lutka do ławki w parku.",
                 "estate-bread-bag"=>"Szuka papierowej torby Piotra.",
                 "estate-tomasz-pistol"=>"Szuka zguby Tomasza w parku.",
@@ -516,12 +517,29 @@ namespace Lobo.UnityRuntime
             (x>=18.9f||Math.Abs(z+92f)<2.05f);
         public static string RanchGoal(LoboAdventureProgress p){
             if(!p.ranchMet)return "Porozmawiaj z Rafałem przy bramie rancza.";
-            if(p.ranchVerdict!=0)return "Zebranie zakończone. Wróć przez zachodnią bramę do parku.";
+            if(p.ranchVerdict!=0)return p.ranchPrint==3?"Kwit 217 w torbie. Wyjdź na zachód albo powtórz film w stajni.":
+                "Bonus • Stajnia na końcu drogi. "+RanchPuzzle(p);
+            if(p.dogErrand==RanchTunnel&&(p.ranchClues&8)==0)return "Idź za Kluską do tunelu królików. Przy płocie odbierz pieczęć.";
             if((p.ranchClues&1)==0)return "Sprawdź poidło kapibar przy pierwszej zagrodzie.";
             if((p.ranchClues&2)==0)return "Obejrzyj ślady przy koniach naprzeciwko kapibar.";
             if((p.ranchClues&4)==0)return "Zbadaj paśnik lam w głębi rancza.";
             if((p.ranchClues&8)==0)return "Przyprowadź Kluskę do królików. Sprawdź tunel przy ogrodzeniu.";
             return "Powiedz Rafałowi, kto wyniósł pieczątkę i co z nią zrobić.";
+        }
+        public const string RanchTunnel="estate-ranch-scent";
+        // Same evidence, two filing orders. The president starts at the pond,
+        // Rafał follows the string back from the feeder.
+        public static string RanchPuzzle(LoboAdventureProgress p){
+            string clue=p.ranchVerdict==2?"Zacznij nad wodą. Sznurek między wodą a puchem.":
+                "Zacznij od puchu. Idź po sznurku aż do wody.";
+            return "Stemple "+p.ranchPrint+"/3 • "+clue;
+        }
+        public static bool StampRanch(LoboAdventureProgress p,int pen){
+            if(p==null||p.finaleStarted||!p.ranchMet||p.ranchVerdict<1||p.ranchVerdict>2||
+                p.ranchPrint<0||p.ranchPrint>=3||pen<0||pen>2)return false;
+            int expected=p.ranchVerdict==2?p.ranchPrint:2-p.ranchPrint;
+            if(pen!=expected){p.ranchPrint=0;return false;}
+            p.ranchPrint++;return true;
         }
         public static readonly string[] RanchFindings={
             "Kapibary • Na mokrym brzegu jest odbitka pieczęci. W środku odciśnięty długi siekacz.",
@@ -532,7 +550,9 @@ namespace Lobo.UnityRuntime
         public static bool RanchEvidence(LoboAdventureProgress p,int pen,bool dog){
             if(p==null||!p.ranchMet||p.finaleStarted||p.ranchVerdict!=0||pen<0||pen>3||
                 (pen==3&&!dog)||(p.ranchClues&(1<<pen))!=0)return false;
-            p.ranchClues|=1<<pen;return true;
+            p.ranchClues|=1<<pen;
+            if(pen==3&&p.dogErrand==RanchTunnel)p.dogErrand="";
+            return true;
         }
         public static bool DecideRanch(LoboAdventureProgress p,int choice){
             if(p==null||p.finaleStarted||!p.ranchMet||p.ranchClues!=15||p.ranchVerdict!=0||choice<1||choice>2)return false;
@@ -631,6 +651,7 @@ namespace Lobo.UnityRuntime
                 "estate-grazyna-coin" => CanTrackGrazyna(p)&&p.trackingGrazyna,
                 "estate-par-pad" or "estate-par-door" or "estate-par-key" or "estate-par-till" or "estate-par-book" or "estate-par-grate" or "estate-par-file" or "estate-par-lock" => ActiveScent(p)==id,
                 "estate-letter" => ActiveScent(p)==id,
+                RanchTunnel => p.ranchMet&&p.ranchVerdict==0&&(p.ranchClues&8)==0,
                 GymTin => p.gymStage==GymSearch,
                 "estate-bread-bag" => p.breadLeadStage==1,
                 "estate-tomasz-pistol" => p.tomaszQuestStarted&&!p.tomaszQuestDone,
@@ -1035,7 +1056,8 @@ namespace Lobo.UnityRuntime
             "case-parcel"=>p.parcelChoice==1?"Wybrano wspólny zwrot minut.":"Wybrano prywatną drzemkę.",
             "case-letter"=>p.letterStage==2?"Halina przeczytała list.":"Halina przechowała list.",
             "case-tide"=>TideEntry(p),
-            "case-ranch"=>p.ranchVerdict==1?"Rafał odzyskał pieczęć.":"Kapibara została prezeską.",
+            "case-ranch"=>(p.ranchVerdict==1?"Rafał odzyskał pieczęć. ":"Kapibara została prezeską. ")+
+                (p.ranchPrint==3?"Odzyskano kwit 217.":"W stajni czeka dodatkowa zagadka."),
             _=>"Sprawa zakończona. Zebrane fakty pozostały w notatkach."
         };
         public static JournalRow[] MainClueRows(LoboAdventureProgress p)
@@ -1311,6 +1333,8 @@ namespace Lobo.UnityRuntime
             if(progress.cellarRelic)entries.Add(TideEntry(progress));
             if(progress.ranchMet){
                 entries.Add("Pieczęć narodu • Ranczo na wschód od parku. "+(progress.ranchVerdict==1?"Rafał odzyskał pieczęć. Piotr zostawił kopię kwitu u Michała.":progress.ranchVerdict==2?"Kapibara została prezeską. Piotr zostawił kopię kwitu u Michała.":RanchGoal(progress)));
+                if(progress.ranchPrint==3)entries.Add("Kwit 217 • Dwie godziny zakupów Piotra zaksięgowano jako nadgodziny. Klusce przyznano pół parówki na ratę.");
+                else if(progress.ranchVerdict!=0)entries.Add("Ministerstwo Siana • "+RanchPuzzle(progress));
                 for(int pen=0;pen<4;pen++)if((progress.ranchClues&(1<<pen))!=0)entries.Add(RanchFindings[pen]);
             }
             if(progress.homeMemorySeen)entries.Add("Dom: Piotr obiecał wrócić przed końcem gotowania wody. Kluska już wtedy nie wierzyła w ten plan.");

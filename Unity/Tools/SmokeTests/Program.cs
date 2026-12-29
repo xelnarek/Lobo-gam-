@@ -1172,6 +1172,23 @@ foreach(int pen in new[]{2,1,0,3})Check(LoboAdventureRules.RanchEvidence(lateQue
 var ranchJson=System.Text.Json.JsonSerializer.Serialize(lateQuests,new System.Text.Json.JsonSerializerOptions{IncludeFields=true});
 var otherRanch=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(ranchJson,new System.Text.Json.JsonSerializerOptions{IncludeFields=true})!;
 Check(!LoboAdventureRules.DecideRanch(lateQuests,0)&&LoboAdventureRules.DecideRanch(lateQuests,1)&&!LoboAdventureRules.DecideRanch(lateQuests,2)&&LoboAdventureRules.DecideRanch(otherRanch,2)&&LoboAdventureRules.JournalEntries(otherRanch).Any(x=>x.Contains("prezeską")),"distinct one-time verdicts after save");
+var noseCase=new LoboAdventureProgress();
+const string tunnel=LoboAdventureRules.RanchTunnel;
+Check(!LoboAdventureRules.TrackErrand(noseCase,tunnel)&&!LoboAdventureRules.StampRanch(noseCase,0),"ranch scent and desk locked before meeting");
+noseCase.ranchMet=true;noseCase.dogStay=true;
+Check(LoboAdventureRules.TrackErrand(noseCase,tunnel)&&!noseCase.dogStay&&LoboAdventureRules.ActiveScent(noseCase)==tunnel,"Kluska takes the rabbit trail");
+var saveFields=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};
+LoboAdventureProgress ReloadRanch(LoboAdventureProgress state)=>System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>(System.Text.Json.JsonSerializer.Serialize(state,saveFields),saveFields)!;
+noseCase=ReloadRanch(noseCase);
+Check(LoboAdventureRules.ActiveScent(noseCase)==tunnel&&!LoboAdventureRules.RanchEvidence(noseCase,3,false)&&LoboAdventureRules.RanchEvidence(noseCase,3,true)&&LoboAdventureRules.ActiveScent(noseCase)==""&&!LoboAdventureRules.TrackErrand(noseCase,tunnel),"saved scent requires dog at tunnel and clears once");
+Check(!LoboAdventureRules.StampRanch(noseCase,1)&&!LoboAdventureRules.StampRanch(lateQuests,0)&&LoboAdventureRules.StampRanch(lateQuests,2)&&!LoboAdventureRules.StampRanch(lateQuests,2)&&lateQuests.ranchPrint==0,"incorrect stamp voids only the form");
+foreach(var route in new[]{lateQuests,otherRanch}){
+    int start=route.ranchVerdict==2?0:2;
+    Check(LoboAdventureRules.StampRanch(route,start)&&LoboAdventureRules.StampRanch(route,1),"president determines order");
+    var loadedForm=ReloadRanch(route);
+    Check(loadedForm.ranchPrint==2&&LoboAdventureRules.StampRanch(loadedForm,2-start)&&!LoboAdventureRules.StampRanch(loadedForm,start)&&loadedForm.ranchPrint==3&&loadedForm.ranchClues==15&&LoboAdventureRules.JournalEntries(loadedForm).Any(x=>x.StartsWith("Kwit 217")),"resume, unique receipt and journal");
+}
+
 Check(LoboAdventureRules.DetailLevel(19*19,0,1,true)==2&&LoboAdventureRules.DetailLevel(25*25,0,2,true)==1,
     "Vegetation uses two mesh tiers at low graphics quality");
 Check(LoboAdventureRules.DetailLevel(23*23,0,2,true)==2&&LoboAdventureRules.DetailLevel(23*23,0,1,true)==1,

@@ -754,6 +754,7 @@ namespace Lobo.UnityRuntime
                         if(LoboAdventureRules.CanApproachScent(p,id))Search(label,p.dogErrand==id,()=>LoboAdventureRules.TrackErrand(p,id));
                     }
                     Errand(LoboAdventureRules.GymTin,"KREATYNA");
+                    Errand(LoboAdventureRules.RanchTunnel,"PIECZĘĆ RANCZA");
                     Errand("estate-tomasz-pistol","ZGUBA TOMASZA");
                     Errand("estate-bread-bag","TORBA PIOTRA");
                     if(p.parishDecision==0&&(_inParish||p.parishEvidence!=0))
@@ -770,6 +771,10 @@ namespace Lobo.UnityRuntime
                 var p=_adventureProgress;
                 void Item(string name,string use)=>Card(name,use,"folder");
                 if(!p.finaleStarted)FieldMenuButton(scroll,_adventureTouchMode?"KLUSKA • KOMENDY":"KLUSKA • KOMENDY   [K]",Commands,true);
+                if(p.ranchMet){
+                    if(p.ranchPrint==3)Item("Ministerstwo Siana • kwit 217","Piotr • nadgodziny za zakupy. Kluska • dwie raty po pół parówki.");
+                    else Item("Ranczo Rafała",LoboAdventureRules.RanchGoal(p));
+                }
                 if(p.line000Ticket){
                     void Ticket(bool back){
                         ClearPage();SelectTab(0);

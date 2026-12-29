@@ -2554,6 +2554,60 @@
       "source": "https://www.aidocmaker.com/g0/audio?name=500c16031950497facfd045315e35b78",
       "duration": 1.608,
       "sha256": "e8451f9f718f2033d69e678dc095a8c49e2cec47b803dc448643bd29d68213e5"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Odzyskałem stanowisko. Pierwszą decyzją przywróciłem sobie przerwę.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=74b7d29afc444579872dd6cf0cb39bdf",
+      "duration": 4.584,
+      "sha256": "e53dbea5c534d99f36fc9f5891bd5a788e36483a83ebc9323d8bcbaa3fb3bc4f"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Prezeska podpisała uchwałę. Zjadła oryginał, ale mamy odbitkę na marchewce.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6734bacb73fd4d4d8711e3b6e65d7457",
+      "duration": 5.136,
+      "sha256": "11d1f87ff61e1b8d71f9a9abfc752186ccb18c9a7c56e74a5d6ba27c7a2311ee"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Czekaj. To kwit Piotra. Dwie godziny na zakupach, a tu wpisali mu nadgodziny.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=2c27440ed67a47efbe6dd0c72c0a6d3f",
+      "duration": 4.68,
+      "sha256": "0d321ea3da5fdd29155632875e0729c39724395aed37855cfc0990d7e0c87316"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Bo u nas czas leci szybciej. Zwłaszcza ten, za który trzeba zapłacić.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=2fdb0ec36d904a4aa2b92c5f95aec17d",
+      "duration": 4.536,
+      "sha256": "ce97473c32d191cc08aea8a797aef1b9ccc35825c11f05103e22452b77cddf5a"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "Kluska, patrz. Tobie też naliczyli. Węszenie na czarno.",
+      "voice": "clear",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=88bc1106d5f349fda8befaf8aab7aa1f",
+      "duration": 3.408,
+      "sha256": "6592b43732992b93986fb67498056995054f4135fea067caecfb0e816ba23408"
+    },
+    {
+      "speaker": "Rafał",
+      "line": "Pies dostanie wyrównanie. W dwóch ratach. Po pół parówki.",
+      "voice": "deep",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=29a2dc5afe004151b8e2c17b36f5dd91",
+      "duration": 3.72,
+      "sha256": "c58ee2fd77455eae2e1e71ac0be71072786e831507d19e2c6411e33ff36ed7fe"
     }
   ],
   "additionalGenerators": [
@@ -2561,7 +2615,7 @@
   ],
   "packs": [
     "adventure-voice-pack-47dc146b8899.json",
-    "adventure-voice-pack-8b71c3078742.json",
-    "adventure-voice-pack-8ce0eac5c0b0.json"
+    "adventure-voice-pack-73f2385c067e.json",
+    "adventure-voice-pack-8b71c3078742.json"
   ]
 }

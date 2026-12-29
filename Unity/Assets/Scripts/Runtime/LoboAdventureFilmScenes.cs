@@ -109,6 +109,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.BombelBriefing:return "BULWAR IKARA / ŚWIADEK 05";
                 case Interlude.Deposit:return "BUTELKOMAT  /  SKARB PAŃSTWA";
                 case Interlude.NightBus:return "000  /  KURS WIDMO";
+                case Interlude.RanchPayroll:return "MINISTERSTWO SIANA  /  LISTA PŁAC";
                 case Interlude.Ranch:return "RANCZO RAFAŁA / PIECZĘĆ NARODU";
                 case Interlude.Cinema:return "KINO POD BLOKIEM / PREMIERA";
                 case Interlude.Whistler:return "KLUSKA / SEN FILOZOFICZNY";
@@ -127,6 +128,7 @@ namespace Lobo.UnityRuntime
                 case Interlude.BombelBriefing:return BombelFilmTimes[BombelFilmTimes.Length-1];
                 case Interlude.Deposit:return DepositTimes[DepositTimes.Length-1];
                 case Interlude.NightBus:return Line000Times[Line000Times.Length-1];
+                case Interlude.RanchPayroll:return PayrollTimes[PayrollTimes.Length-1];
                 case Interlude.Ranch:return RanchFilmTimes[RanchFilmTimes.Length-1];
                 case Interlude.Cinema:return CinemaFilmTimes[CinemaFilmTimes.Length-1];
                 case Interlude.Whistler:return WhistlerFilmTimes[WhistlerFilmTimes.Length-1];

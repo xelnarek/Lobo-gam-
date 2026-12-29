@@ -58,6 +58,12 @@ namespace Lobo.UnityRuntime
                 case "estate-tenant15":return "ZADZWOŃ";
                 case "estate-tide-1":case "estate-tide-2":case "estate-tide-3":
                     return !p.tideInscription||LoboAdventureRules.TideValveClosed(p,id[id.Length-1]-'0')?"SPRAWDŹ":"PRZEKRĘĆ";
+                case "estate-ranch-0":return "POIDŁO";
+                case "estate-ranch-1":return "ŚLADY";
+                case "estate-ranch-2":return "PAŚNIK";
+                case "estate-ranch-3":return (p.ranchClues&8)!=0?"TUNEL":p.dogErrand==LoboAdventureRules.RanchTunnel?"ODBIERZ":"WĘSZ";
+                case "estate-ranch-ink-0":case "estate-ranch-ink-1":case "estate-ranch-ink-2":
+                    return p.ranchPrint==3?"POWTÓRZ":p.ranchVerdict==0?"SPRAWDŹ":"STEMPLUJ";
                 case "estate-deposit-collector":return "ROZMAWIAJ";
                 case "estate-deposit-machine":return p.depositQuestDone?"POWTÓRZ":"SPRAWDŹ";
                 case "estate-deposit-label":return p.trackingDeposit?"PODNIEŚ":"WĘSZ";
