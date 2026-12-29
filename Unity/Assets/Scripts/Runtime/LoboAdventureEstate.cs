@@ -544,7 +544,7 @@ namespace Lobo.UnityRuntime
                                 SetAdventureStatus(_adventureProgress.breadLeadStage<3?LoboAdventureRules.BreadShopLine:"Komisja Bułkowa zamknięta. Piotr ma do odbioru godzinę, nie bułkę.");
                                 return false;
                             }
-                            SetAdventureStatus("Została jedna kiszona sztuka. Ma pani może drobne? Bo zalewę liczymy na metry sześcienne.");return false;});
+                            SetAdventureStatus("Została jedna kiszona sztuka. Ma pani może drobne? Bo zalewę liczymy na metry sześcienne.");return false;},voiceSelectedChoice:choice=>calls&&choice==3);
                 else
                     OpenEstateDialogue("Pan Wiesiek, dozorca","Na kamerze wyszedłem młodziej o pięć minut. Żona kazała mi ją powiesić w łazience.",
                         Questions("Powiększ pan kadr. Jaki numer wybrał Piotr?","Pokaż zapis Piotra. O której przeszedł?","Czy jest formularz reklamacyjny na zegar?","Kwit R-60 / 217 to kolejka do odzyskania godziny.","Kwit 217 to cena bułki."),choice=>{
@@ -562,7 +562,7 @@ namespace Lobo.UnityRuntime
                                 }
                                 SetAdventureStatus("217 zł za bułkę? Jeszcze nie. Przeczytaj kwit R-60.");return false;
                             }
-                            SetAdventureStatus("Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.");return false;});
+                            SetAdventureStatus("Formularz 7B, trzy kopie. Czwarta dla człowieka od pierwszych trzech.");return false;},voiceSelectedChoice:choice=>calls&&choice==4);
                 return true;
             }
             return true;
@@ -952,7 +952,7 @@ namespace Lobo.UnityRuntime
             FitJournal();_audio?.PlayPaperFlip();
         }
 
-        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false,bool voiceChoices=false)
+        private void OpenEstateDialogue(string speaker,string line,string[] choices,System.Func<int,bool> react,bool recordedOnly=false,bool voiceChoices=false,System.Func<int,bool> voiceSelectedChoice=null,bool voiceGreeting=true)
         {
             CancelAmbientConversation();
             if(_adventureModal!=null)_adventureModal.RemoveFromHierarchy();
@@ -995,7 +995,7 @@ namespace Lobo.UnityRuntime
             var speech=AdventureLabel(content,line,15+_captionBoost,FieldText);speech.style.marginBottom=9;speech.style.minWidth=0;speech.style.flexShrink=0;speech.style.paddingLeft=10;speech.style.paddingTop=speech.style.paddingBottom=6;speech.style.borderLeftWidth=2;speech.style.borderLeftColor=FieldMint;speech.style.backgroundColor=FieldCard;
             if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var narrator))
                 narrator.motion?.SpeakFor(Mathf.Clamp(line.Length*.06f,1.4f,7));
-            NightVoice(line,recordedOnly);
+            if(voiceGreeting)NightVoice(line,recordedOnly);else NightVoice();
             var reply=AdventureLabel(content,"",15+_captionBoost,FieldMint,true);reply.style.paddingLeft=10;reply.style.paddingTop=reply.style.paddingBottom=7;
             reply.style.backgroundColor=FieldCard;reply.style.borderLeftWidth=2;reply.style.borderLeftColor=FieldBrass;reply.style.marginBottom=6;
             reply.style.display=DisplayStyle.None;
@@ -1035,6 +1035,7 @@ namespace Lobo.UnityRuntime
             void Commit(){
                 if(answering||pending<0||panel!=_adventureModal)return;
                 int choice=pending;
+                bool speakChoice=voiceChoices||(voiceSelectedChoice?.Invoke(choice)??false);
                 Review(-1);
                 int before=_adventureProgress.estateClues;
                 if(_adventureFocus!=null && _estateActors.TryGetValue(_adventureFocus.Id,out var witness))
@@ -1043,15 +1044,15 @@ namespace Lobo.UnityRuntime
                 bool finished=react(choice);
                 string response=_lastAdventureLine;
                 void ShowResponse(){
-                    if(voiceChoices&&panel!=_adventureModal)return;
+                    if(speakChoice&&panel!=_adventureModal)return;
                     answering=false;
-                    if(voiceChoices)instruction.text="WYBIERZ KWESTIĘ JOANNY";
+                    if(speakChoice)instruction.text="WYBIERZ KWESTIĘ JOANNY";
                     foreach(var other in choiceButtons){
-                        if(voiceChoices)other.SetEnabled(!finished);
+                        if(speakChoice)other.SetEnabled(!finished);
                         else if(finished)other.SetEnabled(false);
                         SetFieldButtonFace(other,other==choiceButtons[choice]);
                     }
-                    if(voiceChoices)_adventureDialogChoice=finished?null:choiceButtons[0];
+                    if(speakChoice)_adventureDialogChoice=finished?null:choiceButtons[0];
                     if(!string.IsNullOrEmpty(response)){
                         reply.text=AdventureCopy(response);reply.style.display=DisplayStyle.Flex;NightVoice(response,recordedOnly);
                         if(_adventureFocus!=null&&_estateActors.TryGetValue(_adventureFocus.Id,out var actor))
@@ -1061,7 +1062,7 @@ namespace Lobo.UnityRuntime
                 }
                 if(before!=_adventureProgress.estateClues)_audio?.PlayStamp();
                 UpdateAdventureHud();SaveAdventureProgress();
-                if(voiceChoices&&NarrationAllowed()&&!_settings.subtitlesOnly&&_narrationVolume>0){
+                if(speakChoice&&NarrationAllowed()&&!_settings.subtitlesOnly&&_narrationVolume>0){
                     answering=true;_adventureDialogChoice=null;
                     instruction.text="JOANNA / PYTANIE";
                     reply.text=AdventureCopy(choices[choice]);reply.style.display=DisplayStyle.Flex;

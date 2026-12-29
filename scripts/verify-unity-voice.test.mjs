@@ -183,3 +183,37 @@ test('Cinema 7C: both film endings have a recorded fourth beat and the full runt
  assert.match(estate,/NightVoice\(choices\[choice\],true\)/);
  assert.match(estate,/AmbientSpeechBusy\(\).*Time\.unscaledTime/);
 });
+
+test('Klatka 4: recorded witnesses, switchboard and outcomes use exact keys, not device voices',()=>{
+ const base=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const packed=JSON.parse(readFileSync(new URL('packed-credits.json',base),'utf8'));
+ const solo=JSON.parse(readFileSync(new URL('credits.json',base),'utf8'));
+ const clips=new Map([...packed.clips,...solo.clips].map(c=>[c.line,c]));
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
+ const estate=runtime('LoboAdventureEstate'),rules=runtime('LoboAdventureRules'),quests=runtime('LoboAdventureQuests');
+ const lines=[
+  "Z mojego. Najpierw 9, na końcu 6. Mąka na klawiszach. Środkowy wylizał jamnik. Od roku pracuje u nas w kontroli jakości.",
+  "Trzy cyfry. W środku dwójka. Domofon czwórki nagrywa całą centralę. Miał nagrywać tylko włamywaczy, ale trzeba by ich najpierw zameldować.",
+  "Piotr zostawił telefon w domu. Z czego dzwonił?",
+  "Powiększ pan kadr. Jaki numer wybrał Piotr?",
+  "Tu agent z siódmego. Piotr prosił o dyskrecję. Nadaję z balkonu, bo w kuchni nie ma zasięgu.",
+  "Dyspozytornia linii 000. Piotr zostawił u nas parasol. Autobus jeszcze nie przyjechał, ale parasol już dwa razy.",
+  "Schron trzynasty. Konserwy na Ikarze to tylko podsłuch. Wezwania zostawiamy przy wiacie 000.",
+  "Kolejka 217. Pan Piotr jest pierwszy. Przed nim jeszcze tylko pan, który tu stał.",
+  "Nie znaleziono lokatora. Mieszkanie po podziale na mikrokawalerki ma teraz numery od 404a do 404ż.",
+  "19:08. Zegarynka mówi „dziewiętnasta osiem”. Minutę później znowu to samo. Potem szept: „Panie Piotrze, do stacji. Oni mi każą tę samą minutę czytać od marca”.",
+  "Halina przez radiowęzeł: „Odwołuję romans. Piotr ma drugą, owszem. Zmianę. Ratuje panią z zegarynki”.",
+  "Kopia dla Piotra. Na klatce cisza. Halina dla niepoznaki podsłuchuje przez wizjer sąsiadki."
+];
+ for(const key of lines){
+  assert.ok(estate.includes(key)||rules.includes(key),'Missing source key: '+key);
+  assert.equal(clips.get(key)?.generator,'AI Voice Generator','Unrecorded '+key);
+  assert.ok(clips.get(key).duration>0);
+ }
+ assert.match(estate,/voiceSelectedChoice:choice=>calls&&choice==3/);
+ assert.match(estate,/voiceSelectedChoice:choice=>calls&&choice==4/);
+ assert.match(estate,/bool speakChoice=voiceChoices\|\|/);
+ assert.match(quests,/string response=LoboAdventureRules\.DialExchange\(p,digits\);\s*line\.text=response;\s*NightVoice\(response,true\);/);
+ assert.match(quests,/"ODTWÓRZ NAGRANIE",\(\)=>NightVoice\(LoboAdventureRules\.CallRecording,true\)/);
+ assert.match(quests,/recordedOnly:true,voiceGreeting:false/);
+});
