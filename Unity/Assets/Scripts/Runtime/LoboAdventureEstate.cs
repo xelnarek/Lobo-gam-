@@ -731,7 +731,11 @@ namespace Lobo.UnityRuntime
                 }else if(LoboAdventureRules.HasLine000Signal(p)&&!p.finaleStarted)
                     FieldMenuButton(scroll,"000  /  DOSTRÓJ SYGNAŁ",()=>{Close();OpenLine000Radio(false);},true);
                 if(p.covenClues!=0)Item("Sabat na cmentarzu",p.covenVerdict==0?"Zbierz trzy zeznania i oddaj głos przy kotle.":LoboAdventureRules.CovenResult(p));
-                if(p.cinemaBits!=0)Item("Kino pod blokiem",p.cinemaShown?"Seans zaliczony. Projektor gotowy do powtórki.":LoboAdventureRules.CinemaHint(p));
+                if(p.cinemaStarted||p.cinemaBits!=0){
+                    int pieces=(p.cinemaBits&1)+((p.cinemaBits>>1)&1)+((p.cinemaBits>>2)&1);
+                    int cuts=(p.cinemaCuts&1)+((p.cinemaCuts>>1)&1);
+                    Item("Kino pod blokiem  /  "+(p.cinemaShown?"wersje "+cuts+"/2":"rekwizyty "+pieces+"/3"),LoboAdventureRules.CinemaHint(p));
+                }
                 if((p.parishEvidence&4)!=0)Item("Mosiężny klucz 7C","Czas oczekiwania w minutach.");
                 if(p.parishEvidence!=0)Item("Nocny dyżur",LoboAdventureRules.ParishGoal(p));
                 if(p.whistlerEaten&&!p.finaleStarted){

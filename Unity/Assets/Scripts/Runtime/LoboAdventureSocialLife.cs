@@ -459,7 +459,7 @@ namespace Lobo.UnityRuntime
         }
 
         private readonly GameObject[] _cinemaProps=new GameObject[3];
-        private Transform _moonTram;
+        private Transform _courtyardProjector;
         private int _usherStop,_operatorStop;
         private float _usherWait,_operatorWait;
         private static readonly Vector3[] UsherRoute={new Vector3(3,0,-148),new Vector3(3,0,-155),new Vector3(5,0,-155),new Vector3(5,0,-148)};
@@ -474,16 +474,13 @@ namespace Lobo.UnityRuntime
             _adventureCreateBlock("Ekran",new Vector3(8,3.2f,-162.72f),new Vector3(10,4,.06f),night,false);
             EstateSign("KINO POD BLOKIEM     /     OSTATNI NA KSIĘŻYCE",new Vector3(8,5.55f,-162.7f),.15f,180);
             var projector=AdventureTarget("Projektor","estate-cine-show","Projektor • seans",new Vector3(8,.72f,-157),new Vector3(.66f,1.44f,.72f),blue);
-            foreach(int s in new[]{-1,1})
-                ParkPart(projector.transform,"Szpula",new Vector3(0,.6f,s*.27f),new Vector3(.57f,.055f,.53f),gold,PrimitiveType.Cylinder).transform.localRotation=Quaternion.Euler(0,0,90);
-            ParkPart(_adventureRoot.transform,"Księżyc",new Vector3(10,4,-162.60f),new Vector3(1.7f,1.7f,.08f),gold,PrimitiveType.Sphere);
-            var tram=new GameObject("Tramwaj • kurs międzyplanetarny");
-            _moonTram=tram.transform;_moonTram.SetParent(_adventureRoot.transform,false);
-            ParkPart(_moonTram,"Wagon",Vector3.zero,new Vector3(2,.73f,.12f),blue);
-            for(int i=0;i<5;i++)ParkPart(_moonTram,"Okno",new Vector3(-.8f+i*.4f,.12f,.09f),new Vector3(.28f,.3f,.03f),gold);
-            foreach(int s in new[]{-1,1})
-                ParkPart(_moonTram,"Koło",new Vector3(.64f*s,-.38f,0),new Vector3(.32f,.32f,.13f),red,PrimitiveType.Sphere);
-            tram.SetActive(false);
+            _courtyardProjector=projector.transform;
+            // Keep the walk-up target and its reach. The prop uses metre units independently of the hitbox.
+            projector.GetComponent<Renderer>().enabled=false;
+            var stand=new GameObject("Kabina / 7C").transform;
+            stand.SetParent(_adventureRoot.transform,false);
+            stand.localPosition=new Vector3(8,0,-157);stand.localRotation=Quaternion.Euler(0,180,0);
+            BuildCinemaProjector(stand,false);
             for(int i=0;i<3;i++){
                 _cinemaProps[i]=null;
                 if((_adventureProgress.cinemaBits&(1<<i))!=0)continue;
@@ -499,7 +496,7 @@ namespace Lobo.UnityRuntime
             }
         }
         private void TickCinema(){
-            if(_moonTram==null||_adventureProgress.finaleStarted)return;
+            if(_courtyardProjector==null||_adventureProgress.finaleStarted)return;
             if(_adventurePlayer.transform.position.z> -98)return;
             UpdateIkarWalker("estate-cine-usher",UsherRoute,ref _usherStop,ref _usherWait,.8f);
             UpdateIkarWalker("estate-cine-operator",OperatorRoute,ref _operatorStop,ref _operatorWait,1.03f);
@@ -509,28 +506,37 @@ namespace Lobo.UnityRuntime
         private bool TryCinema(string id){
             if(!id.StartsWith("estate-cine-"))return false;
             var p=_adventureProgress;
+            if(!p.cinemaStarted){p.cinemaStarted=true;SaveAdventureProgress();}
             if(id=="estate-cine-usher"||id=="estate-cine-operator"){
                 bool pola=id=="estate-cine-usher";
-                OpenEstateDialogue(pola?"Pola":"Felek",p.cinemaShown?
-                    "Krytyka wyszła przed końcem. Ale to dlatego, że ostatni autobus mieli wcześniej.":pola?
+                if(p.cinemaBits==7){
+                    string prompt=p.cinemaCuts==3?"Komisja obejrzała obie wersje. Zakazała trzeciej.":pola?
+                        "Kluska wygryzła cenzurę. Zostały dwie końcówki. Którą puszczamy?":
+                        "Telefon odbiera urząd, bączek cofa taśmę. W obu wersjach tramwaj jedzie na gapę.";
+                    OpenEstateDialogue(pola?"Pola":"Felek",prompt,
+                        new[]{"Podłącz telefon. Chcę zobaczyć kwit Piotra.","Zakręć bączkiem. Niech Kluska załatwi sprawę."},choice=>{
+                            p.cinemaNextCut=choice+1;
+                            SetAdventureStatus("Założono taśmę „"+LoboAdventureRules.CinemaCutTitle(choice+1)+"”. Uruchom projektor obok 7C.");
+                            return true;
+                        },true);
+                }else OpenEstateDialogue(pola?"Pola":"Felek",pola?
                     "Bilet ulgowy dla psa? Oczywiście. A pani z jakiego tytułu jest osobą towarzyszącą?":
                     "Kręciliśmy film o pierwszym tramwaju na Księżyc. Po trzech dniach zdjęć dopiero zjechał z Legnickiej.",
-                    new[]{"Gdzie są rekwizyty?","A jaki jest repertuar?"},choice=>{
-                        SetAdventureStatus(choice==0?LoboAdventureRules.CinemaHint(p):pola?
-                            "W samo południe • o osiemnastej. W samo południe sala jest zajęta przez zarząd.":
-                            "Powrót do przeszłości. Wystarczy wejść do windy i nacisnąć guzik z napisem „remont 1994”.");return false;
-                    });return true;
+                    new[]{"Czego jeszcze brakuje?","Po co wam te rzeczy?"},choice=>{
+                        SetAdventureStatus(choice==0?LoboAdventureRules.CinemaHint(p):
+                            "Na VHS jest film. Bączek zastępuje silnik. A czerwonym telefonem dzwoni cenzura, jak jej się nudzi.");return false;
+                    },true);return true;
             }
             if(id=="estate-cine-show"){
-                if(p.cinemaBits!=7){SetAdventureStatus(LoboAdventureRules.CinemaHint(p));return true;}
-                if(_moonTram==null)return true;
-                _moonTram.gameObject.SetActive(true);_moonTram.localPosition=new Vector3(4,2,-162.43f);
-                _moonTram.localRotation=Quaternion.identity;_audio?.PlayStamp();
-                StartInterlude(Interlude.Cinema,_moonTram);return true;
+                if(p.cinemaBits!=7){SetAdventureStatus("Brak rekwizytu. "+LoboAdventureRules.CinemaHint(p));return true;}
+                if(_shot!=Interlude.None||_courtyardProjector==null)return true;
+                PrepareProjection(LoboAdventureRules.NextCinemaCut(p));
+                StartInterlude(Interlude.Cinema,_projectionSet);return true;
             }
             if(int.TryParse(id.Substring("estate-cine-".Length),out int i)&&LoboAdventureRules.CollectCinema(p,i)){
                 _cinemaProps[i].SetActive(false);_audio?.PlayPaperFlip();
-                SetAdventureStatus(LoboAdventureRules.CinemaNotes[i]);
+                SetAdventureStatus(LoboAdventureRules.CinemaNotes[i]+" "+LoboAdventureRules.CinemaHint(p));
+                SaveAdventureProgress();
             }
             return true;
         }

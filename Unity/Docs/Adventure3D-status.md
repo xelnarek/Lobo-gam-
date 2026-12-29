@@ -1,5 +1,10 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Kino pod blokiem • dwie kopie z 7C
+- Rozmowa lub sprawdzenie urządzenia uruchamia prowadzenie w atlasie przed podniesieniem VHS. Po trzech rekwizytach wybór kopii u Poli albo Felka jest opcjonalny. Projektor przełącza montaż po projekcji lub pominięciu.
+- Mechanika 3D aparatu, snop światła, warstwy animacji wycinankowej, kontroler i wezwanie 217. Powtórki dają osobne wpisy w dzienniku i tylko jedno odkrycie za kino. Dawne zapisy zachowują zaliczenie. Bez nowych plików filmowych, zmian w nagraniach i intro.
+- Przed budową przeszły 792 testy C#, 136 Node i kontrola struktury. Do weryfikacji na urządzeniu pozostaje czytelność projekcji w pionie.
+
 ## Sterowanie w terenie • Kluska, kamera i stacja
 - Węszenie przy obiekcie działa po zatrzymaniu, bez wymuszania bezruchu w środku kroku. Sprawdzanie widoczności ignoruje Asię i psa, zachowuje przeszkody i różnicę wysokości. Na tropie Ikara można podać kopertę po zebraniu ogłoszenia i zeznania. Skrót szanuje aktywne komendy.
 - Kamera natychmiast ustępuje ścianom, ale odczekuje 90 ms przed wysunięciem po nagłym zbliżeniu. Zmiana lokacji zeruje korektę. Etykiety reagują na stan torby, radia i kursu 000. Skrzynka po włączeniu potwierdza zasilanie.
