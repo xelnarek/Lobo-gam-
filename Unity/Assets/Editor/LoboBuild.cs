@@ -27,6 +27,13 @@ namespace Lobo.UnityEditor
                 sheet.textureType=TextureImporterType.Default;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
                 sheet.isReadable=false;sheet.mipmapEnabled=true;sheet.anisoLevel=8;sheet.filterMode=FilterMode.Trilinear;
                 sheet.wrapMode=TextureWrapMode.Repeat;sheet.maxTextureSize=1024;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
+                // Keep both opaque concrete textures at native 1024², with web-only
+                // Crunch compression so the 30 MiB player data limit remains intact.
+                var webSurface=sheet.GetPlatformTextureSettings("WebGL");
+                webSurface.name="WebGL";webSurface.overridden=true;webSurface.maxTextureSize=1024;
+                webSurface.format=TextureImporterFormat.DXT1Crunched;
+                webSurface.crunchedCompression=true;webSurface.compressionQuality=90;
+                sheet.SetPlatformTextureSettings(webSurface);
                 return;
             }
             if(!assetPath.StartsWith("Assets/Resources/Art/theme_",System.StringComparison.Ordinal)
