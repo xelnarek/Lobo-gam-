@@ -72,7 +72,16 @@ for(let i=0;i<3;i++){
 }
 tile(15,ink);
 const swatches=['#1b2931','#d4cbb0','#473324','#b13728','#78422a','#b78046','#deb070','#f7ecd0','#25485d','#387187','#c18d39','#ebc769','#888f89','#eff4e5','#315d51','#642819'];
-swatches.forEach((c,i)=>box(i%8*64,Math.floor(i/8)*128,64,128,c));
+swatches.forEach((c,i)=>box(i*32,0,32,32,c));
+box(0,32,512,224,'#e5d6ad');box(0,32,512,224,'url(#grid)');
+box(49,32,2,224,'#be6c59');
+text(70,94,34,'19:08  DO NIEJ',ink,'URW Bookman','start');
+text(70,148,34,'19:09  ZNOWU',ink,'URW Bookman','start');
+svg+='<g transform="rotate(-3 253 206)">';
+text(266,214,34,'ASI ANI SŁOWA',red,'URW Bookman');
+svg+='</g><g transform="translate(434 118) rotate(24)" fill="#775532" opacity=".8"><path d="M-25 16Q0-26 25 16Q39 47 0 34Q-39 47-25 16Z"/>';
+for(const [x,y] of [[-32,-6],[-12,-23],[10,-24],[31,-8]])svg+='<ellipse cx="'+x+'" cy="'+y+'" rx="8" ry="13"/>';
+svg+='</g>';
 svg+='</g></svg>';
 const result=spawnSync('inkscape',['--pipe','--export-type=png','--export-filename=Unity/Assets/Resources/AdventureMaterials/Evidence.png'],{input:svg,encoding:'utf8'});
 if(result.status!==0)throw Error(result.stderr);

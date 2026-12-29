@@ -53,6 +53,8 @@ namespace Lobo.UnityRuntime
         {
             if(p==null||p.finaleStarted||!p.estateInitialized)return default;
             switch(id){
+                case "case-calls" when LoboAdventureRules.CanAskCalls(p):
+                    return (LoboAdventureRules.CallsTitle,"estate",LoboAdventureRules.CallsHint(p));
                 case "case-bread" when p.breadLeadStage==1||p.breadLeadStage==2:
                     return ("Komisja Bułkowa","estate",p.breadLeadStage==1?
                         "Z Kluską sprawdź torbę pod kioskiem.":"Pokaż Wieśkowi kwit R-60.");

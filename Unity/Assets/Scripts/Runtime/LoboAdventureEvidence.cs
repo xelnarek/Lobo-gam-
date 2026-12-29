@@ -59,7 +59,7 @@ namespace Lobo.UnityRuntime
             }
         }
 
-        private void AddEvidenceViewerButton(VisualElement parent)
+        private void AddEvidenceViewerButton(VisualElement parent,System.Action refreshBag)
         {
             var p=_adventureProgress;
             var items=new List<(string model,string title)>();
@@ -74,12 +74,12 @@ namespace Lobo.UnityRuntime
             for(int n=0;n<5;n++)if((p.neighborhoodDiscoveries&(1<<n))!=0)
                 items.Add(("Notice"+(n+1),"Ogłoszenie "+(n+1)));
             if(p.shelter13==2)for(int n=1;n<=3;n++)items.Add(("Ration"+n,"Krypta 13 • konserwa "+n));
-            if(items.Count!=0)FieldMenuButton(parent,"OBEJRZYJ W 3D  •  "+items.Count,()=>InspectEvidence(items),true).style.flexShrink=0;
+            if(items.Count!=0)FieldMenuButton(parent,"OBEJRZYJ W 3D  •  "+items.Count,()=>InspectEvidence(items,refreshBag),true).style.flexShrink=0;
         }
 
         // Snapshot on demand, coalescing all input events into at most one render per frame.
         // No camera or render target is kept alive during exploration.
-        private void InspectEvidence(List<(string model,string title)> items)
+        private void InspectEvidence(List<(string model,string title)> items,System.Action refreshBag)
         {
             if(_evidenceOverlay!=null||_adventureModal==null||items.Count==0)return;
             var journal=_adventureModal;
@@ -99,8 +99,7 @@ namespace Lobo.UnityRuntime
             image.style.flexGrow=1;image.style.flexBasis=0;image.style.minHeight=0;page.Add(image);
             var hint=AdventureLabel(page,"Przeciągnij, aby obrócić przedmiot",12,FieldMint);
             hint.style.unityTextAlign=TextAnchor.MiddleCenter;hint.style.flexShrink=0;
-            var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;page.Add(row);
-
+            bool discovered=false;
             var stage=new GameObject("LOBO / oględziny");
             stage.transform.position=new Vector3(0,-95,-840);
             var pivot=CinemaNode(stage.transform,"Obrót",Vector3.zero);
@@ -124,6 +123,16 @@ namespace Lobo.UnityRuntime
             bool dirty=false;
             Vector2 previous=Vector2.zero;
 
+            bool BackVisible()=> (Quaternion.Euler(pitch,yaw,0)*Vector3.up).z>.78f;
+            void FlipSheet(){
+                pitch=BackVisible()?-81:90;
+                yaw=0;zoom=1;Refresh();_audio?.PlayPaperFlip();
+            }
+            Button flip=null;
+            flip=FieldMenuButton(page,"ODWRÓĆ LISTĘ",FlipSheet,true);
+            flip.style.flexShrink=0;
+            var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.flexShrink=0;page.Add(row);
+
             void Refresh(){
                 if(dirty)return;
                 dirty=true;
@@ -131,6 +140,16 @@ namespace Lobo.UnityRuntime
                     dirty=false;
                     if(page.panel==null||stage==null||filter.sharedMesh==null)return;
                     pivot.localRotation=Quaternion.Euler(pitch,yaw,0);
+                    if(items[index].model=="ShoppingList"){
+                        bool back=BackVisible();
+                        if(back&&LoboAdventureRules.InspectCallNote(_adventureProgress)){
+                            discovered=true;SaveAdventureProgress();_audio?.PlayPin();
+                        }
+                        flip.text=back?"POKAŻ ZAKUPY":"ODWRÓĆ LISTĘ";
+                        hint.text=back&&LoboAdventureRules.CanAskCalls(_adventureProgress)?
+                            "Piotr ma drugą  •  "+LoboAdventureRules.CallsHint(_adventureProgress):
+                            "Przeciągnij, aby obrócić przedmiot";
+                    }
                     camera.orthographicSize=.54f/zoom;
                     camera.Render();image.MarkDirtyRepaint();
                 });
@@ -138,6 +157,8 @@ namespace Lobo.UnityRuntime
             void Show(int at){
                 index=(at+items.Count)%items.Count;
                 var entry=items[index];var mesh=EvidenceMesh(entry.model);
+                flip.style.display=entry.model=="ShoppingList"?DisplayStyle.Flex:DisplayStyle.None;
+                hint.text="Przeciągnij, aby obrócić przedmiot";
                 title.text=(index+1)+" / "+items.Count+"   "+entry.title;
                 if(mesh==null){page.RemoveFromHierarchy();return;}
                 var size=mesh.bounds.size;
@@ -176,6 +197,7 @@ namespace Lobo.UnityRuntime
                 _evidenceOverlay=null;image.image=null;
                 if(camera!=null)camera.targetTexture=null;
                 if(rt!=null){rt.Release();Destroy(rt);}
+                if(discovered&&journal.panel!=null)journal.schedule.Execute(()=>{if(_adventureModal==journal)refreshBag();});
                 if(stage!=null){stage.SetActive(false);Destroy(stage);}
             });
             Show(0);

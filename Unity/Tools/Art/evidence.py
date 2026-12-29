@@ -30,11 +30,13 @@ def finish(m,name,mapping):
         for index in f.loop_indices:
             x,z,y=mesh.vertices[mesh.loops[index].vertex_index].co
             if slot<16:
-                u,v=3+(slot%8+.5)/8,.75-(slot//8)*.5
+                u,v=3+(slot+.5)/16,.9375
             else:
                 tile,s,t=mapping(slot-16,-x,y,-z,f)
                 assert -.001<=s<=1.001 and -.001<=t<=1.001,(name,slot,s,t)
-                u,v=tile%4+.014+.972*s,3-tile//4+.027+.946*t
+                u=tile%4+.014+.972*s
+                # Tile 15 holds the list reverse below the 32px paint strip.
+                v=.027+.78*t if tile==15 else 3-tile//4+.027+.946*t
             uv.data[index].uv=(u/4,v/4)
         f.material_index=0
     mesh.materials.clear()
@@ -59,7 +61,8 @@ def paper(index,width,depth,base):
     bmesh.ops.recalc_face_normals(m.bm,faces=list(m.bm.faces))
     for face in m.bm.faces:
         face.normal_update()
-        if face.normal.z<.5:face.material_index=m.mat(7)
+        if index==0 and face.normal.z<-.5:face.material_index=m.mat(17)
+        elif face.normal.z<.5:face.material_index=m.mat(7)
     if index<6:
         # Bent copper staple with its return on the back of the sheet.
         x,z=-width*.44,depth*.34
@@ -69,7 +72,7 @@ def paper(index,width,depth,base):
              (x-.016,base+.01,z+.051),(x-.016,base-.009,z+.051),(x-.016,base-.009,z)]
         for a,b in zip(pts,pts[1:]):m.tube(12,a,b,.0016,7)
     finish(m,['ShoppingList','Notice1','Notice2','Notice3','Notice4','Notice5','Receipt'][index],
-           lambda k,x,y,z,f:(index,x/width+.5,z/depth+.5))
+           lambda k,x,y,z,f:(15 if k else index,x/width+.5,.5-z/depth if k else .5+z/depth))
 
 def turned(m,mat,profile,n=28,x=0,z=0):
     m.rings(mat,[[(x+sin(tau*i/n)*r,y,z-cos(tau*i/n)*r) for i in range(n)] for r,y in profile])

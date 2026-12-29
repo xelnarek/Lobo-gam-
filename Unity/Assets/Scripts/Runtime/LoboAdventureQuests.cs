@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Lobo.UnityRuntime
 {
@@ -326,6 +327,103 @@ namespace Lobo.UnityRuntime
             NightVoice(line,true);
         }
 
+        private void OpenFlats()
+        {
+            var p=_adventureProgress;
+            OpenEstateDialogue("Domofon Klatki 4",
+                "Panel trzeszczy jak stare radio. Które mieszkanie wybierasz?",
+                new[] { "Mieszkanie 1", "Mieszkanie 4", "Mieszkanie 13", "Mieszkanie 42", "Mieszkanie 217" }, choice =>
+                {
+                    LoboAdventureRules.RecordIntercomBuzz(p, choice);
+                    string[] replies = {
+                        "„Nie ma mnie. Poszedłem na zebranie w sprawie nieobecności.”",
+                        "„Zarząd prosi o włożenie wniosku do otworu na klucze.”",
+                        "„Kto tam? — Asia. — A ma pani pieczątkę do odwiedzin?”",
+                        "„Sens życia to 42… ale czynsz i tak wzrośnie o 15%.”",
+                        "*trzask statyczny* „…02:17… numer dwieście siedemnaście… radio 98,4…”"
+                    };
+                    _audio?.PlayPin();
+                    SetAdventureStatus(replies[choice]);
+                    return false;
+                });
+        }
+
+        // Local playback only. Leading zeroes are part of the archive number.
+        private void OpenExchange()
+        {
+            CancelAmbientConversation();
+            ResetAdventureTouch();
+            _adventureRadioOpen=true;
+            _adventureDialogChoice=_adventureDialogUndo=null;
+            var p=_adventureProgress;
+            var panel=_adventureModal=new VisualElement();
+            panel.AddToClassList("field-dialogue");
+            panel.style.position=Position.Absolute;panel.style.bottom=6;
+            panel.style.paddingLeft=panel.style.paddingRight=10;
+            panel.style.paddingTop=panel.style.paddingBottom=6;
+            StyleAdventurePanel(panel,FieldNight,FieldBrass);_adventureHud.Add(panel);LayoutAdventureDialogue();
+            var content=new ScrollView(ScrollViewMode.Vertical);
+            content.style.flexShrink=1;content.style.minHeight=0;panel.Add(content);
+            string digits="";
+            var display=AdventureLabel(content,"",19,FieldBrass,true);
+            display.style.unityTextAlign=TextAnchor.MiddleCenter;
+            var line=AdventureLabel(content,"",14+_captionBoost,FieldMint);
+            line.style.flexShrink=0;
+            void UpdateNumber()=>display.text="KLATKA 4    /    "+digits.PadRight(3,'_');
+            UpdateNumber();
+            bool playback=(p.piotrCalls&LoboAdventureRules.CallPlayback)!=0;
+            line.text=playback?LoboAdventureRules.CallRecording:LoboAdventureRules.CallsHint(p);
+            VisualElement Row(VisualElement parent){
+                var r=new VisualElement();r.style.flexDirection=FlexDirection.Row;
+                r.style.flexShrink=0;parent.Add(r);return r;
+            }
+            Button Key(VisualElement r,string title,System.Action action,bool bright=false){
+                var key=FieldMenuButton(r,title,action,bright);
+                key.style.flexBasis=0;key.style.flexGrow=1;
+                key.style.paddingLeft=key.style.paddingRight=1;
+                key.style.marginRight=key.style.marginLeft=2;key.style.marginBottom=1;
+                key.style.fontSize=14;return key;
+            }
+            void Decide(){
+                OpenEstateDialogue("Archiwum centrali",LoboAdventureRules.CallRecording,
+                    new[]{"Nadaj sprostowanie przez radiowęzeł.","Zachowaj nagranie dla Piotra."},n=>{
+                        if(!LoboAdventureRules.BroadcastCalls(p,n+1))return false;
+                        _audio?.PlayStamp();SetAdventureStatus(LoboAdventureRules.CallsOutcome(p));return true;
+                    });
+            }
+            var replay=FieldMenuButton(content,"CO ZROBIĆ Z NAGRANIEM?",Decide,true);
+            replay.style.flexShrink=0;
+            replay.style.display=playback&&p.piotrBroadcast==0?DisplayStyle.Flex:DisplayStyle.None;
+            var pad=Row(content);
+            foreach(char c in "1234567890"){
+                if(c=='6')pad=Row(content);
+                Key(pad,c.ToString(),()=>{
+                    if(digits.Length==3)digits="";
+                    digits+=c;UpdateNumber();_audio?.PlayPin();
+                });
+            }
+            var controls=Row(content);
+            Key(controls,"COFNIJ",()=>{
+                if(digits.Length!=0)digits=digits.Substring(0,digits.Length-1);
+                UpdateNumber();
+            });
+            Key(controls,"SPRAWDŹ",()=>{
+                if(digits.Length<3){line.text="Wpisz trzy cyfry. Na obudowie ktoś wydrapał 007 i 404.";return;}
+                int before=p.switchboardExtras,clues=p.piotrCalls;
+                line.text=LoboAdventureRules.DialExchange(p,digits);
+                if(digits=="926"&&(p.piotrCalls&LoboAdventureRules.CallPlayback)!=0)line.text="TRANSKRYPCJA  •  "+line.text;
+                if(before!=p.switchboardExtras||clues!=p.piotrCalls){_audio?.PlayStamp();SaveAdventureProgress();}
+                else _audio?.PlayPin();
+                if((p.piotrCalls&LoboAdventureRules.CallPlayback)!=0&&p.piotrBroadcast==0)
+                    replay.style.display=DisplayStyle.Flex;
+                content.scrollOffset=Vector2.zero;
+            },true);
+            AdventureLabel(content,"Wydrapane na panelu: 007, 404. Na nalepce autobus, puszka i numer kolejki Piotra.",12,FieldMint);
+            var bottom=Row(panel);
+            Key(bottom,"MIESZKANIA",OpenFlats);
+            _adventureDialogClose=Key(bottom,"WRÓĆ",()=>{_adventureDialogClose=null;CloseFieldJournal();});
+        }
+
         private bool TryNewWroclawInteraction(string id)
         {
             var p = _adventureProgress;
@@ -524,22 +622,8 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-intercom":
-                    OpenEstateDialogue("Domofon Klatki 4",
-                        "Panel trzeszczy jak stare radio. Które mieszkanie wybierasz?",
-                        new[] { "Mieszkanie 1", "Mieszkanie 4", "Mieszkanie 13", "Mieszkanie 42", "Mieszkanie 217" }, choice =>
-                        {
-                            LoboAdventureRules.RecordIntercomBuzz(p, choice);
-                            string[] replies = {
-                                "„Nie ma mnie. Poszedłem na zebranie w sprawie nieobecności.”",
-                                "„Zarząd prosi o włożenie wniosku do otworu na klucze.”",
-                                "„Kto tam? — Asia. — A ma pani pieczątkę do odwiedzin?”",
-                                "„Sens życia to 42… ale czynsz i tak wzrośnie o 15%.”",
-                                "*trzask statyczny* „…02:17… numer dwieście siedemnaście… radio 98,4…”"
-                            };
-                            _audio?.PlayPin();
-                            SetAdventureStatus(replies[choice]);
-                            return false;
-                        });
+                    if((p.piotrCalls&LoboAdventureRules.CallNote)!=0)OpenExchange();
+                    else OpenFlats();
                     return true;
 
                 case "estate-dumpsters":
