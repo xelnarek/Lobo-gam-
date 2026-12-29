@@ -125,6 +125,8 @@ namespace Lobo.UnityRuntime
         public bool tideInscription;
         public int tideValves,tideEnding;
         public int tramBellStage,streetReels;
+        // Jarek's portable recorder: 0 new, 1 collecting, 2 decoded, 3 reported.
+        public int jarekStage,jarekSignals,jarekSequence;
         public bool ranchMet;
         public int ranchClues,ranchVerdict,ranchPrint;
         public float playerX;
@@ -1075,6 +1077,47 @@ namespace Lobo.UnityRuntime
             public JournalRow(string id,string title,string detail,string group,string status,bool started,bool done)
             {Id=id;Title=title;Detail=detail;Group=group;Status=status;Started=started;Done=done;}
         }
+        public const string JarekTitle="Kto ukradł ciszę na Ikarze?";
+        public const string JarekReward="Certyfikat ciszy • wydano w trzech egzemplarzach, żadnego nie wolno czytać na głos.";
+        public const string JarekGarageLead="Szukałem Piotra od paru dni, żeby oddać mu miernik. Po czym usłyszałem jego głos. Był u Michała w garażu. Trzeba kapucyna.";
+        public static readonly string[] JarekNotes={
+            "Punkt A • echo rur: TRÓJKĄT był pierwszy. Na rurze nalepka „Nie pukać, administracja śpi”.",
+            "Punkt B • nawiew: KOŁO było ostatnie. Silnik nie pracuje, ale wniosek o jego wyłączenie pracuje.",
+            "Punkt C • Kluska znalazła wskaźnik pod osłoną: KWADRAT był drugi. Pies dostał etat odsłuchu."
+        };
+        public static bool BeginJarek(LoboAdventureProgress p){
+            if(p==null||!p.estateInitialized||p.finaleStarted||p.jarekStage!=0)return false;
+            p.jarekStage=1;p.jarekSignals=p.jarekSequence=0;return true;
+        }
+        public static bool RecordJarekSignal(LoboAdventureProgress p,int point,bool dogNear){
+            if(p==null||p.finaleStarted||p.jarekStage!=1||point<0||point>2||(point==2&&!dogNear))return false;
+            int bit=1<<point;if((p.jarekSignals&bit)!=0)return false;p.jarekSignals|=bit;return true;
+        }
+        // Three tactile buttons on the recorder. Sequence is triangle, square, circle.
+        public static bool PressJarekRecorder(LoboAdventureProgress p,int symbol){
+            if(p==null||p.finaleStarted||p.jarekStage!=1||(p.jarekSignals&7)!=7||
+               p.jarekSequence<0||p.jarekSequence>2||symbol<0||symbol>2)return false;
+            int expected=p.jarekSequence==0?0:p.jarekSequence==1?2:1;
+            if(symbol!=expected){p.jarekSequence=0;return false;}
+            p.jarekSequence++;
+            if(p.jarekSequence==3)p.jarekStage=2;
+            return true;
+        }
+        public static bool FinishJarek(LoboAdventureProgress p){
+            if(p==null||p.finaleStarted||p.jarekStage!=2||(p.jarekSignals&7)!=7||p.jarekSequence!=3)return false;
+            p.jarekStage=3;return true;
+        }
+        // Jarek's remembered exchange is a side anecdote, not a bypass of the garage.
+        public static bool CanHearJarekGarage(LoboAdventureProgress p)=>p!=null&&p.jarekStage==3&&
+            ((p.neighborhoodClues&NeighborhoodBombel)!=0||p.garageUnlocked||p.garageProof);
+        public static string JarekHint(LoboAdventureProgress p){
+            if(p.jarekStage==2)return "Idź do Jarka na północnym Bulwarze Ikara i odbierz protokół ciszy.";
+            if(p.jarekStage==3)return JarekReward;
+            if((p.jarekSignals&1)==0)return "Zbadaj punkt A przy zachodniej alejce Bulwaru, na wysokości tabliczki ECHO RUR.";
+            if((p.jarekSignals&2)==0)return "Zbadaj punkt B przy wschodnim wejściu do parku, na boku alei.";
+            if((p.jarekSignals&4)==0)return "Podejdź z Kluską do punktu C przy zachodniej ścieżce poprzecznej parku.";
+            return "Wróć do rejestratora obok Jarka. Z notatek ułóż kolejność trzech symboli. "+Math.Max(0,Math.Min(3,p.jarekSequence))+"/3.";
+        }
         private static readonly (string id,string title,Func<LoboAdventureProgress,bool> started,Func<LoboAdventureProgress,bool> done)[] SideCases={
             ("case-calls",CallsTitle,p=>p.piotrCalls!=0,p=>p.piotrBroadcast!=0),
             ("case-bread","Komisja Bułkowa",p=>p.breadLeadStage>0,p=>p.breadLeadStage==3),
@@ -1093,6 +1136,7 @@ namespace Lobo.UnityRuntime
             ("case-tomasz","Zguba Tomasza",p=>p.tomaszQuestStarted,p=>p.tomaszQuestDone),
             ("case-stamp","Kawa Damiana",p=>p.damianStarted,p=>p.damianDone),
             ("case-tram","Ostatni kurs",p=>p.tramBellStage!=0,p=>p.tramBellStage==3),
+            ("case-jarek",JarekTitle,p=>p.jarekStage>0,p=>p.jarekStage==3),
             ("case-gym","Masa spadkowa",p=>p.gymStage!=0,p=>p.gymStage==GymMedal||p.gymStage==GymHelp),
             ("case-ranch","Pieczęć narodu",p=>p.ranchMet,p=>p.ranchVerdict!=0),
             ("case-parish","Nocny dyżur",p=>p.parishEvidence!=0||p.parishDoor||p.dogFetch||p.dogCarrying,p=>p.parishDecision!=0),
@@ -1124,6 +1168,7 @@ namespace Lobo.UnityRuntime
         }
         private static string CompletedTaskDetail(LoboAdventureProgress p,string id)=>id switch{
             "case-calls"=>CallsOutcome(p),
+            "case-jarek"=>JarekReward,
             "case-deposit"=>DepositHint(p),
             "case-cinema"=>"Zebrano 3/3 rekwizyty i obejrzano 2/2 wersje. Projektor pozwala na powtórkę.",
             "case-coven"=>CovenResult(p),
@@ -1190,6 +1235,7 @@ namespace Lobo.UnityRuntime
             Secret("projection","Premiera księżycowa","Obejrzana projekcja. Wersje filmu: "+CountBits(p.cinemaCuts&3)+"/2.","Kino pod blokiem",p.cinemaShown);
             Secret("coven-reward","Dowód z Sabatu","Odnaleziono kopię paragonu z dopiskiem Piotra.","Gądów",p.covenVerdict==1,p.covenVerdict==2?"Okazja utracona po głosowaniu.":"Nieodkryty.");
             Secret("blind-watch","Wydział Żaluzji","Odznaka 007 za osiedlowe dochodzenie.","Park",p.blindWatch);
+            Secret("jarek-cisza","Certyfikat ciszy",JarekReward,"Bulwar Ikara",p.jarekStage==3);
             Secret("estate-receipt","Paragon 0000","Zakup: jedna godzina. Wydano: zero minut.","Osiedle",p.estateSecretFound);
             Secret("santa","Święty Mikołaj",p.santaGiftClaimed?"Kluska dostała prezent.":"Odnaleziono Mikołaja.","Bulwar Ikara",p.santaFound||p.santaGiftClaimed);
             Secret("goblin","Mały pasażer zjeżdżalni","Rozpoznano goblina z placu zabaw.","Park",p.parkGoblinRevealed);
@@ -1581,6 +1627,11 @@ namespace Lobo.UnityRuntime
             if(progress.finaleGateOpened)entries.Add("Terminal: numer i formularz zgodne, bramka zwolniona.");
             for(int i=0;i<StreetReels.Length;i++)
                 if((progress.streetReels&(1<<i))!=0)entries.Add(StreetReels[i]);
+            if(progress.jarekStage>0){
+                entries.Add(JarekTitle+" • "+JarekHint(progress));
+                for(int point=0;point<3;point++)if((progress.jarekSignals&(1<<point))!=0)entries.Add(JarekNotes[point]);
+                if(CanHearJarekGarage(progress))entries.Add("Jarek / Dekoder: "+JarekGarageLead);
+            }
             if(progress.tramBellStage==1)entries.Add("Ostatni kurs • Ada słyszała tramwaj w parku. Zapytaj Mirka ze słuchawkami, co nagrał na spacerze.");
             if(progress.tramBellStage==2)entries.Add("Ostatni kurs • Dwa dzwonki i szczeknięcie. Poproś Irenę w parku, żeby rozpoznała sygnał.");
             if(progress.tramBellStage==3)entries.Add("Ostatni kurs • Piotr przykręcił dzwonek do balkonika pana Jurka. Przy wschodniej alejce od strony garaży wypadł kluczyk do zegara.");

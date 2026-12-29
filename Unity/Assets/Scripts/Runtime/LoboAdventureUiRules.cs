@@ -61,6 +61,9 @@ namespace Lobo.UnityRuntime
                 case "estate-krypta-archive":return "CZYTAJ";
                 case "estate-krypta-relay1":case "estate-krypta-relay2":case "estate-krypta-relay3":return "POŁĄCZ";
                 case "estate-krypta-council":return p.kryptaEnding!=0?"POWTÓRZ":"POSIEDZENIE";
+                case "estate-jarek-a":case "estate-jarek-b":return "ZMIERZ";
+                case "estate-jarek-c":return "Z KLUSKĄ";
+                case "estate-jarek-recorder":return p.jarekStage==1?"DEKODUJ":"SPRAWDŹ";
                 case "estate-tenant15":return "ZADZWOŃ";
                 case "estate-tide-1":case "estate-tide-2":case "estate-tide-3":
                     return !p.tideInscription||LoboAdventureRules.TideValveClosed(p,id[id.Length-1]-'0')?"SPRAWDŹ":"PRZEKRĘĆ";

@@ -613,6 +613,27 @@ namespace Lobo.UnityRuntime
 
         public void DressResident(string id)
         {
+            if(id=="estate-jarek"){
+                if(_chest!=null){
+                    var white=MakeAccessoryMaterial("Jarek / porcelanowe słuchawki",new Color(.92f,.94f,.92f),.03f,.42f);
+                    var cushion=MakeAccessoryMaterial("Jarek / pianka",new Color(.24f,.27f,.30f),0,.28f);
+                    var navy=MakeAccessoryMaterial("Jarek / płótno torby",new Color(.075f,.10f,.15f),0,.30f);
+                    var zip=MakeAccessoryMaterial("Jarek / zamek",new Color(.49f,.52f,.55f),.35f,.48f);
+                    // A padded yoke and earcups resting against the clavicles.
+                    for(int side=-1;side<=1;side+=2){
+                        AccPart(_chest,"Dekoder / muszla",PrimitiveType.Sphere,new Vector3(side*.105f,.126f,.123f),new Vector3(.075f,.093f,.043f),white,new Vector3(12,side*14,side*18));
+                        AccPart(_chest,"Dekoder / poduszka",PrimitiveType.Sphere,new Vector3(side*.105f,.128f,.105f),new Vector3(.064f,.080f,.025f),cushion);
+                        AccPart(_chest,"Dekoder / zawias",PrimitiveType.Capsule,new Vector3(side*.088f,.183f,.078f),new Vector3(.023f,.065f,.025f),white,new Vector3(22,0,-side*21));
+                    }
+                    AccPart(_chest,"Dekoder / łuk słuchawek",PrimitiveType.Sphere,new Vector3(0,.204f,-.044f),new Vector3(.181f,.022f,.033f),white);
+                    AccPart(_chest,"Dekoder / pas przez ramię",PrimitiveType.Cube,new Vector3(.012f,-.035f,.128f),new Vector3(.037f,.357f,.018f),navy,new Vector3(0,0,39));
+                    AccPart(_chest,"Dekoder / pas tył",PrimitiveType.Cube,new Vector3(.012f,-.035f,-.112f),new Vector3(.037f,.357f,.018f),navy,new Vector3(0,0,-39));
+                    FittedProp(_chest,"Dekoder / torba",LeatherPanel(.168f,0),new Vector3(.156f,-.206f,.015f),new Vector3(.075f,1,.202f),navy);
+                    FittedProp(_chest,"Dekoder / klapa",LeatherPanel(.083f,.012f),new Vector3(.174f,-.197f,.017f),new Vector3(.065f,1,.210f),navy);
+                    AccPart(_chest,"Dekoder / suwak",PrimitiveType.Capsule,new Vector3(.205f,-.142f,.026f),new Vector3(.013f,.04f,.012f),zip);
+                }
+                return;
+            }
             if(_head==null)return;
             // Parts follow the existing head joint. Dimensions are in metres.
             if(id=="estate-gym-lutek"){

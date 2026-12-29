@@ -112,9 +112,9 @@ Check(LoboAdventureRules.KryptaDecide(krypta,2)&&krypta.kryptaEnding==2&&krypta.
 Check(LoboAdventureRules.TaskRows(krypta).Single(r=>r.Id=="case-krypta").Done&&LoboAdventureMapRules.CaseStep(krypta,"case-krypta").District==null,"notebook closes real completed case");
 Check(LoboAdventureRules.InKrypta(28,-159)&&!LoboAdventureRules.InKrypta(28,-140),"separate bunker geometry has bounded footprint");
 Check(LoboAdventureMapRules.DogPassage(28,-156,0,-140,false).Z==-159,"dog routes through service passage");
-Check(LoboAdventureRules.SideQuestCount==25,"ledger covers every currently implemented side task");
+Check(LoboAdventureRules.SideQuestCount==26,"ledger covers every currently implemented side task");
 var ledgerSecrets=new LoboAdventureProgress{estateSecretFound=true,santaFound=true,parkGoblinRevealed=true,parkFoxCaught=true,line000Ticket=true,whistlerEaten=true,cellarRelic=true,intercomBuzzMask=31,dumpsterRead=true,parkFountainReported=true};
-Check(LoboAdventureRules.DiscoveryCount==28&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
+Check(LoboAdventureRules.DiscoveryCount==29&&LoboAdventureRules.TotalDiscoveries(ledgerSecrets)==10,"additional existing secrets are included in the live collection");
 var gauge=new LoboAdventureProgress();
 Check(LoboAdventureRules.TidePressure(gauge)==0,"dormant relic leaves the gauge idle");
 gauge.cellarRelic=true;gauge.tideInscription=true;gauge.metMarek15=true;
@@ -1298,6 +1298,24 @@ lateQuests.covenClues=7;Check(LoboAdventureRules.JudgeCoven(lateQuests,2),"Sabat
 lateQuests.line000Ticket=lateQuests.garageProof=true;lateQuests.releasedMask|=1;
 lateQuests.piotrCalls=15;lateQuests.piotrBroadcast=2;
 lateQuests.kryptaStarted=true;lateQuests.kryptaEnding=1;
+var jarek=ReloadAdventureState(new LoboAdventureProgress{estateInitialized=true,estateClues=3,neighborhoodClues=0,line000Ticket=true,shelter13=1});
+Check(jarek.jarekStage==0&&!LoboAdventureRules.RecordJarekSignal(jarek,0,true)&&!LoboAdventureRules.PressJarekRecorder(jarek,0)&&!LoboAdventureRules.FinishJarek(jarek),"Old saves cannot skip Jarek");
+Check(LoboAdventureRules.BeginJarek(jarek)&&!LoboAdventureRules.BeginJarek(jarek)&&LoboAdventureMapRules.OpenCases(jarek).Contains("case-jarek"),"New case is accepted once and independently tracked");
+Check(!LoboAdventureRules.RecordJarekSignal(jarek,-1,true)&&!LoboAdventureRules.RecordJarekSignal(jarek,2,false)&&!LoboAdventureRules.PressJarekRecorder(jarek,0),"No guessing before measurements, dog must arrive");
+Check(LoboAdventureRules.RecordJarekSignal(jarek,1,false)&&LoboAdventureRules.RecordJarekSignal(jarek,0,false)&&!LoboAdventureRules.RecordJarekSignal(jarek,0,true)&&LoboAdventureRules.RecordJarekSignal(jarek,2,true),"Three unique points, in any inspection order");
+Check(LoboAdventureRules.PressJarekRecorder(jarek,0)&&!LoboAdventureRules.PressJarekRecorder(jarek,1)&&jarek.jarekSequence==0,"Wrong key resets instead of granting reward");
+Check(LoboAdventureRules.PressJarekRecorder(jarek,0),"Correct first symbol");
+jarek=ReloadAdventureState(jarek);
+Check(jarek.jarekSequence==1&&LoboAdventureRules.PressJarekRecorder(jarek,2)&&LoboAdventureRules.PressJarekRecorder(jarek,1)&&jarek.jarekStage==2,"Correct sequence survives save and unlocks report");
+Check(!LoboAdventureRules.PressJarekRecorder(jarek,1)&&LoboAdventureRules.FinishJarek(jarek)&&!LoboAdventureRules.FinishJarek(jarek),"Reward may be claimed exactly once");
+Check(!LoboAdventureRules.CanHearJarekGarage(jarek)&&!LoboAdventureRules.JournalEntries(jarek).Any(v=>v.Contains("Trzeba kapucyna")),"No garage spoiler before witness");
+jarek.neighborhoodClues=LoboAdventureRules.NeighborhoodBombel;
+Check(LoboAdventureRules.CanHearJarekGarage(jarek)&&LoboAdventureRules.JournalEntries(jarek).Any(v=>v.Contains("Trzeba kapucyna")),"Recorded anecdote becomes available after known garage witness");
+Check(jarek.estateClues==3&&jarek.line000Ticket&&jarek.shelter13==1&&!jarek.garageUnlocked&&LoboAdventureRules.TaskRows(jarek).Single(v=>v.Id=="case-jarek").Done&&!LoboAdventureMapRules.OpenCases(jarek).Contains("case-jarek"),"Independent completion does not unlock main story, Line 000 or shelter");
+var closedJarek=new LoboAdventureProgress{estateInitialized=true,finaleStarted=true};Check(!LoboAdventureRules.BeginJarek(closedJarek),"No new side case in finale");
+lateQuests.estateInitialized=true;
+Check(LoboAdventureRules.BeginJarek(lateQuests)&&LoboAdventureRules.RecordJarekSignal(lateQuests,0,false)&&LoboAdventureRules.RecordJarekSignal(lateQuests,1,false)&&LoboAdventureRules.RecordJarekSignal(lateQuests,2,true)&&LoboAdventureRules.PressJarekRecorder(lateQuests,0)&&LoboAdventureRules.PressJarekRecorder(lateQuests,2)&&LoboAdventureRules.PressJarekRecorder(lateQuests,1)&&LoboAdventureRules.FinishJarek(lateQuests),"Jarek is included in complete catalogue maxima");
+
 Check(LoboAdventureRules.TotalSideQuestsDone(lateQuests)==LoboAdventureRules.SideQuestCount,"all side cases reach menu maximum once");
 Check(!LoboAdventureRules.RecordStreetReel(lateQuests,-1)&&!LoboAdventureRules.RecordStreetReel(lateQuests,4),"street secret bounds");
 for(int reel=0;reel<4;reel++)
@@ -1324,8 +1342,8 @@ var freshClues=LoboAdventureRules.MainClueRows(notebookFresh);
 var freshTasks=LoboAdventureRules.TaskRows(notebookFresh);
 var freshSecrets=LoboAdventureRules.SecretRows(notebookFresh);
 Check(freshClues.Length==11&&freshClues.Count(row=>row.Done)==0&&freshClues.Count(row=>row.Status=="ZABLOKOWANY")==6,"fresh notebook shows eleven clue slots without spoilers");
-Check(freshTasks.Length==25&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==25,"new save lists each of the 25 unstarted tasks exactly once");
-Check(freshSecrets.Length==28&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==28,"undiscovered secrets get anonymous slots, not solutions");
+Check(freshTasks.Length==26&&freshTasks.All(row=>!row.Started&&!row.Done)&&freshTasks.Select(row=>row.Id).Distinct().Count()==26,"new save lists each of the 26 unstarted tasks exactly once");
+Check(freshSecrets.Length==29&&freshSecrets.All(row=>!row.Done&&row.Title.StartsWith("Sekret "))&&freshSecrets.Select(row=>row.Id).Distinct().Count()==29,"undiscovered secrets get anonymous slots, not solutions");
 Check(LoboAdventureRules.DwarfRows(notebookFresh).Length==4&&LoboAdventureRules.DwarfRows(notebookFresh).All(row=>!row.Done),"dwarves remain distinct from secret count");
 Check(snapshotBefore==System.Text.Json.JsonSerializer.Serialize(notebookFresh,caseSaveOptions),"opening every notebook list does not mutate save");
 var notebookPartial=new LoboAdventureProgress{estateInitialized=true,estateClues=3,depositQuestStarted=true,depositMachineInspected=true,depositLabelFound=true,depositHeist=1,cinemaShown=true,cinemaBits=7,cinemaCuts=1,streetReels=1,estateSecretFound=true};
