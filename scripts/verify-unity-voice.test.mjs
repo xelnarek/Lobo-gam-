@@ -2,6 +2,7 @@ import './voice-pack.test.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../Unity/Assets/Editor/PlayerVoice.js.txt',import.meta.url),'utf8');
 function fixture(voices=[]){
@@ -241,4 +242,34 @@ test('Halina case reactions are accessible in both districts and use one exact r
  assert.match(bulwar,/Czy zebranie już się odbyło/);
  assert.match(bulwar,/A co mówią na klatce/);
  assert.match(bulwar,/if\(choice==2\)\{SetAdventureStatus\(LoboAdventureRules\.CallsHalinaResponse\(_adventureProgress\)\);return false;\}/);
+});
+
+test('three complete Wiesiek and Halina call-case conversations and Joanna question use exact original AI recordings',()=>{
+ const base=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const solo=JSON.parse(readFileSync(new URL('credits.json',base),'utf8'));
+ const packed=JSON.parse(readFileSync(new URL('packed-credits.json',base),'utf8'));
+ const index=JSON.parse(readFileSync(new URL('index.json',base),'utf8'));
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
+ const social=runtime('LoboAdventureSocialLife'),estate=runtime('LoboAdventureEstate'),ikar=runtime('LoboAdventureIkar');
+ const pairs=[
+  ['Skąd pani wie, że Piotr dzwonił do kobiety?','Bo jak dzwoni do pana, to zaczyna od „Wiesiek, tylko się nie denerwuj”.'],
+  ['Halino, czemu po tym sprostowaniu ludzie nadal mówią, że Piotr ma drugą?','Bo przy słowie „zmianę” przyjechała śmieciarka.'],
+  ['Pani Halino, przecież nic nie nadawali.','I właśnie tę ciszę, Wiesiu, mam nagraną.']
+ ];
+ const clips=new Map(solo.clips.map(c=>[c.line,c]));
+ const check=(line,voice)=>{
+  const c=clips.get(line);
+  assert.equal(c?.generator,'AI Voice Generator'); assert.equal(c?.voice,voice);
+  assert.ok(c.duration>0); assert.match(c.source,/^https:\/\/www\.aidocmaker\.com\/g0\/audio\?name=[a-f0-9]+$/);
+  assert.equal(index[line],c.file); assert.ok(!packed.clips.some(p=>p.line===line));
+  assert.equal(createHash('sha256').update(readFileSync(new URL(c.file,base))).digest('hex'),c.sha256);
+ };
+ for(const [lead,reply] of pairs){assert.ok(social.includes(lead)&&social.includes(reply));check(lead,'deep');check(reply,'delicate');}
+ assert.equal(new Set(pairs.flat().map(line=>clips.get(line).sha256)).size,6);
+ check('A co mówią na klatce?','clear');
+ const original=estate.slice(estate.indexOf('if(id=="estate-halina")'),estate.indexOf('else if(id=="estate-shop")'));
+ const bulwar=ikar.slice(ikar.indexOf('case "estate-ikar-halina":'),ikar.indexOf('case "estate-ikar-shop":'));
+ assert.match(original,/voiceSelectedChoice:choice=>choice==1/);
+ assert.match(bulwar,/voiceSelectedChoice:choice=>choice==2/);
+ assert.ok(Object.keys(index).length+packed.clips.length>=506);
 });

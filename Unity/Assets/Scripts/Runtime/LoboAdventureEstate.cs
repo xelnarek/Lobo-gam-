@@ -531,7 +531,7 @@ namespace Lobo.UnityRuntime
                             if(choice==0){LoboAdventureRules.RecordEstateClue(_adventureProgress,LoboAdventureRules.EstateHalina);SetAdventureStatus("Halina: 19:08 szedł od sklepu z torbą. Rozmawiał z kimś przez telefon.");return true;}
                             string rumor=LoboAdventureRules.CallsHalinaResponse(p);
                             if(!string.IsNullOrEmpty(rumor)){SetAdventureStatus(rumor);return false;}
-                            SetAdventureStatus("Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.");return false;});
+                            SetAdventureStatus("Z parteru dzwonili, że Piotr wyjechał do Norwegii. Z trzeciego, że po parówki. Do piątego dotarł już jako norweski rzeźnik.");return false;},voiceSelectedChoice:choice=>choice==1);
                 else if(id=="estate-shop")
                     OpenEstateDialogue("Pani Bułeczka","Piotr wziął ostatni chleb. Pani za nim poprosiła o kierownika, jakby kierownik był z pełnego ziarna.",
                         Questions("Piotr zostawił telefon w domu. Z czego dzwonił?","Poproszę o godzinę paragonu.","Czy zostały ogórki?","Zapytaj o reklamację i torbę przed kioskiem."),choice=>{

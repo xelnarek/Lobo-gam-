@@ -284,7 +284,7 @@ namespace Lobo.UnityRuntime
                             if(choice==2){SetAdventureStatus(LoboAdventureRules.CallsHalinaResponse(_adventureProgress));return false;}
                             SetAdventureStatus(choice==0?"Halina: widziałam Michała z papierem. Powiedział, że to dokument techniczny.":"Halina: odbyło się trzy razy. Za każdym razem ustaliliśmy termin następnego.");
                             return false;
-                        });
+                        },voiceSelectedChoice:choice=>choice==2);
                     return true;
 
                 case "estate-ikar-shop":

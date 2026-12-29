@@ -1300,6 +1300,76 @@
       "generator": "AI Voice Generator",
       "source": "https://www.aidocmaker.com/g0/audio?name=7e13ac3a46334986a4c2d767948e5d38",
       "file": "adventure-voice-fc339dc80baa.ogg"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Skąd pani wie, że Piotr dzwonił do kobiety?",
+      "voice": "deep",
+      "duration": 2.952,
+      "sha256": "73b03f847b7ea7712d037336db9a07889e8aa07b005555df3eb60f6835d313c2",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=1a6188269fe64139ad865ea7eacca820",
+      "file": "adventure-voice-73b03f847b7e.ogg"
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Bo jak dzwoni do pana, to zaczyna od „Wiesiek, tylko się nie denerwuj”.",
+      "voice": "delicate",
+      "duration": 4.488,
+      "sha256": "aa3af8882612218c694faed1f6779a5ffcdc37cbfd8dc44b65c29a25713aeb98",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=a1b39ac428a34e2a97bdf5a89a5b6bc2",
+      "file": "adventure-voice-aa3af8882612.ogg"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Halino, czemu po tym sprostowaniu ludzie nadal mówią, że Piotr ma drugą?",
+      "voice": "deep",
+      "duration": 4.752,
+      "sha256": "80bd95a2c3652b13bc829cf5b816a63645b63159bfab430cf063556b02b55742",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=907d7cd7926941c1a62bdc37968f02ea",
+      "file": "adventure-voice-80bd95a2c365.ogg"
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "Bo przy słowie „zmianę” przyjechała śmieciarka.",
+      "voice": "delicate",
+      "duration": 3.216,
+      "sha256": "605b8e5c0e230e5fae5e55adad5bfbb33c64bab2bb8b878b4c56bfa0f49a7166",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=b1bbee56b7c14e5c9aaee982e24e27b1",
+      "file": "adventure-voice-605b8e5c0e23.ogg"
+    },
+    {
+      "speaker": "Pan Wiesiek, dozorca",
+      "line": "Pani Halino, przecież nic nie nadawali.",
+      "voice": "deep",
+      "duration": 2.472,
+      "sha256": "0a4b59d5be79d115f6a8266345abcd71b4faf7c773a9d95bacd0c48ee431b5b0",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=48ee51cce50947518c3b636d64b5c8b2",
+      "file": "adventure-voice-0a4b59d5be79.ogg"
+    },
+    {
+      "speaker": "Pani Halina",
+      "line": "I właśnie tę ciszę, Wiesiu, mam nagraną.",
+      "voice": "delicate",
+      "duration": 2.856,
+      "sha256": "076b13b6ab7bd5d9324c9c20618720711696b804b6992f5024795646704f746d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=0db4f247bc424444999a9fb4ecf29a9b",
+      "file": "adventure-voice-076b13b6ab7b.ogg"
+    },
+    {
+      "speaker": "Joanna",
+      "line": "A co mówią na klatce?",
+      "voice": "clear",
+      "duration": 1.416,
+      "sha256": "0c1bc543b1cbaea6eb19fef35a5d18a1498e94cc30bfedee3aa569bc18d7c3b4",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=6b5870c57f5b4bfba14ccca000f1a8cd",
+      "file": "adventure-voice-0c1bc543b1cb.ogg"
     }
   ],
   "pending": [
