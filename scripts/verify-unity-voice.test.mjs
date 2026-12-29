@@ -235,10 +235,10 @@ test('Halina case reactions are accessible in both districts and use one exact r
  }
  assert.match(estate,/string rumor=LoboAdventureRules\.CallsHalinaResponse\(p\);/);
  const bulwar=ikar.slice(ikar.indexOf('case "estate-ikar-halina":'),ikar.indexOf('case "estate-ikar-shop":'));
- assert.match(bulwar,/string rumor=LoboAdventureRules\.CallsHalinaResponse\(p\);/);
+ assert.match(bulwar,/string rumor=LoboAdventureRules\.CallsHalinaResponse\(_adventureProgress\);/);
  assert.match(bulwar,/string\.IsNullOrEmpty\(rumor\)/);
  assert.match(bulwar,/Co pani wie o zaginionej kopercie/);
  assert.match(bulwar,/Czy zebranie już się odbyło/);
  assert.match(bulwar,/A co mówią na klatce/);
- assert.match(bulwar,/if\(choice==2\)\{SetAdventureStatus\(LoboAdventureRules\.CallsHalinaResponse\(p\)\);return false;\}/);
+ assert.match(bulwar,/if\(choice==2\)\{SetAdventureStatus\(LoboAdventureRules\.CallsHalinaResponse\(_adventureProgress\)\);return false;\}/);
 });
