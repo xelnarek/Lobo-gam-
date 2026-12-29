@@ -998,6 +998,12 @@ namespace Lobo.UnityRuntime
             var tag = go.AddComponent<LoboAdventureInteractable>();
             tag.Id = id;
             tag.Prompt = prompt;
+            string detail=id switch{
+                "estate-list"=>"ShoppingList", "estate-secret"=>"Receipt", "estate-scent"=>"Scarf",
+                "estate-grazyna-coin"=>"Coin", "estate-damian-stamp"=>"CoffeeSeal",
+                "cassette"=>"Tape", "fuse"=>"Fuse", _=>null
+            };
+            if(detail!=null)MountEvidence(go,detail);
             if (id == "fuse" || id == "maintenance-log" || id == "cassette")
                 _adventureClueTargets.Add(tag);
             return go;
@@ -1533,6 +1539,10 @@ namespace Lobo.UnityRuntime
             RefreshAdventureViewport();
             TickTideVision();
             if(_shot!=Interlude.None){TickInterlude();return;}
+            if(_evidenceOverlay!=null){
+                if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.I))_evidenceOverlay.RemoveFromHierarchy();
+                return;
+            }
             MoveShutter();UpdateEstateBudget();StreamEstateDetails();
             if(_adventureStatusPanel!=null&&Time.unscaledTime>_adventureToastUntil&&
                _adventureStatusPanel.style.display.value!=DisplayStyle.None)_adventureStatusPanel.style.display=DisplayStyle.None;
@@ -2773,7 +2783,7 @@ namespace Lobo.UnityRuntime
             SetFilmSpeaker(null,0);_shot=Interlude.None;_film?.RemoveFromHierarchy();_film=null;_filmProgress=null;_interludeSkip=null;_subject=null;
             ClearHomeStage();
             ClearAdventureCombat();
-            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();
+            _estateActors.Clear();_estateSigns.Clear();_estateGate=null;ClearEvidence();ClearEstateScenery();ClearParkVegetation();ClearAdventureGraphics();ClearNewWroclawQuests();ResetFinaleOffice();
             if (_adventureRoot != null) Destroy(_adventureRoot);
             foreach (var material in _adventureMaterials.Values)
                 if (material != null) Destroy(material);

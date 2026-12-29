@@ -1,5 +1,11 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Przedmioty • oględziny 3D
+- 16 autorskich siatek w Evidence.glb i jeden arkusz Evidence.png 2048 × 1024 z mipmapami. Lista i ogłoszenia mają indywidualny druk, zagięcia i spinacze. Nowe są też szalik, torba piekarni, paragon, moneta, stempel, kaseta, bezpiecznik i trzy puszki. Bez zmian identyfikatorów, zapisów ani kształtów kolizji.
+- Torba pokazuje zebrane znaleziska w obracanym podglądzie. Kamera renderuje tylko przy zmianie kadru. Bufor 768 px na kompaktowych urządzeniach lub 1024 px na dużym ekranie jest zwalniany po zamknięciu.
+- Źródła własne w Unity/Tools/Art. Generowanie z głównego katalogu przez node Unity/Tools/Art/evidence_atlas.mjs (Inkscape) oraz blender -b -t 2 -P Unity/Tools/Art/evidence.py. Weryfikacja przez python Unity/Tools/Art/verify_evidence.py. Łącznie 19 380 trójkątów, jedna sekcja materiału na przedmiot.
+- Przed budową przeszło 829 kontroli C#, 114 testów głosów i hostingu oraz walidacja struktury i UV. Do sprawdzenia w gotowym WebGL pozostają wydruk, obrót i zamknięcie podglądu.
+
 ## Ikara 15 • Krypta 13
 - Sekret 28 w piwnicy. Na regale stoją trzy puszki. Pierwsze stuknięcie zapisuje podpowiedź w dzienniku. Trzecia puszka po pierwszej uruchamia scenę w rozdzielni. Środkowa resetuje sekwencję bez zmiany zaworów Marka. Film można pominąć i powtarzać przy trzeciej puszce. Mandat Kluski zapisuje się raz.
 - Oryginalna satyra z mieszkańcami schronu i Mistrzem Rozliczeń. Osobna dekoracja z rozsuwanymi drzwiami i mechanicznym licznikiem powstaje dopiero po odkryciu. Siedem dodatkowych nagrań AI Voice Generator.

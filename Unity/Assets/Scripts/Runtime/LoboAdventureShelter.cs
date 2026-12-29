@@ -13,15 +13,12 @@ namespace Lobo.UnityRuntime
         private void BuildShelterShelf(float floor)
         {
             var root=_adventureRoot.transform;
-            var metal=new Color(.53f,.52f,.45f);
             var lit=GraphicsEmissive("Schron / lampka",new Color(.97f,.46f,.08f));
             for(int i=0;i<3;i++){
                 var at=new Vector3(28.88f+1.22f*i,floor+1.226f,-47.025f);
-                AdventureTarget("Konserwa nr "+(i+1),"estate-tin13-"+(i+1),"Stuknij w puszkę",at,
+                var can=AdventureTarget("Konserwa nr "+(i+1),"estate-tin13-"+(i+1),"Stuknij w puszkę",at,
                     new Vector3(.291f,.16f,.291f),i==1?new Color(.51f,.11f,.07f):new Color(.12f,.29f,.27f),PrimitiveType.Cylinder);
-                foreach(int side in new[]{-1,1})
-                    ParkPart(root,"Rant",at+Vector3.up*(side*.151f),new Vector3(.31f,.012f,.31f),metal,PrimitiveType.Cylinder);
-                Line000Print(root,(i+1).ToString(),at+Vector3.back*.151f,.078f,new Color(1,.83f,.56f));
+                MountEvidence(can,"Ration"+(i+1));
                 _shelterLamps[i]=FxPart(root,"Dioda",PrimitiveType.Sphere,at+new Vector3(0,-.196f,-.145f),Vector3.one*.052f,lit);
             }
             var plate=new Vector3(30.10f,floor+1.68f,-47.155f);

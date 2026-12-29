@@ -13,6 +13,15 @@ namespace Lobo.UnityEditor
     {
         private void OnPreprocessTexture()
         {
+            if(assetPath=="Assets/Resources/AdventureMaterials/Evidence.png"){
+                var sheet=(TextureImporter)assetImporter;
+                sheet.textureType=TextureImporterType.Default;
+                sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
+                sheet.isReadable=false;sheet.mipmapEnabled=true;sheet.anisoLevel=8;
+                sheet.filterMode=FilterMode.Trilinear;sheet.wrapMode=TextureWrapMode.Clamp;
+                sheet.maxTextureSize=2048;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
+                return;
+            }
             if(!assetPath.StartsWith("Assets/Resources/Art/theme_",System.StringComparison.Ordinal)
                 || !assetPath.EndsWith(".jpg",System.StringComparison.Ordinal))return;
             var importer=(TextureImporter)assetImporter;
@@ -183,6 +192,17 @@ namespace Lobo.UnityEditor
                     throw new BuildFailedException("Missing fountain water material");
             }
             ValidateOfficeAssets();
+            var evidence=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Evidence.glb");
+            var print=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/Evidence.png");
+            if(evidence==null||print==null||print.width!=2048||print.height!=1024||print.mipmapCount<10)
+                throw new BuildFailedException("Missing Adventure evidence meshes or full resolution print sheet");
+            var pieces=evidence.GetComponentsInChildren<MeshFilter>(true);
+            foreach(string id in new[]{"ShoppingList","Notice1","Notice2","Notice3","Notice4","Notice5","Receipt","BreadBag",
+                "Scarf","Coin","CoffeeSeal","Tape","Fuse","Ration1","Ration2","Ration3"}){
+                if(!pieces.Any(f=>f.name==id&&f.sharedMesh!=null&&f.sharedMesh.subMeshCount==1&&
+                    f.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)))
+                    throw new BuildFailedException("Invalid 3D evidence: "+id);
+            }
             ValidateFieldAssets();
             foreach (string model in new[] {"Joanna","Kluska","Cien","Straznik","Pallet","Barrel","Pipes","Lamp","Halina","Sprzedawczyni","Dozorca","Kiosk","Blok","Tesciowa","ParkBench","TrashBin","Bombel","Sasiad","Michal","Piotr","Rafal","Gniady","Lama","Kapibara","Krolik"})
             {
