@@ -217,3 +217,28 @@ test('Klatka 4: recorded witnesses, switchboard and outcomes use exact keys, not
  assert.match(quests,/"ODTWÓRZ NAGRANIE",\(\)=>NightVoice\(LoboAdventureRules\.CallRecording,true\)/);
  assert.match(quests,/recordedOnly:true,voiceGreeting:false/);
 });
+
+test('Halina case reactions are accessible in both districts and use one exact recorded key',()=>{
+ const base=new URL('../Unity/Media/AdventureVoices/',import.meta.url);
+ const credits=JSON.parse(readFileSync(new URL('packed-credits.json',base),'utf8'));
+ const clips=new Map(credits.clips.map(c=>[c.line,c]));
+ const runtime=n=>readFileSync(new URL('../Unity/Assets/Scripts/Runtime/'+n+'.cs',import.meta.url),'utf8');
+ const estate=runtime('LoboAdventureEstate'),ikar=runtime('LoboAdventureIkar'),rules=runtime('LoboAdventureRules');
+ for(const line of [
+  "Powiedział do słuchawki: „Kochana, wyciągnę cię stamtąd”. A potem słyszę trzy piknięcia. Kochana pewnie na kasie.",
+  "Puściłam sprostowanie. Z piątego już dzwonili, że szkoda, bo się przywiązali do tej drugiej.",
+  "Ja nic nie wiem. Ale gdybym wiedziała, to w zaufaniu powiedziałabym pani, że nic nie wiem."
+]){
+   assert.ok(rules.includes(line));
+   assert.equal(clips.get(line)?.generator,'AI Voice Generator');
+   assert.equal(clips.get(line)?.voice,'delicate');
+ }
+ assert.match(estate,/string rumor=LoboAdventureRules\.CallsHalinaResponse\(p\);/);
+ const bulwar=ikar.slice(ikar.indexOf('case "estate-ikar-halina":'),ikar.indexOf('case "estate-ikar-shop":'));
+ assert.match(bulwar,/string rumor=LoboAdventureRules\.CallsHalinaResponse\(p\);/);
+ assert.match(bulwar,/string\.IsNullOrEmpty\(rumor\)/);
+ assert.match(bulwar,/Co pani wie o zaginionej kopercie/);
+ assert.match(bulwar,/Czy zebranie już się odbyło/);
+ assert.match(bulwar,/A co mówią na klatce/);
+ assert.match(bulwar,/if\(choice==2\)\{SetAdventureStatus\(LoboAdventureRules\.CallsHalinaResponse\(p\)\);return false;\}/);
+});

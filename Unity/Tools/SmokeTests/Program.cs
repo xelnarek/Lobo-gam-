@@ -1175,6 +1175,14 @@ Check(expJournal.Any(j => j.Contains("Paragon VIP")) && expJournal.Any(j => j.Co
 
 var callsLegacy=System.Text.Json.JsonSerializer.Deserialize<LoboAdventureProgress>("{\"estateInitialized\":true}",caseSaveOptions)!;
 Check(!LoboAdventureRules.InspectCallNote(callsLegacy)&&!LoboAdventureRules.AskCalls(callsLegacy,LoboAdventureRules.CallShop)&&LoboAdventureRules.DialExchange(callsLegacy,"926")==""&&!LoboAdventureMapRules.OpenCases(callsLegacy).Any(),"No phone route before the physical list");
+Check(LoboAdventureRules.CallsHalinaResponse(callsLegacy)=="","Unopened Piotr case keeps both normal Halina conversations unchanged");
+foreach(int rumorState in new[]{0,1,2}){
+    var rumorSave=new LoboAdventureProgress{estateInitialized=true,estateClues=LoboAdventureRules.EstateList|LoboAdventureRules.EstateHalina,ikarClues=1,piotrCalls=rumorState==0?1:15,piotrBroadcast=rumorState};
+    var beforeRumor=System.Text.Json.JsonSerializer.Serialize(rumorSave,caseSaveOptions);
+    var heard=LoboAdventureRules.CallsHalinaResponse(rumorSave);
+    Check(heard.Contains(rumorState==0?"Kochana":rumorState==1?"Puściłam":"Ja nic nie wiem"),"Returning Bulwar witness can discuss the current Piotr rumor "+rumorState);
+    Check(System.Text.Json.JsonSerializer.Serialize(rumorSave,caseSaveOptions)==beforeRumor,"Rumor reply does not change witness or envelope progress");
+}
 foreach(bool shopFirst in new[]{true,false}){
     var calls=new LoboAdventureProgress{estateInitialized=true,estateClues=shopFirst?1:31,estateSolved=!shopFirst,intercomBuzzMask=9};
     int original=calls.estateClues;

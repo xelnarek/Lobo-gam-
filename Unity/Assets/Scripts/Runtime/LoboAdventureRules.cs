@@ -1388,6 +1388,15 @@ namespace Lobo.UnityRuntime
             if(!CanAskCalls(p)||(source!=CallShop&&source!=CallWatch)||(p.piotrCalls&source)!=0)return false;
             p.piotrCalls|=source;return true;
         }
+        // A returning player can ask the same witness in either estate district.
+        // One exact line key per case state, without changing any progress.
+        public static string CallsHalinaResponse(LoboAdventureProgress p)
+        {
+            if(p==null||p.finaleStarted)return "";
+            if(p.piotrBroadcast==1)return "Puściłam sprostowanie. Z piątego już dzwonili, że szkoda, bo się przywiązali do tej drugiej.";
+            if(p.piotrBroadcast==2)return "Ja nic nie wiem. Ale gdybym wiedziała, to w zaufaniu powiedziałabym pani, że nic nie wiem.";
+            return CanAskCalls(p)?"Powiedział do słuchawki: „Kochana, wyciągnę cię stamtąd”. A potem słyszę trzy piknięcia. Kochana pewnie na kasie.":"";
+        }
         public static string CallsHint(LoboAdventureProgress p)
         {
             if(p.piotrBroadcast!=0)return CallsOutcome(p);

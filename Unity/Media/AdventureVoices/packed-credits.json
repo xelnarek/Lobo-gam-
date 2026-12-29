@@ -1,6 +1,6 @@
 {
   "generator": "AI Voice Generator",
-  "pack": "adventure-voice-pack-141a89ced547.json",
+  "pack": "adventure-voice-pack-47dc146b8899.json",
   "clips": [
     {
       "speaker": "Głos spod studzienki",
@@ -3060,14 +3060,41 @@
           "source": "https://www.aidocmaker.com/g0/audio?name=413c81c2fdd640528d13da1e358148cb"
         }
       ]
+    },
+    {
+      "speaker": "Halina",
+      "line": "Powiedział do słuchawki: „Kochana, wyciągnę cię stamtąd”. A potem słyszę trzy piknięcia. Kochana pewnie na kasie.",
+      "voice": "delicate",
+      "duration": 7.656,
+      "sha256": "5e14a2092e5746b7af7120f6281419e732a8a55e17a06f8b9df46a1787caa13e",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=33ce28ea81114d049577bb930053df82"
+    },
+    {
+      "speaker": "Halina",
+      "line": "Puściłam sprostowanie. Z piątego już dzwonili, że szkoda, bo się przywiązali do tej drugiej.",
+      "voice": "delicate",
+      "duration": 6.216,
+      "sha256": "39f786a2f3d9e33aa7546a71971655110ee4dafc1c495c4fbf2c23ef6febff9d",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=d820d7a3e4304a7ca029180598144573"
+    },
+    {
+      "speaker": "Halina",
+      "line": "Ja nic nie wiem. Ale gdybym wiedziała, to w zaufaniu powiedziałabym pani, że nic nie wiem.",
+      "voice": "delicate",
+      "duration": 5.76,
+      "sha256": "ba34c5af5e7facce534f383440a776ce3f09910009e59e29e4abded05910fe2f",
+      "generator": "AI Voice Generator",
+      "source": "https://www.aidocmaker.com/g0/audio?name=5ad73dd7d7b34135a1bf896f9d5a8015"
     }
   ],
   "additionalGenerators": [
     "Piper TTS"
   ],
   "packs": [
-    "adventure-voice-pack-141a89ced547.json",
     "adventure-voice-pack-47dc146b8899.json",
+    "adventure-voice-pack-abd7bf158dbb.json",
     "adventure-voice-pack-b0a9e63ff3e8.json"
   ]
 }

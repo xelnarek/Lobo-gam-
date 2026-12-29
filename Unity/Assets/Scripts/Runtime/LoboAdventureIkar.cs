@@ -273,9 +273,14 @@ namespace Lobo.UnityRuntime
                     return true;
 
                 case "estate-ikar-halina":
+                    string rumor=LoboAdventureRules.CallsHalinaResponse(p);
+                    var questions=string.IsNullOrEmpty(rumor)?
+                        new[]{"Co pani wie o zaginionej kopercie?","Czy zebranie już się odbyło?"}:
+                        new[]{"Co pani wie o zaginionej kopercie?","Czy zebranie już się odbyło?","A co mówią na klatce?"};
                     OpenEstateDialogue("Pani Halina / rada osiedla",
                         "Ja tylko przyszłam przypilnować, żeby ławka była przesunięta dokładnie tam, gdzie stała. Wrocławskie powietrze robi swoje, ale protokół musi być na papierze.",
-                        new[]{"Co pani wie o zaginionej kopercie?","Czy zebranie już się odbyło?"},choice=>{
+                        questions,choice=>{
+                            if(choice==2){SetAdventureStatus(LoboAdventureRules.CallsHalinaResponse(p));return false;}
                             SetAdventureStatus(choice==0?"Halina: widziałam Michała z papierem. Powiedział, że to dokument techniczny.":"Halina: odbyło się trzy razy. Za każdym razem ustaliliśmy termin następnego.");
                             return false;
                         });

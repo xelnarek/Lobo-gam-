@@ -1,5 +1,9 @@
 # LOBO Adventure 3D — stan, decyzje i priorytety
 
+## Halina • plotki na obu podwórkach
+- Trzy nowe nagrania Haliny z AI Voice Generator: przed sprostowaniem i po obu decyzjach. W Bulwarze pojawia się to samo pytanie o klatkę dla gracza wracającego po tropach Ikara, bez zmiany dwóch odpowiedzi o kopercie i zebraniu. Wspólne klucze nagrań, bez zmiany postępu i systemowego TTS.
+- 499 unikalnych nagrań; 496 dotychczasowych zachowanych. Następne pary rozmów po odnowieniu bezpłatnej puli.
+
 ## Centrala klatki 4 • głosy
 - 12 nowych nagrań AI Voice Generator: dwa zeznania, dwie kwestie Joanny, pięć ukrytych numerów centrali, zegarynka i dwa wyniki. 496 unikalnych nagrań, istniejące 484 zachowane bajt w bajt. Najważniejsze zeznania i zegarynka w paczce, pozostałe bezpośrednio w WebGL.
 - Pytania Joanny odtwarzają się przed odpowiedziami świadków. Centrala odtwarza nagranie wynikowe bez prefiksu UI, umożliwia powtórzenie po wznowieniu i nie powtarza automatycznie całej transkrypcji podczas decyzji. Bez systemowego TTS. Numer 013 spójny z osobnym schronem i podsłuchem w piwnicy.
