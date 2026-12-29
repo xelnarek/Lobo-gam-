@@ -94,6 +94,7 @@ namespace Lobo.UnityRuntime
             EstateSign("DOMOFON  /  AWARIE: 7B",new Vector3(15.3f,2.05f,-51.8f),.085f,90);
 
             BuildSeasonalSet();
+            BuildJarekCase();
             _ikarNeighborStop=1;_ikarCaretakerStop=1;
             _ikarNeighborWait=Time.unscaledTime+2.2f;
             _ikarCaretakerWait=Time.unscaledTime+4f;
@@ -101,7 +102,7 @@ namespace Lobo.UnityRuntime
 
         private bool TryIkarInteraction(string id)
         {
-            if(TrySeasonalInteraction(id))return true;
+            if(TryJarekInteraction(id)||TrySeasonalInteraction(id))return true;
             switch(id)
             {
                 case "estate-park-ada":

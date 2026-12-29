@@ -22,6 +22,11 @@ namespace Lobo.UnityEditor
                 sheet.maxTextureSize=2048;sheet.textureCompression=TextureImporterCompression.CompressedHQ;
                 return;
             }
+            if(assetPath=="Assets/Resources/AdventureMaterials/MichalGarage-atlas.png"){
+                var sheet=(TextureImporter)assetImporter;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
+                sheet.mipmapEnabled=true;sheet.maxTextureSize=256;sheet.wrapMode=TextureWrapMode.Clamp;sheet.filterMode=FilterMode.Trilinear;
+                var garageWeb=sheet.GetPlatformTextureSettings("WebGL");garageWeb.name="WebGL";garageWeb.overridden=true;garageWeb.maxTextureSize=256;garageWeb.format=TextureImporterFormat.DXT1Crunched;garageWeb.crunchedCompression=true;garageWeb.compressionQuality=90;sheet.SetPlatformTextureSettings(garageWeb);return;
+            }
             if(assetPath=="Assets/Resources/AdventureMaterials/KryptaConcrete.jpg"||assetPath=="Assets/Resources/AdventureMaterials/KryptaFloor.jpg"){
                 var sheet=(TextureImporter)assetImporter;
                 sheet.textureType=TextureImporterType.Default;sheet.sRGBTexture=true;sheet.alphaSource=TextureImporterAlphaSource.None;
@@ -138,7 +143,7 @@ namespace Lobo.UnityEditor
                 if(costume==null||!costume.GetComponentsInChildren<Transform>(true).Any(t=>t.name==part&&t.GetComponentInChildren<Renderer>(true)!=null))
                     throw new BuildFailedException("Missing costume geometry: "+part);
             var portraits=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Portraits.glb");
-            foreach(string role in new[]{"Michal","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
+            foreach(string role in new[]{"Michal","MichalGarage","Joanna","Piotr","Rafal","Bombel","Sasiad","Halina","Dozorca","Sprzedawczyni","Tesciowa"}){
                 var face=portraits==null?null:portraits.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==role);
                 var skin=face==null?null:face.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if(skin==null||skin.sharedMesh==null||skin.sharedMesh.blendShapeCount!=2)
@@ -271,6 +276,22 @@ namespace Lobo.UnityEditor
                        !AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a is AnimationClip))
                         throw new BuildFailedException("Missing rig or animation clips for Adventure: "+model);
                 }
+            }
+
+            // Run the same instance-local transformation as the player on the
+            // actual glTFast-imported rig before building, never on a fake mesh.
+            var garageBase=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/AdventureCC0/Michal.glb");
+            var garageAtlas=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AdventureMaterials/MichalGarage-atlas.png");
+            var garageProbe=Object.Instantiate(garageBase);
+            Mesh garageMesh=null;Material garageMaterial=null;
+            try{
+                if(!Lobo.UnityRuntime.MichalGarageAppearance.TryApply(garageProbe,garageAtlas,out garageMesh,out garageMaterial,out var sleeves)||sleeves!=127)
+                    throw new BuildFailedException("Michał garage appearance failed on original imported rig");
+                Debug.Log("Michał shared rig: "+sleeves+" sleeve triangles; instance-local mesh, atlas 256²");
+            }finally{
+                Object.DestroyImmediate(garageProbe);
+                if(garageMesh!=null)Object.DestroyImmediate(garageMesh);
+                if(garageMaterial!=null)Object.DestroyImmediate(garageMaterial);
             }
 
             // Vercel and the isolated Cloudflare preview serve static player files.
