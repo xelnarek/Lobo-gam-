@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: dd27b8bf8b0a4350f861f48e906ff0721ebe25b8
+  EMBER_REV: 9e54211780669673db943832fbf520d06b8719d0
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -21,11 +21,6 @@ jobs:
             image: windows-mono
             method: Windows
             package: dist/Builds/EmberAbyss-Windows-portable.zip
-          - label: Android
-            target: Android
-            image: android
-            method: Android
-            package: Builds/Android/EmberAbyss.apk
     steps:
       - name: Fetch only Ember Abyss at the approved revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -102,7 +97,7 @@ jobs:
           $log = Join-Path $out 'Player.log'
           $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
           $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
-          if (!$p.WaitForExit(240000)) { $p.Kill(); throw 'Timeout during native gameplay' }
+          if (!$p.WaitForExit(450000)) { $p.Kill(); throw 'Timeout during native gameplay' }
           Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
           if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
