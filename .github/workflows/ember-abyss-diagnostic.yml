@@ -1,0 +1,56 @@
+name: Ember Abyss 1.27.0 • diagnose existing native player
+on:
+  push:
+    branches: [ci/ember-abyss-offline-130]
+    paths: ['.github/workflows/ember-abyss-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Download exact previously built Windows artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.27.0-Windows
+          repository: xelnarek/Lobo-gam-
+          run-id: 52775216643
+          github-token: ${{ github.token }}
+      - name: Reproduce actual launch and retain all diagnostics
+        shell: pwsh
+        run: |
+          Expand-Archive EmberAbyss-Windows-portable.zip -DestinationPath game
+          $out = New-Item -ItemType Directory -Path smoke
+          $log = Join-Path $out.FullName 'Player.log'
+          $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
+          $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          try {
+            while (!$p.WaitForExit(15000)) {
+              Write-Host "Elapsed=$($watch.Elapsed.TotalSeconds) PNGs=$(@(Get-ChildItem smoke -Filter *.png).Count)"
+              if (Test-Path $log) {
+                Get-Content $log -Tail 35
+                if (Select-String -Quiet 'NullReferenceException:|StackOverflowException:|EMBER SMOKE FAIL' -Path $log) { throw 'Concrete runtime failure' }
+              }
+              if ($watch.Elapsed.TotalSeconds -ge 450) { throw 'Native smoke exceeded original 450 second deadline' }
+            }
+            if ($p.ExitCode -ne 0) { throw "Player failed ($($p.ExitCode))" }
+            if (!(Test-Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log) -or (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) -or @(Get-ChildItem smoke -Filter *.png).Count -ne 73) { throw 'Incomplete native QA' }
+            foreach ($marker in @('EMBER OPEN FOG PASS','EMBER RITUAL ART PASS','EMBER OPTIONS PASS','EMBER OPEN MOTION PASS','EMBER OPEN ARENA PASS','EMBER MENU DECK PASS','EMBER HDR PASS','EMBER BLENDER ART PASS','EMBER COLOR GRADE PASS','EMBER TRANSFER PASS','EMBER COLLISION BODIES PASS','EMBER BELL PASS','EMBER ULTIMATE PASS','EMBER ELITE PASS','EMBER STARTUP PASS','EMBER EVOLUTION PASS','EMBER PACT PASS','EMBER SANITY PASS','EMBER WATCHER PASS','EMBER DIAGNOSTICS PASS','EMBER LIVING CATHEDRAL PASS','EMBER CAPTIONS PASS','EMBER CAPTION COMPOSITOR PASS','EMBER VISUAL DEPTH PASS','EMBER GUIDE PASS','EMBER DRESSING PASS')) {
+              if (!(Select-String -Quiet $marker -Path $log)) { throw "Missing $marker" }
+            }
+          } finally {
+            if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+            if (Test-Path $log) { Get-Content $log -Tail 100; Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 80 }
+          }
+      - name: Preserve partial screenshots and player log even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-1.27.0-diagnostics
+          path: |
+            smoke/Player.log
+            smoke/*.png
+          if-no-files-found: warn
