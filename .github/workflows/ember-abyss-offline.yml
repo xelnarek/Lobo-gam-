@@ -1,4 +1,4 @@
-name: Ember Abyss 1.27.0 • offline players
+name: Ember Abyss 1.27.0 • staged PBR source regression
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 5eb31a78419cbba2a3c1807976c590366559432b
+  EMBER_REV: 16917ba4f416eb9eaa90c9fc7b32bcb504640c8d
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,13 +31,15 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "a3f42863e9b4fb8796926120017f1d0482d32a92"
+          test "$(git rev-parse HEAD^{tree})" = "dfff675c6b3b44b9c09d987b6554b977945f1e40"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
           fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
           f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
           grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
+          python3 scripts/check-unity-meta.py
+          python3 scripts/urp-inventory.py --output /tmp/ember-urp-inventory.json
           df -h .
       - name: Restore/save Unity Library (platform isolated)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -124,13 +126,15 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "a3f42863e9b4fb8796926120017f1d0482d32a92"
+          test "$(git rev-parse HEAD^{tree})" = "dfff675c6b3b44b9c09d987b6554b977945f1e40"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
           fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
           f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
           grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
+          python3 scripts/check-unity-meta.py
+          python3 scripts/urp-inventory.py --output /tmp/ember-urp-inventory.json
           df -h .
       - name: Restore/save Unity Library (platform isolated)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
