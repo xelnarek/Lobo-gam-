@@ -1,0 +1,240 @@
+name: Ember Abyss • 1.37 Sunken City and Black Tide
+on:
+  push:
+    branches: [ci/ember-abyss-offline-130]
+    paths: ['.github/workflows/ember-137-sunken-city-fix1.yml']
+permissions:
+  contents: read
+env:
+  EMBER_REV: 70fcf458acb4f235ecb227043fdefbf7a5d9265b
+jobs:
+  native_windows:
+    name: Unity • ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows
+            target: StandaloneWindows64
+            image: windows-mono
+            method: Windows
+            package: dist/Builds/EmberAbyss-Windows-portable.zip
+    steps:
+      - name: Fetch only Ember Abyss at the approved revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: xelnarek/FPS-uninty-
+          ref: ${{ env.EMBER_REV }}
+          persist-credentials: false
+      - name: Verify source and disk
+        run: |
+          test "$(git rev-parse HEAD)" = "$EMBER_REV"
+          test "$(git rev-parse HEAD^{tree})" = "eb5ced9206486d783e2da851ac14bdf62d16ef9c"
+          echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
+          8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
+          074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
+          fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
+          f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
+          grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
+          df -h .
+      - name: Restore/save Unity Library (platform isolated)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+        with:
+          path: Library
+          key: EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-
+      - name: Build native Unity player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.6.12f1
+          targetPlatform: ${{ matrix.target }}
+          customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
+          buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
+          versioning: Custom
+          version: 1.37.0
+      - name: Validate Windows player and package
+        if: matrix.label == 'Windows'
+        run: |
+          test -s Builds/Windows/EmberAbyss_Data/Managed/Assembly-CSharp.dll
+          test -s Builds/Windows/UnityPlayer.dll
+          test -s Builds/Windows/EmberAbyss.exe
+          mkdir -p dist/Builds
+          cd dist
+          python3 ../scripts/package-windows.py ../Builds/Windows
+          unzip -tq Builds/EmberAbyss-Windows-portable.zip
+      - name: Verify native Android package and signature
+        if: matrix.label == 'Android'
+        run: |
+          apk=Builds/Android/EmberAbyss.apk
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
+          for entry in AndroidManifest.xml classes.dex lib/arm64-v8a/libunity.so lib/arm64-v8a/libil2cpp.so; do
+            grep -Fxq "$entry" "$RUNNER_TEMP/entries"
+          done
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs "$apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='55' versionName='1.37.0'" "$RUNNER_TEMP/badging"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
+          ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
+      - name: Record verified package
+        run: |
+          test -s "${{ matrix.package }}"
+          sha256sum "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
+          du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-1.37.0-${{ matrix.label }}
+          path: ${{ matrix.package }}
+          if-no-files-found: error
+          compression-level: 0
+
+  native_android:
+    name: Unity • ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Android
+            target: Android
+            image: android
+            method: Android
+            package: Builds/Android/EmberAbyss.apk
+    steps:
+      - name: Fetch only Ember Abyss at the approved revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: xelnarek/FPS-uninty-
+          ref: ${{ env.EMBER_REV }}
+          persist-credentials: false
+      - name: Verify source and disk
+        run: |
+          test "$(git rev-parse HEAD)" = "$EMBER_REV"
+          test "$(git rev-parse HEAD^{tree})" = "eb5ced9206486d783e2da851ac14bdf62d16ef9c"
+          echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
+          8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
+          074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
+          fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
+          f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
+          grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
+          df -h .
+      - name: Restore/save Unity Library (platform isolated)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+        with:
+          path: Library
+          key: EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-
+      - name: Build native Unity player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.6.12f1
+          targetPlatform: ${{ matrix.target }}
+          customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
+          buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
+          versioning: Custom
+          version: 1.37.0
+      - name: Validate Windows player and package
+        if: matrix.label == 'Windows'
+        run: |
+          test -s Builds/Windows/EmberAbyss_Data/Managed/Assembly-CSharp.dll
+          test -s Builds/Windows/UnityPlayer.dll
+          test -s Builds/Windows/EmberAbyss.exe
+          mkdir -p dist/Builds
+          cd dist
+          python3 ../scripts/package-windows.py ../Builds/Windows
+          unzip -tq Builds/EmberAbyss-Windows-portable.zip
+      - name: Verify native Android package and signature
+        if: matrix.label == 'Android'
+        run: |
+          apk=Builds/Android/EmberAbyss.apk
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
+          for entry in AndroidManifest.xml classes.dex lib/arm64-v8a/libunity.so lib/arm64-v8a/libil2cpp.so; do
+            grep -Fxq "$entry" "$RUNNER_TEMP/entries"
+          done
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs "$apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='55' versionName='1.37.0'" "$RUNNER_TEMP/badging"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
+          ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
+      - name: Record verified package
+        run: |
+          test -s "${{ matrix.package }}"
+          sha256sum "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
+          du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-1.37.0-${{ matrix.label }}
+          path: ${{ matrix.package }}
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: native_windows
+    if: ${{ needs.native_windows.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.37.0-Windows
+      - name: Run game with software Direct3D and inspect results
+        shell: pwsh
+        run: |
+          Expand-Archive EmberAbyss-Windows-portable.zip -DestinationPath game
+          $out = New-Item -ItemType Directory -Path smoke
+          $log = Join-Path $out 'Player.log'
+          $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
+          $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          while (!$p.WaitForExit(15000)) {
+            if ((Test-Path $log) -and (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log)) {
+              $p.Kill(); $p.WaitForExit(); Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 80
+              throw 'Unity runtime error during gameplay'
+            }
+            if ($watch.Elapsed.TotalSeconds -ge 450) {
+              $p.Kill(); $p.WaitForExit(); if (Test-Path $log) { Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 80 }
+              throw 'Timeout during native gameplay'
+            }
+          }
+          Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER URP POST PASS' -Path $log) -or !(Select-String -Quiet 'EMBER IMPACT LIGHT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER RELIC BURST PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BASALT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER GUIDE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DRESSING PASS' -Path $log) -or !(Select-String -Quiet 'EMBER COLLISION BODIES PASS' -Path $log) -or !(Select-String -Quiet 'EMBER HDR PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN ARENA PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN FOG PASS' -Path $log) -or !(Select-String -Quiet 'EMBER RITUAL ART PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN MOTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BLENDER ART PASS' -Path $log) -or !(Select-String -Quiet 'EMBER MENU DECK PASS' -Path $log) -or !(Select-String -Quiet 'EMBER COLOR GRADE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER TRANSFER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BELL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ULTIMATE PASS: seven real effects and visual cues' -Path $log) -or !(Select-String -Quiet 'EMBER ELITE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER STARTUP PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PROLOGUE START PASS' -Path $log) -or !(Select-String -Quiet 'EMBER EVOLUTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SANITY PASS' -Path $log) -or !(Select-String -Quiet 'EMBER WATCHER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DIAGNOSTICS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER LIVING CATHEDRAL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTION COMPOSITOR PASS' -Path $log) -or !(Select-String -Quiet 'EMBER VISUAL DEPTH PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ALT FIRE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CLASS AND CONTRACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER MYTHOS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SUNKEN CITY PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BLACK TIDE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
+          if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 91) { throw 'Missing captures' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: EmberAbyss-1.37.0-QA
+          path: |
+            smoke/*.png
+            smoke/Player.log
+          if-no-files-found: warn
+
+
+
+
