@@ -1,4 +1,4 @@
-name: Ember Abyss 1.28.0 stabilization • Android native build
+name: Ember Abyss 1.28.0 • Offline manifest verification
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 97b13fafbed7d25b1d00ffff3fc7710e353079d7
+  EMBER_REV: b38c92ea7496ba8644d01eb89a05ba7ea55e4f9a
 jobs:
   native_android:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "88131a9d34103feb99019e0b9b094cc007a60c7d"
+          test "$(git rev-parse HEAD^{tree})" = "ba174abc0b72307b3a9ad054370c49797c0ab295"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -94,3 +94,13 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+      - name: Save diagnostic manifests on validation failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-1.28.0-offline-manifest-diagnostics
+          path: |
+            Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/src/main/AndroidManifest.xml
+            Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/AndroidManifest.xml
+            Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/build/outputs/logs/manifest-merger-release-report.txt
+          if-no-files-found: warn
