@@ -1,0 +1,135 @@
+name: Ember Abyss • URP preflight asset import
+on:
+  push:
+    branches: [ci/ember-abyss-offline-130]
+    paths: ['.github/workflows/ember-abyss-meta-preflight.yml']
+permissions:
+  contents: read
+env:
+  EMBER_REV: e35196dd870cbcefef7b6f6be7dbd77bec6ee9c6
+jobs:
+  native_windows:
+    name: Unity metadata import (Built-in baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows
+            target: StandaloneWindows64
+            image: windows-mono
+            method: Windows
+            package: dist/Builds/EmberAbyss-Windows-portable.zip
+    steps:
+      - name: Fetch only Ember Abyss at the approved revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: xelnarek/FPS-uninty-
+          ref: ${{ env.EMBER_REV }}
+          persist-credentials: false
+      - name: Verify source and disk
+        run: |
+          test "$(git rev-parse HEAD)" = "$EMBER_REV"
+          test "$(git rev-parse HEAD^{tree})" = "a3f42863e9b4fb8796926120017f1d0482d32a92"
+          echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
+          8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
+          074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
+          fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
+          f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
+          grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
+          df -h .
+      - name: Inventory tracked source asset metadata
+        run: |
+          python3 - <<'PY'
+          import subprocess,json,re
+          from pathlib import Path
+          paths=set(subprocess.check_output(['git','ls-files','Assets'],text=True).splitlines())
+          missing=sorted(p for p in paths if not p.endswith('.meta') and p+'.meta' not in paths)
+          assert len(missing)==15, missing
+          guids={}
+          for p in sorted(x for x in paths if x.endswith('.meta')):
+              m=re.search(r'^guid: ([0-9a-f]{32})
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+        with:
+          path: Library
+          key: EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-
+      - name: Build native Unity player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.6.12f1
+          targetPlatform: ${{ matrix.target }}
+          customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
+          buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
+          versioning: Custom
+          version: 1.27.0
+,Path(p).read_text(),re.M)
+              assert m and m[1] not in guids, p
+              guids[m[1]]=p
+          Path('/tmp/ember_meta_inventory.json').write_text(json.dumps({'missing':missing,'guids':guids}))
+          print('Preflight: 15 missing asset metadata files; existing GUIDs unique')
+          PY
+      - name: Restore/save Unity Library (platform isolated)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+        with:
+          path: Library
+          key: EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            EmberFPS-${{ runner.os }}-6000.6.12f1-${{ matrix.target }}-
+      - name: Build native Unity player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.6.12f1
+          targetPlatform: ${{ matrix.target }}
+          customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
+          buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
+          versioning: Custom
+          version: 1.27.0
+      - name: Collect only Unity-generated missing metadata
+        run: |
+          python3 - <<'PY'
+          import json,re,shutil,hashlib
+          from pathlib import Path
+          original=json.loads(Path('/tmp/ember_meta_inventory.json').read_text())
+          guids=original['guids']
+          out=Path('meta-recovery')
+          entries=[]
+          for source in original['missing']:
+              p=Path(source+'.meta')
+              assert p.is_file(), f'Unity did not create {p}'
+              data=p.read_bytes()
+              m=re.search(rb'^guid: ([0-9a-f]{32})\r?$',data,re.M)
+              assert m, p
+              guid=m[1].decode()
+              assert guid not in guids, f'duplicate {p} with {guids.get(guid)}'
+              guids[guid]=str(p)
+              q=out/p
+              q.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(p,q)
+              entries.append({'path':str(p),'guid':guid,'sha256':hashlib.sha256(data).hexdigest()})
+          (out/'inventory.json').write_text(json.dumps({'editor':'6000.6.12f1','source':'e35196dd870cbcefef7b6f6be7dbd77bec6ee9c6','entries':entries},indent=2))
+          print('EMBER META PREFLIGHT PASS:',len(entries),'actual generated files; no duplicate source GUIDs')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-URP-preflight-meta
+          path: meta-recovery
+          if-no-files-found: error
