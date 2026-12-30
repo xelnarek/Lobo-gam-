@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 8674dc47e64fa40200e79eac46d215007ec471f0
+  EMBER_REV: 5eb31a78419cbba2a3c1807976c590366559432b
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "b6962dfa53b721c18093ea1406e9381e988d0856"
+          test "$(git rev-parse HEAD^{tree})" = "a3f42863e9b4fb8796926120017f1d0482d32a92"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -124,7 +124,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "b6962dfa53b721c18093ea1406e9381e988d0856"
+          test "$(git rev-parse HEAD^{tree})" = "a3f42863e9b4fb8796926120017f1d0482d32a92"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -211,7 +211,17 @@ jobs:
           $log = Join-Path $out 'Player.log'
           $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
           $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
-          if (!$p.WaitForExit(450000)) { $p.Kill(); throw 'Timeout during native gameplay' }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          while (!$p.WaitForExit(15000)) {
+            if ((Test-Path $log) -and (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log)) {
+              $p.Kill(); $p.WaitForExit(); Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 80
+              throw 'Unity runtime error during gameplay'
+            }
+            if ($watch.Elapsed.TotalSeconds -ge 450) {
+              $p.Kill(); $p.WaitForExit(); if (Test-Path $log) { Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 80 }
+              throw 'Timeout during native gameplay'
+            }
+          }
           Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
           if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER GUIDE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DRESSING PASS' -Path $log) -or !(Select-String -Quiet 'EMBER COLLISION BODIES PASS' -Path $log) -or !(Select-String -Quiet 'EMBER HDR PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN ARENA PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN FOG PASS' -Path $log) -or !(Select-String -Quiet 'EMBER RITUAL ART PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER OPEN MOTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BLENDER ART PASS' -Path $log) -or !(Select-String -Quiet 'EMBER MENU DECK PASS' -Path $log) -or !(Select-String -Quiet 'EMBER COLOR GRADE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER TRANSFER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BELL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ELITE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER STARTUP PASS' -Path $log) -or !(Select-String -Quiet 'EMBER EVOLUTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SANITY PASS' -Path $log) -or !(Select-String -Quiet 'EMBER WATCHER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DIAGNOSTICS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER LIVING CATHEDRAL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTION COMPOSITOR PASS' -Path $log) -or !(Select-String -Quiet 'EMBER VISUAL DEPTH PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
@@ -220,6 +230,8 @@ jobs:
         if: always()
         with:
           name: EmberAbyss-1.27.0-QA
-          path: smoke/*.png
+          path: |
+            smoke/*.png
+            smoke/Player.log
           if-no-files-found: warn
 
