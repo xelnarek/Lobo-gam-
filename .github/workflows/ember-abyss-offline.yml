@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 84fdc9d371f29a8c552ce1adf650107669879cb4
+  EMBER_REV: d5386b23eb3c772f69ef826e3f575717ac1f957d
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -36,7 +36,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "1b922500c74cc7cd4a7dfe621a70e33e14385910"
+          test "$(git rev-parse HEAD^{tree})" = "b3aefd528416d276a7f64097afa168aa72f060f8"
           echo "07f848026cb001fb83fc6690317d067a3b070102f99aa25860d700deb33b969a  Assets/Resources/EmberStartup.mp4" | sha256sum -c -
           grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
           df -h .
