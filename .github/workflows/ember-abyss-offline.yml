@@ -1,4 +1,4 @@
-name: Ember Abyss 1.29.0 • Odyssey • Android build
+name: Ember Abyss 1.30.0 • Pancerze Pradawnych • Android build
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 4b7a2e0d5b6ac8826a638698763bc7edc777b2d7
+  EMBER_REV: 7e9d706385573f10fb8d80ae79635b03e1780839
 jobs:
   native_android:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "bfd8c8fa2f1da874cbdff94ae43cea4b7a41fc55"
+          test "$(git rev-parse HEAD^{tree})" = "bbd30d295781d92cf0c86b6d089d5a4f6dfdfdfe"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -78,7 +78,7 @@ jobs:
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
           head -n 1 "$RUNNER_TEMP/badging"
-          grep -Fq "name='com.xelnarek.emberabyss' versionCode='47' versionName='1.29.0'" "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='48' versionName='1.30.0'" "$RUNNER_TEMP/badging"
           "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
           cat "$RUNNER_TEMP/permissions"
           ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
@@ -89,7 +89,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.29.0-stabilization-${{ matrix.label }}
+          name: EmberAbyss-1.30.0-stabilization-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
@@ -98,7 +98,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.29.0-offline-manifest-diagnostics
+          name: EmberAbyss-1.30.0-offline-manifest-diagnostics
           path: |
             Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/src/main/AndroidManifest.xml
             Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/AndroidManifest.xml
