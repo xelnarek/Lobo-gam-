@@ -1,4 +1,4 @@
-name: Ember Abyss 1.3.1 • offline players
+name: Ember Abyss 1.10.0 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 41e2f158e8f0f7641c6dffeef1ec1a447f4cce5c
+  EMBER_REV: b414de09b9518ac092c05aa001e8e34a87d4de62
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -51,7 +51,7 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.3.1
+          version: 1.10.0
       - name: Validate Windows player and package
         if: matrix.label == 'Windows'
         run: |
@@ -80,7 +80,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.3.1-${{ matrix.label }}
+          name: EmberAbyss-1.10.0-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: EmberAbyss-1.3.1-Windows
+          name: EmberAbyss-1.10.0-Windows
       - name: Run game with software Direct3D and inspect results
         shell: pwsh
         run: |
@@ -103,13 +103,13 @@ jobs:
           $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
           $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
           if (!$p.WaitForExit(240000)) { $p.Kill(); throw 'Timeout during native gameplay' }
-          Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 25
+          Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
           if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
-          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 11) { throw 'Missing captures' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 34) { throw 'Missing captures' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: EmberAbyss-1.3.1-QA
+          name: EmberAbyss-1.10.0-QA
           path: smoke/*.png
           if-no-files-found: warn
