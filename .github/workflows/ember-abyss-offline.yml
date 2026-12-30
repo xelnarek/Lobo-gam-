@@ -1,4 +1,4 @@
-name: Ember Abyss 1.11.0 • offline players
+name: Ember Abyss 1.12.0 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 4d7b5c5c6613a482df50724a783128643767ffc5
+  EMBER_REV: 412f101d0f7ff354e86d776d4bff44c3c54ed24f
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -16,6 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - label: Windows
+            target: StandaloneWindows64
+            image: windows-mono
+            method: Windows
+            package: dist/Builds/EmberAbyss-Windows-portable.zip
           - label: Android
             target: Android
             image: android
@@ -46,7 +51,17 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.11.0
+          version: 1.12.0
+      - name: Validate Windows player and package
+        if: matrix.label == 'Windows'
+        run: |
+          test -s Builds/Windows/EmberAbyss_Data/Managed/Assembly-CSharp.dll
+          test -s Builds/Windows/UnityPlayer.dll
+          test -s Builds/Windows/EmberAbyss.exe
+          mkdir -p dist/Builds
+          cd dist
+          python3 ../scripts/package-windows.py ../Builds/Windows
+          unzip -tq Builds/EmberAbyss-Windows-portable.zip
       - name: Verify native Android package and signature
         if: matrix.label == 'Android'
         run: |
@@ -65,7 +80,36 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.11.0-${{ matrix.label }}
+          name: EmberAbyss-1.12.0-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
+
+  smoke:
+    needs: native
+    if: always() && !cancelled()
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.12.0-Windows
+      - name: Run game with software Direct3D and inspect results
+        shell: pwsh
+        run: |
+          Expand-Archive EmberAbyss-Windows-portable.zip -DestinationPath game
+          $out = New-Item -ItemType Directory -Path smoke
+          $log = Join-Path $out 'Player.log'
+          $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out.FullName)
+          $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
+          if (!$p.WaitForExit(450000)) { $p.Kill(); throw 'Timeout during native gameplay' }
+          Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
+          if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 43) { throw 'Missing captures' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: EmberAbyss-1.12.0-QA
+          path: smoke/*.png
+          if-no-files-found: warn
