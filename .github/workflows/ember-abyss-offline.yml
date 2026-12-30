@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 412f101d0f7ff354e86d776d4bff44c3c54ed24f
+  EMBER_REV: a0930f20c78792bb0d98296e10631376cb9ad69f
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
