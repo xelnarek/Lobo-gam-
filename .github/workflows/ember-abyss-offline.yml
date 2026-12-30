@@ -1,4 +1,4 @@
-name: Ember Abyss URP experimental • Android native compile
+name: Ember Abyss 1.28.0 stabilization • Android native build
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: 85c9e2d9a7bb21a5ea2c6751118d8d2b2a56c3fc
+  EMBER_REV: 97b13fafbed7d25b1d00ffff3fc7710e353079d7
 jobs:
   native_android:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "8c7ffdbfe8fcd2e33670978fa21a782c9153fab5"
+          test "$(git rev-parse HEAD^{tree})" = "88131a9d34103feb99019e0b9b094cc007a60c7d"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -63,8 +63,7 @@ jobs:
           targetPlatform: ${{ matrix.target }}
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
-          versioning: Custom
-          version: 1.27.1
+          versioning: None
       - name: Verify native Android package and signature
         if: matrix.label == 'Android'
         run: |
@@ -78,8 +77,10 @@ jobs:
           "$signer" verify --verbose --print-certs "$apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-          grep -Fq "name='com.xelnarek.emberabyss' versionCode='45' versionName='1.27.1'" "$RUNNER_TEMP/badging"
+          head -n 1 "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='46' versionName='1.28.0'" "$RUNNER_TEMP/badging"
           "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
+          cat "$RUNNER_TEMP/permissions"
           ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
       - name: Record verified package
         run: |
@@ -88,7 +89,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-URP-experiment-1.27.1-${{ matrix.label }}
+          name: EmberAbyss-1.28.0-stabilization-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
