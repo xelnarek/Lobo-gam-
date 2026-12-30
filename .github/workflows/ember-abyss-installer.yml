@@ -1,0 +1,134 @@
+name: Ember Abyss • verified Windows offline installer
+on:
+  push:
+    branches: [ci/ember-abyss-offline-130]
+    paths: ['.github/workflows/ember-abyss-installer.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact installer source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: xelnarek/FPS-uninty-
+          ref: 23d626b739b5357a1bba44a54d44c64422772fb5
+          persist-credentials: false
+      - name: Verify installer source tree
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne '23d626b739b5357a1bba44a54d44c64422772fb5') { throw 'Incorrect source revision' }
+          if ((git rev-parse 'HEAD^{tree}').Trim() -ne 'c65219c6aeca827ffcf39375f199ee37b8a012c3') { throw 'Incorrect source tree' }
+      - name: Fetch tested 1.26.0 Windows portable artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.26.0-Windows
+          repository: xelnarek/Lobo-gam-
+          run-id: 52772649799
+          github-token: ${{ github.token }}
+          path: input/old
+      - name: Fetch tested 1.27.0 Windows portable artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.27.0-Windows
+          repository: xelnarek/Lobo-gam-
+          run-id: 52779572889
+          github-token: ${{ github.token }}
+          path: input/new
+      - name: Install pinned Inno Setup compiler in disposable runner
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'inno-6.5.3.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_5_3/innosetup-6.5.3.exe' -OutFile $package
+          if ((Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9345ee029faa0b7aed0818c3d5b227699ef9a496cce79e20c19eb9d6ef2e2c2d') { throw 'Compiler checksum mismatch' }
+          $sig = Get-AuthenticodeSignature $package
+          if ($sig.Status -ne 'Valid') { throw "Compiler signature $($sig.Status)" }
+          $tools = Join-Path $env:RUNNER_TEMP 'EA-InnoTool'
+          $p = Start-Process $package -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$tools") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Compiler install failed $($p.ExitCode)" }
+          $iscc = Join-Path $tools 'ISCC.exe'
+          if (!(Test-Path $iscc)) { throw 'Compiler missing' }
+          "EA_ISCC=$iscc" | Out-File $env:GITHUB_ENV -Append
+      - name: Build offline installers from exact portable packages
+        shell: pwsh
+        run: |
+          $dist = (New-Item -ItemType Directory -Force -Path dist).FullName
+          $script = (Resolve-Path installer/EmberAbyss.iss).Path
+          foreach ($kind in @('old','new')) {
+            $version = if ($kind -eq 'old') {'1.26.0'} else {'1.27.0'}
+            $archive = Get-ChildItem "input/$kind" -Filter '*.zip' | Select-Object -First 1
+            if (!$archive) {throw "Missing $kind portable archive"}
+            Expand-Archive $archive.FullName -DestinationPath "portable/$kind"
+            $game = (Resolve-Path "portable/$kind/EmberAbyss").Path
+            foreach($file in @('EmberAbyss.exe','UnityPlayer.dll','EmberAbyss_Data/Managed/Assembly-CSharp.dll')) {
+              if (!(Test-Path (Join-Path $game $file))) { throw "Missing $file" }
+            }
+            & $env:EA_ISCC "/DGameVersion=$version" "/DGameRoot=$game" "/DOutputRoot=$dist" $script
+            if ($LASTEXITCODE -ne 0) { throw "ISCC $version failed: $LASTEXITCODE" }
+            if (!(Test-Path "dist/EmberAbyss-$version-Windows-Setup.exe")) { throw "Missing installer $version" }
+          }
+      - name: Verify clean install, upgrade, native launch and profile-safe uninstall
+        shell: pwsh
+        run: |
+          function Check-Files($source,$target) {
+            $source = (Resolve-Path $source).Path
+            foreach ($file in Get-ChildItem $source -File -Recurse) {
+              $rel = [IO.Path]::GetRelativePath($source,$file.FullName)
+              $out = Join-Path $target $rel
+              if (!(Test-Path $out) -or (Get-FileHash $file.FullName).Hash -ne (Get-FileHash $out).Hash) { throw "Payload mismatch: $rel" }
+            }
+          }
+          $installDir = Join-Path $env:RUNNER_TEMP 'EA-InstallerTest'
+          $flags = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-')
+          $old = (Resolve-Path 'dist/EmberAbyss-1.26.0-Windows-Setup.exe').Path
+          $new = (Resolve-Path 'dist/EmberAbyss-1.27.0-Windows-Setup.exe').Path
+          $p = Start-Process $old -ArgumentList ($flags + "/DIR=$installDir") -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw "Clean install failed $($p.ExitCode)"}
+          Check-Files 'portable/old/EmberAbyss' $installDir
+          $prefs = 'HKCU:\Software\Xelnarek\Ember Abyss'
+          New-Item $prefs -Force | Out-Null
+          New-ItemProperty $prefs -Name 'InstallerSyntheticProfileMarker' -Value 'PreserveMe' -PropertyType String -Force | Out-Null
+          Set-Content (Join-Path $installDir 'user-preserve-test.txt') 'Not owned by installer'
+          $p = Start-Process $new -ArgumentList $flags -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw "Upgrade failed $($p.ExitCode)"}
+          Check-Files 'portable/new/EmberAbyss' $installDir
+          if ((Get-ItemPropertyValue $prefs 'InstallerSyntheticProfileMarker') -ne 'PreserveMe') {throw 'Profile marker changed'}
+          Write-Host 'EMBER INSTALL UPGRADE PASS: 1.26 to 1.27, intact files and synthetic profile'
+          $out = (New-Item -ItemType Directory -Force -Path installed-smoke).FullName
+          $log = Join-Path $out 'Player.log'
+          $exe = Join-Path $installDir 'EmberAbyss.exe'
+          $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-smoke',$out)
+          $p = Start-Process $exe -ArgumentList $argsList -PassThru
+          if (!$p.WaitForExit(450000)) { $p.Kill(); $p.WaitForExit(); if (Test-Path $log) {Get-Content $log -Tail 80}; throw 'Installed native smoke timeout' }
+          Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
+          if ($p.ExitCode -ne 0 -or (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) -or @(Get-ChildItem $out -Filter '*.png').Count -ne 73) {throw 'Installed player regression'}
+          foreach ($marker in @('EMBER SMOKE PASS','EMBER STARTUP PASS','EMBER OPEN FOG PASS','EMBER OPTIONS PASS','EMBER RITUAL ART PASS','EMBER OPEN MOTION PASS','EMBER TRANSFER PASS','EMBER V3 HERO PASS')) {if (!(Select-String -Quiet $marker -Path $log)) {throw "Missing $marker"}}
+          $uninstaller = Get-ChildItem $installDir -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$uninstaller) {throw 'Uninstaller missing'}
+          $p = Start-Process $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw "Uninstall failed $($p.ExitCode)"}
+          if (Test-Path $exe) {throw 'Player file not removed'}
+          if (!(Test-Path (Join-Path $installDir 'user-preserve-test.txt'))) {throw 'Unrelated user file removed'}
+          if ((Get-ItemPropertyValue $prefs 'InstallerSyntheticProfileMarker') -ne 'PreserveMe') {throw 'Profile marker removed'}
+          Write-Host 'EMBER INSTALLER PASS: offline installer, actual launch, 73 frames, upgrade and profile-safe uninstall'
+          $setup = Get-Item 'dist/EmberAbyss-1.27.0-Windows-Setup.exe'
+          $sha = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  $($setup.Name)" | Set-Content 'dist/EmberAbyss-1.27.0-Windows-Setup.sha256'
+      - name: Publish only verified current offline installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-1.27.0-Windows-Installer
+          path: |
+            dist/EmberAbyss-1.27.0-Windows-Setup.exe
+            dist/EmberAbyss-1.27.0-Windows-Setup.sha256
+          if-no-files-found: error
+      - name: Retain installed player test log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EmberAbyss-Installer-QA
+          path: installed-smoke/Player.log
+          if-no-files-found: warn
