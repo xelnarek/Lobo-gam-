@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: d5386b23eb3c772f69ef826e3f575717ac1f957d
+  EMBER_REV: 9019bedd2a2a9b94c266211c8cdef618452a38f1
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -36,8 +36,12 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "b3aefd528416d276a7f64097afa168aa72f060f8"
-          echo "07f848026cb001fb83fc6690317d067a3b070102f99aa25860d700deb33b969a  Assets/Resources/EmberStartup.mp4" | sha256sum -c -
+          test "$(git rev-parse HEAD^{tree})" = "078710c213d9cc591127b1359f4be2694bec7419"
+          echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
+          8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
+          074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
+          fc0dd90763c91aeebac739d7aa0a0899e1445a72ea02fbce6a07adf5bb225256  Assets/Resources/EmberStartupFrames3.bytes
+          f35a8525a3df361356d8c11e3a232a883042386e37ab0ed31ffb2cbe9a77a384  Assets/Resources/EmberStartupSound.ogg" | sha256sum -c -
           grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
           df -h .
       - name: Build native Unity player
