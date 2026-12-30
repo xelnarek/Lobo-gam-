@@ -1,4 +1,4 @@
-name: Ember Abyss 1.10.0 • offline players
+name: Ember Abyss 1.10.1 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: b414de09b9518ac092c05aa001e8e34a87d4de62
+  EMBER_REV: 928443151da6df61de103440ec9cc6ce8017e539
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -51,7 +51,7 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.10.0
+          version: 1.10.1
       - name: Validate Windows player and package
         if: matrix.label == 'Windows'
         run: |
@@ -80,7 +80,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.10.0-${{ matrix.label }}
+          name: EmberAbyss-1.10.1-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: EmberAbyss-1.10.0-Windows
+          name: EmberAbyss-1.10.1-Windows
       - name: Run game with software Direct3D and inspect results
         shell: pwsh
         run: |
@@ -106,10 +106,10 @@ jobs:
           Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
           if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
-          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 34) { throw 'Missing captures' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 35) { throw 'Missing captures' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: EmberAbyss-1.10.0-QA
+          name: EmberAbyss-1.10.1-QA
           path: smoke/*.png
           if-no-files-found: warn
