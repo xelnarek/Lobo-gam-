@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: e9fd8984714bf402fba19af1e08bdc68bb9dd07f
+  EMBER_REV: 9f564d52a10670482b4ddf0b80151140dd06ee35
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "af39aadf3933ff4db120cbfad523045a5e831347"
+          test "$(git rev-parse HEAD^{tree})" = "b8e3a7e9f11d6af9e8c5ecad20ac021b397875fd"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -124,7 +124,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "af39aadf3933ff4db120cbfad523045a5e831347"
+          test "$(git rev-parse HEAD^{tree})" = "b8e3a7e9f11d6af9e8c5ecad20ac021b397875fd"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -234,5 +234,6 @@ jobs:
             smoke/*.png
             smoke/Player.log
           if-no-files-found: warn
+
 
 
