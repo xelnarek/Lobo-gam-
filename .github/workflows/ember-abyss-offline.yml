@@ -1,4 +1,4 @@
-name: Ember Abyss 1.12.0 • offline players
+name: Ember Abyss 1.14.0 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: a0930f20c78792bb0d98296e10631376cb9ad69f
+  EMBER_REV: 84fdc9d371f29a8c552ce1adf650107669879cb4
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -36,6 +36,8 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
+          test "$(git rev-parse HEAD^{tree})" = "1b922500c74cc7cd4a7dfe621a70e33e14385910"
+          echo "07f848026cb001fb83fc6690317d067a3b070102f99aa25860d700deb33b969a  Assets/Resources/EmberStartup.mp4" | sha256sum -c -
           grep -Fxq 'm_EditorVersion: 6000.6.12f1' ProjectSettings/ProjectVersion.txt
           df -h .
       - name: Build native Unity player
@@ -51,7 +53,7 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.12.0
+          version: 1.14.0
       - name: Validate Windows player and package
         if: matrix.label == 'Windows'
         run: |
@@ -72,7 +74,12 @@ jobs:
             grep -Fxq "$entry" "$RUNNER_TEMP/entries"
           done
           signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          "$signer" verify "$apk"
+          "$signer" verify --verbose --print-certs "$apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='28' versionName='1.14.0'" "$RUNNER_TEMP/badging"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
+          ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
       - name: Record verified package
         run: |
           test -s "${{ matrix.package }}"
@@ -80,7 +87,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.12.0-${{ matrix.label }}
+          name: EmberAbyss-1.14.0-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
@@ -93,7 +100,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: EmberAbyss-1.12.0-Windows
+          name: EmberAbyss-1.14.0-Windows
       - name: Run game with software Direct3D and inspect results
         shell: pwsh
         run: |
@@ -104,12 +111,12 @@ jobs:
           $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
           if (!$p.WaitForExit(450000)) { $p.Kill(); throw 'Timeout during native gameplay' }
           Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
-          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ELITE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER STARTUP PASS' -Path $log) -or !(Select-String -Quiet 'EMBER EVOLUTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
-          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 43) { throw 'Missing captures' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 45) { throw 'Missing captures' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: EmberAbyss-1.12.0-QA
+          name: EmberAbyss-1.14.0-QA
           path: smoke/*.png
           if-no-files-found: warn
