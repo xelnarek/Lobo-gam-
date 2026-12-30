@@ -1,4 +1,4 @@
-name: Ember Abyss 1.19.1 • offline players
+name: Ember Abyss 1.20.0 • offline players
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: a72cb005364712df55d923635da8b1229e3c5562
+  EMBER_REV: cc28f39b8db0cf262ef297ad99cac7de8a83e005
 jobs:
   native:
     name: Unity • ${{ matrix.label }}
@@ -36,7 +36,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "4876e3857cd576367de0a3def8c7d98fe6695b2d"
+          test "$(git rev-parse HEAD^{tree})" = "460b40d59256069d3f65d7f274b11f6f70e1cd28"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -57,7 +57,7 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.12f1-${{ matrix.image }}-4
           buildMethod: EmberArena.Editor.ArenaBuild.${{ matrix.method }}
           versioning: Custom
-          version: 1.19.1
+          version: 1.20.0
       - name: Validate Windows player and package
         if: matrix.label == 'Windows'
         run: |
@@ -81,7 +81,7 @@ jobs:
           "$signer" verify --verbose --print-certs "$apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-          grep -Fq "name='com.xelnarek.emberabyss' versionCode='34' versionName='1.19.1'" "$RUNNER_TEMP/badging"
+          grep -Fq "name='com.xelnarek.emberabyss' versionCode='35' versionName='1.20.0'" "$RUNNER_TEMP/badging"
           "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions"
           ! grep -Fq android.permission.INTERNET "$RUNNER_TEMP/permissions"
       - name: Record verified package
@@ -91,7 +91,7 @@ jobs:
           du -h "${{ matrix.package }}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EmberAbyss-1.19.1-${{ matrix.label }}
+          name: EmberAbyss-1.20.0-${{ matrix.label }}
           path: ${{ matrix.package }}
           if-no-files-found: error
           compression-level: 0
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: EmberAbyss-1.19.1-Windows
+          name: EmberAbyss-1.20.0-Windows
       - name: Run game with software Direct3D and inspect results
         shell: pwsh
         run: |
@@ -115,12 +115,12 @@ jobs:
           $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -PassThru
           if (!$p.WaitForExit(450000)) { $p.Kill(); throw 'Timeout during native gameplay' }
           Get-Content $log | Select-String 'EMBER|Exception|error' | Select-Object -Last 60
-          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER BELL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ELITE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER STARTUP PASS' -Path $log) -or !(Select-String -Quiet 'EMBER EVOLUTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SANITY PASS' -Path $log) -or !(Select-String -Quiet 'EMBER WATCHER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DIAGNOSTICS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER LIVING CATHEDRAL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER TRANSFER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER BELL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ULTIMATE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER ELITE PASS' -Path $log) -or !(Select-String -Quiet 'EMBER STARTUP PASS' -Path $log) -or !(Select-String -Quiet 'EMBER EVOLUTION PASS' -Path $log) -or !(Select-String -Quiet 'EMBER PACT PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SANITY PASS' -Path $log) -or !(Select-String -Quiet 'EMBER WATCHER PASS' -Path $log) -or !(Select-String -Quiet 'EMBER DIAGNOSTICS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER LIVING CATHEDRAL PASS' -Path $log) -or !(Select-String -Quiet 'EMBER CAPTIONS PASS' -Path $log) -or !(Select-String -Quiet 'EMBER SMOKE PASS' -Path $log)) { throw "Player failed ($($p.ExitCode))" }
           if (Select-String -Quiet 'Exception:|EMBER SMOKE FAIL' -Path $log) { throw 'Unity runtime error' }
-          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 51) { throw 'Missing captures' }
+          if ((Get-ChildItem smoke -Filter *.png | Where-Object Length -gt 0).Count -ne 52) { throw 'Missing captures' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: EmberAbyss-1.19.1-QA
+          name: EmberAbyss-1.20.0-QA
           path: smoke/*.png
           if-no-files-found: warn
