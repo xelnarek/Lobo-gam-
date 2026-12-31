@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: cd733c3658d7e1694e7ff0bde226a1c661a153e5
+  EMBER_REV: d8158be069d2ba0f54f716aeca5704dba0eac6b8
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "34e7921de9e6b005321191261e0365debf52dbdf"
+          test "$(git rev-parse HEAD^{tree})" = "92109ce28e2e8f485742e40b9e3a5704629a7120"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -124,7 +124,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "34e7921de9e6b005321191261e0365debf52dbdf"
+          test "$(git rev-parse HEAD^{tree})" = "92109ce28e2e8f485742e40b9e3a5704629a7120"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -238,3 +238,33 @@ jobs:
 
 
 
+
+  benchmark:
+    needs: native_windows
+    if: ${{ needs.native_windows.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: EmberAbyss-1.53.0-Windows
+      - name: Validate reproducible benchmark output (software GPU, not real FPS)
+        shell: pwsh
+        run: |
+          Expand-Archive EmberAbyss-Windows-portable.zip -DestinationPath game
+          $out = New-Item -ItemType Directory -Path benchmark
+          $log = Join-Path $out 'Player.log'
+          $argsList = @('-force-d3d11','-force-driver-type-warp','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',$log,'-arena-benchmark',$out.FullName)
+          $p = Start-Process -FilePath '.\game\EmberAbyss\EmberAbyss.exe' -ArgumentList $argsList -WindowStyle Hidden -PassThru
+          if (!$p.WaitForExit(160000)) { $p.Kill(); throw 'Benchmark timeout' }
+          Get-Content $log | Select-String 'EMBER BENCHMARK|Exception|error'
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet 'EMBER BENCHMARK PASS' -Path $log)) { throw "Benchmark failed ($($p.ExitCode))" }
+          $r = Get-Content (Join-Path $out 'render-benchmark.json') -Raw | ConvertFrom-Json
+          if ($r.version -ne '1.53.0' -or $r.rows.Count -ne 3 -or ($r.rows | Where-Object { $_.enemyCount -ne 22 -or $_.frames -lt 1 -or $_.renderedFrames -ne $_.frames -or $_.meanMs -le 0 -or $_.p95Ms -le 0 -or $_.p99Ms -le 0 })) { throw 'Invalid benchmark data' }
+          if ($r.rows[0].width -ne $r.displayWidth -or $r.rows[1].width -ne $r.rows[0].width -or $r.rows[1].height -ne $r.rows[0].height -or $r.rows[2].width -ne 2*$r.rows[1].width -or $r.rows[2].height -ne 2*$r.rows[1].height) { throw 'Unexpected benchmark render resolution ratio' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: EmberAbyss-1.53.0-benchmark
+          path: benchmark/*
+          if-no-files-found: warn
