@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: fa928606de527ff8a8fd15e9be71d28b6288dc50
+  EMBER_REV: db7ef5f173347b44bbd42ea9c0ba325fbd36beb3
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "4e45a35d769aaa6dc5929315b15b4aa569261ea5"
+          test "$(git rev-parse HEAD^{tree})" = "d537ae6f2a99f10c0dc1325a6a3feda266fb9659"
           test ! -e UnrealPrototype
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
@@ -125,7 +125,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "4e45a35d769aaa6dc5929315b15b4aa569261ea5"
+          test "$(git rev-parse HEAD^{tree})" = "d537ae6f2a99f10c0dc1325a6a3feda266fb9659"
           test ! -e UnrealPrototype
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
