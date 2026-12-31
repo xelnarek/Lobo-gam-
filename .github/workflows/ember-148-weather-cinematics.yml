@@ -2,7 +2,7 @@ name: Ember Abyss • 1.48 weather, HUD and cinematics
 on:
   push:
     branches: [ci/ember-abyss-offline-130]
-    paths: ['.github/workflows/ember-147-authored-combat.yml']
+    paths: ['.github/workflows/ember-148-weather-cinematics.yml']
 permissions:
   contents: read
 env:
