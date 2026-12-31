@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  EMBER_REV: df86f7d260f1d37b9e80dcd359163e031b5fac3a
+  EMBER_REV: cc3548b0f56d6301e383488c5e56ab75eb08bcaf
 jobs:
   native_windows:
     name: Unity • ${{ matrix.label }}
@@ -31,7 +31,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "bc83eb277c588f6fd445af8bc301ea35bed7f901"
+          test "$(git rev-parse HEAD^{tree})" = "6e3d0b109f3e059297d25aa246de28cc316b9b4c"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
@@ -124,7 +124,7 @@ jobs:
       - name: Verify source and disk
         run: |
           test "$(git rev-parse HEAD)" = "$EMBER_REV"
-          test "$(git rev-parse HEAD^{tree})" = "bc83eb277c588f6fd445af8bc301ea35bed7f901"
+          test "$(git rev-parse HEAD^{tree})" = "6e3d0b109f3e059297d25aa246de28cc316b9b4c"
           echo "a3a2910afe9741c9cc89838ccee966092676615d6f6001fe06169a25376570e6  Assets/Resources/EmberStartupFrames0.bytes
           8c9dbaaa2446205fc5809c525177b3522b06ae34fbfc302041e78db1603db38f  Assets/Resources/EmberStartupFrames1.bytes
           074009cd4ba78137663a4c8a6a6d0331fd9c6f24f13abb09ecfd35c357025d57  Assets/Resources/EmberStartupFrames2.bytes
